@@ -307,3 +307,29 @@ fn confirmed_dig_of_a_trunk_log_is_not_a_four_log_trunk() {
     done(&mut h, true);
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
 }
+// #1147: AreaWork can commit a trunk dig and still finish with skipped cells.
+// A partial clear is not positive completion evidence, but its changed cells are real.
+#[test]
+fn partial_clear_cannot_leave_a_removed_trunk_log_in_completion_evidence() {
+    let mut h = start("Build a Christmas tree.");
+    full_tree(&mut h);
+    // Seed the persisted receipt model directly: clear_area is normally routed
+    // through the actor; this regression targets reconstruction, not actor dispatch.
+    let mut state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    state["active"]["receipts"].as_array_mut().unwrap().push(json!(json!({
+        "op":"mc.clear_area", "verified":true,
+        "args_json":json!({"x":344,"y":79,"z":8,"x2":345,"y2":79,"z2":8,"floor_y":78}).to_string(),
+        "outcome":{"source":"adapter","result":{
+            "status":"done","code":"area_cleared","evidence":{
+                "changed":[{"pos":{"x":344,"y":79,"z":8}}],
+                "skipped":[{"pos":{"x":345,"y":79,"z":8},"code":"not_in_claim"}]}}}
+    }).to_string()));
+    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&state).unwrap());
+    // Push the mutation out of the full-receipt window too.
+    for x in 350..354 { fill(&mut h, "minecraft:red_wool", [x,77,8], [x,77,8]); }
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"), "partial clear removed the middle trunk log");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"]["validation_errors"].to_string().contains("trunk is not contiguous"),
+        "the tree geometry gate must detect the removed middle log: {}", state);
+}

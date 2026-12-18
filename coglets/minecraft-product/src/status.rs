@@ -138,11 +138,35 @@ fn tree_block(args: &Value) -> bool {
     matches!(args["block"].as_str(), Some("spruce_log" | "minecraft:spruce_log" | "spruce_leaves" | "minecraft:spruce_leaves"))
 }
 
+/// Partial mutations cannot add construction evidence, but committed cells must retire
+/// old tree evidence. Preserve only coordinates, not the full adapter payload, on compaction.
+pub(crate) fn tree_invalidated(row: &Value) -> Value {
+    if row["verified"] != true || row["superseded"] == true
+        || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig" | "actor.assign_program")) {
+        return Value::Array(Vec::new());
+    }
+    if let Some(saved) = row.get("tree_invalidated") { return saved.clone(); }
+    if receipt_complete(row) { return Value::Array(Vec::new()); }
+    let cells: Vec<Value> = row["outcome"]["result"]["evidence"]["changed"].as_array()
+        .into_iter().flatten().filter_map(|cell| {
+            Some(serde_json::json!([cell["pos"]["x"].as_i64()?, cell["pos"]["y"].as_i64()?, cell["pos"]["z"].as_i64()?]))
+        }).take(MAX_TREE_CELLS + 1).collect();
+    if cells.len() > MAX_TREE_CELLS { return Value::Bool(false); }
+    Value::Array(cells)
+}
+
 pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<String> {
     let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
     if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
     let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        let invalidated = tree_invalidated(&row);
+        let Some(cells) = invalidated.as_array() else { return Some("tree invalidation exceeds bounded evidence budget".into()); };
+        for cell in cells {
+            if let (Some(x), Some(y), Some(z)) = (cell[0].as_i64(), cell[1].as_i64(), cell[2].as_i64()) {
+                logs.remove(&[x,y,z]); leaves.remove(&[x,y,z]);
+            }
+        }
         // A confirmed dig or standalone clear is not construction, but it removes trunk/foliage blocks the
         // verifier would no longer see (#1089); it can only invalidate earlier evidence, never satisfy it.
         let dug = row["op"] == "mc.dig" && row["superseded"] != true
@@ -397,6 +421,34 @@ mod tests {
         assert!(!collect_tree_cells("mc.place", &json!({"block":"spruce_log","x":20,"y":0,"z":0}), &mut logs, &mut leaves));
         assert_eq!(logs.len() + leaves.len(), MAX_TREE_CELLS + 1);
         assert!(!collect_tree_cells("mc.fill_area", &json!({"block":"spruce_log","x":i64::MIN,"x2":i64::MAX,"y":0,"z":0}), &mut Cells::new(), &mut Cells::new()));
+    }
+
+    #[test]
+    fn partial_tree_mutations_survive_compaction_without_authorizing_construction() {
+        for status in ["done", "failed", "timed_out", "cancelled"] {
+            let row = json!({"op":"mc.clear_area","verified":true,"args_json":"{}",
+                "outcome":{"source":"adapter","result":{"status":status,"evidence":{
+                    "changed":[{"pos":{"x":344,"y":79,"z":8}}, {"pos":{"x":345}}],
+                    "skipped":[{"code":"not_in_claim"}]}}}});
+            let expected = json!([[344,79,8]]);
+            assert_eq!(tree_invalidated(&row), expected);
+            let mut receipts = vec![row.to_string(); crate::FULL_RECEIPTS + 1];
+            for _ in 0..3 {
+                crate::receipts::compact_evidence(&mut receipts);
+                let compact: Value = serde_json::from_str(&receipts[0]).unwrap();
+                assert_eq!(tree_invalidated(&compact), expected);
+                assert!(!constructed(&compact));
+                for (key, value) in [("verified", json!(false)), ("superseded", json!(true))] {
+                    let mut retired = compact.clone();
+                    retired[key] = value;
+                    assert_eq!(tree_invalidated(&retired), json!([]));
+                }
+            }
+        }
+        let overflow = json!({"op":"mc.clear_area","verified":true,
+            "outcome":{"source":"adapter","result":{"status":"failed","evidence":{
+                "changed":vec![json!({"pos":{"x":0,"y":0,"z":0}}); MAX_TREE_CELLS + 1]}}}});
+        assert_eq!(tree_invalidated(&overflow), json!(false));
     }
 
     #[test]
