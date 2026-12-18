@@ -110,7 +110,9 @@ export function productJobSession(story,{dataClass='minor',replayPath,durable=fa
   }
   const mutations=actual.filter(r=>['mc.place','mc.dig'].includes(r.message.method));
   assert.equal(mutations.length,targets.length);assert.deepEqual(new Set(mutations.map(r=>key(r.message.params.args))),targetKeys);
-  const prefix=`${f.data.name}: `,ownerTexts=messages.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length));
+  const prefix=`${f.data.name}: `,ownerTexts=messages.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length))
+   // The adapter's independently identified disconnect notice is not product text (see positive-observation-contract.mjs).
+   .filter(text=>text!=='resting while disconnected.');
   const witnessTexts=foreign.filter(line=>line.startsWith(prefix)).map(line=>line.slice(prefix.length));
   assert.deepEqual(ownerTexts,expectedText);assert.deepEqual(witnessTexts,[]);
   const limit=f.c.hello.limits.reply_chars[dataClass];assert.ok(Number.isSafeInteger(limit)&&limit>0);
