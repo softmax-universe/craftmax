@@ -137,6 +137,9 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
     }
+    if trunk.len() < 4 {
+        return Some("trunk needs at least four contiguous logs".into());
+    }
     // The independent verifier requires every foliage tier (>=4 leaves at one height) to sit within
     // the trunk's height span; a crown above the trunk top (where the star goes) or skirt below its base fails.
     let mut outside: std::collections::BTreeMap<i64, usize> = Default::default();

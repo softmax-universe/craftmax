@@ -698,7 +698,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let reply = decision.reply.unwrap_or_default();
-            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            // Do not speak a completion claim that will immediately be bounced back for construction.
+            let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
+            if !construction_nudge && !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -726,7 +728,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else if job.guard_blocked {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
-            } else if status::needs_construction_nudge(&job, decision.disposition.as_ref()) {
+            } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
                 job.unbuilt_nudges += 1;

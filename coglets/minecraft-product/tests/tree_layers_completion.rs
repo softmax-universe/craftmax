@@ -177,6 +177,23 @@ fn leaf_fill_overwriting_a_trunk_log_is_not_a_contiguous_trunk() {
 }
 
 #[test]
+fn overwritten_trunk_endpoints_cannot_shorten_below_four_logs() {
+    for y in [77, 80] {
+        let mut h = start("Build a Christmas tree.");
+        fill(&mut h, "minecraft:spruce_log", [344,77,8], [344,80,8]);
+        for (tier, radius) in [(78,2), (79,2), (80,1)] { leaf_tier(&mut h, tier, radius); }
+        fill(&mut h, "minecraft:spruce_leaves", [344,y,8], [344,y,8]);
+        let before = h.models.len();
+        done(&mut h, true);
+        assert_eq!(h.models.len(), before + 1, "missing trunk endpoint at y={y} must re-plan");
+        assert_ne!(last_report(&h).as_deref(), Some("answered"));
+        fill(&mut h, "minecraft:spruce_log", [344,y,8], [344,y,8]);
+        done(&mut h, true);
+        assert_eq!(last_report(&h).as_deref(), Some("answered"));
+    }
+}
+
+#[test]
 fn foliage_tier_outside_trunk_height_is_not_connected_to_trunk() {
     // #1038: verifier refuses "tree foliage disconnected from trunk" for a tier above/below the trunk span.
     for y in [81, 76] {
