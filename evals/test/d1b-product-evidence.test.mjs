@@ -278,13 +278,16 @@ for(const [original,artifact,artifactRef] of [
  // Preserve both sides of the conflict-only main integration before fresh executions.
  ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
  // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
- // Preserve main's #1049 capture before the perception/container-memory conflict-only integration.
+ // Preserve both branches' real captures before conflict-only integration.
  ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
- // Preserve both exact-source capture sets before this #572 integration requalification.
  ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
+ ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
  ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
- // Preserve main's capture before the dig-provenance receipt/schema sources were integrated.
- ['01a248ccb088e3ed9382677957fd5707638a2310','d1b-product-stories.jsonl','01a248ccb088e3ed9382677957fd5707638a2310']
+ ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
+ // Preserve main's #1068 capture and this branch's pre-integration capture before fresh combined-source executions.
+ ['01a248ccb088e3ed9382677957fd5707638a2310','d1b-product-stories.jsonl','01a248ccb088e3ed9382677957fd5707638a2310'],
+ ['04ceb1158','d1b-product-stories.jsonl','04ceb1158'],
+ ['8a1bb7da2','d1b-product-stories.jsonl','8a1bb7da2']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
