@@ -65,7 +65,7 @@ fn settle_classified(intent: &str, corr: &str, brief: bool, requirement: Option<
     }
     let id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":id,
-        "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":requirement.map(|_| false)}).to_string()}), corr).unwrap();
+        "decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":requirement.map(|_| false),"completion_requirements":[]}).to_string()}), corr).unwrap();
     h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap().args["status"].as_text().unwrap().into()
 }
 

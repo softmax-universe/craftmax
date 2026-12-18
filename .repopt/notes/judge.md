@@ -1,4 +1,5 @@
 # CraftMax judge notes
+- PR #1028: before correction the permanent continuation probe returned `answered` without a door and compacted actor furnishings returned `needs_help`. Requirements now come from structured planner output, not intent words. `confirmed_blocks` requires explicit verification and complete receipts; compaction/continuation must preserve it. These offline contract tests do not establish planner completeness, geometry, or live independent verifier acceptance.
 - Bench #917: missing rear seat blocks can coexist with successful placement receipts and a raised back. `bench_plan` checks generated cells; neither it nor `bench_layers` proves live inference. Require observed geometry for live claims.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 

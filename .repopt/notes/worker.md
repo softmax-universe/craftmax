@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- PR #1028: `cargo test --locked -p craftmax-minecraft-product` covers `cottage_features` (clear/floor/walls, roof/furniture, continuation and actor compaction) and `completion_requirements` (unknown/malformed/immutable declarations, exact receipt evidence, steering). Existing non-feature fixtures explicitly declare `[]`; do not silently synthesize it in production. Upstream pinned Coglet SDK retains generic verification ownership.
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 

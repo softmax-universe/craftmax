@@ -2,6 +2,8 @@
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
 mod status;
+mod requirements;
+pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
 mod actor;
@@ -115,6 +117,8 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     construction_required: Option<bool>,
+    #[serde(default)]
+    completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     /// Completion claims bounced for requested building features never placed (#1017).
     #[serde(default)]
     feature_nudges: u64,
@@ -172,6 +176,8 @@ pub struct Decision {
     /// Minecraft completion requirement, independent of advisory design metadata.
     #[serde(default)]
     pub construction_required: Option<bool>,
+    #[serde(default)]
+    pub completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
@@ -349,6 +355,7 @@ fn request<H: Host>(
         "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
         "construction_required": job.construction_required,
+        "completion_requirements": job.completion_requirements,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
         "active_request": job.active_request,
@@ -369,13 +376,14 @@ fn request<H: Host>(
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
+            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "construction_required": false, "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": false, "completion_requirements": [], "disposition": "needs_help"
         },
         "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
@@ -585,6 +593,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 construction_required: None,
+                completion_requirements: None,
                 feature_nudges: 0,
                 finishing_plan: None,
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
@@ -593,6 +602,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             world_memory::merge(&mut job.memory_context, &s.builds);
             if continuing {
                 job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
+                job.completion_requirements = settled.as_ref().and_then(|job| job.completion_requirements.clone());
                 if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
                     job.intent = previous.intent;
                     job.active_request = previous.active_request;
@@ -664,6 +674,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if job.construction_required != Some(true) {
                 job.construction_required = decision.construction_required.or(job.construction_required);
             }
+            requirements::retain(&mut job, decision.completion_requirements);
             if let Some(brief) = &decision.build_brief {
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
@@ -707,9 +718,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
             } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
                 job.feature_nudges += 1;
-                let missing = status::missing_building_features(&job).join(", ");
+                let missing = requirements::missing(&job).join(", ");
                 job.validation_errors.push(json!({"source":"local.validation","code":"building_features_missing",
-                    "reason":format!("No placement receipt yet covers the requested {missing}. Place them with real registry ids (door, glass_pane windows, red_bed, crafting_table, stairs chairs) or report a concrete obstruction before claiming done.")}));
+                    "reason":format!("Missing verified changed-block evidence or declaration for: {missing}. Declare requirements from active_request if unknown; otherwise finish the retained requirements or report a concrete obstruction before claiming done.")}));
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 s.active = Some(job);
             } else {
