@@ -551,7 +551,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "99d4fa4397670383d9dd44d4e459bf28864684d247cb9414cbcc11e352e703c0",
+    "executableSignature": "cc8fea78706df3c43c54291ba5b4a792e68891c1d70ea12ca415ff56cf49afb5",
     "callsSignature": "6dfb34143e8044f4dcd6517f5160992535349cdb8896986a4f7b13f7fa6d4f25",
     "callCount": 26,
     "sendSites": [
@@ -7014,9 +7014,9 @@
   },
   "evals/stories/claims-mutation.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4db06c8e0c7cc501f6873de5f715f8c9754e405ff4358b92c1db2b914200790c",
-    "callsSignature": "1da09bcd5dd6a517f1bda0486fb54a21f3d9dcae7d6efb3e232b832b8994314a",
-    "callCount": 115,
+    "executableSignature": "fdd428959dccd90b3a8a518bc928e24758e60ed88acbac4809ffa591c5ffff46",
+    "callsSignature": "e0497c88899fdb0899e89b5cf3010f24d4c8ca5f7d2bd269c5b1dff5e297b050",
+    "callCount": 116,
     "sendSites": [],
     "imports": [
       {

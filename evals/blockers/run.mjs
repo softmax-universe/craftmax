@@ -22,6 +22,8 @@ export function request(c) {
   const data = sensor.value.properties.bodies.items.properties.data.properties;
   delete data.perception;
   delete data.container_memory;
+  // Placement evidence postdates this frozen corpus; omit it only in replay.
+  delete data.evidence;
   // Entity identity/name observations were added after this frozen corpus.
   const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
   delete entities.entity; delete entities.name;

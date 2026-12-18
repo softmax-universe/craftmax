@@ -141,6 +141,7 @@ jobs:
         run: |
           timeout 45s bash -euo pipefail -c '
             if [ "${{ matrix.shard }}" = "ops" ]; then
+              node --test client-adapter/test/*.test.mjs
               npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
               node --test ops/timeline/*.test.mjs ops/inspector/*.test.mjs ops/report/report.test.mjs ops/oncall/docs.test.mjs
             else
