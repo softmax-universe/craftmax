@@ -195,12 +195,18 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     roster.replaceChildren(...buttons);
   }
 
+  const refusalText = args => {
+    const reason = typeof args?.reason === 'string' ? args.reason.trim() : '';
+    return `Plan refused by safety/skill validator${reason ? `: ${reason}` : ''}`;
+  };
+
   function updateMission(data) {
     const cap = data?.capability ?? data?.op;
     const args = data?.args ?? data;
     const card = node('mission-card');
     if (cap === 'product.report' || args?.intent != null || args?.progress != null) {
-      const phase = args?.progress?.phase ?? args?.phase ?? 'working';
+      const phase = args?.status === 'refused' ? 'blocked' : args?.progress?.phase ?? args?.phase ?? 'working';
+      if (node('mission-thought')) node('mission-thought').textContent = args?.status === 'refused' ? refusalText(args) : '';
       const done = args?.progress?.done, total = args?.progress?.total;
       const unit = args?.progress?.unit ?? 'steps';
       if (args?.intent && node('mission-intent')) node('mission-intent').textContent = String(args.intent);
@@ -245,7 +251,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
 
   function toFeedEntry(type, data, sequence) {
     const cap = data?.capability;
-    const args = data?.args ?? {};
+    const args = data?.args ?? data ?? {};
+    if (['action', 'build-plan'].includes(type) && cap === 'product.report' && args.status === 'refused') {
+      return { seq: sequence, layer: 'ops', tone: 'error', label: 'refused', text: refusalText(args) };
+    }
     if (type === 'chat' && (typeof data?.text === 'string' || typeof data === 'string')) {
       return { seq: sequence, layer: 'chat', tone: data?.role === 'user' ? 'user' : 'reply',
         label: data?.role === 'user' ? 'You' : activeHelperName(), text: typeof data === 'string' ? data : data.text };
@@ -312,7 +321,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         det.className = 'receipt';
         det.setAttribute('data-tone', e.tone);
         const sum = document.createElement('summary');
-        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.text.slice(0, 72)}`;
+        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.tone === 'error' ? e.text : e.text.slice(0, 72)}`;
         const body = document.createElement('div');
         renderMarkdown(body, e.text);
         det.append(sum, body);
