@@ -59,7 +59,7 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
     Ok(())
 }
 
-fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
+pub(super) fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(bad());
     }
@@ -107,6 +107,11 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
         "build_plan" if m.contains_key("bench") => {
             if m.len() != 1 { return Err(bad()); }
             let steps = bench::steps(&m["bench"])?;
+            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
+        }
+        "build_plan" if m.contains_key("fountain") => {
+            if m.len() != 1 { return Err(bad()); }
+            let steps = fountain::steps(&m["fountain"])?;
             return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
         }
         "build_plan" => {
