@@ -185,6 +185,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["status"], "timed_out");
         assert_eq!(outcome["result"]["code"], "deadline");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
+        assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);

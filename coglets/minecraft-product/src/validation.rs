@@ -215,7 +215,7 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
     // An incomplete Actor program ran its completed prefix and at most the one
     // failed step; later steps were never dispatched, so they neither confirm a
     // fill nor can they have removed anything.
-    let ran = match (op, steps, evidence["completed_steps"].as_u64()) {
+    let ran = match (op, steps, evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64())) {
         ("actor.assign_program", Some(steps), Some(n)) if !complete && row["outcome"]["source"] == "actor" =>
             Some((steps, n as usize)),
         _ => None,

@@ -760,6 +760,9 @@ pub(crate) async fn run(
                 );
             };
             let mut steps = Vec::with_capacity(raw_steps.len());
+            // steps.len() after each original plan step: parcel slicing expands
+            // one plan step into several dispatched steps.
+            let mut plan_ends: Vec<usize> = Vec::with_capacity(raw_steps.len());
             for step in raw_steps {
                 let (Some(op), Some(args)) = (
                     step["op"].as_str().filter(|op| op.starts_with("mc.")),
@@ -808,6 +811,7 @@ pub(crate) async fn run(
                         json!({"completed_steps": 0}),
                     );
                 }
+                plan_ends.push(steps.len());
             }
             if steps.is_empty() {
                 return actor_outcome(
@@ -816,7 +820,7 @@ pub(crate) async fn run(
                     json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
                 );
             }
-            run_steps(
+            let mut outcome = run_steps(
                 steps,
                 "build_plan_completed",
                 action,
@@ -824,7 +828,14 @@ pub(crate) async fn run(
                 paused,
                 fabric,
             )
-            .await
+            .await;
+            // `completed_steps` counts dispatched parcels; receipt validation
+            // indexes the original plan steps, so report that count too.
+            if let Some(done) = outcome["result"]["evidence"]["completed_steps"].as_u64() {
+                let plan_done = plan_ends.iter().take_while(|end| **end as u64 <= done).count();
+                outcome["result"]["evidence"]["completed_plan_steps"] = json!(plan_done);
+            }
+            outcome
         }
         "clear_area" => match slice_clear_area_parcels(&program["params"]) {
             Ok(steps) if steps.is_empty() => actor_outcome(

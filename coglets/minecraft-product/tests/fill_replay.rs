@@ -485,3 +485,29 @@ fn undispatched_actor_steps_cannot_reopen_a_completed_fill() {
         assert_eq!(acts(&h), acted, "undispatched clear reopened fill, age={age}");
     }
 }
+
+/// The Actor counts dispatched parcels in `completed_steps`; a sliced fill makes that
+/// larger than the plan-step index, so a later clear must not be treated as executed.
+#[test]
+fn sliced_parcels_do_not_make_undispatched_plan_steps_look_executed() {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let steps = json!([
+            {"skill":"fill_area","args_json":r#"{"block":"minecraft:stone","x":0,"x2":19,"y":81,"y2":81,"z":0,"z2":19}"#},
+            {"skill":"clear_area","args_json":r#"{"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}"#}
+        ]);
+        decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+        assert_eq!(h.actions.last().unwrap().capability, "actor.assign_program");
+        let id = h.actions.last().unwrap().id.clone();
+        // Three parcels of the first plan step finished; the fourth failed. No plan step completed.
+        let ev = json!({"completed_steps":3,"completed_plan_steps":0,"failed_step":3,"completed_cells":288});
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"timed_out","evidence":ev}}).to_string()}), &corr).unwrap();
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "undispatched clear reopened fill via parcel count, age={age}");
+    }
+}
