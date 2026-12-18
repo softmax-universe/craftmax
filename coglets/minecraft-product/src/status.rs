@@ -81,12 +81,14 @@ pub(crate) fn tree_projection(row: &Value) -> Value {
     for step in steps.into_iter().flatten() {
         let op = step["op"].as_str().unwrap_or("");
         let a = &step["args"];
-        if !matches!(op, "mc.place" | "mc.fill_area") || !tree_block(a) { continue; }
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { continue; }
+        if op != "mc.clear_area" && a["block"].as_str().is_none() { continue; }
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2"] {
             if let Some(n) = a[key].as_i64() { geometry.insert(key.into(), n.into()); }
         }
         geometry.insert("block".into(), a["block"].clone());
+        if op == "mc.clear_area" { geometry.insert("blocks".into(), a["blocks"].clone()); }
         geometry.insert("hollow".into(), Value::Bool(a["hollow"] == true));
         projected.push(serde_json::json!({"op":op,"args":geometry}));
     }
@@ -159,18 +161,36 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
 }
 
 fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cells) -> bool {
-    if !tree_block(args) || !matches!(op, "mc.place" | "mc.fill_area") { return true; }
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
-    let (x2,y2,z2) = if op == "mc.fill_area" { (int("x2").unwrap_or(x),int("y2").unwrap_or(y),int("z2").unwrap_or(z)) } else { (x,y,z) };
+    let (x2,y2,z2) = if op == "mc.place" { (x,y,z) } else { (int("x2").unwrap_or(x),int("y2").unwrap_or(y),int("z2").unwrap_or(z)) };
     let (lo,hi) = ([x.min(x2),y.min(y2),z.min(z2)],[x.max(x2),y.max(y2),z.max(z2)]);
     if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
+    let inside = |c: &[i64; 3]| (0..3).all(|i| c[i] >= lo[i] && c[i] <= hi[i]);
+    let covered = |c: &[i64; 3]| inside(c) && (args["hollow"] != true || (0..3).any(|i| c[i] == lo[i] || c[i] == hi[i]));
+    // Later receipts overwrite earlier cells: a non-tree block (ornament wool, air, a star) or a
+    // clear_area removes leaves/logs it covers, so the done gate sees the surviving silhouette (#1043).
+    let tree = tree_block(args);
+    let block = args["block"].as_str().unwrap_or("");
+    let allowed = |name: &str| args["blocks"].as_array().is_none_or(|list| list.iter()
+        .any(|b| b.as_str().is_some_and(|b| b.trim_start_matches("minecraft:") == name)));
+    if op == "mc.clear_area" {
+        logs.retain(|c| !(covered(c) && allowed("spruce_log")));
+        leaves.retain(|c| !(covered(c) && allowed("spruce_leaves")));
+        return true;
+    }
+    if !tree {
+        logs.retain(|c| !covered(c));
+        leaves.retain(|c| !covered(c));
+        return true;
+    }
     for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
-        let edge = [cx,cy,cz].iter().enumerate().any(|(i,v)| *v == lo[i] || *v == hi[i]);
-        if args["hollow"] != true || edge {
-            if args["block"].as_str().unwrap().ends_with("spruce_log") { logs.insert([cx,cy,cz]); } else { leaves.insert([cx,cy,cz]); }
-            if logs.len() + leaves.len() > MAX_TREE_CELLS { return false; }
-        }
+        let cell = [cx,cy,cz];
+        if !covered(&cell) { continue; }
+        logs.remove(&cell); leaves.remove(&cell);
+        if block.ends_with("spruce_log") { logs.insert(cell); } else { leaves.insert(cell); }
+        if logs.len() + leaves.len() > MAX_TREE_CELLS { return false; }
     } } }
     true
 }
