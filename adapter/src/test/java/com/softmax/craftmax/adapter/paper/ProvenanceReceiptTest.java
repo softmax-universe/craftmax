@@ -33,7 +33,7 @@ class ProvenanceReceiptTest {
         when(mob.getWorld()).thenReturn(world); when(mob.isValid()).thenReturn(true);
         when(mob.getLocation()).thenAnswer(c -> new Location(world,.5,64.5,.5));
         when(mob.getEyeLocation()).thenAnswer(c -> new Location(world,.5,64.5,.5));
-        when(world.getMinHeight()).thenReturn(-64); when(world.getMaxHeight()).thenReturn(320);
+        when(world.getMinHeight()).thenReturn(-64); when(world.getMaxHeight()).thenReturn(320); when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(world.getBlockAt(0,64,0)).thenReturn(block); when(world.getPlayers()).thenReturn(List.of());
         when(block.getLocation()).thenAnswer(c -> new Location(world,0,64,0));
         when(block.getY()).thenReturn(64);
