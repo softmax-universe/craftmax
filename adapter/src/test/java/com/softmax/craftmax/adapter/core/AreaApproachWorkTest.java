@@ -27,6 +27,23 @@ class AreaApproachWorkTest {
         assertEquals("area_cleared",w.results.getFirst().code());
         assertTrue(w.moves.stream().anyMatch(p->side.distance(p)<.001));
     }
+    // #1041: the same enclosed upper-floor geometry made mc.fill_area fail as
+    // "interrupted" (out_of_reach, no approach stance) on every retry until the
+    // curriculum observation deadline expired. Floor fills need the lower side stance too.
+    @Test void fillsCeilingFromBelowAndBesideObstructedCentre() {
+        Vec3 side=new Vec3(2.5,4.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public boolean blocked(Vec3 p){return p.x()==.5 && p.z()==.5 && p.y()<5;}
+            public String observeCheckFrom(Action a,Vec3 feet){return feet.distance(side)<.001?null:"out_of_reach";}
+            public String block(Action a){return "minecraft:air";}
+        };
+        w.at=new Vec3(-6,4.1,.5);
+        Map<String,Object> args=new LinkedHashMap<>(box(0,5,0,0,5,0));
+        args.put("block","minecraft:oak_planks");
+        w.submit(new Action("ceilingFill","mc.fill_area","h_one",30,args));w.tick(200);
+        assertEquals("area_filled",w.results.getFirst().code());
+        assertTrue(w.moves.stream().anyMatch(p->side.distance(p)<.001));
+    }
     @Test void picksVantageWithMostRemainingReachableCellsAndStaysThere() {
         Vec3 near=new Vec3(.5,2.1,.5),cluster=new Vec3(2.5,2.1,.5);
         FlyingWorld w=new FlyingWorld(){
