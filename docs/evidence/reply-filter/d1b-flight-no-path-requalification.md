@@ -75,3 +75,15 @@ passed checkStoryExecution, and retained an unchanged 827-file source manifest.
 Elapsed seconds: 167.530, 163.681, 12.715, 12.758, 3.400, 3.083.
 Fixture teardown succeeded. Repopt doctor: 166 checks pass. No feature logic,
 thresholds, or safety gates changed; no repeat cold review was run.
+
+## Conflict-only integration of main 5b616704 (run 55)
+
+Preserved captures at ab001595 and 5b616704 via original-source historical
+entries, combining both branches' prior history. Rebuilt the integrated adapter;
+TaskRunnerTest passes. `d1b-run55-integration-capture.mjs` ran all six public CLI
+commands serially against an owned disposable loopback Paper 26.4 fixture with
+fill_area enabled. All exited 0 with empty stderr and passed checkStoryExecution;
+the 827-file source manifest stayed unchanged. Elapsed seconds: 164.654,
+164.055, 12.600, 12.867, 2.361, 2.390. Fixture teardown succeeded.
+D1b evidence tests: 155/155 pass. Repopt doctor: 166 checks pass. Fast gate passes.
+No feature logic, thresholds, or safety gates changed; no repeat cold review.
