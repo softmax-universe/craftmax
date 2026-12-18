@@ -223,12 +223,23 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
         let Some(target) = mutation_bounds(op, args) else { continue; };
-        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b|
-            (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1));
+        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b| {
+            let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
+            let inside_hollow = op == "mc.fill_area" && a["hollow"] == true
+                && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
+            intersects && !inside_hollow
+        });
         let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
             && a["block"] == args["block"]
             && a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false);
-        if primitives[..i].iter().any(|(op, a)| overlaps(op, a)) { continue; }
+        let mut reopened = false;
+        for (prior_op, a) in primitives[..i].iter().rev() {
+            if *prior_op == "mc.fill_area" && same_fill(a) {
+                return Err("fill_already_complete: duplicate fill in the same plan; build the next missing part instead".into());
+            }
+            if overlaps(prior_op, a) { reopened = true; break; }
+        }
+        if reopened { continue; }
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);

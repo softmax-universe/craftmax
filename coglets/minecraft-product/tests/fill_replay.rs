@@ -168,3 +168,33 @@ fn compacted_actor_geometry_keeps_completed_fills_and_overlapping_clears() {
         assert_eq!(acts(&h), acted + usize::from(clear), "compacted clear={clear}");
     }
 }
+#[test]
+fn duplicate_fill_steps_are_rejected_even_after_clear() {
+    for clear in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Build floor","advertised_ops":["mc.fill_area","mc.clear_area"]}), &corr).unwrap();
+        let acted = h.actions.len();
+        let mut steps = Vec::new();
+        if clear { steps.push(json!({"skill":"clear_area","args_json":json!({"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()})); }
+        for _ in 0..2 { steps.push(json!({"skill":"fill_area","args_json":FILL})); }
+        decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+        assert_eq!(h.actions.len(), acted);
+    }
+}
+
+#[test]
+fn hollow_shell_does_not_invalidate_interior_fill() {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        let shell = json!({"block":"minecraft:oak_planks","x":392,"x2":397,"y":80,"y2":82,"z":8,"z2":13,"hollow":true});
+        plan(&mut h, &corr, &shell.to_string());
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted, "shell does not touch interior, age={age}");
+    }
+}
