@@ -8,6 +8,21 @@ fn skill_contract(id: &str) -> String {
         .unwrap_or_else(|| "an installed skill ID from the catalog".into())
 }
 
+/// Accepts a string, null, or the echoed `{"kind":"inline_build_brief","summary":..}` object.
+pub(crate) fn deserialize_build_brief<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(Value::Object(m)) => match m.get("summary") {
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            _ => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+        },
+        Some(_) => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+    }
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
