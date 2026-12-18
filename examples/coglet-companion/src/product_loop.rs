@@ -587,6 +587,22 @@ mod tests {
         assert_eq!(compact["result"]["evidence"]["truncated"], true);
     }
     #[test]
+    fn compact_receipt_sheds_spatial_grids_but_keeps_pad() {
+        let heights: Vec<Vec<i32>> = (0..60).map(|_| vec![-2048; 25]).collect();
+        let surfaces: Vec<String> = (0..25).map(|_| "N".repeat(25)).collect();
+                let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{
+            "what":"heightmap","origin":{"x":-12,"z":-12},"radius":12,"truncated":false,
+            "heights":heights,"surfaces":surfaces,
+            "suggested_pad":{"x":1,"y":63,"z":2,"flatness_delta":0,"water_adjacent":false}}}});
+        assert!(outcome.to_string().len() > MAX_RECEIPT_BYTES);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        let ev = &compact["result"]["evidence"];
+        assert_eq!(ev["what"], "heightmap");
+        assert_eq!(ev["origin"]["x"], -12);
+        assert_eq!(ev["suggested_pad"]["y"], 63);
+    }
+    #[test]
     fn compact_fill_receipt_keeps_confirmed_changes_for_world_memory() {
         let changed = json!([{"pos":{"x":390,"y":78,"z":8},
             "from":"minecraft:air","to":"minecraft:cobblestone"}]);

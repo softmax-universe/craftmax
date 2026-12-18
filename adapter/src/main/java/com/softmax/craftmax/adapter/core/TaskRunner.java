@@ -89,7 +89,7 @@ public final class TaskRunner {
                 done.accept(new Result("done", "queried", "", body.blocks().query(what, args)));
             } catch (IllegalArgumentException e) {
                 if (!SPATIAL.contains(what)) throw e;
-                done.accept(Result.rejected("invalid_args", String.valueOf(e.getMessage())));
+                done.accept(Result.rejected("bad_args", String.valueOf(e.getMessage())));
             }
             return;
         }
