@@ -304,6 +304,16 @@ impl Telemetry {
         let data = json!({"creative_undo":self.undo_view()});
         let _ = events.send(self.retain("creative.undo", data));
     }
+    pub fn publish_undo_if_report(
+        &mut self,
+        events: &tokio::sync::broadcast::Sender<Value>,
+        journal: &Value,
+    ) {
+        let report = journal["actions"].as_array();
+        if report.is_some_and(|a| a.iter().any(|a| a["capability"] == "product.report")) {
+            self.publish_undo(events);
+        }
+    }
     pub fn undo_view(&self) -> Value {
         if crate::creative_undo::eligible(self) {
             self.undo

@@ -843,12 +843,7 @@ fn publish(
                 }
                 emit(kind, projection);
             }
-            if journal["actions"]
-                .as_array()
-                .is_some_and(|actions| actions.iter().any(|a| a["capability"] == "product.report"))
-            {
-                projection.publish_undo(events);
-            }
+            projection.publish_undo_if_report(events, journal);
         }
     }
 }
