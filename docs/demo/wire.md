@@ -158,10 +158,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
 | `mc.craft` | Output `item`, requested output `count` (1–64; rounded up to a whole recipe) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
 | `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
-| `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
-
-Fabric `mc.smelt` is opt-in under `optional-survival`. It uses a detached timed cargo transaction at a loaded, reachable, claimed, empty, unlit, unlocked ordinary furnace within four blocks. It automatically chooses carried coal/charcoal (one per eight inputs), supports vanilla-namespace 200-tick recipes, and never borrows furnace contents or gathers fuel. Cancellation, cargo changes, or workstation/protection changes discard the pending batch without spending cargo. Mixed input/fuel must fit the body inventory (a one-slot allay cannot carry that batch). Unit coverage is not physical furnace conformance.
-
+| `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`); Fabric optional-survival uses an idle nearby furnace and automatically selects carried coal/charcoal | Actual output `item`, `count` |
 | `mc.seal_liquid` | `liquid`, `radius` 1..4, `block` dirt/stone/cobblestone | Optional visible reachable sources then flow; carried blocks, safe dry support, never digs (`sealed`) | `pos`, `changed`, `descended` |
 | `mc.escape_liquid` | none | Optional nearest visible dry standable cell within 8; no digging (`escaped`) | `pos`, `changed`, `descended` |
 | `mc.dig_down` | `dist` 1..16 | Optional descent; refuses liquid neighbours and requires immediate safe support, stricter than drop <=3 (`descended`) | `pos`, `changed`, `descended` |
