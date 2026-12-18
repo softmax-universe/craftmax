@@ -50,9 +50,9 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         say(ctx, &reply, &job.correlation)?;
         job.concierge_reply = Some(reply.clone());
         job.last_reply = Some(reply);
-    } else {
-        // Fast intentionally chose silence; Slow must not add a stale preamble.
-        job.concierge_reply = Some(String::new());
     }
+    // A silent Fast handoff is not an acknowledgement. Leave concierge_reply
+    // unset so Slow can acknowledge alongside its first action/query; marking
+    // silence as spoken suppresses both stages and strands reply observers.
     Ok(route == Some("answer"))
 }
