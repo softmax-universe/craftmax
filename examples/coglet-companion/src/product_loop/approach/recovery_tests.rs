@@ -282,6 +282,35 @@ fn clear_progress_is_bounded_to_receipted_cells() {
 }
 
 #[test]
+fn clear_progress_rejects_noop_invalid_and_filter_excluded_transitions() {
+    for from in [
+        "",
+        "stone",
+        "minecraft:air",
+        "minecraft:cave_air",
+        "minecraft:void_air",
+        "minecraft:stone",
+    ] {
+        let mut args = clear_args();
+        args["blocks"] = json!(["minecraft:dirt"]);
+        let mut receipt = clear_receipt("done", "area_cleared", 0, 1);
+        receipt["evidence"]["changed"][0]["from"] = json!(from);
+        let mut progress = Progress::default();
+        progress.observe("mc.clear_area", &args, &json!({"result": receipt}));
+        assert_eq!(progress.completed, 0, "invalid transition from {from}");
+    }
+    let mut args = clear_args();
+    args["blocks"] = json!(["minecraft:stone"]);
+    let mut progress = Progress::default();
+    progress.observe(
+        "mc.clear_area",
+        &args,
+        &json!({"result": clear_receipt("done", "area_cleared", 0, 1)}),
+    );
+    assert_eq!(progress.completed, 1);
+}
+
+#[test]
 fn clear_progress_counts_each_confirmed_invocation_even_for_recleared_cells() {
     let final_receipt = clear_receipt("done", "area_cleared", 0, 4);
     let (out, calls) = run_actor_case(

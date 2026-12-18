@@ -39,8 +39,24 @@ impl Progress {
                 .map(|axis| cell["pos"][axis].as_i64())
                 .collect();
             let Some(pos) = pos else { continue };
+            let from = cell["from"].as_str();
+            let valid_from = from.is_some_and(|block| {
+                block
+                    .split_once(':')
+                    .is_some_and(|(namespace, name)| !namespace.is_empty() && !name.is_empty())
+                    && !matches!(
+                        block,
+                        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+                    )
+            });
+            let filter_allows = args.get("blocks").is_none_or(|filter| {
+                filter
+                    .as_array()
+                    .is_some_and(|blocks| blocks.contains(&cell["from"]))
+            });
             if cell["to"] != "minecraft:air"
-                || cell["from"].as_str().is_none()
+                || !valid_from
+                || !filter_allows
                 || !(0..3).all(|axis| {
                     (bounds[axis].min(bounds[axis + 3])..=bounds[axis].max(bounds[axis + 3]))
                         .contains(&pos[axis])
