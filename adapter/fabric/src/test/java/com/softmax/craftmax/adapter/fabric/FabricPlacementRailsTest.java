@@ -100,6 +100,23 @@ class FabricPlacementRailsTest {
             assertEquals(Blocks.OAK_LOG,world.get(f.target).getBlock());
         }
     }
+    @Test void canopyWitnessStillRequiresLiveSafetyAndDoesNotSurviveNewTask() {
+        tree();
+        var resources=new FabricNaturalResources(body);
+        var leaf=f.target.above(2).east();
+        assertNull(resources.check("clear",leaf,world.get(leaf)));
+        world.remove(leaf);
+        assertNull(resources.check("clear",f.target,world.get(f.target)));
+        world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
+        assertEquals("protected",resources.check("clear",f.target,world.get(f.target)));
+        world.remove(f.target.west());
+        assertEquals("protected",resources.check("next-clear",f.target,world.get(f.target)));
+        tree();
+        assertNull(resources.check("clear",leaf,world.get(leaf)));
+        world.remove(leaf);
+        resources.reset();
+        assertEquals("protected",resources.check("clear",f.target,world.get(f.target)));
+    }
     @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
         for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,
             Blocks.PINK_PETALS,Blocks.PEONY,Blocks.ROSE_BUSH,Blocks.LILAC,Blocks.SUNFLOWER,

@@ -5,6 +5,7 @@ mod follow;
 mod level;
 mod model_route;
 mod program;
+mod survey;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -47,9 +48,22 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
+fn model(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
-    let explicit_model = model_route::explicit(fast, nonempty_env);
+    // Runtime settings override only the Slow planner; Fast never inherits it.
+    let explicit_model = if fast {
+        model_route::explicit(true, nonempty_env)
+    } else {
+        Some(planner_model)
+            .filter(|m| !m.is_empty())
+            .or_else(|| model_route::explicit(false, nonempty_env))
+    };
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -142,6 +156,19 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     text.ok_or("model completion unavailable".into())
 }
 
+fn flight_settled(journal: &Value, id: &str) -> bool {
+    journal["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|event| {
+            matches!(
+                event["kind"].as_str(),
+                Some("body.receipt" | "body.not_dispatched")
+            ) && event["payload"]["action_id"] == id
+        })
+}
+
 fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
     let has_steer = journal["events"]
         .as_array()
@@ -173,8 +200,28 @@ pub(crate) async fn pump(
     fabric: Option<Fabric>,
 ) {
     let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
+    let mut active_survey_flight: Option<(String, String)> = None;
     while let Some(journal) = rx.recv().await {
-        if let Some((flight_id, _op)) = superseded_steer_flight(&journal) {
+        // Resolve both sources before dispatching actions: one stop per body/journal.
+        let survey_stop = active_survey_flight.take().and_then(|(body, id)| {
+            if flight_settled(&journal, &id) {
+                return None;
+            }
+            let still_active = telemetry.lock().ok().is_some_and(|t| {
+                t.product["active"]["flight"]["id"] == id
+                    && t.product["active"]["flight"]["superseded"] != true
+            });
+            if still_active {
+                active_survey_flight = Some((body, id));
+                None
+            } else {
+                Some(body)
+            }
+        });
+        let steer_stop = superseded_steer_flight(&journal).and_then(|(flight_id, _op)| {
+            if flight_settled(&journal, &flight_id) {
+                return None;
+            }
             let stop_body = telemetry.lock().ok().and_then(|t| {
                 (!paused.load(Ordering::SeqCst)
                     && t.connected
@@ -183,21 +230,27 @@ pub(crate) async fn pump(
                     .then(|| t.binding["body"].as_str().map(str::to_owned))
                     .flatten()
             });
-            if let (Some(body), Some(f)) = (stop_body, fabric.clone()) {
-                if let Some(prev) = pending_stops.remove(&body) {
-                    let _ = prev.await;
-                }
-                let target = body.clone();
-                let handle = tokio::spawn(async move {
-                    let _ = f
-                        .call(
-                            "mc.stop".into(),
-                            json!({"body": target, "args": {}, "deadline_s": 5}),
-                        )
-                        .await;
-                });
-                pending_stops.insert(body, handle);
+            stop_body
+        });
+        let stop_body = survey_stop.or(steer_stop).filter(|body| {
+            telemetry.lock().ok().is_some_and(|t| {
+                !paused.load(Ordering::SeqCst) && t.connected && t.binding["body"] == *body
+            })
+        });
+        if let (Some(body), Some(f)) = (stop_body, fabric.clone()) {
+            if let Some(prev) = pending_stops.remove(&body) {
+                let _ = prev.await;
             }
+            let target = body.clone();
+            let handle = tokio::spawn(async move {
+                let _ = f
+                    .call(
+                        "mc.stop".into(),
+                        json!({"body": target, "args": {}, "deadline_s": 5}),
+                    )
+                    .await;
+            });
+            pending_stops.insert(body, handle);
         }
         for request in journal["llm_requests"].as_array().into_iter().flatten() {
             let (request, t, p, r, api) = (
@@ -209,7 +262,10 @@ pub(crate) async fn pump(
             );
             tokio::spawn(async move {
                 let req = request.clone();
-                let result = tokio::task::spawn_blocking(move || model(&r, &req, &t, &p)).await;
+                let planner_model = api.settings.active().planner_model;
+                let result =
+                    tokio::task::spawn_blocking(move || model(&r, &req, &t, &p, planner_model))
+                        .await;
                 let payload = match result {
                     Ok(Ok(text)) => json!({"request_id":request["id"],"decision_json":text}),
                     _ => {
@@ -246,6 +302,18 @@ pub(crate) async fn pump(
                     let _ = handle.await;
                 }
             }
+            let is_survey = action["args"]["args_json"]
+                .as_str()
+                .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                .is_some_and(|args| args["program"] == "survey_site");
+            if is_survey {
+                active_survey_flight = telemetry.lock().ok().and_then(|t| {
+                    Some((
+                        t.binding["body"].as_str()?.to_owned(),
+                        action["id"].as_str()?.to_owned(),
+                    ))
+                });
+            }
             let (action, t, p, f, api) = (
                 action.clone(),
                 telemetry.clone(),
@@ -271,6 +339,9 @@ pub(crate) async fn pump(
                     let outcome = match args["program"].as_str() {
                         Some("follow_owner") => {
                             follow::run(&action, &args, &t, &p, f.as_ref()).await
+                        }
+                        Some("survey_site") => {
+                            survey::run(&action, &args, &t, &p, f.as_ref()).await
                         }
                         Some(name) => program::run(name, &action, &args, &t, &p, f.as_ref()).await,
                         None => {
