@@ -541,7 +541,7 @@ async fn call_with_approach_budget(
             t["y"].as_i64() > top
         });
     let short_probes = if reach && overhead_area {
-        1
+        interior_probes + 1
     } else {
         interior_probes
     };
