@@ -13,7 +13,7 @@ Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.RE
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
-- Fountain #1009: `build_plan.fountain` (centre x/z, ground+1 y): floor/rim/pedestal/water last. `fountain_plan`≠live proof; partial fills≠closure.
+- Fountain #1009: `build_plan.fountain`: floor/rim/pedestal/water last. Tests≠live proof; partial fill≠closure.
 - Planner: ≤32 actions; brief/blueprints/knowledge advisory; unknown≠air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo/native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README.
