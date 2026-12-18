@@ -40,7 +40,10 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done)) {
         let construction = if job.construction_required == Some(true) { Some(true) }
             else { decision.construction_required.or(job.construction_required) };
-        if let Some(gap) = crate::status::tree_foliage_gap(job, construction) {
+        // A claim with no placement attempt at all is handled by the construction nudge
+        // (#1010), which asks the planner to build; foliage evidence only judges attempts.
+        let unattempted = crate::status::needs_construction_nudge(job, decision.disposition.as_ref());
+        if let Some(gap) = crate::status::tree_foliage_gap(job, construction).filter(|_| !unattempted) {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
         }
     }

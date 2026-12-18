@@ -670,6 +670,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                         s.active = Some(job);
                         return Ok(());
                     }
+                    // Persistent unfinished-tree claims are an incomplete build needing help, not a
+                    // malformed plan (#1010 / #987 interplay).
+                    if reason.starts_with("tree_incomplete") {
+                        say(ctx, "The tree is still incomplete and I could not finish it.", &job.correlation)?;
+                        report(ctx, &job, "needs_help")?;
+                        s.settled = Some(job);
+                        return Ok(());
+                    }
                     say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
                     return report(ctx, &job, "refused");
                 }
