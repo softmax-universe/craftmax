@@ -23,13 +23,12 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
 - Model retries/strict Decision: `docs/runbooks/native-model-resilience.md`; Cargo `output_contract`: object action, encoded args_json (offline≠live latency).
-- `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠live Fabric timing.
+- Chat/Voice try Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides) first. `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠Fabric timing.
 - `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
 - Placement rails/tests: `adapter/placement-rails.md`.
 - Legacy Fast JS deleted; generic Fast belongs in Coglet.
 - Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Tests: `bench-approach.test.mjs`, `driver/conformance/bench-approach.test.mjs` (not curriculum proof).
-- `product_loop/approach.rs`: unique clamped targets, bounded zero-change retries. native-check lower cardinal stances below foliage/bowls. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠live curriculum.
+- `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. Area stance unchanged. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
 
 
 - Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
@@ -116,5 +115,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
-- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
+- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. Pending actions cannot speak Done before receipts. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
 
