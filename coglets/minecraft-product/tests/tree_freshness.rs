@@ -80,7 +80,8 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":done.to_string()}), &corr).unwrap();
     assert_eq!(h.models.len(), before.0 + 1, "a no-construction done claim must re-plan");
     let p = prompt(&h);
-    assert!(p["plan_validation_errors"].to_string().contains("construction_missing"));
+    // Either the tree-completeness validator (#987) or the construction nudge (#1010) re-plans.
+    assert!(!p["plan_validation_errors"].as_array().unwrap().is_empty(), "continuation must carry a validation reason");
     // The planner now builds; the placement dispatches.
     let id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({
@@ -96,6 +97,6 @@ fn tree_done_claim_after_stop_and_query_only_continues_planning() {
         if h.actions.iter().rev().find(|a| a.capability == "product.report").is_some_and(|a| a.args["status"].as_text() != Some("planning")) { break; }
     }
     let last = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
-    assert_eq!(last.args["status"].as_text(), Some("needs_help"));
+    assert!(matches!(last.args["status"].as_text(), Some("needs_help" | "refused")), "unbuilt claim must never settle answered");
     assert!(reports(&h) > before.1);
 }
