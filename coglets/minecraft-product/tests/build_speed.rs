@@ -156,6 +156,21 @@ fn gaze_grounded_small_builds_skip_planning_before_first_action() {
         assert!(guidance.contains(rule), "missing latency guidance: {rule}");
     }
 }
+// #988: the L2 furnished cottage missed the 20s first-action budget because the
+// whole building was serialized before the first dispatch. Prompt-contract
+// coverage only (not live inference timing).
+#[test]
+fn furnished_cottage_first_response_is_a_bounded_batch() {
+    let (h, _) = start("Build a furnished cottage here with windows, a door, a bed, a table and chairs.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["first world action within 20 seconds", "multi-room or furnished building such as a cottage or house",
+        "at most 8 steps covering only the site clear, floor/foundation and first wall course",
+        "emit the remaining walls, windows, door, roof and furniture",
+        "never one whole-building batch before the first dispatch"] {
+        assert!(guidance.contains(rule), "missing cottage first-batch rule: {rule}");
+    }
+}
 #[test]
 fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
     let mut h = MemoryHost::default();
@@ -317,7 +332,7 @@ fn christmas_tree_first_response_is_minimal_so_first_action_meets_latency_budget
         "goal_title of at most 8 words", "omit build_brief or keep it under 240 bytes"] {
         assert!(guidance.contains(rule), "missing first-response latency guidance: {rule}");
     }
-    assert!(!guidance.contains("at most 8 steps"), "stale 8-step first batch bound");
+    assert!(!guidance.contains("at most 8 steps covering only the site clear, trunk or base"), "stale 8-step tree first batch bound");
     let brief = p["output"]["build_brief"].as_str().unwrap();
     assert!(brief.contains("under 240 bytes") && brief.contains("counts model output time"), "{brief}");
 }
