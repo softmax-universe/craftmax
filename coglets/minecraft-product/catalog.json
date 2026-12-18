@@ -35,13 +35,13 @@
       "id": "place",
       "version": 1,
       "op": "mc.place",
-      "description": "Place one block on support within reach. Use carried stock or the enabled creative palette. args_json: {x,y,z,block,face?,state?}; state is a block property string such as [facing=north,half=top] or minecraft:oak_stairs[facing=north]. Valid native properties only; single-cell placement (door halves/bed parts separately). face top,bottom,north,south,east,west,side. Never invent stock."
+      "description": "Place one non-air block on support within reach. Air is not placement or clearing; use dig for an observed obstruction. Use carried stock or the enabled creative palette. args_json: {x,y,z,block,face?,state?}; state is a block property string such as [facing=north,half=top] or minecraft:oak_stairs[facing=north]. Valid native properties only; single-cell placement (door halves/bed parts separately). face top,bottom,north,south,east,west,side. Never invent stock."
     },
     {
       "id": "fill_area",
       "version": 1,
       "op": "mc.fill_area",
-      "description": "Fill empty cells in an inclusive box of at most 96 cells. args_json: {x,y,z,x2,y2,z2,block,hollow?}; hollow is boolean and includes the roof and floor. Use namespaced block IDs and check stock when required by the play profile."
+      "description": "Fill empty cells with non-air blocks in an inclusive box of at most 96 cells. Never use minecraft:air, cave_air or void_air to clear; use dig for one observed obstruction or clear_area with grounded bounds/floor_y. args_json: {x,y,z,x2,y2,z2,block,hollow?}; hollow is boolean and includes the roof and floor. Use namespaced block IDs and check stock when required by the play profile."
     },
     {
       "id": "clear_area",
