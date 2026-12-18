@@ -184,7 +184,11 @@ fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cel
     for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
         let edge = [cx,cy,cz].iter().enumerate().any(|(i,v)| *v == lo[i] || *v == hi[i]);
         if args["hollow"] != true || edge {
-            if args["block"].as_str().unwrap().ends_with("spruce_log") { logs.insert([cx,cy,cz]); } else { leaves.insert([cx,cy,cz]); }
+            // Receipts replay in order: a later placement overwrites the earlier block in that
+            // cell, so leaves over a trunk cell are a trunk gap (independent "trunk discontinuous").
+            let cell = [cx,cy,cz];
+            if args["block"].as_str().unwrap().ends_with("spruce_log") { leaves.remove(&cell); logs.insert(cell); }
+            else { logs.remove(&cell); leaves.insert(cell); }
             if logs.len() + leaves.len() > MAX_TREE_CELLS { return false; }
         }
     } } }

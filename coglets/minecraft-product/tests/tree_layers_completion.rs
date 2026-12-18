@@ -151,3 +151,27 @@ fn legacy_actor_summary_without_geometry_is_not_completion_evidence() {
     done(&mut h,true);
     assert_ne!(last_report(&h).as_deref(),Some("answered"));
 }
+
+// #1051: independent verification refused "tree trunk discontinuous" after a leaf fill
+// covered a trunk log. Offline scripted receipts, not live Fabric/inference proof.
+#[test]
+fn leaf_fill_overwriting_a_trunk_log_is_not_a_contiguous_trunk() {
+    let mut h = start("Build a Christmas tree here with layered spruce leaves, ornaments, a star and presents.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    leaf_tier(&mut h, 78, 2);
+    leaf_tier(&mut h, 79, 2);
+    leaf_tier(&mut h, 80, 1);
+    // Observed failure: an overlapping leaf fill included the central trunk cell at y=79.
+    fill(&mut h, "minecraft:spruce_leaves", [342, 79, 8], [346, 79, 8]);
+    let reports = h.actions.iter().filter(|a| a.capability == "product.report").count();
+    let before = h.models.len();
+    done(&mut h, true);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "product.report").count(), reports);
+    assert_eq!(h.models.len(), before + 1, "planner must receive tree_incomplete feedback");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"]["validation_errors"][0]["reason"].as_str().unwrap().contains("trunk is not contiguous"));
+    // Repair: re-place the overwritten log, then the claim is accepted.
+    fill(&mut h, "minecraft:spruce_log", [344, 79, 8], [344, 79, 8]);
+    done(&mut h, true);
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
