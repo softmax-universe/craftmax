@@ -226,6 +226,23 @@ pub(super) fn normalize_timing(value: Value) -> Value {
     }
 }
 
+fn is_stt_hallucination(text: &str) -> bool {
+    let text = text.to_ascii_lowercase();
+    [
+        "http://",
+        "https://",
+        "please see the complete disclaimer",
+        "thank you for watching",
+        "thanks for watching",
+        "subscribe to",
+        "subtitles by",
+        "translated by",
+        "amara.org",
+    ]
+    .iter()
+    .any(|artifact| text.contains(artifact))
+}
+
 pub(super) async fn admit_voice_transcript(
     api: &Api,
     voice_turn: String,
@@ -233,6 +250,12 @@ pub(super) async fn admit_voice_transcript(
     text: String,
     timing: Option<Value>,
 ) -> std::result::Result<VoiceAdmission, (StatusCode, String)> {
+    if is_stt_hallucination(&text) {
+        return Err((
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Ignored non-speech transcription artifact".into(),
+        ));
+    }
     let timing = timing.map(normalize_timing);
     if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
         return Err((StatusCode::CONFLICT, "paused; voice not admitted".into()));
