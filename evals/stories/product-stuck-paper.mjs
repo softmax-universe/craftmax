@@ -14,7 +14,8 @@ export async function collectPaperStuck({dataClass='minor',signal=AbortSignal.ti
  signal.throwIfAborted();
  const cleanup=[];
  try{
-  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass,signal});
+  // Walking navigation retains the clock-based stuck event; exhausted flights end with no_path.
+  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass,kind:'golem',signal});
   let host;
   return await withTeamHost({close(){host?.close();if(signal.aborted)f.session.close();}},signal,async()=>{
   const pos=f.e.position,x=Math.floor(pos.x),y=Math.floor(pos.y),z=Math.floor(pos.z);
