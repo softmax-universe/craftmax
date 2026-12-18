@@ -145,6 +145,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
         if v["op"] == "actor.assign_program" {
             row["tree_geometry"] = crate::status::tree_projection(&v);
+            row["fill_geometry"] = crate::validation::fill_projection(&v);
         }
         if let Some(hash) = args_hash {
             row["args_hash"] = Value::String(hash);

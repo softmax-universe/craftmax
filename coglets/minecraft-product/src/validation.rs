@@ -199,6 +199,21 @@ fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a
     } else { out.push((op, args)); }
 }
 
+/// Preserve only mutation geometry through receipt compaction, not verbose Actor args.
+pub(crate) fn fill_projection(row: &Value) -> Value {
+    if let Some(saved) = row.get("fill_geometry") { return saved.clone(); }
+    let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
+    let mut primitives = Vec::new();
+    primitive_calls(row["op"].as_str().unwrap_or(""), &args, &mut primitives);
+    Value::Array(primitives.into_iter().filter(|(op, a)| mutation_bounds(op, a).is_some()).map(|(op, a)| {
+        let mut geometry = serde_json::Map::new();
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "hollow"] {
+            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
+        }
+        serde_json::json!({"op":op,"args":geometry})
+    }).collect())
+}
+
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
 /// inspect compiled build-plan steps in execution order. Only an overlapping mutation
 /// after a completed receipt (or earlier in this batch) reopens its cells.
@@ -216,10 +231,9 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
         if primitives[..i].iter().any(|(op, a)| overlaps(op, a)) { continue; }
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
-            let Some(row_op) = row["op"].as_str() else { continue; };
-            let Some(a) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) else { continue; };
-            let mut previous = Vec::new();
-            primitive_calls(row_op, &a, &mut previous);
+            let geometry = fill_projection(&row);
+            let previous: Vec<_> = geometry.as_array().into_iter().flatten()
+                .filter_map(|p| p["op"].as_str().map(|op| (op, &p["args"]))).collect();
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.

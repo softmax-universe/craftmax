@@ -137,3 +137,34 @@ fn completed_build_plan_fill_cannot_be_replayed() {
     plan(&mut h, &corr, FILL);
     assert_eq!(acts(&h), acted, "completed Actor fill is not fresh progress");
 }
+fn age_receipts(h: &mut MemoryHost, corr: &str) {
+    for x in 1..=5 {
+        decision(h, corr, json!([{"skill":"goto","args_json":json!({"x":x,"y":81,"z":0,"r":1}).to_string()}]));
+        receipt(h, corr, json!({"status":"done","code":"arrived"}));
+    }
+}
+
+#[test]
+fn compacted_actor_geometry_keeps_completed_fills_and_overlapping_clears() {
+    for clear in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto"]}), &corr).unwrap();
+        if clear {
+            plan(&mut h, &corr, FILL);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        }
+        let mut steps = vec![if clear {
+            json!({"skill":"clear_area","args_json":json!({"x":393,"x2":396,"y":81,"y2":81,"z":9,"z2":12,"floor_y":80}).to_string()})
+        } else { json!({"skill":"fill_area","args_json":FILL}) }];
+        for x in 10..18 { steps.push(json!({"skill":"goto","args_json":json!({"x":x,"y":81,"z":0,"r":1}).to_string()})); }
+        decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+        let a = h.actions.last().unwrap();
+        assert_eq!(a.capability, "actor.assign_program");
+        let id = a.id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":{"skipped":[]}}}).to_string()}), &corr).unwrap();
+        age_receipts(&mut h, &corr);
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted + usize::from(clear), "compacted clear={clear}");
+    }
+}
