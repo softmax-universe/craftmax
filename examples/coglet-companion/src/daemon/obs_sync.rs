@@ -26,7 +26,34 @@ impl Tracker {
     pub(super) fn record_if_live(&mut self, wire: &Value, epoch: u64, live: &Value) {
         if wire["method"] == "mc.state" && !live.is_null() && wire["params"] == *live {
             self.record(epoch, live);
+        } else {
+            // A queued observation may predate an owner-thread receipt flush.
+            // Once dispatched it replaces the guest's state, so the live key is
+            // no longer evidence that the guest still holds the live observation.
+            self.reset();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn queued_stale_observation_invalidates_receipt_flush_key() {
+        let live = json!({"body":"h_pip","seq":2,"data":{"pos":{"x":5151}}});
+        let stale = json!({"body":"h_pip","seq":1,"data":{"pos":{"x":1}}});
+        let mut tracker = Tracker::default();
+        // Receipt B flushes the live state synchronously.
+        tracker.record(7, &live);
+        let live_key = normalized_observation_key(7, &live);
+        assert_eq!(tracker.last_emitted.as_deref(), Some(live_key.as_str()));
+        // The mailbox then delivers A, captured before that receipt flush.
+        tracker.record_if_live(&json!({"method":"mc.state","params":stale}), 7, &live);
+        // The next receipt must not skip B: the guest most recently saw A.
+        assert_ne!(tracker.last_emitted.as_deref(), Some(live_key.as_str()));
+        tracker.record_if_live(&json!({"method":"mc.state","params":live}), 7, &live);
+        assert_eq!(tracker.last_emitted.as_deref(), Some(live_key.as_str()));
     }
 }
 
