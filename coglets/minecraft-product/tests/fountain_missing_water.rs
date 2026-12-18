@@ -44,5 +44,15 @@ fn guidance_requires_water_for_every_fountain_as_its_own_requirement() {
     h.event(USER, "user.request", json!({"intent":"Build a small stone fountain here.",
         "advertised_ops":["mc.fill_area"]}), CORR).unwrap();
     let text = prompt(&h)["output"]["completion_requirements"].as_str().unwrap().to_owned();
-    assert!(text.contains("its own requirement") && text.contains("fountains always need it"));
+    assert!(text.contains("its own requirement") && text.contains("fountains need it by default"));
+}
+
+#[test]
+fn water_or_ice_alternative_is_still_accepted() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Fill the trench with water or ice.",
+        "advertised_ops":["mc.fill_area"]}), CORR).unwrap();
+    fill(&mut h, [1, 70, 1], [3, 70, 3], "minecraft:ice",
+        json!([{"name":"trench fill","any_of":["minecraft:water","minecraft:ice"]}]));
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"));
 }
