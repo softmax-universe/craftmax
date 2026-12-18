@@ -29,7 +29,7 @@ test('native chat and voice answer via Fast once without Slow or adapter work', 
   const init = spawn(bin, ['--init', '--approve-bootstrap', path.join(root, 'state')], { stdio: 'ignore' });
   assert.equal((await once(init, 'exit'))[0], 0);
   const child = spawn(bin, ['--daemon', path.join(root, 'state'), '127.0.0.1:0'], {
-    env: { ...process.env, CRAFTMAX_FAST_MODEL: 'gpt-5.4-nano', CRAFTMAX_MODEL: 'slow-must-not-run', LLM_MODEL: 'gpt-5.4', CRAFTMAX_MODEL_KEY: 'offline-fixture', CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions` }, stdio: ['ignore', 'pipe', 'pipe']
+    env: { ...process.env, CRAFTMAX_FAST_MODEL: 'fast-fixture', CRAFTMAX_MODEL: 'slow-must-not-run', LLM_MODEL: 'gpt-5.4', CRAFTMAX_MODEL_KEY: 'offline-fixture', CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions` }, stdio: ['ignore', 'pipe', 'pipe']
   });
   t.after(async () => { if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); } });
   let stdout = '', stderr = '';
@@ -50,7 +50,7 @@ test('native chat and voice answer via Fast once without Slow or adapter work', 
     assert.equal(requests.length, i + 1, 'no Slow round-trip');
   }
   for (const request of requests) {
-    assert.equal(request.model, 'gpt-5.4-nano');
+    assert.equal(request.model, 'fast-fixture');
     assert.equal(request.reasoning_effort, undefined);
     assert.equal(request.max_tokens ?? request.max_completion_tokens, 512);
   }
