@@ -40,11 +40,17 @@ jobs:
       - name: "Test: Gate adversarial tests, ratchet, tool docs, and recorded scores"
         run: |
           timeout 45s bash -euo pipefail -c '
-            python3 -m unittest discover -s scripts -p "test_file_size_ratchet.py" -v
-            python3 scripts/file_size_ratchet.py
-            node scripts/generate-tool-docs.mjs --check
-            node --test evals/test/regression-gate.test.mjs evals/test/physical-paths.test.mjs
-            bash scripts/check.sh fast
+            python3 -m unittest discover -s scripts -p "test_file_size_ratchet.py" -v &
+            p1=$!
+            python3 scripts/file_size_ratchet.py &
+            p2=$!
+            node scripts/generate-tool-docs.mjs --check &
+            p3=$!
+            node --test evals/test/regression-gate.test.mjs evals/test/physical-paths.test.mjs &
+            p4=$!
+            bash scripts/check.sh fast &
+            p5=$!
+            wait "$p1" "$p2" "$p3" "$p4" "$p5"
           '
       - uses: actions/upload-artifact@v4
         if: always()
@@ -348,7 +354,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1', '2', '3', '4', '5', '6', '7', '8', 'replay']
+        shard: ['1', '2', '3', '4', '5', '6', '7', '8', 'replay', 'd1']
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -408,8 +414,10 @@ jobs:
           timeout 45s bash -euo pipefail -c '
             if [ "${{ matrix.shard }}" = "replay" ]; then
               (cd evals && node --test test/replay.test.mjs)
+            elif [ "${{ matrix.shard }}" = "d1" ]; then
+              (cd evals && node --test test/d1-product-evidence.test.mjs)
             else
-              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
+              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1-product-evidence.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
               if [ "${{ matrix.shard }}" = "1" ]; then
                 node evals/stories/run.mjs --check-coverage
               fi
