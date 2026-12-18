@@ -1,6 +1,5 @@
 # CraftMax judge notes
-- Clear: native-bounded fixtures, per-invocation evidence, cumulative progress on failure/Stop/transport exits, malformed-skip rejection, unchanged final receipts. Loopback≠physical proof.
-- Bench #917: successful receipts/raised back can lack rear seats. `bench_plan`/`bench_layers`≠live inference; live claims require observed geometry.
+- Clear: native-bounded per-invocation evidence; retain failure/Stop/transport progress, reject malformed skips, preserve final receipts. Loopback≠physical.
 - #1028: check compaction/continuation keep requirements+changed-cell evidence; no early `face.say`. Offline≠live.
 - Bench #917: receipts/`bench_plan`/`bench_layers` do not prove rear seat blocks or live inference; require observed geometry.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
