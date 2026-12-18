@@ -690,10 +690,16 @@ fn changed_keeps_one_entry_per_distinct_material_before_filling() {
     let mut changed = Vec::new();
     merge_changed(&mut changed, &inner);
     assert_eq!(changed.len(), 12);
-    let tos: BTreeSet<_> = changed.iter().map(|c| c["to"].as_str().unwrap().to_string()).collect();
+    let tos: BTreeSet<_> = changed
+        .iter()
+        .map(|c| c["to"].as_str().unwrap().to_string())
+        .collect();
     assert!(tos.contains("minecraft:oak_planks") && tos.contains("minecraft:glass"));
     // A later step's new material displaces an earlier duplicate, never a unique one.
-    merge_changed(&mut changed, &json!({"evidence": {"changed": [change(99, "minecraft:dirt")]}}));
+    merge_changed(
+        &mut changed,
+        &json!({"evidence": {"changed": [change(99, "minecraft:dirt")]}}),
+    );
     assert_eq!(changed.len(), 12);
     assert!(changed.iter().any(|c| c["to"] == "minecraft:dirt"));
     assert!(changed.iter().any(|c| c["to"] == "minecraft:glass"));
