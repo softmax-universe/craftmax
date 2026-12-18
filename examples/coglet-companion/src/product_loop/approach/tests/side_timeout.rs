@@ -14,7 +14,11 @@ fn upper_story_air_cut_recovers_after_first_side_times_out() {
             let target = req["params"]["args"].clone();
             *seen.lock().unwrap() = target.clone();
             let open = matches!(
-                (target["x"].as_i64(), target["y"].as_i64(), target["z"].as_i64()),
+                (
+                    target["x"].as_i64(),
+                    target["y"].as_i64(),
+                    target["z"].as_i64()
+                ),
                 (Some(395), Some(95), Some(11)) | (Some(393), Some(93), Some(11))
             );
             return if open {

@@ -206,7 +206,11 @@ fn select_changed(entries: Vec<Value>) -> Vec<Value> {
         *flag = true;
         kept += 1;
     }
-    entries.into_iter().zip(keep).filter_map(|(e, k)| k.then_some(e)).collect()
+    entries
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(e, k)| k.then_some(e))
+        .collect()
 }
 
 /// Fold a completed step's receipt-backed changes into the program-wide sample.
