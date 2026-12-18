@@ -354,7 +354,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1', '2', '3', '4', '5', '6', '7', '8', 'replay', 'd1']
+        shard: ['1', '2', '3', '4', '5', '6', '7', '8', 'replay', 'd1', 'counterfactual']
     steps:
       - name: Filter changed paths (Compare API, fail closed)
         id: filter
@@ -426,9 +426,11 @@ jobs:
             if [ "${{ matrix.shard }}" = "replay" ]; then
               (cd evals && node --test test/replay.test.mjs)
             elif [ "${{ matrix.shard }}" = "d1" ]; then
-              (cd evals && node --test test/d1-product-evidence.test.mjs)
+              (cd evals && node --test --test-concurrency=2 test/d1-product-evidence.test.mjs test/product-min03-composition.test.mjs)
+            elif [ "${{ matrix.shard }}" = "counterfactual" ]; then
+              (cd evals && node --test test/counterfactual-trials.test.mjs)
             else
-              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1-product-evidence.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs|test/regression-gate.test.mjs|test/physical-paths.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
+              (cd evals && files=(); for f in test/*.test.mjs replies/story*.test.mjs build-quality/test/*.test.mjs creative-build/offline.test.mjs export/*.test.mjs arenas/*.test.mjs cogent-tutorial/test/*.test.mjs progression/*.test.mjs harbor/*/*.test.mjs colympics/maze-score.test.mjs; do case "$f" in test/action-stalls.test.mjs|test/replay.test.mjs|test/d1-product-evidence.test.mjs|test/d1b-product-evidence.test.mjs|build-quality/test/paper-runner.test.mjs|test/regression-gate.test.mjs|test/physical-paths.test.mjs|test/counterfactual-trials.test.mjs|test/product-min03-composition.test.mjs) ;; *) files+=("$f") ;; esac; done; node --test --test-concurrency=8 --test-shard=${{ matrix.shard }}/8 "${files[@]}")
               if [ "${{ matrix.shard }}" = "1" ]; then
                 node evals/stories/run.mjs --check-coverage
               fi
@@ -572,7 +574,8 @@ jobs:
           jobs_info = get_json(f'https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs?per_page=100')
 
           now = datetime.now(timezone.utc)
-          created = datetime.fromisoformat(run_info['created_at'].replace('Z', '+00:00'))
+          started_iso = run_info.get('run_started_at') or run_info['created_at']
+          created = datetime.fromisoformat(started_iso.replace('Z', '+00:00'))
           wall_s = (now - created).total_seconds()
 
           lines = ['### Craftmax PR/Merge-Queue CI Timing Report', '', '| Job | Exec (s) | Test Step (s) | Status |', '|---|---:|---:|---|']
