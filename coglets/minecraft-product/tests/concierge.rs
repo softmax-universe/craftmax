@@ -87,20 +87,24 @@ fn fast_answer_speaks_once_without_slow_or_body() {
 
 #[test]
 fn fast_handoff_acknowledges_once_then_requests_slow() {
-    let mut h = MemoryHost::default();
-    let id = fast_request(&mut h);
-    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":"I'll come over."}).to_string()}), &"1".repeat(32)).unwrap();
-    assert_eq!(h.models.len(), 2);
-    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
-    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], true);
-    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    for reply in [json!("I'll come over."), Value::Null] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], !reply.is_null(), "silence is not a spoken acknowledgement (#1099)");
+        assert_eq!(prompt["concierge_reply"], reply);
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), if reply.is_null() { 0 } else { 1 });
+    }
 }
 
-// #1107: Fast chose plan with a silent reply for "do a little dance"; Slow was told the
-// owner was already acknowledged, so the first spoken reply came only at completion (~17s).
+// #1107: Fast chose plan with a silent reply for a fresh physical request ("do a little
+// dance"); Slow must still acknowledge on Round 1 so the first spoken reply is not
+// deferred to job completion (submit_to_first_reply_ms live gate).
 #[test]
-fn silent_fast_plan_for_fresh_request_leaves_slow_to_acknowledge() {
+fn silent_fast_plan_for_fresh_physical_request_leaves_slow_to_acknowledge() {
     for intent in ["do a little dance", "fly away and bounce 5 times", "hello"] {
         let mut h = MemoryHost::default();
         let corr = "1".repeat(32);
@@ -115,14 +119,28 @@ fn silent_fast_plan_for_fresh_request_leaves_slow_to_acknowledge() {
 }
 
 #[test]
-fn silent_fast_plan_for_confirmation_stays_silent() {
+fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
     let mut h = MemoryHost::default();
-    let corr = "1".repeat(32);
-    h.event(USER, "user.request", json!({"intent":"yes please", "fast_concierge":true}), &corr).unwrap();
-    let id = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+    let corr = "6".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"follow me", "fast_concierge":true,
+        "advertised_ops":["mc.follow"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":fast,
+        "decision_json":r#"{"route":"plan","concierge_reply":null}"#}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], true);
+    assert_eq!(prompt["concierge_acked"], false);
+    assert!(prompt["instruction"].as_str().unwrap().contains("Otherwise on Round 1 include a brief immediate acknowledgement"));
+    let slow = h.models.last().unwrap().id.clone();
+    let payload = json!({"request_id":slow,"decision_json":json!({"reply":"Following you.",
+        "action":{"skill":"follow_owner","args_json":"{\"dist\":2}"}}).to_string()});
+    h.event(PLANNER, "model.result", payload.clone(), &corr).unwrap();
+    let speech = h.actions.iter().position(|a| a.capability == "face.say").unwrap();
+    let follow = h.actions.iter().position(|a| a.capability == "actor.assign_program").unwrap();
+    assert!(speech < follow, "acknowledgement must not await standing follow completion");
+    h.event(PLANNER, "model.result", payload, &corr).unwrap();
+    h.event(USER, "host.cancel", json!({}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
 }
 
 #[test]

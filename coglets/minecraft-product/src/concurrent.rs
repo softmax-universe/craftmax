@@ -2,7 +2,6 @@
 //! A live flight is never aborted by planning; speech and terminal verdicts that arrive while a
 //! real flight runs are deferred on the job and replayed when that flight retires.
 use super::*;
-use crate::steering::STEER_REPLACE;
 
 /// Is the job's current flight a real (non-survey) action?
 pub(crate) fn real_flight(job: &Job) -> bool {
