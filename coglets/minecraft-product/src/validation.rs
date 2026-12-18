@@ -227,7 +227,9 @@ fn completed_fill(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Stri
             let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
             let inside_hollow = op == "mc.fill_area" && a["hollow"] == true
                 && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
-            intersects && !inside_hollow
+            let inside_target_hollow = args["hollow"] == true
+                && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
+            intersects && !inside_hollow && !inside_target_hollow
         });
         let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
             && a["block"] == args["block"]

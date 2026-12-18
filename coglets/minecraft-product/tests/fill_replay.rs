@@ -198,3 +198,25 @@ fn hollow_shell_does_not_invalidate_interior_fill() {
         assert_eq!(acts(&h), acted, "shell does not touch interior, age={age}");
     }
 }
+#[test]
+fn interior_mutation_does_not_reopen_hollow_shell_in_history_or_batch() {
+    for batch in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        start(&mut h, &corr);
+        let shell = json!({"block":"minecraft:oak_planks","x":393,"x2":396,"y":80,"y2":82,"z":9,"z2":12,"hollow":true}).to_string();
+        let inner = json!({"block":"minecraft:oak_planks","x":394,"x2":395,"y":81,"y2":81,"z":10,"z2":11}).to_string();
+        plan(&mut h, &corr, &shell);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        if batch {
+            let acted = acts(&h);
+            decision(&mut h, &corr, json!([{"skill":"fill_area","args_json":inner},{"skill":"fill_area","args_json":shell}]));
+            assert_eq!(acts(&h), acted);
+        } else {
+            plan(&mut h, &corr, &inner);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            let acted = acts(&h);
+            plan(&mut h, &corr, &shell);
+            assert_eq!(acts(&h), acted);
+        }
+    }
+}
