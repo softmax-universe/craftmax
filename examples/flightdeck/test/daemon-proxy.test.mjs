@@ -106,3 +106,19 @@ test('PCM proxy streams NDJSON partials live before request body completes', asy
     { type: 'result', text: 'hello world', accepted: true, bytes: Buffer.byteLength(ndjson) },
   ]);
 });
+test('settings proxy preserves JSON, enforces 8192-byte cap, media and same origin before forwarding', async t => {
+  const ui = await fixture(t);
+  assert.equal((await fetch(ui.origin + '/api/settings')).status, 202);
+  const body = JSON.stringify({ planner_model: 'a'.repeat(8172) });
+  assert.equal(Buffer.byteLength(body), 8192);
+  const headers = { 'content-type': 'application/json', origin: ui.origin };
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers, body })).status, 202);
+  assert.equal(ui.requests[1].body.toString(), body);
+  assert.equal(ui.requests[1].headers.origin, undefined);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers, body: body + ' ' })).status, 413);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: '{}' })).status, 415);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'POST', headers: { ...headers, origin: 'https://foreign.test' }, body: '{}' })).status, 403);
+  assert.equal((await fetch(ui.origin + '/api/settings', { headers: { origin: 'https://foreign.test' } })).status, 403);
+  assert.equal((await fetch(ui.origin + '/api/settings', { method: 'PUT', headers, body: '{}' })).status, 404);
+  assert.equal(ui.requests.length, 2);
+});

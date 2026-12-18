@@ -17,9 +17,12 @@ on:
 permissions:
   contents: read
 
+# The group is scoped by event so a schedule/dispatch run on main never queues
+# behind or replaces a push run. Only superseded PR heads and superseded main
+# pushes are cancelled; merge_group refs are per queue entry and never cancelled.
 concurrency:
-  group: demo-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: demo-${{ github.event_name }}-${{ github.ref }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'superseding' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 jobs:
   # Explicit acceptance run; keep the normal PR smoke budget unchanged.
@@ -172,6 +175,7 @@ jobs:
       - name: Source LOC ratchet and checker unit tests (no dependencies)
         run: |
           python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' -v
+          python3 -m unittest discover -s scripts -p 'test_ci_workflow_contract.py' -v
           python3 scripts/file_size_ratchet.py
       - name: Install gate dependencies (models remain recorded-only)
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund

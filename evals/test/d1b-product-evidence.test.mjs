@@ -199,8 +199,10 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
- // Retain main's reflex qualification before waterline protocol integration.
- ['dcf220bf','d1b-product-stories.jsonl','d405e1ccdb5cf098784fe80261c265fd524063d0'],
+ // Preserve reflex integration qualification before perception's wire-schema changes.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
+ // Preserve perception integration before main's director provenance changes.
+ ['518a9ae6','d1b-product-stories.jsonl','518a9ae6'],
  // Keep waterline qualification before director evidence-isolation integration.
  ['7c5db929','d1b-product-stories.jsonl','7c5db929'],
  // Preserve actual spawn-schema executions before integrating newer main sources.
@@ -221,8 +223,18 @@ for(const [original,artifact,artifactRef] of [
  ['211e4598','d1b-product-stories.jsonl','211e4598'],
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
  ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
+ // Preserve main's provenance capture before perception wire integration.
+ ['650b1658','d1b-product-stories.jsonl','650b1658'],
  // Preserve provenance-overlay qualification before the world-tape schema addition.
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
+ // Preserve main's real executions before mesh port selection requalification.
+ ['68345936','d1b-pre-gol01-ports-product-stories.jsonl'],
+ // Preserve both branches' qualifications before this main integration.
+ ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9'],
+ ['77ce4832','d1b-product-stories.jsonl','77ce4832'],
+ ['50c424951','d1b-product-stories.jsonl','50c424951'],
+ // Preserve perception qualification before the world-tape schema integration.
+ ['62985f6b','d1b-product-stories.jsonl','3db5c334'],
  // Retain historical world-tape, waterline and pre-Fabric-parity executions.
  ['7c359247','d1b-product-stories.jsonl','42a5605e'],
  ['1f48d23f','d1b-product-stories.jsonl','fd4130de'],
@@ -231,6 +243,8 @@ for(const [original,artifact,artifactRef] of [
  ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
  // Preserve #909's qualification before #512 added the server-health source/schema.
  ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
+ // Preserve main's #926 recapture before mesh port selection requalification.
+ ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve approved fountain qualification before clearAir batching integration.
  ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
  // Preserve both sides of the dig-provenance integration before genuine combined-source requalification.
@@ -239,13 +253,38 @@ for(const [original,artifact,artifactRef] of [
  ['52f5fdd7','d1b-product-stories.jsonl','52f5fdd7'],
  // Preserve main's recording before dig-provenance integration.
  ['c0e6ad7b','d1b-product-stories.jsonl','c0e6ad7b'],
+ // Preserve #926 main capture before perception/container-memory integration.
  // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
  // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
  // Preserve both integrated parents before fresh combined-source qualification.
  ['0af26b57','d1b-product-stories.jsonl','0af26b57'],
- ['3a9180ab','d1b-product-stories.jsonl','3a9180ab']
+ ['3a9180ab','d1b-product-stories.jsonl','3a9180ab'],
+  // Preserve the dig-provenance branch capture before the latest main integration.
+  ['7a68be608','d1b-product-stories.jsonl','7a68be608'],
+ // Preserve both prior real capture sets before the post-#979 mesh-port integration.
+ ['a11bac646','d1b-product-stories.jsonl','a11bac646'],
+ ['76112eea','d1b-product-stories.jsonl','76112eea'],
+ // Preserve both exact-source capture sets before the latest main integration.
+ ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
+ ['3a9180abb','d1b-product-stories.jsonl','3a9180abb'],
+ // Preserve the real pre-AreaWork integration capture before refreshing assembled sources.
+ ['0da518ff5','d1b-product-stories.jsonl','0da518ff5'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
+ // Preserve main's #979 fresh capture before perception/container-memory integration.
+ ['95aec5f7','d1b-product-stories.jsonl','95aec5f7'],
+ // Preserve both sides of the conflict-only main integration before fresh executions.
+ ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ // Preserve main's #1049 capture before the perception/container-memory conflict-only integration.
+ ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
+ // Preserve both exact-source capture sets before this #572 integration requalification.
+ ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
+ ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
+ // Preserve main's capture before the dig-provenance receipt/schema sources were integrated.
+ ['01a248ccb088e3ed9382677957fd5707638a2310','d1b-product-stories.jsonl','01a248ccb088e3ed9382677957fd5707638a2310']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

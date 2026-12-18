@@ -20,7 +20,7 @@ fn non_empty_env(name: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn realtime_ws_url() -> Option<String> {
+pub(super) fn realtime_ws_url() -> Option<String> {
     if let Some(url) = non_empty_env("VOICE_STT_WS_URL") {
         let parsed = url::Url::parse(&url).ok()?;
         let loopback = matches!(parsed.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
@@ -35,6 +35,18 @@ fn realtime_ws_url() -> Option<String> {
         return None;
     }
     Some("wss://api.openai.com/v1/realtime?intent=transcription".into())
+}
+
+fn pcm_rms(pcm: &[u8]) -> f64 {
+    let samples = pcm.len() / 2;
+    if samples == 0 {
+        return 0.0;
+    }
+    let energy: f64 = pcm
+        .chunks_exact(2)
+        .map(|bytes| f64::from(i16::from_le_bytes([bytes[0], bytes[1]])).powi(2))
+        .sum();
+    (energy / samples as f64).sqrt()
 }
 
 pub(super) fn pcm_wav(pcm: &[u8]) -> Vec<u8> {
@@ -191,7 +203,7 @@ type WsConn =
 type WsSink = futures_util::stream::SplitSink<WsConn, Message>;
 type WsStream = futures_util::stream::SplitStream<WsConn>;
 
-async fn connect_realtime(ws_url: &str, api_key: &str) -> Option<(WsSink, WsStream)> {
+async fn connect_realtime(ws_url: &str, api_key: &str, model: &str) -> Option<(WsSink, WsStream)> {
     let mut req = ws_url.into_client_request().ok()?;
     let auth = format!("Bearer {api_key}").parse().ok()?;
     req.headers_mut().insert("Authorization", auth);
@@ -201,7 +213,9 @@ async fn connect_realtime(ws_url: &str, api_key: &str) -> Option<(WsSink, WsStre
         .ok()?;
     let (mut sink, mut source) = ws.split();
     let lang = non_empty_env("VOICE_STT_LANGUAGE");
-    let update = transcription_session_update(&VoiceContext::default(), lang.as_deref()).ok()?;
+    let mut update =
+        transcription_session_update(&VoiceContext::default(), lang.as_deref()).ok()?;
+    update["session"]["audio"]["input"]["transcription"]["model"] = json!(model);
     sink.send(Message::Text(update.to_string().into()))
         .await
         .ok()?;
@@ -232,11 +246,13 @@ async fn handle_stream(
     mut body_stream: axum::body::BodyDataStream,
     tx: mpsc::Sender<std::result::Result<Bytes, std::io::Error>>,
 ) {
+    let models = api.settings.active();
     let ws_url = realtime_ws_url();
     let mut ws_task = ws_url.as_deref().map(|u| {
         let u = u.to_string();
         let k = key.clone();
-        tokio::spawn(async move { connect_realtime(&u, &k).await })
+        let model = models.realtime_stt_model.clone();
+        tokio::spawn(async move { connect_realtime(&u, &k, &model).await })
     });
     let mut ws_sink: Option<WsSink> = None;
     let mut ws_source: Option<WsStream> = None;
@@ -409,8 +425,20 @@ async fn handle_stream(
     }
 
     if transcript.trim().is_empty() {
+        if pcm_rms(&pcm_buf) < 180.0 {
+            emit_line(
+                &tx,
+                json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
+            )
+            .await;
+            return;
+        }
         let wav = Bytes::from(pcm_wav(&pcm_buf));
-        transcript = match tokio::task::spawn_blocking(move || ingress::transcribe(wav)).await {
+        transcript = match tokio::task::spawn_blocking(move || {
+            ingress::transcribe(wav, models.wav_stt_model)
+        })
+        .await
+        {
             Ok(Ok(t)) => t,
             Ok(Err(e)) => {
                 emit_line(&tx, json!({"type":"error","error":e})).await;
