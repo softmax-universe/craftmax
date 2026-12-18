@@ -215,7 +215,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     }
     if (pendingBuild) {
       voxels = pendingBuild.cells;
-      node('build-summary').textContent = `Planned preview only · ${voxels.length}/${pendingBuild.total} voxels displayed (cap 4096) · not world completion`;
+      node('build-summary').textContent = `${pendingBuild.restored ? "Preview with confirmed restores" : "Planned preview only"} · ${voxels.length}/${pendingBuild.total} voxels displayed (cap 4096) · not world completion`;
       onVoxels?.(voxels);
       pendingBuild = null;
     }
@@ -233,7 +233,16 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
         if (!reason) delete trouble.reason;
       } else if (data?.capability === 'product.report') trouble = null;
     }
-    if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
+    if (key === 'build-plan' && value?.source === 'adapter' && value.restore) {
+      const { pos, to } = value.restore;
+      if (!['x', 'y', 'z'].every(k => Number.isInteger(pos?.[k])) || typeof to !== 'string') return;
+      const cells = (pendingBuild?.cells ?? voxels).filter(c => c.x !== pos.x || c.y !== pos.y || c.z !== pos.z);
+      if (!['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'].includes(to) && cells.length < 4096) {
+        cells.push({ ...pos, block: to, state: 'restored' });
+      }
+      pendingBuild = { cells, total: cells.length, restored: true };
+      dirtyBuild = true;
+    } else if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
       const projection = spatial(value);
       if (projection) { pendingBuild = projection; dirtyBuild = true; }
     }

@@ -111,7 +111,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
                 .get("count")
                 .and_then(Value::as_u64)
                 .is_some_and(|n| (1..=64).contains(&n)))
-        || (step.skill == "place" && !resource(m.get("block")))
+        || (step.skill == "place" && !placeable(m.get("block")))
         || (m.contains_key("expectedBlock") && !resource(m.get("expectedBlock")))
         || m.get("face").is_some_and(|v| {
             !["top", "bottom", "north", "south", "east", "west", "side"]
@@ -146,6 +146,17 @@ impl Facing {
         if !(-30_000_000..=30_000_000).contains(&p.x) || !(-30_000_000..=30_000_000).contains(&p.z) || !(-2048..=2047).contains(&p.y) { return Err("world coordinate out of bounds".into()); }
         Ok(p)
     }
+}
+
+pub(super) const AIR_FILL_HINT: &str = "mc.fill_area cannot place air; use clear_area to remove blocks (add `blocks` to clear only specific crafted blocks)";
+
+pub(super) fn is_air(v: Option<&Value>) -> bool {
+    matches!(v.and_then(Value::as_str), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"))
+}
+
+// Placement never means deletion. Keep air available to observation/dig filters.
+pub(super) fn placeable(v: Option<&Value>) -> bool {
+    resource(v) && !is_air(v)
 }
 
 pub(super) fn resource(v: Option<&Value>) -> bool {
@@ -246,7 +257,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     }
     let valid = match skill {
         "fill_area" => {
-            resource(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
+            placeable(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
         }
         "clear_area" => {
             integer(args, "floor_y", -2048, 2047)?;
@@ -261,7 +272,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
             })
         }
         "blueprint" => {
-            resource(args.get("block"))
+            placeable(args.get("block"))
                 && match args.get("shape").and_then(Value::as_str) {
                     Some("floor") => extents[1] == 1,
                     Some("wall") => extents[0] == 1 || extents[2] == 1,

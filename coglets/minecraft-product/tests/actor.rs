@@ -159,6 +159,22 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let reason = prompt_err2["plan_validation_errors"][0]["reason"].as_str().unwrap().to_owned();
     assert!(!reason.contains("exceeds byte limit"), "{reason}");
 }
+
+#[test]
+fn build_plan_preserves_part_identity_outside_adapter_arguments() {
+    let compile = |part: &str| {
+        let steps: Vec<_> = (0..2).map(|x| json!({"part_id":part,"skill":"place",
+            "args_json":json!({"x":x,"y":1,"z":0,"block":"minecraft:stone"}).to_string()})).collect();
+        skill(&Step{skill:"build_plan".into(),args_json:json!({"steps":steps}).to_string()})
+    };
+    let (_, args) = compile("Roof").unwrap();
+    for step in args["params"]["steps"].as_array().unwrap() {
+        assert_eq!(step["part_id"], "Roof");
+        assert!(step["args"].get("part_id").is_none());
+    }
+    assert!(compile(" ").is_err());
+    assert!(compile(&"x".repeat(65)).is_err());
+}
 #[test]
 fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
     let args=json!({"steps":[{"skill":"dig","args_json":{"x":0,"y":1,"z":0}},

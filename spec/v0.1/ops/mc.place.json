@@ -24,6 +24,9 @@
         "block": {
           "$ref": "../defs.json#/$defs/resource_id"
         },
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
         "x": {
           "type": "integer",
           "minimum": -30000000,

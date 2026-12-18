@@ -1,6 +1,7 @@
 package com.softmax.craftmax.adapter.core;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -30,6 +31,7 @@ public final class TaskRunner {
         FlightStepper flight;
         BlockWork blocks;
         StepClear stepClear;
+        BlockApproach blockApproach;
         AreaWork area;
         SurvivalWork survival;
         RecipeWork recipe;
@@ -115,6 +117,10 @@ public final class TaskRunner {
         }
         if (blockAction) {
             String gate = body.blocks().check(a, null);
+            if (body.autoApproachBlock() && needsApproach(a, gate)) {
+                // One owner for out_of_reach and self-overlap: a bounded BlockApproach, no StepClear.
+                task = newTask(a, done, generation); task.blockApproach = new BlockApproach(body); return;
+            }
             if (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a)) {
                 Task pending = newTask(a, done, generation);
                 task = pending;
@@ -139,6 +145,49 @@ public final class TaskRunner {
         if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
         task = newTask(a, done, generation);
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
+    }
+    private boolean needsApproach(Action a, String gate) {
+        return "out_of_reach".equals(gate) || (a.op().equals("mc.place") && "occupied".equals(gate) && body.blocks().selfOverlap(a));
+    }
+    private void failBlock(Task t, String note) {
+        if (task != t || suspended()) return;
+        task = null; owner++;
+        t.blockApproach.stop(); body.stopNavigation();
+        t.done.accept(new Result("failed", "interrupted", note, Map.of("pos", pos(body.position()))));
+    }
+    /** True once the single block is reachable and the ordinary BlockWork may start. */
+    private boolean blockApproachReady(Task t, long now, java.util.function.BooleanSupplier active) {
+        BlockApproach ap = t.blockApproach;
+        AreaWork.Cell cell = new AreaWork.Cell(((Number) t.action.args().get("x")).intValue(),
+            ((Number) t.action.args().get("y")).intValue(), ((Number) t.action.args().get("z")).intValue());
+        boolean dig = t.action.op().equals("mc.dig");
+        for (int pass = 0; pass < 2; pass++) {
+            String gate = body.blocks().check(t.action, null);
+            if (task != t || !permitted(t)) return false;
+            if (gate == null) {
+                ap.stop(); t.blockApproach = null;
+                t.blocks = new BlockWork(body.blocks(), t.action, now - t.paused);
+                return true;
+            }
+            boolean approach = needsApproach(t.action, gate);
+            if (!active.getAsBoolean()) return false;
+            if (!approach) { failBlock(t, gate); return false; }
+            if (ap.exhausted(clock.getAsLong())) { failBlock(t, "out_of_reach"); return false; }
+            if (ap.active()) {
+                BlockApproach.Step moved = ap.step(now, () -> active.getAsBoolean() && !ap.expired(clock.getAsLong()));
+                if (!active.getAsBoolean()) return false;
+                if (ap.expired(clock.getAsLong())) {
+                    failBlock(t, "out_of_reach");
+                    return false;
+                }
+                if (moved != BlockApproach.Step.DONE) return false;
+                continue;
+            }
+            boolean started = ap.start(c -> t.action, cell, List.of(cell), dig, now);
+            if (active.getAsBoolean() && (!started || ap.expired(clock.getAsLong()))) failBlock(t, "out_of_reach");
+            return false;
+        }
+        return false;
     }
     private Task newTask(Action a, Consumer<Result> done, long generation) {
         owner++;
@@ -182,6 +231,11 @@ public final class TaskRunner {
                 task.deadline += extend; task.until += extend; task.paused += extend;
                 task.flight = null; task.leg = null;
                 Task resumed = task;
+                if (resumed.blockApproach != null) {
+                    resumed.blockApproach.stop();
+                    if (task != resumed) return false;
+                    resumed.blockApproach.clearAttempts();
+                }
                 if (resumed.blocks != null) {
                     resumed.blocks.cancel();
                     BlockWork fresh = new BlockWork(body.blocks(), resumed.action, now - resumed.paused);
@@ -237,10 +291,11 @@ public final class TaskRunner {
             }
             return;
         }
+        if (t.blockApproach != null && (!blockApproachReady(t, now, active) || task != t)) return;
         if (t.stepClear != null) {
             Result clear = t.stepClear.tick(now, active);
             if (clear == null || task != t) return;
-            if (!clear.status().equals("done")) {task=null;t.done.accept(clear);return;}
+            if (!clear.status().equals("done")) {body.stopNavigation();task=null;owner++;t.done.accept(clear);return;}
             String gate=body.blocks().check(t.action,null);
             if(task!=t || !permitted(t) || timeExpired(t,clock.getAsLong()))return;
             if(gate!=null) {task=null;t.done.accept(new Result("failed","interrupted",gate,Map.of()));return;}
@@ -323,11 +378,8 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            // FlightStepper's retry budget is ticks, not elapsed time. Catch-up ticks
-            // may exhaust it before three monotonic seconds; only the clock gate above
-            // may publish stuck. Retry navigation without inventing elapsed time.
-            // A stuck notification is not a result. Retry in case the obstruction is removed.
-            t.flight = null;
+            // Exhausted flight search is terminal, independently of the clock-based stuck notification.
+            finish("failed", "no_path");
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }
@@ -379,6 +431,7 @@ public final class TaskRunner {
         Task t = task; task = null; owner++;
         body.stopNavigation();
         if (t.blocks != null) t.blocks.cancel();
+        if (t.blockApproach != null) t.blockApproach.stop();
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
         if (t.recipe != null) t.recipe.cancel();

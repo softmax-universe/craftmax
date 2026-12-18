@@ -84,16 +84,12 @@ public final class AreaWork {
         return null;
     }
     private BlockWork block;
-    private FlightStepper approach;
-    private Vec3 walkingApproach;
-    private double walkingDistance;
-    private long walkingProgress;
+    private final BlockApproach approach;
     private int approachedCursor = -1;
-    private final Set<Vec3> attemptedSpots = new HashSet<>();
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
-        this.body=body;this.action=action;
+        this.body=body;this.action=action;this.approach=new BlockApproach(body);
         cells=action.op().equals("mc.collect")?null:new ArrayList<>(snake(
             plan(action, body.maxAreaCells()), action.op().equals("mc.clear_area"), body.position()));
         if(action.op().equals("mc.clear_area")) {
@@ -115,7 +111,10 @@ public final class AreaWork {
     /** Keep committed cells; discard uncommitted work and approaches after a reflex. */
     public void resume() {
         if (block != null) block.cancel();
-        block = null; stopApproach(); attemptedSpots.clear(); approachedCursor = -1;
+        // #1157: keep the per-cell tried-stance set (and the cursor it belongs to). Clearing it here
+        // let every reflex mint a fresh finite candidate list, so an unreachable layer re-flew the same
+        // stances until the 60s task deadline instead of exhausting to out_of_reach.
+        block = null; approach.stop();
     }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
@@ -124,11 +123,8 @@ public final class AreaWork {
         return e;
     }
     public void cancel() { if(block!=null) block.cancel(); stopApproach(); }
-    private boolean approaching() { return approach != null || walkingApproach != null; }
-    private void stopApproach() {
-        if (walkingApproach != null) body.stopNavigation();
-        approach = null; walkingApproach = null;
-    }
+    private boolean approaching() { return approach.active(); }
+    private void stopApproach() { approach.stop(); }
     private Result completion() {
         Result retry = nextPass();
         if (retry != null) return retry;
@@ -182,72 +178,20 @@ public final class AreaWork {
             approachedCursor=-1; // Approach offsets belong to the selected cell.
         }
     }
-    private static boolean overlapsCell(Vec3 p, Cell cell) {
-        return p.x() >= cell.x() - 0.5 && p.x() <= cell.x() + 1.5
-            && p.y() >= cell.y() - 0.8 && p.y() <= cell.y() + 1.2
-            && p.z() >= cell.z() - 0.5 && p.z() <= cell.z() + 1.5;
-    }
     private boolean selfOverlaps(Cell cell) {
-        return overlapsCell(body.position(), cell);
-    }
-    private Vec3 findApproachSpot(Cell cell) {
-        int[][] offsets = body.walks() ? new int[][] {
-            {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
-            {2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
-            {2,1,0},{-2,1,0},{0,1,2},{0,1,-2}
-        } : new int[][] {
-            {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
-            {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
-            {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            // Enclosed upper floors may have no above/level hover. Include
-            // lower side stances when furniture blocks the centre underneath;
-            // all candidates still pass roam, collision and LOS checks below.
-            {0,-2,0},{2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
-            {2,-2,0},{-2,-2,0},{0,-2,2},{0,-2,-2},
-            // In a one-wide enclosed passage the two-block side stance is
-            // inside the opposite wall. Probe adjacent lower stances too;
-            // retain the same collision, roam, LOS and self-overlap guards.
-            {1,-1,0},{-1,-1,0},{0,-1,1},{0,-1,-1},
-            {1,-2,0},{-1,-2,0},{0,-2,1},{0,-2,-1}
-        };
-        // A visible endpoint need not have a traversable route. Try each finite
-        // candidate at most once per cell; never retry the same failed flight.
-        if (approachedCursor != cursor) attemptedSpots.clear();
-        approachedCursor = cursor;
-        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
-        Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
-        for (int[] o : offsets) {
-            Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + (body.walks() ? 0 : 0.1) + o[1], cell.z() + 0.5 + o[2]);
-            if (attemptedSpots.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
-                || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
-            int count=0; boolean clearOfBox=true;
-            for(int i=cursor;i<cells.size();i++) {
-                Cell remaining=cells.get(i);
-                if (!dig && overlapsCell(p, remaining)) clearOfBox = false;
-                if(body.claimedBlock(remaining) && body.blocks().observeCheckFrom(probe(remaining),p)==null) count++;
-            }
-            boolean elevated=!body.walks() && p.y()>cell.y()+.5;
-            double distance=body.position().distance(p);
-            if((!dig && clearOfBox && !bestClearOfBox)
-                || ((dig || clearOfBox==bestClearOfBox) && (count>bestCount || (count==bestCount && (elevated && !bestElevated
-                || elevated==bestElevated && distance<bestDistance))))) {
-                best=p;bestCount=count;bestClearOfBox=clearOfBox;bestElevated=elevated;bestDistance=distance;
-            }
-        }
-        return best;
+        return BlockApproach.overlapsCell(body.position(), cell);
     }
     private Action probe(Cell cell) {
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
         return new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),cell.wire());
     }
     private boolean startApproach(Cell cell, long now) {
-        Vec3 spot = findApproachSpot(cell);
-        if (spot == null) return false;
-        attemptedSpots.add(spot);
-        if (body.walks()) {
-            walkingApproach = spot; walkingDistance = body.position().distance(spot); walkingProgress = now;
-        } else approach = new FlightStepper(spot, 0.8, 0.001, 40);
-        return true;
+        // A visible endpoint need not have a traversable route. Try each finite
+        // candidate at most once per cell; never retry the same failed flight.
+        if (approachedCursor != cursor) approach.clearAttempts();
+        approachedCursor = cursor;
+        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        return approach.start(this::probe, cell, cells.subList(cursor, cells.size()), dig, now);
     }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
@@ -303,25 +247,10 @@ public final class AreaWork {
                 && (dig || !selfOverlaps(cell))) {
                 stopApproach();selectedCursor=-1;continue;
             }
-            if (walkingApproach != null) {
-                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                double distance = body.position().distance(walkingApproach);
-                if (distance < walkingDistance - .05) { walkingDistance = distance; walkingProgress = now; }
-                if (distance <= .2 || now - walkingProgress >= 3000) {
-                    stopApproach(); selectedCursor=-1; continue;
-                }
-                body.navigate(walkingApproach, .2, now, active);
-                return null;
-            }
-            if (approach != null) {
-                Vec3 at = body.position();
-                Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
-                // Reach/collision probes may cross the deadline or cancel the
-                // task. Revalidate at the physical writer, not just tick entry.
-                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                if (!next.equals(at)) body.move(next,active);
-                if (approach.phase() == FlightStepper.Phase.MOVING) return null;
-                approach = null;
+            if (approaching()) {
+                BlockApproach.Step moved = approach.step(now, active);
+                if (moved == BlockApproach.Step.INACTIVE) return new Result("failed","interrupted","task inactive",evidence());
+                if (moved == BlockApproach.Step.MOVING) return null;
                 // Reselect only after arrival: drain newly observable cells.
                 selectedCursor=-1;
                 continue;
