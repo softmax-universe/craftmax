@@ -52,7 +52,8 @@ test('fountain regression rejects missing floor, rim, basin fill and disconnecte
 
 test('architecture fountain guidance requires sealed floor, gaze, source water and receipts',()=>{
   const source=readFileSync(new URL('../../../coglets/minecraft-product/src/architecture.rs', import.meta.url),'utf8');
-  const guidance=source.split('pub const GUIDANCE: &str = concat!(')[1].split(');')[0]
+  // Match the closing macro line, not punctuation such as ");" inside guidance.
+  const guidance=source.split('pub const GUIDANCE: &str = concat!(')[1].split(/^\);\s*$/m)[0]
     .split('\n').map(line=>line.trim()).filter(line=>line.startsWith('"'))
     .map(line=>JSON.parse(line.replace(/,$/,''))).join('');
   for (const pattern of [/exact authenticated owner gaze target/,/solid sealed stone basin floor/,
