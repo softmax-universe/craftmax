@@ -87,6 +87,39 @@ fn fountain_planner_keeps_low_spout_and_roomy_basin_inside_the_rim() {
         assert!(guidance.contains(rule), "missing fountain containment guidance: {rule}");
     }
 }
+// #897: recovered world evidence showed water escaping through an incomplete rim.
+// Prompt-contract coverage only; not live-model or fluid-simulation proof.
+#[test]
+fn fountain_requires_verified_containment_before_any_water() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "one-cell-wide perimeter only, not solid strips across the basin",
+        "receipt-confirmed closed rim before placing any water",
+        "a submitted plan or partial fill receipt does not prove containment",
+        "If any rim segment failed or is unobserved, repair and reobserve it first",
+    ] {
+        assert!(guidance.contains(rule), "missing pre-water containment rule: {rule}");
+    }
+}
+// #927: live receipts placed the central stone at B/B+1, but repeated
+// out-of-reach basin fills left B+2 air. Prompt-contract coverage only.
+#[test]
+fn fountain_spout_precedes_basin_fill_and_basin_fill_excludes_pedestal() {
+    let (h, _) = start("Build a small stone fountain here.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in [
+        "place and receipt-confirm the elevated spout water before filling the basin",
+        "Exclude the central pedestal from basin fill regions",
+        "split the basin into strips around it",
+        "If a basin fill is interrupted with out_of_reach, reposition using observed reachable ground",
+        "retry only the remaining unconfirmed water cells, not the same whole fill",
+    ] {
+        assert!(guidance.contains(rule), "missing fountain sequencing rule: {rule}");
+    }
+}
 #[test]
 fn fountain_guidance_preserves_minimum_basin_capacity() {
     // Issue #851: a pinched 5x5 round rim left only four water cells.
@@ -160,6 +193,66 @@ fn christmas_tree_fresh_construction_is_grounded_at_command_gaze() {
             "outcome_json":json!({"source":"adapter","result":{"status":"done","code":"placed"}}).to_string()}), &corr).unwrap();
     }
     assert_eq!(h.models.len(), 2);
+}
+// #906: "tiered leaves" alone allowed sparse/one-sided foliage despite done
+// receipts. This checks the planner contract, not live inference or world quality.
+#[test]
+fn christmas_tree_planner_requires_complete_connected_tapered_layers() {
+    let (h, _) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "at least four vertically contiguous spruce_log blocks",
+        "at least three distinct foliage heights",
+        "each foliage layer must extend in all four cardinal directions",
+        "face-connected to the trunk",
+        "lowest foliage radius at least two blocks",
+        "uppermost foliage radius smaller than the lowest",
+        "exclude the occupied central log from every leaf fill",
+        "Query the completed foliage layers before claiming completion",
+        "repair missing sides or heights",
+        "both red and yellow ornaments at least two blocks above the trunk base",
+    ] {
+        assert!(instruction.contains(rule), "missing tree geometry guidance: {rule}");
+    }
+}
+// #928: presents were missing after reach refusals under the finished canopy.
+// Exercise the actual planner request; this is not live-model/world evidence.
+#[test]
+fn christmas_tree_planner_builds_and_verifies_presents_before_occluding_the_base() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "build in this order: fresh spruce_log trunk above the confirmed surface, blue_wool presents, tiered spruce_leaves, then ornaments and topper",
+        "Place at least two separate blue_wool presents at the trunk base",
+        "same height as the lowest trunk block",
+        "before building the overhanging foliage",
+        "reserve their cells outside the trunk and leaf fills",
+        "Query the presents as well as the foliage, both ornament colors and the glowstone topper",
+        "A refused placement or timed-out approach leaves that part unfinished",
+        "do not claim the tree is complete while any requested part is missing or unverified",
+    ] {
+        assert!(instruction.contains(rule), "missing tree present guidance: {rule}");
+    }
+}
+// #918: recovered receipts had five leaf fills at y=78 and a second site
+// clear erased the first trunk/canopy. Prompt-contract coverage, not live proof.
+#[test]
+fn christmas_tree_planner_keeps_tier_heights_and_repairs_without_reclearing() {
+    let (h, _) = start("Build a Christmas tree: layered spruce tiers, red and yellow ornaments, a glowing star on top and presents at the base.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = p["instruction"].as_str().unwrap();
+    for rule in [
+        "set BOTH y and y2 to that tier's height",
+        "base_y+1, base_y+2 and base_y+3",
+        "Multiple leaf fills at the same y are still only one tier",
+        "Do not rerun site clearing after trunk or foliage placement",
+        "repair only the missing cells",
+        "A structure query with found:false is not proof of a completed tree",
+    ] {
+        assert!(instruction.contains(rule), "missing tier recovery rule: {rule}");
+    }
 }
 #[test]
 fn fresh_construction_keeps_explicit_and_open_location_target_rules() {

@@ -113,6 +113,12 @@ What is new in craftmax: server-side mob bodies (the allay's flying control, the
 
 ## Voyager-style skill verification and retrieval (#1)
 
+The explicit `skills/cogent/navigate-waypoints.js` policy visits at most 32 frozen
+Minecraft destinations through `mc.goto`; each leg needs a correlated receipt
+and fresh arrival state under unchanged owner/world/claim/Stop custody. It uses
+the trusted host world-observation seam, not discovery or traversal proof; its
+offline fixtures do not qualify Paper execution.
+
 The in-repo `skills/cogent/` library adds the loop around the already-ported
 control primitives, rather than re-porting Voyager's 133 learned skills.
 
@@ -903,6 +909,17 @@ skips and stop-fenced same-job restocking. Its contract and host tick envelope a
 in `minds/core/build.README.md`. This is not saved-design/chat/menu integration or
 optional-act specialization; #36 must establish the throughput budget before the
 roof-budget acceptance box can be checked. No provider or model is selected.
+
+## Optional server tick health (#143)
+
+The reference Paper adapter negotiates `server.health` at hello and samples one-minute
+TPS plus average MSPT on the first tick after each five-second elapsed-time interval.
+This bodyless connection event
+shares sequence ordering; it never installs a helper route. Connector private
+trace contexts carry the latest generation-local observation. Host gauges and
+fresh-data server-local latency suppression are documented in
+[metrics](../ops/metrics/README.md#server-lagging). Offline synthetic API delay
+and real Prometheus evaluation are covered; real Paper stall injection is deferred.
 
 ## Host metrics (#79)
 

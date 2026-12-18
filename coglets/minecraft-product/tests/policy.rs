@@ -413,12 +413,18 @@ fn world_surprise_is_bounded_data_for_the_next_plan_and_never_authority() {
     assert!(prompt.contains("block_changed:1,64,2"), "{prompt}");
 }
 #[test]
-fn a_retried_action_is_judged_by_its_latest_receipt() {
-    for (second, expected) in [("come", "done"), ("stop", "needs_help")] {
+fn a_surprised_action_cannot_be_retried_or_claimed_complete() {
+    for (second, expected) in [("come", "needs_help"), ("stop", "needs_help")] {
         let mut h = MemoryHost::default();
         let mut req = h.request();
         for (skill, status) in [("come", "rejected"), (second, "done")] {
+            let count = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
             h.plan(&req, json!({"skill":skill,"args_json":"{}"}));
+            if status == "done" && second == "come" {
+                assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), count);
+                req = h.models.last().unwrap().id.clone();
+                continue;
+            }
             let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
             let receipt = json!({"source":"adapter","result":{"status":status}});
             h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
@@ -892,4 +898,26 @@ fn validation_retries_reset_after_a_valid_round() {
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
     let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(saved["active"].is_null());
+}
+#[test]
+fn furnished_cottage_guidance_uses_registry_ids_and_retries_no_item() {
+    // Regression for craftmax#932: L2 cottage gave up after mc.place no_item
+    // rejections and the verifier then refused for missing bed/table/chairs.
+    let mut h = MemoryHost::default();
+    h.request();
+    let prompt = h.models[0].input["prompt"].as_text().unwrap();
+    for needle in [
+        "minecraft:red_bed", "minecraft:crafting_table", "minecraft:oak_stairs",
+        "minecraft:spruce_door", "glass_pane", "no_item",
+        "In the creative-sandbox profile, a mc.place rejected",
+        "retry that cell once with a valid registry id from the adapter creative palette",
+        "For other profiles, no_item can also mean missing or unsupported stock",
+        "query inventory and confirm available stock and adapter support",
+        "do not assume a registry id grants materials or permission",
+        "all requested building features and furnishings have receipt-confirmed completion",
+        "respect explicit exclusions such as no roof or no bed",
+        "report unfinished requested work rather than claiming success",
+    ] {
+        assert!(prompt.contains(needle), "planner guidance lacks {needle}");
+    }
 }
