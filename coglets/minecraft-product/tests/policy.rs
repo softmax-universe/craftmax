@@ -43,7 +43,7 @@ fn steering_after_reply_only_commit_replans_the_settled_goal() {
 fn mismatched_steering_does_not_reactivate_a_settled_job() {
     let mut h = MemoryHost::default(); let req = h.request(); let corr = "1".repeat(32);
     h.event(PLANNER, "model.result", json!({"request_id":req,
-        "decision_json":json!({"action":null}).to_string()}), &corr).unwrap();
+        "decision_json":json!({"action":null,"disposition":"needs_help"}).to_string()}), &corr).unwrap();
     h.event(USER, "user.steer", json!({"text":"wrong turn"}), &"9".repeat(32)).unwrap();
     h.event(USER, "user.request", json!({"intent":"New goal"}), &"2".repeat(32)).unwrap();
     assert_eq!(h.models.len(), 2);
@@ -566,7 +566,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
 fn thought_with_omitted_reply_never_speaks() {
     let mut h = MemoryHost::default();
     let req = h.request();
-    let decision = json!({"thought":"Waiting for a visible target","action":null});
+    let decision = json!({"thought":"Waiting for a visible target","action":null,"disposition":"needs_help"});
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "product.thought"));
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));

@@ -165,3 +165,64 @@ test('stories episode with a stalled helper (no new receipts) still fails at the
   assert.ok(elapsed < 2000,
     `stalled observation must exhaust its 1000ms budget, not the 3000ms progress cap: ${elapsed}ms`);
 });
+// #949: L2 hallway (two clears + fills in 96-cell parcels) kept emitting receipts past the 3x
+// progress cap added for #934; the runner then failed with "Observation timed out; action not
+// retried" and its cleanup Stop surfaced as a trailing clear_area `interrupted` receipt.
+test('progressing work outlasting 3x the stall budget still settles (#949)', async () => {
+  let n = 0;
+  const started = Date.now();
+  const value = await until(async () => { n++; return Date.now() - started > 900 && 'done'; },
+    { timeoutMs: 250, progress: () => n });
+  assert.equal(value, 'done');
+  assert.ok(Date.now() - started > 750, 'work outlasted the old 3x cap');
+});
+test('hallway clear_area run past 3x the base budget settles instead of timing out (#949)', async t => {
+  const output = mkdtempSync(join(tmpdir(), 'hallway-949-'));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const started = Date.now(), entries = [], workMs = 3600;
+  const o = { server_session: 's', status: { connected: true, busy: false }, state: { body: 'pip' }, chat: [],
+    memory: { world: { builds: [{ id: 'hallway' }] } } };
+  const working = () => o.chat.length && Date.now() - started < workMs;
+  const deck = {
+    overview: async () => {
+      const s = structuredClone(o); s.status.busy = Boolean(working());
+      if (!working() && o.chat.length) s.chat.push({ id: 'reply', role: 'cogent' });
+      return s;
+    },
+    get: async () => {
+      if (working()) {
+        const n = entries.length;
+        entries.push(n % 2 === 0
+          ? { seq: n + 1, kind: 'action', phase: 'dispatch-attempt', id: `c${n}`, op: 'mc.clear_area' }
+          : { seq: n + 1, kind: 'action', phase: 'result', source: 'adapter', id: `c${n - 1}`, op: 'mc.clear_area', receipt: { result: { status: 'done', code: 'area_cleared' } } });
+      }
+      return { entries: [...entries] };
+    },
+    post: async path => {
+      if (path === '/api/chat') o.chat.push({ id: 'user', role: 'owner' });
+      if (path === '/api/command') return { ok: true, result: { guest: { committed: { journal: { status: 'committed' } } }, stop: { result: { status: 'done', code: 'stopped' } } } };
+      return { accepted: true };
+    },
+  };
+  const report = await run({ episode: 'hallway', output, timeoutMs: 1000 }, {
+    ownedFixture: true, deck, player: { gaze: async () => {} }, latencyBudget: { submit_to_first_action_ms: 20000 },
+  });
+  assert.doesNotMatch(JSON.stringify(report), /Observation timed out/);
+  assert.equal(report.results[0].id, 'hallway');
+  assert.equal(report.results[0].status, 'completed', JSON.stringify(report));
+  assert.ok(Date.now() - started > 3000, 'build outlasted the old 3x progress cap');
+});
+// #951: the L2 `stories` repeat of #949 — mixed-outcome fill_area receipts kept arriving past
+// the old 3x progress cap, then the runner's cleanup Stop produced the trailing `interrupted` receipt.
+test('stories episode with steady receipts past 3x the base budget settles instead of timing out (#951)', async t => {
+  const output = mkdtempSync(join(tmpdir(), 'stories-951-'));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const { started, deck } = storiesDeck({ workMs: 3600, receiptsWhileBusy: true });
+  const report = await run({ episode: 'stories', output, timeoutMs: 1000 }, {
+    ownedFixture: true, deck, player: { gaze: async () => {} }, latencyBudget: { submit_to_first_action_ms: 20000 },
+  });
+  assert.doesNotMatch(JSON.stringify(report), /Observation timed out/);
+  assert.equal(report.results[0].id, 'stories');
+  assert.equal(report.results[0].status, 'completed', JSON.stringify(report));
+  assert.ok(Date.now() - started > 3000, 'build outlasted the old 3x progress cap');
+});

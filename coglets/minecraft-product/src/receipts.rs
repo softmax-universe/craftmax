@@ -187,3 +187,84 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
             }
         }
 }
+
+fn push_material(mats: &mut Vec<String>, block: Option<&str>) {
+    if let Some(b) = block.filter(|s| !s.is_empty() && *s != "minecraft:air") {
+        if mats.len() < 8 && !mats.iter().any(|m| m == b) { mats.push(b.to_owned()); }
+    }
+}
+
+fn collect_build_step(op: &str, args: &Value, bounds: &mut Option<([i64; 3], [i64; 3])>, mats: &mut Vec<String>) {
+    let mut merge = |lo: [i64; 3], hi: [i64; 3]| {
+        *bounds = Some(match *bounds {
+            Some((a, b)) => ([a[0].min(lo[0]), a[1].min(lo[1]), a[2].min(lo[2])], [b[0].max(hi[0]), b[1].max(hi[1]), b[2].max(hi[2])]),
+            None => (lo, hi),
+        });
+    };
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64()) else { return; };
+    match op {
+        "mc.place" => { merge([x, y, z], [x, y, z]); push_material(mats, args["block"].as_str()); }
+        "mc.fill_area" => {
+            if args["block"].as_str() == Some("minecraft:air") { return; }
+            let (Some(x2), Some(y2), Some(z2)) = (args["x2"].as_i64(), args["y2"].as_i64(), args["z2"].as_i64()) else { return; };
+            merge([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
+            push_material(mats, args["block"].as_str());
+        }
+        "mc.blueprint" => {
+            let (Some(sx), Some(sy), Some(sz)) = (args["size"]["x"].as_i64(), args["size"]["y"].as_i64(), args["size"]["z"].as_i64()) else { return; };
+            merge([x, y, z], [x + sx - 1, y + sy - 1, z + sz - 1]);
+            push_material(mats, args["block"].as_str());
+        }
+        _ => {}
+    }
+}
+
+/// Record confirmed construction footprint and materials across turns so later
+/// spatial adjustments around an earlier build remain grounded even when owner gaze moves.
+pub(crate) fn record_recent_build(builds: &mut Vec<Value>, correlation: &str, goal: &str, op: &str, args_json: &str) {
+    let Ok(args) = serde_json::from_str::<Value>(args_json) else { return; };
+    let (mut bounds, mut mats) = (None, Vec::new());
+    if op == "actor.assign_program" && args["program"] == "build_plan" {
+        for step in args["params"]["steps"].as_array().into_iter().flatten() {
+            if let Some(sop) = step["op"].as_str() { collect_build_step(sop, &step["args"], &mut bounds, &mut mats); }
+        }
+    } else {
+        collect_build_step(op, &args, &mut bounds, &mut mats);
+    }
+    let Some((min, max)) = bounds else { return; };
+    if let Some(last) = builds.last_mut().filter(|b| b["correlation"] == correlation) {
+        let pmin = &last["bounds"]["min"];
+        let pmax = &last["bounds"]["max"];
+        let nmin = [min[0].min(pmin["x"].as_i64().unwrap_or(min[0])), min[1].min(pmin["y"].as_i64().unwrap_or(min[1])), min[2].min(pmin["z"].as_i64().unwrap_or(min[2]))];
+        let nmax = [max[0].max(pmax["x"].as_i64().unwrap_or(max[0])), max[1].max(pmax["y"].as_i64().unwrap_or(max[1])), max[2].max(pmax["z"].as_i64().unwrap_or(max[2]))];
+        last["bounds"] = serde_json::json!({"min":{"x":nmin[0],"y":nmin[1],"z":nmin[2]},"max":{"x":nmax[0],"y":nmax[1],"z":nmax[2]}});
+        last["floor_y"] = serde_json::json!(nmin[1] - 1);
+        let mut combined: Vec<String> = last["materials"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+        for m in mats { push_material(&mut combined, Some(&m)); }
+        last["materials"] = serde_json::json!(combined);
+        return;
+    }
+    if builds.len() >= 4 { builds.remove(0); }
+    builds.push(serde_json::json!({"correlation":correlation,"goal":goal.chars().take(120).collect::<String>(),
+        "bounds":{"min":{"x":min[0],"y":min[1],"z":min[2]},"max":{"x":max[0],"y":max[1],"z":max[2]}},
+        "floor_y":min[1] - 1,"materials":mats}));
+}
+
+pub(crate) fn attach_recent_builds(memory_context: Option<Value>, builds: &[Value]) -> Option<Value> {
+    if builds.is_empty() { return memory_context; }
+    let projected: Vec<Value> = builds.iter().map(|b| serde_json::json!({
+        "goal": b["goal"], "bounds": b["bounds"], "floor_y": b["floor_y"], "materials": b["materials"]
+    })).collect();
+    let mut root = match memory_context {
+        Some(Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    let world = root.entry("world").or_insert_with(|| serde_json::json!({}));
+    if !world.is_object() { *world = serde_json::json!({}); }
+    let list = world["builds"].as_array().cloned().unwrap_or_default();
+    let mut merged: Vec<Value> = list.into_iter().filter(|e| !projected.iter().any(|p| p["bounds"] == e["bounds"])).collect();
+    merged.extend(projected);
+    if merged.len() > 8 { let drain = merged.len() - 8; merged.drain(..drain); }
+    world["builds"] = Value::Array(merged);
+    Some(Value::Object(root))
+}

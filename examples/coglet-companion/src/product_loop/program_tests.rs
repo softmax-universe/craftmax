@@ -139,7 +139,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
                 tx_calls.send(req).unwrap();
                 n += 1;
                 let result = if n == 1 {
-                    json!({"status": "done", "code": "placed", "evidence": {"completed": 2, "changed": [{"pos":{"x":1,"y":77,"z":1},"to":"minecraft:oak_log"}]}})
+                    json!({"status": "done", "code": "placed", "evidence": {"completed": 12, "changed": (0..12).map(|i| json!({"pos":{"x":1234567+i,"y":77,"z":-1234567},"to":"minecraft:polished_blackstone_bricks"})).collect::<Vec<_>>()}})
                 } else {
                     json!({"status": "timed_out", "code": "deadline", "evidence": {"completed": 0}})
                 };
@@ -175,8 +175,9 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
-        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 2);
-        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:oak_log");
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["evidence"]["changed"][0]["to"], "minecraft:polished_blackstone_bricks");
+        assert!(outcome.to_string().len() < 1024, "final failure must remain bounded after merging prior successful changes");
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.recv().await.is_some());
         assert!(rx_calls.try_recv().is_err(), "step 3 must not dispatch after step 2 fails");
@@ -219,6 +220,17 @@ fn incomplete_done_code_and_failure_evidence_stay_bounded() {
         step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge),
     );
     assert!(outcome.to_string().len() < 1024);
+    for note in ["😀".repeat(200), "\u{0001}".repeat(200)] {
+        let inner = json!({"status": "timed_out", "code": "deadline", "note": note});
+        let outcome = actor_outcome(
+            "timed_out",
+            Some("deadline"),
+            step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &inner),
+        );
+        assert!(outcome.to_string().len() < 1024);
+        assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
+        assert_eq!(outcome["result"]["status"], "timed_out");
+    }
 }
 
 #[test]
@@ -405,6 +417,40 @@ fn clear_area_2000_cell_cap_reduces_50x50_layer_to_two_parcels() {
     }
     let (fill_x, fill_z) = best_parcel_dims(50, 50, MAX_PARCEL_CELLS);
     assert!(fill_x * fill_z <= MAX_PARCEL_CELLS);
+}
+
+#[test]
+fn multi_layer_clear_area_completes_localized_8x8_column_stacks_before_moving() {
+    let parcels = slice_clear_area_parcels_with_cap(
+        &json!({"x": 0, "y": 80, "z": 0, "x2": 15, "y2": 95, "z2": 15, "floor_y": 79}),
+        2000,
+    )
+    .unwrap();
+    // 16x16 splits into four 8x8 columns; y=80..95 (16 layers) splits into 6+6+4 per column = 12 parcels.
+    assert_eq!(parcels.len(), 12);
+    // First 3 parcels clear the entire first 8x8 column top-to-bottom before moving to column 2.
+    for p in &parcels[0..3] {
+        assert_eq!(
+            (&p.1["x"], &p.1["x2"], &p.1["z"], &p.1["z2"]),
+            (&json!(0), &json!(7), &json!(0), &json!(7))
+        );
+    }
+    assert_eq!(
+        (&parcels[0].1["y"], &parcels[0].1["y2"]),
+        (&json!(90), &json!(95))
+    );
+    assert_eq!(
+        (&parcels[1].1["y"], &parcels[1].1["y2"]),
+        (&json!(84), &json!(89))
+    );
+    assert_eq!(
+        (&parcels[2].1["y"], &parcels[2].1["y2"]),
+        (&json!(80), &json!(83))
+    );
+    assert_eq!(
+        (&parcels[3].1["x"], &parcels[3].1["z"]),
+        (&json!(0), &json!(8))
+    );
 }
 
 #[test]
