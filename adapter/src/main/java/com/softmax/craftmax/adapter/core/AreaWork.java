@@ -111,7 +111,10 @@ public final class AreaWork {
     /** Keep committed cells; discard uncommitted work and approaches after a reflex. */
     public void resume() {
         if (block != null) block.cancel();
-        block = null; approach.reset(); approachedCursor = -1;
+        // #1157: keep the per-cell tried-stance set (and the cursor it belongs to). Clearing it here
+        // let every reflex mint a fresh finite candidate list, so an unreachable layer re-flew the same
+        // stances until the 60s task deadline instead of exhausting to out_of_reach.
+        block = null; approach.stop();
     }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
