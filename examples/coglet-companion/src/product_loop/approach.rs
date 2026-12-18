@@ -266,7 +266,7 @@ async fn call_with_approach_budget(
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for (index, approach) in candidates.into_iter().enumerate() {
+    'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
         let probe = index < interior_probes;
         let flight_seconds = remaining
@@ -280,13 +280,37 @@ async fn call_with_approach_budget(
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
             break;
         };
-        let moved = fabric
-            .call_until(
-                "mc.goto".to_string(),
-                json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-                recovery_end,
-            )
-            .await?;
+        let mut body = body;
+        let moved = loop {
+            let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+            let seconds = remaining.as_secs_f64().ceil().min(flight_seconds as f64) as u64;
+            if seconds == 0 {
+                break 'candidates;
+            }
+            let moved = fabric
+                .call_until(
+                    "mc.goto".to_string(),
+                    json!({"body": body, "args": approach, "deadline_s": seconds, "_product_action": action_id}),
+                    recovery_end,
+                )
+                .await?;
+            let result = receipt_result(&moved);
+            if result["status"] != "rejected" || result["code"] != "rate_limited" {
+                break moved;
+            }
+            // Admission was definitively refused: no movement occurred. Keep
+            // this stance instead of burning every candidate in the same
+            // rolling-second limit window. Never retry uncertain receipts.
+            let wake = tokio::time::Instant::now() + std::time::Duration::from_secs(1);
+            if wake >= recovery_end {
+                break 'candidates;
+            }
+            tokio::time::sleep_until(wake).await;
+            let Some(current) = authorized_body(telemetry, paused, action_id, None) else {
+                break 'candidates;
+            };
+            body = current;
+        };
         if receipt_status(&moved) == Some("timed_out") {
             if probe {
                 continue;
@@ -398,14 +422,27 @@ mod tests {
     fn run_creative_place_responder_with_budget(
         pos: Value,
         args: Value,
+        respond: impl FnMut(&Value) -> Value + Send + 'static,
+        budget: std::time::Duration,
+        movement_delay: std::time::Duration,
+    ) -> (Value, Vec<Value>) {
+        run_creative_place_controlled(pos, args, respond, budget, movement_delay, false)
+    }
+
+    fn run_creative_place_controlled(
+        pos: Value,
+        args: Value,
         mut respond: impl FnMut(&Value) -> Value + Send + 'static,
         budget: std::time::Duration,
         movement_delay: std::time::Duration,
+        stop_during_backoff: bool,
     ) -> (Value, Vec<Value>) {
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async move {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("ws://{}", listener.local_addr().unwrap());
             let (tx_calls, mut rx_calls) = tokio::sync::mpsc::unbounded_channel::<Value>();
+            let rate_clock = Arc::new(AtomicBool::new(false));
+            let server_clock = rate_clock.clone();
             let server = tokio::spawn(async move {
                 let (tcp, _) = listener.accept().await.unwrap();
                 let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
@@ -419,6 +456,9 @@ mod tests {
                     let id = req["id"].clone();
                     let moving = req["method"] == "mc.goto";
                     let result = respond(&req);
+                    if result["status"] == "rejected" && result["code"] == "rate_limited" {
+                        server_clock.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
                     tx_calls.send(req).unwrap();
                     if moving && !movement_delay.is_zero() {
                         // Advance virtual time only after the request is observed;
@@ -450,12 +490,28 @@ mod tests {
             // Keep virtual time frozen across dispatch and socket processing.
             // A runnable task prevents Tokio auto-advance while waiting for I/O.
             tokio::time::pause();
-            let clock_guard = tokio::spawn(async { loop { tokio::task::yield_now().await; } });
+            let resume_clock = rate_clock.clone();
+            let stop = paused.clone();
+            let clock_guard = tokio::spawn(async move {
+                loop {
+                    if resume_clock.load(std::sync::atomic::Ordering::SeqCst) {
+                        tokio::time::resume();
+                        if stop_during_backoff {
+                            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                            stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                        }
+                        break;
+                    }
+                    tokio::task::yield_now().await;
+                }
+            });
             let outcome = call_with_approach_budget(&fabric, "mc.place", &json!("h_1"), &args, &json!("act_1"), &telemetry, &paused, budget).await.unwrap_or_else(|error| json!({"error": error}));
             let mut calls = Vec::new();
             while let Ok(c) = rx_calls.try_recv() { calls.push(c); }
             clock_guard.abort();
-            tokio::time::resume();
+            if !rate_clock.load(std::sync::atomic::Ordering::SeqCst) {
+                tokio::time::resume();
+            }
             drop(fabric);
             server.abort();
             (outcome, calls)
@@ -488,6 +544,77 @@ mod tests {
         );
         assert_eq!(calls[1]["params"]["deadline_s"], 1);
         assert_eq!(calls[2]["params"]["args"], args);
+    }
+
+    #[test]
+    fn rate_limited_approach_waits_and_retries_same_stance() {
+        let mut attempts = 0;
+        let mut last_attempt = None;
+        let (out, calls) = run_creative_place_responder(
+            Value::Null,
+            json!({"x": 248, "y": 77, "z": 8, "block": "minecraft:oak_log"}),
+            move |req| {
+                if req["method"] == "mc.goto" {
+                    attempts += 1;
+                    let now = std::time::Instant::now();
+                    if let Some(last) = last_attempt {
+                        assert!(now.duration_since(last) >= std::time::Duration::from_secs(1));
+                    }
+                    last_attempt = Some(now);
+                    if attempts <= 2 {
+                        return rej("rate_limited");
+                    }
+                    return json!({"status": "done", "code": "arrived"});
+                }
+                if attempts == 0 {
+                    rej("out_of_reach")
+                } else {
+                    json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+                }
+            },
+        );
+        assert_eq!(out["result"]["code"], "placed");
+        assert_eq!(calls.len(), 5);
+        assert_eq!(calls[1]["params"]["args"], calls[2]["params"]["args"]);
+        assert_eq!(calls[2]["params"]["args"], calls[3]["params"]["args"]);
+    }
+
+    #[test]
+    fn stop_during_rate_limit_backoff_prevents_retry() {
+        let (out, calls) = run_creative_place_controlled(
+            Value::Null,
+            json!({"x": 248, "y": 77, "z": 8, "block": "minecraft:oak_log"}),
+            |req| {
+                if req["method"] == "mc.goto" {
+                    rej("rate_limited")
+                } else {
+                    rej("out_of_reach")
+                }
+            },
+            std::time::Duration::from_secs(3),
+            std::time::Duration::ZERO,
+            true,
+        );
+        assert_eq!(out["result"]["code"], "out_of_reach");
+        assert_eq!(
+            calls.len(),
+            2,
+            "Stop must fence navigation and placement retries"
+        );
+    }
+
+    #[test]
+    fn persistent_rate_limit_keeps_original_refusal_and_shared_budget() {
+        let (out, calls) = run_creative_place_case_with_budget(
+            Value::Null,
+            json!({"x": 248, "y": 77, "z": 8, "block": "minecraft:oak_log"}),
+            vec![rej("out_of_reach"), rej("rate_limited")],
+            std::time::Duration::from_millis(1100),
+            std::time::Duration::ZERO,
+        );
+        assert_eq!(out["result"]["code"], "out_of_reach");
+        assert_eq!(calls.len(), 3);
+        assert_eq!(calls[1]["params"]["args"], calls[2]["params"]["args"]);
     }
 
     #[test]
