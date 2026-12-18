@@ -56,7 +56,7 @@ fn christmas_tree_done_claim_requires_layered_foliage_in_all_four_directions() {
 fn start(intent: &str) -> MemoryHost {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({"intent":intent,
-        "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+        "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
     h
 }
 fn done(h: &mut MemoryHost, classification: bool) {
@@ -174,11 +174,11 @@ fn overwritten_foliage_is_not_counted_toward_a_done_claim() {
     // Clearing the east half of the middle tier breaks the cardinal cross.
     let mut h = start("Build a Christmas tree.");
     full_tree(&mut h);
-    plan(&mut h, json!({"construction_required":true,"action":{"skill":"clear_area","args_json":json!({
-        "x":345,"y":79,"z":6,"x2":346,"y2":79,"z2":10}).to_string()}}));
-    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
-    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
-        "status":"done","code":"area_cleared","evidence":{"changed":[{"pos":{"x":345,"y":79,"z":8}}]}}}).to_string()}), CORR).unwrap();
+    let step = json!({"op":"mc.clear_area","args":{"x":345,"y":79,"z":6,"x2":346,"y2":79,"z2":10,"floor_y":78}});
+    plan(&mut h, json!({"construction_required":true,"action":{"skill":"build_plan","args_json":json!({"steps":[step]}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
+        "status":"done","evidence":{"changed":[{"pos":{"x":345,"y":79,"z":8}}]}}}).to_string()}), CORR).unwrap();
     done(&mut h, true);
     assert_ne!(last_report(&h).as_deref(), Some("answered"), "cleared half-tier");
     // Repairing the removed foliage restores completion.

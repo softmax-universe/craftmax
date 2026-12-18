@@ -104,7 +104,10 @@ pub(crate) fn tree_projection(row: &Value) -> Value {
             if let Some(n) = a[key].as_i64() { geometry.insert(key.into(), n.into()); }
         }
         geometry.insert("block".into(), a["block"].clone());
-        if op == "mc.clear_area" { geometry.insert("blocks".into(), a["blocks"].clone()); }
+        if op == "mc.clear_area" {
+            geometry.insert("blocks".into(), a["blocks"].clone());
+            geometry.insert("floor_y".into(), a["floor_y"].clone());
+        }
         geometry.insert("hollow".into(), Value::Bool(a["hollow"] == true));
         projected.push(serde_json::json!({"op":op,"args":geometry}));
     }
@@ -184,7 +187,10 @@ fn collect_tree_cells(op: &str, args: &Value, logs: &mut Cells, leaves: &mut Cel
     let (lo,hi) = ([x.min(x2),y.min(y2),z.min(z2)],[x.max(x2),y.max(y2),z.max(z2)]);
     if (0..3).any(|i| hi[i].checked_sub(lo[i]).is_none_or(|d| d > 32)) { return false; }
     let inside = |c: &[i64; 3]| (0..3).all(|i| c[i] >= lo[i] && c[i] <= hi[i]);
-    let covered = |c: &[i64; 3]| inside(c) && (args["hollow"] != true || (0..3).any(|i| c[i] == lo[i] || c[i] == hi[i]));
+    // clear_area protects every cell at or below floor_y.
+    let floor = if op == "mc.clear_area" { args["floor_y"].as_i64().unwrap_or(i64::MIN) } else { i64::MIN };
+    let covered = |c: &[i64; 3]| inside(c) && c[1] > floor
+        && (args["hollow"] != true || (0..3).any(|i| c[i] == lo[i] || c[i] == hi[i]));
     // Later receipts overwrite earlier cells: a non-tree block (ornament wool, air, a star) or a
     // clear_area removes leaves/logs it covers, so the done gate sees the surviving silhouette (#1043).
     let tree = tree_block(args);
