@@ -1,6 +1,6 @@
 # CraftMax judge notes
-- #1028: verify continuation/compaction preserve structured requirements and verified changed-cell evidence; reject premature `face.say`, including exhaustion. Offline≠geometry/live verifier acceptance.
-- Bench #917: missing rear seat blocks can coexist with successful placement receipts and a raised back. `bench_plan` checks generated cells; neither it nor `bench_layers` proves live inference. Require observed geometry for live claims.
+- #1028: check compaction/continuation keep requirements+changed-cell evidence; no early `face.say`. Offline≠live.
+- Bench #917: receipts/`bench_plan`/`bench_layers` do not prove rear seat blocks or live inference; require observed geometry.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
@@ -55,13 +55,11 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 - Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
 - Fabric: physical Allay conformance≠startup/mock/packaged hello (FB-4). Generic-use must reach native callback/reach checks. Private relocated deps/jar-only schemas, no copied core/wire. Exact Endpoint session fences transport/server/protection callback gaps; validate stuck reason/cadence. Callbacks supplement native owner mayInteract/spawn protection (target/support, before/after). Defer orphan discard beyond tracking traversal/recheck custody; Stop respects kill/opening latches.
 
-
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 
 - CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.
-
 
 - Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
 
@@ -72,7 +70,6 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 ## Contract and partner boundaries
 
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
-
 
 - Fork probe: `evals/replay/README.md` defines the offline-only slot binding. Publish only `report`, never private state/diffs. Fixtures do not qualify real mind/world replay; unsupported bindings must reject.
 
