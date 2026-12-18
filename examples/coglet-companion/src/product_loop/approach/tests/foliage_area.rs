@@ -58,3 +58,37 @@ fn foliage_fill_recovers_after_blocked_overhead_probe() {
     assert_eq!(calls[1]["params"]["deadline_s"], 1);
     assert_eq!(calls[2]["params"]["args"]["y"], 78);
 }
+
+#[test]
+fn ceiling_area_keeps_full_lateral_flight() {
+    // approach_target already picks a lateral stance at the world ceiling, so
+    // the short overhead probe must not shorten that first flight.
+    let args = json!({"x": 342, "y": 318, "z": 6,
+        "x2": 346, "y2": 319, "z2": 10, "block": "minecraft:spruce_leaves"});
+    let mut fills = 0;
+    let (out, calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        Value::Null,
+        args,
+        move |req| {
+            if req["method"] == "mc.goto" {
+                return json!({"status": "done", "code": "arrived"});
+            }
+            fills += 1;
+            if fills == 1 {
+                json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+                    "evidence": {"changed": [], "completed": 1, "skipped": []}})
+            } else {
+                json!({"status": "done", "code": "area_filled", "evidence": {"changed": [], "completed": 1}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::from_secs(1),
+    );
+    assert_eq!(out["result"]["status"], "done", "{calls:?}");
+    assert_eq!(calls[1]["method"], "mc.goto");
+    assert!(
+        calls[1]["params"]["deadline_s"].as_u64() > Some(1),
+        "{calls:?}"
+    );
+}

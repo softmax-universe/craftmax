@@ -494,7 +494,16 @@ async fn call_with_approach_budget(
     // #1122: the area's overhead center can be occluded by existing foliage.
     // Bound that first flight too, so a confirmed timeout leaves the cardinal
     // tier-height stances reachable under the same recovery allowance.
-    let short_probes = if reach && matches!(op, "mc.fill_area" | "mc.clear_area") {
+    // Ceiling areas already start from a lateral stance; keep their full flight.
+    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+        && approach_target(op, args).is_some_and(|t| {
+            let top = [args["y"].as_i64(), args["y2"].as_i64()]
+                .into_iter()
+                .flatten()
+                .max();
+            t["y"].as_i64() > top
+        });
+    let short_probes = if reach && overhead_area {
         1
     } else {
         interior_probes
