@@ -1017,6 +1017,15 @@ configured container after stop confirmation, records a separately reconciled
 ledger only when conservation checks pass, and never resumes the parked job.
 Insufficient/conflicting observations remain uncertain for explicit host review.
 This is an opt-in reference library, not enablement of existing owner-only hosts.
+### Trusted server-event grades
+
+Reference Paper production emits operator-local pickup/craft/place audit rows bound
+to helper actor, authenticated connection nonce and optional hello `policyRevision`.
+`evals/graders/` checks one binding at a time and reports policy revisions separately;
+natural stone pickup provenance and same-binding own-table crafts supplement, never
+replace, world-state checks. Legacy hellos remain ungraded. A policy swap reconnects;
+repeated hello cannot relabel prior work. See [grading contract](../evals/graders/README.md).
+
 ### Scoped memory privacy
 
 Memory facts (places, preferences, failure hints) carry an authenticated `p_*`

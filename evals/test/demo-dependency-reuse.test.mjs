@@ -9,14 +9,15 @@ const install='npm --prefix minds ci --ignore-scripts --no-audit --no-fund';
 
 test('same-job minds dependencies are installed once before their first consumer',()=>{
   for(const [name,consumer] of [
-    ['driver-unit','npm --prefix driver test'],
+    ['driver-unit','--test-shard='],
     ['paper-smoke','CRAFTMAX_REPLY_PAPER=1'],
     ['paper-stories-and-soak','CRAFTMAX_REPLY_PAPER=1'],
   ]) {
     const steps=jobs[name].steps;
     const installs=steps.flatMap((step,index)=>(step.run??'').includes(install)?[index]:[]);
     assert.equal(installs.length,1,`${name}: avoid destructive same-job reinstalls`);
-    assert.equal(steps[installs[0]].if,undefined,`${name}: install for every consumer`);
+    const cond=steps[installs[0]].if;
+    assert.ok(cond===undefined||cond==="steps.filter.outputs.run == 'true'",`${name}: install for every consumer (got ${cond})`);
     assert.ok(installs[0]<=steps.findIndex(step=>(step.run??'').includes(consumer)),name);
   }
 });

@@ -20,11 +20,17 @@ import org.bukkit.util.Vector;
  * no shared furnace slots are borrowed, no unfinished ingredients are left behind,
  * and no effects occur until the full batch and every remainder fit. */
 final class RecipeWorld implements RecipeWork.Port {
+    private final ServerEvidence evidence;
+    private final Supplier<AuditEvents.Binding> binding;
     private final Mob body;
     private final HelperInventory inventory;
     private final Supplier<Player> owner;
     private final Predicate<Location> claimed;
     RecipeWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed) {
+        this(body, inventory, owner, claimed, null, () -> null);
+    }
+    RecipeWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed, ServerEvidence evidence, Supplier<AuditEvents.Binding> binding) {
+        this.evidence = evidence; this.binding = binding;
         this.body = body; this.inventory = inventory; this.owner = owner; this.claimed = claimed;
     }
     public RecipeWork start(com.softmax.craftmax.adapter.core.Action action) { return new Job(action); }
@@ -139,6 +145,7 @@ final class RecipeWorld implements RecipeWork.Port {
             if (!protect(active) || !unchanged(active)) return interrupted();
             // One server-thread write, no callbacks between last fence and mutation.
             inventory.write(plan.slots());
+            if (!smelt && evidence != null) evidence.craft(binding.get(), workstation, selected.getResult().getType().getKey().toString(), plan.produced());
             return new Result("done", smelt ? "smelted" : "crafted", "", Map.of("item", selected.getResult().getType().getKey().toString(), "count", plan.produced()));
         }
         private boolean unchanged(BooleanSupplier active) {

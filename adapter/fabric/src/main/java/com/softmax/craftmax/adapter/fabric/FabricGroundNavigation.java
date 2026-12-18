@@ -109,9 +109,12 @@ final class FabricGroundNavigation {
         List<Direction> dirs=new ArrayList<>();
         for(Direction d:Direction.Plane.HORIZONTAL)if(d.getStepX()*dx+d.getStepZ()*dz>1e-6)dirs.add(d);
         dirs.sort(Comparator.comparingDouble((Direction d)->-(d.getStepX()*dx+d.getStepZ()*dz)));
-        boolean here=FabricSurvival.openable(level().getBlockState(new BlockPos(start.x(),start.y(),start.z())));
+        BlockPos current=new BlockPos(start.x(),start.y(),start.z());
+        if(!doorwayReadable(current,active))return;
+        boolean here=FabricSurvival.openable(level().getBlockState(current));
         for(Direction d:dirs) {
             BlockPos ahead=new BlockPos(start.x()+d.getStepX(),start.y(),start.z()+d.getStepZ());
+            if(!doorwayReadable(ahead,active))continue;
             var state=level().getBlockState(ahead);
             boolean door=FabricSurvival.openable(state);
             if(!door && !here)continue;
@@ -123,6 +126,10 @@ final class FabricGroundNavigation {
             Vec3 to=new Vec3(ahead.getX()+.5,start.y(),ahead.getZ()+.5);
             if(active.getAsBoolean() && supported(to) && active.getAsBoolean()){move(to);return;}
         }
+    }
+    private boolean doorwayReadable(BlockPos at,BooleanSupplier active) {
+        return active.getAsBoolean() && level().hasChunkAt(at) && level().isInWorldBounds(at)
+            && roam.test(new Vec3(at.getX(),at.getY(),at.getZ())) && active.getAsBoolean();
     }
     private void move(Vec3 p) {
         Vec3 from=position();entity.setYRot((float)Math.toDegrees(Math.atan2(from.x()-p.x(),p.z()-from.z())));

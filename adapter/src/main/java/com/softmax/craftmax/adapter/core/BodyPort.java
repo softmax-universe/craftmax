@@ -23,8 +23,6 @@ public interface BodyPort {
     default void faceTravelTarget(Vec3 target, java.util.function.BooleanSupplier active) {}
     boolean blocked(Vec3 at);
     String ownerId();
-    /** Host-owned immutable authority stamp; never a mind-provided observation. */
-    default Object authorityToken() { return ownerId(); }
     /** Null when the owner is offline or in another world. */
     Vec3 ownerPosition();
     /** Resolve a current same-world target by its observed wire ID; null if unavailable. */
@@ -40,6 +38,8 @@ public interface BodyPort {
     /** Maximum cells allowed in a single composite area action (default 96). */
     default int maxAreaCells() { return 96; }
     /** Host policy fence, rechecked after synchronous protection callbacks. */
+    /** Host-owned revision; observations never supply task authority. */
+    default long authorityGeneration() { return 0; }
     default String workRefusal() { return null; }
     default BlockWork.Port blocks() { return null; }
     default ContainerWork.Port containers() { return null; }

@@ -281,7 +281,39 @@ impl Telemetry {
         source: &str,
         receipt: Value,
     ) -> Result<()> {
-        let entry = json!({"kind":"action","phase":phase,"id":id,"op":op,"status":status,"source":source,"receipt":receipt});
+        self.trace_call(
+            phase,
+            id,
+            op,
+            status,
+            source,
+            receipt,
+            &Value::Null,
+            &Value::Null,
+        )
+    }
+    /// Like `trace`, but also records the target `body` and call `args` so the
+    /// observer can tell distinct calls (e.g. different `mc.query` targets) from
+    /// true repeats. Oversized args are omitted rather than bloating the trace.
+    #[allow(clippy::too_many_arguments)]
+    pub fn trace_call(
+        &mut self,
+        phase: &str,
+        id: &Value,
+        op: &Value,
+        status: Value,
+        source: &str,
+        receipt: Value,
+        body: &Value,
+        args: &Value,
+    ) -> Result<()> {
+        let mut entry = json!({"kind":"action","phase":phase,"id":id,"op":op,"status":status,"source":source,"receipt":receipt});
+        if !body.is_null() {
+            entry["body"] = body.clone();
+        }
+        if !args.is_null() && args.to_string().len() <= 4096 {
+            entry["args"] = args.clone();
+        }
         self.db
             .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
             .map_err(|e| e.to_string())?;
@@ -567,6 +599,70 @@ mod tests {
         )
         .unwrap();
         assert_eq!(t.traces().unwrap()["entries"][1]["seq"], 2);
+    }
+
+    #[test]
+    fn trace_records_body_and_args_so_distinct_queries_are_not_spin() {
+        // #1127: traces without args made every mc.query look identical, so the
+        // observer's mc-query-spin gate failed legitimate distinct queries.
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        for (i, what) in ["blocks", "inventory"].iter().enumerate() {
+            let id = json!(format!("q{i}"));
+            let (body, args) = (json!("h_pip"), json!({"what": what}));
+            t.trace_call(
+                "dispatch-attempt",
+                &id,
+                &json!("mc.query"),
+                Value::Null,
+                "daemon",
+                Value::Null,
+                &body,
+                &args,
+            )
+            .unwrap();
+            t.trace_call(
+                "result",
+                &id,
+                &json!("mc.query"),
+                json!("done"),
+                "adapter",
+                json!({}),
+                &body,
+                &args,
+            )
+            .unwrap();
+        }
+        t.trace(
+            "dispatch-attempt",
+            &json!("legacy"),
+            &json!("mc.stop"),
+            Value::Null,
+            "daemon",
+            Value::Null,
+        )
+        .unwrap();
+        let entries = t.traces().unwrap()["entries"].clone();
+        let entries = entries.as_array().unwrap();
+        assert_eq!(entries[0]["args"], json!({"what": "blocks"}));
+        assert_eq!(entries[1]["args"], json!({"what": "blocks"}));
+        assert_eq!(entries[2]["args"], json!({"what": "inventory"}));
+        assert_eq!(entries[0]["body"], "h_pip");
+        assert!(entries[4].get("args").is_none() && entries[4].get("body").is_none());
+        let huge = json!({"blob": "x".repeat(5000)});
+        t.trace_call(
+            "dispatch-attempt",
+            &json!("big"),
+            &json!("mc.query"),
+            Value::Null,
+            "daemon",
+            Value::Null,
+            &json!("h_pip"),
+            &huge,
+        )
+        .unwrap();
+        assert!(t.traces().unwrap()["entries"][5].get("args").is_none());
     }
 
     #[test]

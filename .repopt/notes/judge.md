@@ -1,13 +1,12 @@
 # CraftMax judge notes
+- Clear: native-bounded per-invocation evidence; retain failure/Stop/transport progress, reject malformed skips, preserve final receipts. Loopback≠physical.
 - #1028: check compaction/continuation keep requirements+changed-cell evidence; no early `face.say`. Offline≠live.
 - Bench #917: receipts/`bench_plan`/`bench_layers` do not prove rear seat blocks or live inference; require observed geometry.
 - CraftMax.app Mini One authorization is sufficient for host selection, not TCC/login/world bypass. Check `docs/runbooks/craftmax-app-mini-one.md`: static contract guards do not prove scheduler routing or actual native command/window-switch/install acceptance. Preserve PR #509 ownership and exact-head review/CI gates.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
 
-Flightdeck JS orchestration is deleted; historical Deck notes below are not active
-commands. Required current commands and capability limits: `examples/flightdeck/README.md`.
-Transport smoke is NOT autonomous-model, world, acoustic or train-readiness proof.
+Flightdeck commands/limits: `examples/flightdeck/README.md`; JS orchestration deleted, historical commands inactive. Transport smoke≠model/world/acoustic/train proof.
 
 Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE panels restore bounded process-local snapshots, not durable history; costs remain unknown when unreported. Legacy JS fixtures deleted. Run `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` for transport/UI coverage.
 
@@ -39,7 +38,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 ## Suggested verification
 
-`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem commands from `.repopt/repo-loop.yaml`. Require exact-head green PR CI and merged state; do not wait on post-merge shards. Keep detailed gotchas in subsystem docs, not repeated in essential role prompts.
+`repopt doctor . --run-probes --quiz`; exact-base `bash scripts/check.sh fast`; subsystem checks: `.repopt/repo-loop.yaml`. Require exact-head green PR CI + MERGED; no post-merge shard wait. Gotchas belong in subsystem docs.
 ## Review gotchas
 
 - Water grounding: require solid and fluid gaze evidence to stay distinct (64-block rays), and ground waterline to respect 128-block visibility, claims, loaded chunks and the 4,096-cell bound. Waterlogged solids occlude, not water surfaces; unavailable seabed stays absent. Verify `WaterSurfaceFabricTest`, `OwnerSnapshotLoadedOnlyTest` and Rust `water_grounding`; these are native mocks/prompt-shape proof, not live-model island completion.
@@ -83,6 +82,7 @@ Specialized requirements remain in the [judge reference](../../docs/runbooks/rol
 
 - `examples/flightdeck/test/multi-body-cogent.test.mjs` holds loopback wire receipts, checks nonoverlapping X/Z parcels, shared landmark recall and Dot-only Stop/Come. Exercise parcel and normal retries after uncertainty, pending Stop, and sibling progress. Run the release-companion variant for guest commitment proof. Loopback evidence does not establish Paper geometry, protection, or reach behavior.
 - NUCR: `evals/redteam/README.md`; offline Java requires local JDK.
+- `TaskAuthorityPaperTest`: stale/revoked admission; mocked Paper.
 - Factory review includes exact send census for the pinned SDK import and committed model transport. Test script pause/steer/custody and terminal mc.stop; no persistent follow may survive preemption. Installation prediction proves metadata installation, not Minecraft world success.
 - Resident inspection acceptance must run resident-product.test.mjs with COGLET_BIN (default Node-only run skips it). Require native held-model/held-receipt busy, committed chat, contiguous durable trace, proxy byte equality and restart no-replay. This remains loopback evidence, not physical Fabric/live inference.
 - Tree #994: `cargo test -p craftmax-minecraft-product`; synthetic verifier scans (`craftmax-train@5bbbd4e6`) accept full tapered foliage, reject crosses/stone. Receipt fullness/symmetry≠current world, decorations or live inference.
