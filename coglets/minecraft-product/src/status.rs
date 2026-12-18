@@ -151,6 +151,13 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
     if top.checked_sub(bottom).is_none_or(|n| n > MAX_TREE_CELLS as i64 || n + 1 != trunk.len() as i64) {
         return Some("trunk is not contiguous".into());
     }
+    // The independent verifier requires every foliage tier (>=4 leaves at one height) to sit within
+    // the trunk's height span; a crown above the trunk top (where the star goes) or skirt below its base fails.
+    let mut outside: std::collections::BTreeMap<i64, usize> = Default::default();
+    for c in leaves.iter().filter(|c| c[1] < bottom || c[1] > top) { *outside.entry(c[1]).or_default() += 1; }
+    if let Some((y, _)) = outside.iter().find(|(_, n)| **n >= 4) {
+        return Some(format!("foliage tier at y={y} is outside trunk height {bottom}..={top}; keep every leaf tier face-connected to the trunk"));
+    }
     let mut radii = Vec::new();
     for y in bottom..=top {
         let layer: std::collections::BTreeSet<(i64, i64)> = leaves.iter().filter(|c| c[1] == y)
