@@ -358,7 +358,7 @@ async fn run_steps(
             completed,
             total,
             cells_changed,
-            &["already_air", "filtered"],
+            &["already_air", "already_placed", "filtered"],
             &prior_placed_cells,
             action,
             telemetry,
