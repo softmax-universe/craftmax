@@ -168,7 +168,7 @@ export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
   | { status: "timed_out"; code: "deadline"; note: string; evidence: ResultEvidence }
   : never;
 
-export type HelloParams = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "token"?: string; "version": string; };
+export type HelloParams = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "policyRevision"?: string; "token"?: string; "version": string; };
 export type HelloResult = { "capabilities"?: Array<"server.health">; "extensions"?: Array<"owner_snapshot_v1">; "limits": { "actions_per_s_body": number; "actions_per_s_connection": number; "deadline_s_max": number; "reply_chars": { "adult": number; "minor": number; }; "scan_radius_max": number; "state_bytes_max": number; "state_per_s_max": number; }; "server": string; "session"?: string; "version": "0.1"; };
 export interface EventDataMap {
   "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "creative"?: boolean; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "max_helpers_per_owner"?: number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; "presence_epoch"?: string; "stop_epoch"?: string; }; "pos": { "x": number; "y": number; "z": number; }; };

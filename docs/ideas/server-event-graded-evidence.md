@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: medium
 issue: 142
 source: macromackie-minecraft-lab .contracts/007-minecraft-evidence; workspaces/minecraft/workshop/plugin/**/orbit/survival/*.java; workspaces/tools/dev/src/trial/{stone-grade,require-craft,same-position,count-stone-pickups,workshop-grade}.ts; scenarios/stone.json

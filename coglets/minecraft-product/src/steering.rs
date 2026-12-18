@@ -175,11 +175,17 @@ pub(super) fn apply_steer<H: Host>(
         }
     }
     job.queue.clear();
+    concurrent::clear_pending(&mut job);
     job.model_errors = 0;
     job.model = None; // Any already-running draft belongs to the old goal.
     job.concierge_pending = false;
     job.last_reply = None;
-    if job.flight.is_none() {
+    let survey = job.flight.as_ref().is_some_and(|f| f.survey);
+    if survey && !additive && !confirmation {
+        if let Some(f) = job.flight.as_mut() { f.superseded = true; }
+        if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
+    }
+    if job.flight.as_ref().is_none_or(|f| f.survey || (f.op == "actor.assign_program" && !f.from_suspended && !nudge)) {
         request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
     }
     report(ctx, &job, "steering")?;
