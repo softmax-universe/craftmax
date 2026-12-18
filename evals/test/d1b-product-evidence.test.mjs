@@ -248,7 +248,9 @@ for(const [original,artifact,artifactRef] of [
  ['76112eea','d1b-product-stories.jsonl','76112eea'],
  // Preserve both exact-source capture sets before the latest main integration.
  ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
- ['3a9180abb','d1b-product-stories.jsonl','3a9180abb']
+ ['3a9180abb','d1b-product-stories.jsonl','3a9180abb'],
+ // Preserve the real pre-AreaWork integration capture before refreshing assembled sources.
+ ['0da518ff5','d1b-product-stories.jsonl','0da518ff5']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
