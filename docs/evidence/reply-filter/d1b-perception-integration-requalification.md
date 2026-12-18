@@ -64,3 +64,15 @@ retained the same 827-path manifest before and after each run. Wall seconds
 (minor/adult): OWN05 164.171/162.978, OWN07 12.366/12.266, OWN20 2.014/1.985.
 The validated fresh JSONL was promoted unchanged; owned Paper stopped
 afterward. Scripted three-story/both-class execution only.
+
+## Post-#979/#756 main refresh
+
+Merged main `a7379181` (which includes #979 `95aec5f7`) into this branch. The
+#979 capture is retained under its own commit in the historical test; because
+main's source manifest changed again, the six serial public story CLIs were
+rerun through the retained `d1b-a7379181-capture.mjs` (Java 25, Paper 26.4
+loopback 25665/25666/25675/25680, claim radius 16, max helpers 2, fill_area
+enabled, no live LLM). All six exited 0 with empty stderr. The validated fresh
+JSONL (`d1b-a7379181-fresh-product-stories.jsonl`) was promoted unchanged to
+`d1b-product-stories.jsonl`; owned Paper stopped afterward. Scripted
+three-story/both-class execution only.
