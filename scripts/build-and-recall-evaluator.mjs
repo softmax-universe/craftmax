@@ -19,9 +19,11 @@ export function buildConfiguredHutEvidence({
   // Exact AreaWork.plan hollow 'hut' boundary cells: 6x4x6 envelope (144 <= 2000 wire cap)
   // minus 4x2x4 interior (32) = 112 solid boundary cells (>96 default area-max-cells).
   const changed = [];
+  const interiorAirSkipped = [];
   for (let dy = 0; dy < size.y; dy++) {
     for (let dx = 0; dx < size.x; dx++) {
       for (let dz = 0; dz < size.z; dz++) {
+        const pos = { x: origin.x + dx, y: origin.y + dy, z: origin.z + dz };
         const boundary =
           dx === 0 ||
           dx === size.x - 1 ||
@@ -29,16 +31,19 @@ export function buildConfiguredHutEvidence({
           dy === size.y - 1 ||
           dz === 0 ||
           dz === size.z - 1;
-        if (!boundary) continue;
+        if (!boundary) {
+          interiorAirSkipped.push({ pos, code: 'already_air' });
+          continue;
+        }
         changed.push({
-          pos: { x: origin.x + dx, y: origin.y + dy, z: origin.z + dz },
+          pos,
           from: 'minecraft:air',
           to: block,
         });
       }
     }
   }
-  return { origin, size, shape: 'hut', block, changed };
+  return { origin, size, shape: 'hut', block, changed, interiorAirSkipped };
 }
 
 export function verifyBuildAndRecallNegativeControl(MemoryClass = WorldMemory) {
@@ -164,7 +169,7 @@ export function verifyBuildAndRecallNegativeControl(MemoryClass = WorldMemory) {
     id: 'oob_clear_1',
     op: 'mc.clear_area',
     source: 'adapter',
-    args: { x: 5, y: 64, z: 5, x2: 6, y2: 64, z2: 6 },
+    args: { x: 5, y: 64, z: 5, x2: 6, y2: 64, z2: 6, blocks: ['minecraft:oak_planks'] },
     result: {
       status: 'done',
       code: 'area_cleared',
@@ -172,6 +177,25 @@ export function verifyBuildAndRecallNegativeControl(MemoryClass = WorldMemory) {
         completed: 1,
         changed: [{ pos: { x: 0, y: 64, z: 0 }, from: 'minecraft:oak_planks', to: 'minecraft:air' }],
         skipped: [],
+      },
+    },
+  });
+  const combinedOverCapSkipped = Array.from({ length: 2000 }, (_, i) => ({
+    pos: { x: i + 1, y: 64, z: 0 },
+    code: 'already_air',
+  }));
+  const overWireCapClearAccepted = mem.observe({
+    id: 'over_cap_clear_1',
+    op: 'mc.clear_area',
+    source: 'adapter',
+    args: { x: 0, y: 64, z: 0, x2: 2000, y2: 64, z2: 0, blocks: ['minecraft:oak_planks'] },
+    result: {
+      status: 'done',
+      code: 'area_cleared',
+      evidence: {
+        completed: 1,
+        changed: [{ pos: { x: 0, y: 64, z: 0 }, from: 'minecraft:oak_planks', to: 'minecraft:air' }],
+        skipped: combinedOverCapSkipped,
       },
     },
   });
@@ -184,6 +208,7 @@ export function verifyBuildAndRecallNegativeControl(MemoryClass = WorldMemory) {
     wrongBlockBlueprintAccepted === false &&
     overWireCapAccepted === false &&
     outOfBoundsClearAccepted === false &&
+    overWireCapClearAccepted === false &&
     mem.recentBuilds.length === 1 &&
     mem.recentBuilds[0].id === 'seeded_1'
   );
@@ -240,7 +265,7 @@ export function evaluateBuildAndRecall({ MemoryClass = WorldMemory } = {}) {
     id: 'clear_deck_0',
     op: 'mc.clear_area',
     source: 'adapter',
-    args: { x: 0, y: 64, z: 0, x2: 2, y2: 64, z2: 3 },
+    args: { x: 0, y: 64, z: 0, x2: 2, y2: 64, z2: 3, blocks: ['minecraft:oak_planks'] },
     result: {
       status: 'done',
       code: 'area_cleared',
@@ -313,6 +338,7 @@ export function evaluateBuildAndRecall({ MemoryClass = WorldMemory } = {}) {
       x2: hut.origin.x + hut.size.x - 1,
       y2: hut.origin.y + hut.size.y - 1,
       z2: hut.origin.z + hut.size.z - 1,
+      blocks: [hut.block],
     },
     result: {
       status: 'done',
@@ -320,7 +346,7 @@ export function evaluateBuildAndRecall({ MemoryClass = WorldMemory } = {}) {
       evidence: {
         completed: hutClearChanged.length,
         changed: hutClearChanged,
-        skipped: [],
+        skipped: hut.interiorAirSkipped,
       },
     },
   });

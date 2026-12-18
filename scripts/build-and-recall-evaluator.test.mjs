@@ -65,11 +65,16 @@ class ConfiguredAreaCapMemory extends WorldMemory {
   }
 }
 
-test('build_and_recall_v1 transition 2 fixture satisfies strict v0.1 mc.blueprint wire schema', () => {
+test('build_and_recall_v1 transition 2 fixture satisfies strict v0.1 mc.blueprint & mc.clear_area wire schemas', () => {
   const hut = buildConfiguredHutEvidence();
   assert.equal(hut.changed.length, 112);
+  assert.equal(hut.interiorAirSkipped.length, 32);
+  assert.equal(hut.changed.length + hut.interiorAirSkipped.length, 144);
   const blueprintSpec = JSON.parse(
     readFileSync(new URL('../spec/v0.1/ops/mc.blueprint.json', import.meta.url), 'utf8'),
+  );
+  const clearSpec = JSON.parse(
+    readFileSync(new URL('../spec/v0.1/ops/mc.clear_area.json', import.meta.url), 'utf8'),
   );
   const defsSpec = JSON.parse(
     readFileSync(new URL('../spec/v0.1/defs.json', import.meta.url), 'utf8'),
@@ -77,6 +82,8 @@ test('build_and_recall_v1 transition 2 fixture satisfies strict v0.1 mc.blueprin
   const allowedShapes = blueprintSpec.properties.args.properties.shape.enum;
   const requiredArgs = blueprintSpec.properties.args.required;
   const maxChanged = defsSpec.$defs.changed.maxItems;
+  const maxSkipped = defsSpec.$defs.skipped.maxItems;
+  const allowedSkipCodes = defsSpec.$defs.skipped.items.properties.code.enum;
   const resourceRe = new RegExp(defsSpec.$defs.resource_id.pattern);
 
   const wireArgs = {
@@ -93,7 +100,11 @@ test('build_and_recall_v1 transition 2 fixture satisfies strict v0.1 mc.blueprin
   assert.equal(allowedShapes.includes(hut.shape), true);
   assert.equal(resourceRe.test(hut.block), true);
   assert.equal(hut.changed.length <= maxChanged, true);
+  assert.equal(hut.interiorAirSkipped.length <= maxSkipped, true);
+  assert.equal(hut.interiorAirSkipped.every(s => allowedSkipCodes.includes(s.code)), true);
   assert.equal(blueprintSpec.$defs.done.properties.code.const, 'blueprint_built');
+  assert.equal(clearSpec.$defs.done.properties.code.const, 'area_cleared');
+  assert.equal(Object.hasOwn(clearSpec.properties.args.properties, 'blocks'), true);
 });
 
 test('build_and_recall_v1 enforces adapter negative controls, passes transitions 0..1, and discriminates transition 2', () => {
