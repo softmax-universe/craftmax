@@ -121,6 +121,8 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
+    // A live world flight is intervening work for look-ahead planning.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {

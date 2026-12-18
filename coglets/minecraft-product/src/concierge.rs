@@ -36,6 +36,30 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observat
     Ok(())
 }
 
+pub(super) fn start<H: Host>(ctx: &mut Context<'_, H>, s: &State, job: &mut Job, e: &Event) -> Result<(), HostError> {
+    if matches!(e.payload.get("fast_concierge"), Some(Cbor::Bool(true)))
+        && job.concierge_reply.is_none() && !e.payload.contains_key("admission_reply") {
+        request(ctx, job, &s.observation)?;
+    } else {
+        super::request(ctx, job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+        if let Some(target) = concurrent::should_launch_survey(job, &s.observation) { concurrent::launch_survey(ctx, job, target)?; }
+    }
+    Ok(())
+}
+
+pub(super) fn finish<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, e: &Event) -> Result<(), HostError> {
+    job.concierge_pending = false;
+    if result(ctx, &mut job, e)? {
+        report(ctx, &job, "done")?;
+        s.settled = Some(job);
+    } else {
+        super::request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+        if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
+        s.active = Some(job);
+    }
+    Ok(())
+}
+
 /// Invalid/unavailable Fast responses fall through to Slow without speaking.
 /// Explicit admission_reply and externally spoken concierge_reply keep their
 /// existing contracts; this path speaks only newly generated Fast replies.
