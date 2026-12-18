@@ -347,6 +347,25 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn bench_clear_respects_material_and_floor() {
+        let mut cells = std::collections::BTreeMap::new();
+        for (y, block) in [(77, "oak_log"), (78, "oak_planks"), (79, "spruce_planks")] {
+            assert!(collect_bench_cells("mc.place", &json!({"x":0,"y":y,"z":0,"block":block}), &mut cells));
+        }
+        let mut clear = json!({"x":0,"y":77,"z":0,"x2":0,"y2":79,"z2":0,
+            "floor_y":77,"blocks":["minecraft:oak_planks"]});
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert_eq!(cells.len(), 2);
+        assert!(cells.contains_key(&[0,77,0]) && cells.contains_key(&[0,79,0]));
+        clear["blocks"] = Value::Null;
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert_eq!(cells.len(), 1);
+        clear["floor_y"] = json!(76);
+        assert!(collect_bench_cells("mc.clear_area", &clear, &mut cells));
+        assert!(cells.is_empty());
+    }
+
+    #[test]
     fn tree_geometry_budget_deduplicates_and_refuses_overflow() {
         let (mut logs, mut leaves) = (Cells::new(), Cells::new());
         let ring = json!({"block":"minecraft:spruce_leaves","x":0,"y":0,"z":0,"x2":15,"y2":15,"z2":15});
