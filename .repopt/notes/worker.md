@@ -5,7 +5,6 @@ Flightdeck: `examples/flightdeck/README.md` (lifecycle/limits); :25801. JS/old D
 Pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP vs native QUIC/helper fixtures≠acoustics/Paper.
 Overlay: `docs/runbooks/provenance-overlay.md`.
 - App/PR509: `docs/runbooks/craftmax-app-mini-one.md`. Bench #917: `bench_plan`≠live proof. Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
-
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 Daemon UI: `test/daemon-flightdeck.test.mjs`.
 Actor fixtures: `node --test examples/flightdeck/test/actor-*.test.mjs`.
@@ -21,7 +20,7 @@ Azalea: azalea-owner README.
 - Chat/Voice try Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides) first. Native `admission_reply` commits before Slow; external `concierge_reply` already spoken. Held-provider: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`≠Fabric timing.
 - Follow: `product_loop/follow.rs`, adapter-confirmed 5s legs/original flight+intent. Stop/steer/custody loss/uncertainty ends renewal. `resident-follow.test.mjs`: COGLET_BIN, loopback≠Fabric.
 - Fabric mocks: both snapTo overloads.
-- Approach: `product_loop/approach.rs`: unique clamped/bounded zero-change retries; foliage can occlude elevated stances, retain native-checked lower cardinals. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`≠live curriculum.
+- Approach: `product_loop/approach.rs`: unique clamped/bounded zero-change retries; foliage can occlude elevated stances, retain native-checked lower cardinals.
 - Fabric: `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. Auto-work HUD only:20-tick grace; Face/Stop/privacy immediate. `CreativeAreaPlacementTest`/`FabricHudTest`: mocks≠rendering.
 - Pip L6: run/episode-bound `verifyCoordination`; idle/chat≠completion. Counts: curriculum SKILL.md.
 - Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), active.
@@ -41,9 +40,7 @@ Azalea: azalea-owner README.
 - Paper/native: owned physical execution; Node/mock/replay/smoke/ACKs≠world/acoustics. Keep failed prefixes/IDs/both classes.
 ## Refs
 Required: [reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. Active.
-- `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. Area stance unchanged. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
 - `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. #1122: area overhead probe≤1s; loopback≠live. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
-
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
 - Build/craft/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
 - Deck/voice: READMEs above; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
