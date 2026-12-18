@@ -3,8 +3,8 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
-mod program;
 mod model_route;
+mod program;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
     http::{Api as ModelApi, HttpConfig, HttpProvider},
@@ -107,7 +107,12 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            if fast { "minecraft-concierge" } else { "minecraft-planner" }.into(),
+            if fast {
+                "minecraft-concierge"
+            } else {
+                "minecraft-planner"
+            }
+            .into(),
             Route {
                 provider: "configured".into(),
                 ceiling,
