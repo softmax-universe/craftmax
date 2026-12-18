@@ -1,44 +1,7 @@
 # CraftMax worker notes
 
-## Invariants
-Server grading: evals/graders/README.md. Owner: evals/owner/helper-ui.README.md.
-Daemon lifecycle/port25801/limits: `examples/flightdeck/README.md`.
-Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
-Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
-
-Overlay: `docs/runbooks/provenance-overlay.md`.
-Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
-
-
-- Actors: Rust tests; partial escalates; superseded=history. Admission≠terrain/model proof; no JS.
-Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
-- Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
-- Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
-- Fountain #1009: `build_plan.fountain`: floor/rim/pedestal/water last. Tests≠live proof; partial fill≠closure.
-- Planner: ≤32 actions; brief/blueprints/knowledge advisory; unknown≠air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo/native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
-- Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
-- Azalea: azalea-owner README.
-
-- Mood outranks HUD clear.
-- Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
-- Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
-- Model retries/strict Decision: `docs/runbooks/native-model-resilience.md` (offline≠live latency).
-- Chat/Voice try Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides) first. `admission_reply` commits before Slow; `concierge_reply` already spoken. `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs`: held-provider≠Fabric timing.
-- `product_loop/follow.rs`: only adapter-confirmed 5s legs renew under original flight/intent. Stop/steering/custody loss/uncertain receipts end renewal. `resident-follow.test.mjs`: COGLET_BIN required; loopback≠Fabric.
-- Placement rails/tests: `adapter/placement-rails.md`.
-- Legacy Fast JS deleted; generic Fast belongs in Coglet.
-- Companion: `examples/coglet-companion/BOT_AUDIT_WIRING.md`. Capture fences concierge only, not product/Fabric. Compact acknowledged interrupts only; retain suffix/monotonic seq. Host wiring≠autonomous integration.
-- `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. Area stance unchanged. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
-
-
-- Fabric: resolve `Block.updateFromNeighbourShapes` before `setBlock(..., UPDATE_ALL)`; connect new/existing neighbors. HUD auto-work text alone gets 20-tick idle grace; Face/Stop/privacy clear immediately. `CreativeAreaPlacementTest` + `FabricHudTest` are mocks, not live rendering.
-- Pip L6 requires run/episode-bound `verifyCoordination`; idle/chat is not world completion.
-
-- Required: [worker continuity](../../docs/runbooks/realtime-stt-merge-worker-continuity.md), all instructions remain active.
-- Required: [main integration continuity](../../docs/runbooks/realtime-stt-main-voice-continuity.md), all instructions remain active.
-
-- Required: [active preamble](../../docs/runbooks/pr86-successor-worker-preamble.md).
-- Co-builders: confirm Stop before region release; unknown fences. Walkers: nearby parcels. Fabric creative clears block entities; hardness/protection intact. Registry state follows neighbor defaults; skills: geometry.rs.
+Server grading: `evals/graders/README.md`; owner UI: `evals/owner/helper-ui.README.md`.
+Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`; Azalea: `driver/test-clients/azalea-owner/README.md`.
 
 ## Required invariants
 
@@ -58,6 +21,9 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 - `docs/runbooks/session-projections.md`; PTT PCM/STT/fallback/fencing/native acceptance: `examples/macos-ptt/README.md`.
 
 ## Product
+
+- Actors: partial escalates, superseded is history; admission is not terrain/model proof. Fountain geometry: floor/rim/pedestal, water last; partial fill is not closure. `upper_story_scenario.rs` virtual time is not live L2; owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs` proves geometry, not curriculum.
+- Fabric references: `adapter/fabric/README.md`, `adapter/body-reflexes.md` (mock is not physical); skill geometry: `geometry.rs`. Resident follow/product tests require COGLET_BIN; loopback/held-provider timing is not Fabric timing.
 
 - Coglet pins: root Cargo.toml/Cargo.lock, `scripts/coglet_pin.py`; CONTRIBUTING.md verification builds R3 Wasm before host. Retained journal payload sharing must preserve the 50ms product gate. Fast/recording: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 - Planner <=32 actions; brief/blueprints/knowledge advisory; unknown is not air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Knowledge regen: connector ci + `scripts/generate-product-knowledge.mjs`.
