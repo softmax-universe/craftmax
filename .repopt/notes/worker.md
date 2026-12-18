@@ -13,21 +13,12 @@ Overlay: `docs/runbooks/provenance-overlay.md`; owner: `evals/owner/helper-ui.RE
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`.
 - Fabric: `adapter/fabric/README.md`; `adapter/body-reflexes.md` (mock≠physical); cache: `demo/fabric-server.md`.
 - Coglet #1007 shares retained journal payloads; preserve the 50ms product gate.
-- Planner: 32 sequential actions; advisory `build_brief`; valid plans reset invalid retries. Product Cargo + native-product/model/coworld tests. Stalls retain primitives/learned retirement. Knowledge≠air/support/permission; mixed slots, isolated harvest. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Fountain: confirm closed rim before water; partial fills≠closure. `build_speed`≠live fluid/model proof. Mixed slots, isolated harvest.
 - Planner: ≤32 actions; brief/blueprints/knowledge advisory; unknown≠air/support/permission. Valid plan resets invalid retries; site/reach stalls retain primitives/learned retirement. Tests: product Cargo/native-product/model/coworld. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Coglet pins: Cargo.toml/Cargo.lock; `scripts/coglet_pin.py`. Verify per CONTRIBUTING.md (R3 Wasm before host).
 - Azalea: azalea-owner README.
 
 - Mood outranks HUD clear.
-- Pip: `docs/skills/pip-curriculum/SKILL.md`; independent verifySteer/verifyPivot, adapter-confirmed redirected/continuing blocks, role-tagged repairs, timed idle+terminal Stop, explicit follow cancellation. Reply-only recall exempts action latency; dispatch order survives cancelled-ID reuse.
-- Demo world options and copy/spawn invariants: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. Low-level/CI stay flat; interactive Fabric defaults populated. Imports never overwrite an existing world.
-- Creative place recovery: above cell, west at Y>=318; area stance unchanged. Approach tests below (not curriculum proof).
-- Model retries: `docs/runbooks/native-model-resilience.md` (offline). Prompt examples require strict `Decision`: object action, JSON-string args_json. `cargo test -p craftmax-minecraft-product --test output_contract` checks dispatch parity, not live latency.
-- Native `admission_reply` commits before Slow; external `concierge_reply` is already spoken. Held-provider test: `COGLET_BIN=... node --test examples/flightdeck/test/resident-product.test.mjs` (not live Fabric timing).
-- Native owner-follow dispatch: `product_loop/follow.rs` renews only adapter-confirmed five-second legs under the original flight/intent binding. Stop, steering, lost custody or uncertain receipts end renewal. `resident-follow.test.mjs` requires COGLET_BIN (loopback, not physical Fabric proof).
-- Legacy Fast JS fixtures are deleted; generic Fast policy belongs in Coglet.
-- Creative approach geometry: `product_loop/approach.rs`; preserve unique clamped targets and bounded zero-change retries. Completed foliage can occlude all elevated stances: lower cardinal stances remain native-checked. Owned Fabric `driver/conformance/{bench,tree}-approach.test.mjs` proves geometry, not live curriculum completion.
 - Pip: `docs/skills/pip-curriculum/SKILL.md`: independent verifySteer/verifyPivot, adapter-confirmed blocks, role-tagged repairs, timed idle/terminal Stop, follow cancellation. Reply-only recall exempts action latency; cancelled-ID reuse preserves dispatch order.
 - Worlds: `demo/fabric-server.md#populated-worlds-and-snapshot-copies`. CI/low-level flat; interactive populated. Imports never overwrite worlds.
 - Model retries/Decision: `docs/runbooks/native-model-resilience.md`, `output_contract` tests (offline≠live latency).
@@ -112,8 +103,6 @@ PTT: `daemon-ptt.test.mjs`; latest HUD/clear is process-local. Disconnect clears
 - Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
 Merge groups retain full story scope/`complete-story-baseline`: `changes.full_suite=true` regardless of diff; PR smoke unchanged. Guard: `node --test evals/test/merge-group-story-baseline.test.mjs`.
 - Surveys: `skills/cogent/README.md`; observed-only, no authority.
-PR #509: `docs/evidence/reply-filter/d1b-pr509-requalification.md`; six real CLI captures ≠ native acceptance.
-
 ## Team
 
 - Team: idle advertised bodies take X/Z-disjoint solid fill/protected clear parcels; hollow/dependent steps sequential. Confirm scoped Stop before replacement. Uncertain regions fence overlapping native builds across bodies/turns until assigned Stop confirms. Wire receipts→registry; parcel outcome→Slow.
