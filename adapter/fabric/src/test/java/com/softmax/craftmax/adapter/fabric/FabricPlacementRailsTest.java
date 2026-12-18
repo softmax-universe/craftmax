@@ -149,6 +149,29 @@ class FabricPlacementRailsTest {
         assertNull(resources.check("clear",f.target,world.get(f.target)));
 
     }
+    @Test void rememberedStumpDoesNotAuthorizeNewAttachedBeam() {
+        tree();
+        var resources=new FabricNaturalResources(body);
+        var leaf=f.target.above(2).east();
+        assertNull(resources.check("canopy",leaf,world.get(leaf)));
+        world.remove(leaf);
+        world.put(f.target.east(),Blocks.OAK_LOG.defaultBlockState());
+        resources.reset();
+        assertEquals("protected",resources.check("next",f.target.east(),world.get(f.target.east())));
+        assertEquals("protected",resources.check("next",f.target,world.get(f.target)));
+    }
+    @Test void isolatedLeafCheckCannotAuthorizeFuturePillar() {
+        var resources=new FabricNaturalResources(body);
+        var leaf=f.target.above().east();
+        world.put(leaf,Blocks.OAK_LEAVES.defaultBlockState());
+        resources.check("leaf",leaf,world.get(leaf));
+        world.remove(leaf);
+        world.put(f.target.below(),Blocks.DIRT.defaultBlockState());
+        world.put(f.target,Blocks.OAK_LOG.defaultBlockState());
+        world.put(f.target.above(),Blocks.OAK_LOG.defaultBlockState());
+        resources.reset();
+        assertEquals("protected",resources.check("pillar",f.target,world.get(f.target)));
+    }
     @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
         for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,
             Blocks.PINK_PETALS,Blocks.PEONY,Blocks.ROSE_BUSH,Blocks.LILAC,Blocks.SUNFLOWER,
