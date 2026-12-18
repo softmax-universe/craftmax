@@ -65,6 +65,9 @@ pub(super) fn apply_steer<H: Host>(
     }
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
+    if additive && job.construction_required != Some(true) {
+        job.construction_required = None;
+    }
     let explicit_supersede = matches!(e.payload.get("supersede"), Some(Cbor::Bool(true)));
     let has_non_follow_work = job.receipts.iter().any(|raw| {
         serde_json::from_str::<Value>(raw).is_ok_and(|r| {
@@ -101,6 +104,7 @@ pub(super) fn apply_steer<H: Host>(
         job.validation_errors.clear();
         job.last_done = None;
         job.build_plan = None;
+        job.construction_required = None;
         job.finishing_plan = None;
     } else {
         let prefix = if additive {
@@ -123,6 +127,7 @@ pub(super) fn apply_steer<H: Host>(
             job.validation_errors.clear();
             job.last_done = None;
             job.build_plan = None;
+            job.construction_required = None;
             job.finishing_plan = None;
         }
         if job.intent.len() + adjustment.len() + 80 > 16384 {

@@ -44,7 +44,8 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                     None => latest.push((key, ok)),
                 }
             }
-            latest.iter().all(|(_, ok)| *ok) && (job.build_plan.is_none() || receipts().any(|row| constructed(&row)))
+            latest.iter().all(|(_, ok)| *ok) && job.construction_required.is_some()
+                && (job.construction_required == Some(false) || receipts().any(|row| constructed(&row)))
         },
         // Completion is a structured planner claim, never inferred from receipts.
         None => false,
@@ -52,11 +53,43 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
     if done { "answered" } else { "needs_help" }
 }
 
-/// A planned (new-build) job is only complete with a verified placement receipt that changed the
+/// A construction-required job is only complete with a verified placement receipt that changed the
 /// world. Queries, stops, moves and zero-change placements are not fresh construction (#956).
-fn constructed(row: &Value) -> bool {
+pub(crate) fn constructed(row: &Value) -> bool {
     row["superseded"] != true
         && matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program"))
+        && row["verified"] == true
         && receipt_complete(row)
-        && row["outcome"]["result"]["evidence"]["changed"].as_array().is_none_or(|c| !c.is_empty())
+        && (row["construction_changed"] == true || row["outcome"]["result"]["evidence"]["changed"]
+            .as_array().is_some_and(|cells| !cells.is_empty() && cells.iter().all(|cell|
+                ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_verified_current_positive_changes_survive_repeated_compaction() {
+        for changes in [Value::Null, json!([]), json!("placed"), json!([null]),
+            json!([{"pos":{"x":1,"y":70,"z":0}}])] {
+            let positive = changes.is_array() && changes[0].is_object();
+            let row = json!({"op":"mc.place","args_json":"{}","verified":true,
+                "outcome":{"source":"adapter","result":{"status":"done","evidence":{"changed":changes}}}});
+            let mut receipts = vec![row.to_string(); crate::FULL_RECEIPTS + 1];
+            for _ in 0..3 {
+                crate::receipts::compact_evidence(&mut receipts);
+                let compact: Value = serde_json::from_str(&receipts[0]).unwrap();
+                assert_eq!(constructed(&compact), positive);
+                assert!(compact["outcome"]["result"]["evidence"]["changed"].is_null());
+            }
+            for invalid in [json!({"superseded":true}), json!({"verified":false}),
+                json!({"op":"mc.goto"}), json!({"outcome":{"source":"adapter","result":{"status":"done"}}})] {
+                let mut invalid_row = row.clone();
+                for (key, value) in invalid.as_object().unwrap() { invalid_row[key] = value.clone(); }
+                assert!(!constructed(&invalid_row));
+            }
+        }
+    }
 }

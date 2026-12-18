@@ -111,6 +111,8 @@ struct Job {
     #[serde(default)]
     build_plan: Option<Value>,
     #[serde(default)]
+    construction_required: Option<bool>,
+    #[serde(default)]
     finishing_plan: Option<Value>,
     /// Helper position observed when this request was admitted. Movement
     /// patterns (dance, bounce) anchor and return here across planner rounds,
@@ -161,6 +163,9 @@ pub struct Decision {
     /// Optional advisory design summary, persisted without a separate planning round.
     #[serde(default)]
     pub build_brief: Option<String>,
+    /// Minecraft completion requirement, independent of advisory design metadata.
+    #[serde(default)]
+    pub construction_required: Option<bool>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
@@ -336,6 +341,7 @@ fn request<H: Host>(
         "concierge_acked": job.concierge_reply.is_some(),
         "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
+        "construction_required": job.construction_required,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
         "active_request": job.active_request,
@@ -355,15 +361,16 @@ fn request<H: Host>(
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
             "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
             "disposition": "done or needs_help",
+            "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch; not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "output_example": {
             "thought": null, "goal_title": "Find the named target", "reply": null,
             "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
-            "actions": null, "build_brief": null, "disposition": "needs_help"
+            "actions": null, "build_brief": null, "construction_required": false, "disposition": "needs_help"
         },
-        "output_example_guidance": "This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This query example classifies a nonconstruction request false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -570,12 +577,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_done: None,
                 last_reply: None,
                 build_plan: None,
+                construction_required: None,
                 finishing_plan: None,
                 start_pos: Some(receipts::body_observation(&s.observation)["pos"].clone()).filter(|p| p.is_object()),
                 queue: vec![],
             };
             world_memory::merge(&mut job.memory_context, &s.builds);
             if continuing {
+                job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
                 if let Some(previous) = settled.filter(|job| job.model_errors > 0) {
                     job.intent = previous.intent;
                     job.active_request = previous.active_request;
@@ -644,6 +653,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return report(ctx, &job, "refused");
                 }
             };
+            if job.construction_required != Some(true) {
+                job.construction_required = decision.construction_required.or(job.construction_required);
+            }
             if let Some(brief) = &decision.build_brief {
                 job.build_plan = Some(json!({"kind":"inline_build_brief","advisory":true,"summary":brief}));
                 job.finishing_plan = None;
@@ -791,7 +803,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if actor_done { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            // Construction and unclassified tasks still need a spoken planner claim
+            // checked against receipt truth; Actor success alone cannot settle them.
+            if actor_done && job.construction_required == Some(false) { report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS {
                 say(
