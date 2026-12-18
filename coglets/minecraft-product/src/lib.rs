@@ -675,7 +675,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            let reply = decision.reply.unwrap_or_default();
+            let mut reply = decision.reply.unwrap_or_default();
+            if call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+                && completion_status(&job, &reply, Some(Disposition::Done)) != "answered" {
+                reply = "I cannot confirm completion from the available receipts. More work or evidence is needed.".into();
+            }
             if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
