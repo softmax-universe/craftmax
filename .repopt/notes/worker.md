@@ -116,5 +116,6 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
+- Completion speech: pending actions cannot announce Done before receipts, including false-classified placement; `fountain_freshness` covers query/place under both classifications.
 - Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded successful typed changes; Actor completion replans; compact `construction_changed`. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
 

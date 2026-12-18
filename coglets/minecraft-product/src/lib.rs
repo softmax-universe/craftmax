@@ -680,8 +680,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let planner_reply = reply.clone();
             if matches!(decision.disposition, Some(Disposition::Done))
                 && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
-                    // A query only gathers facts: "done" beside one is premature whatever the (vacuous) receipts say.
-                    || (!call.is_empty() && call.iter().all(|(op, _)| *op == "mc.query"))) {
+                    // Pending actions have no receipts yet, regardless of the planner's classification.
+                    || !call.is_empty()) {
                 // Never announce completion the receipts do not back; with pending actions stay silent.
                 reply = if call.is_empty() {
                     "I cannot confirm completion from the available receipts. More work or evidence is needed.".into()
