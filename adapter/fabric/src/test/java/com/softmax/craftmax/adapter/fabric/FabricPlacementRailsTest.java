@@ -100,6 +100,86 @@ class FabricPlacementRailsTest {
             assertEquals(Blocks.OAK_LOG,world.get(f.target).getBlock());
         }
     }
+    @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
+        for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,
+            Blocks.PINK_PETALS,Blocks.PEONY,Blocks.ROSE_BUSH,Blocks.LILAC,Blocks.SUNFLOWER,
+            Blocks.AZURE_BLUET,Blocks.OXEYE_DAISY,Blocks.CORNFLOWER,Blocks.LILY_OF_THE_VALLEY,
+            Blocks.ALLIUM,Blocks.BLUE_ORCHID,Blocks.SWEET_BERRY_BUSH,Blocks.SUGAR_CANE,
+            Blocks.PUMPKIN,Blocks.MELON,Blocks.COCOA,Blocks.SANDSTONE,Blocks.RED_SANDSTONE,
+            Blocks.TERRACOTTA,Blocks.MOSSY_COBBLESTONE,Blocks.PALE_HANGING_MOSS)) {
+            world.clear();world.put(f.target,Blocks.DIRT.defaultBlockState());
+            world.put(f.target.above(),block.defaultBlockState());
+            assertTrue(FabricNaturalResources.natural(block.defaultBlockState()),block.toString());
+            assertNull(body.check(action("flora-"+block,"mc.dig",f.target),null),block.toString());
+        }
+    }
+    @Test void adjacentForestTrunksAndTwoByTwoBranchesAreHarvestable() {
+        f.hand.set(ItemStack.EMPTY);
+        when(f.entity.position()).thenReturn(new net.minecraft.world.phys.Vec3(1.5,65,.5));
+        when(f.entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(1.5,66,.5));
+        for(int spacing:List.of(1,2)) {
+            world.clear();tree();
+            var other=f.target.east(spacing);
+            world.put(other.below(),Blocks.DIRT.defaultBlockState());
+            for(int y=0;y<3;y++)world.put(other.above(y),Blocks.OAK_LOG.defaultBlockState());
+            world.put(other.above(3),Blocks.OAK_LEAVES.defaultBlockState());
+            for(var base:List.of(f.target,other))for(int y=2;y>=0;y--) {
+                var result=body.commit(action("adjacent-"+spacing,"mc.dig",base.above(y)),null,()->true);
+                assertEquals("broken",result.code(),result.toString());
+            }
+        }
+        world.clear();
+        for(int x=0;x<2;x++)for(int z=0;z<2;z++) {
+            var base=f.target.offset(x,0,z);world.put(base.below(),Blocks.DIRT.defaultBlockState());
+            for(int y=0;y<3;y++)world.put(base.above(y),Blocks.OAK_LOG.defaultBlockState());
+        }
+        var branch=f.target.above(2).west();
+        world.put(branch,Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS,Direction.Axis.X));
+        world.put(branch.west(),Blocks.OAK_LEAVES.defaultBlockState());
+        assertEquals("broken",body.commit(action("branched","mc.dig",branch),null,()->true).code());
+        for(int y=2;y>=0;y--)for(int x=0;x<2;x++)for(int z=0;z<2;z++) {
+            var result=body.commit(action("branched","mc.dig",f.target.offset(x,y,z)),null,()->true);
+            assertEquals("broken",result.code(),result.toString());
+        }
+    }
+    @Test void naturalCanopyNeverOverridesCraftedOrPersistentNeighbors() {
+        f.hand.set(ItemStack.EMPTY);
+        for(var block:List.of(Blocks.OAK_PLANKS,Blocks.CRAFTING_TABLE,Blocks.CHEST,Blocks.OAK_LEAVES)) {
+            world.clear();tree();
+            var state=block.defaultBlockState();
+            if(block==Blocks.OAK_LEAVES)state=state.setValue(BlockStateProperties.PERSISTENT,true);
+            world.put(f.target.west(),state);
+            assertEquals("protected",body.check(action("neighbor-"+block,"mc.dig",f.target),null));
+            assertFalse(FabricNaturalResources.natural(state));
+        }
+        world.clear();tree();
+        assertNull(body.check(action("late-neighbor","mc.dig",f.target),null));
+        world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
+        assertEquals("protected",body.check(action("late-neighbor","mc.dig",f.target),null));
+    }
+    @Test void groundUnderNaturalTreeIsAllowedButLogRoofsAndPersistentLeavesAreProtected() {
+        tree();
+        var resources=new FabricNaturalResources(body);
+        assertFalse(resources.builtAbove(f.target.below()));
+        world.clear();world.put(f.target,Blocks.DIRT.defaultBlockState());
+        world.put(f.target.above(),Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS,Direction.Axis.X));
+        assertTrue(resources.builtAbove(f.target));
+        world.put(f.target.above(),Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT,true));
+        assertTrue(resources.builtAbove(f.target));
+    }
+    @Test void skyAboveClaimedTopCellIsAirButUnknownAndForeignEvidenceStillDenies() {
+        var top=new BlockPos(f.target.getX(),319,f.target.getZ());
+        when(f.level.getMaxY()).thenReturn(319);
+        when(f.level.isOutsideBuildHeight(any(BlockPos.class))).thenAnswer(i->((BlockPos)i.getArgument(0)).getY()>319);
+        doAnswer(i->((BlockPos)i.getArgument(0)).getY()<=319).when(body).claimed(any());
+        var resources=new FabricNaturalResources(body);
+        assertFalse(resources.builtAbove(top));
+        verify(f.level,never()).getBlockState(top.above());
+        doReturn(false).when(body).claimed(top);
+        assertTrue(resources.builtAbove(top));
+        doReturn(false).when(body).claimed(f.target.above());
+        assertTrue(resources.builtAbove(f.target));
+    }
     @Test void builtAboveProtectsGroundAndRechecksNewBuildAtCommit() {
         world.put(f.target,Blocks.DIRT.defaultBlockState());
         for(int height:List.of(1,2)) {
