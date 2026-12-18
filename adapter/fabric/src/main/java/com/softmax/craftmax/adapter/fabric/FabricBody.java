@@ -50,6 +50,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     private BooleanSupplier tickCustody;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
+    boolean statePending;
     RegionSelection.Point corner;
     RegionSelection.Box region;
     void clearSelection() {corner=null;region=null;}
@@ -356,9 +357,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
             if(Boolean.TRUE.equals(a.args().get("naturalOnly")) && !FabricNaturalResources.natural(current))return "protected";
-            String rail = resources.check(a.id(),p,current);
-            if (rail != null) return rail;
+            if (!runtime.creativeHelper || Boolean.TRUE.equals(a.args().get("naturalOnly"))) {
+                String rail = resources.check(a.id(),p,current);
+                if (rail != null) return rail;
+            }
             if (runtime.creativeHelper) {
+                if(!current.isAir()) { String guard = creativeContainerGuard(p); if (guard != null) return guard; }
                 if(current.isAir() || current.getDestroySpeed(level(),p) < 0) return "unbreakable";
             } else {
                 if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
@@ -380,6 +384,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
+            if (runtime.creativeHelper && !current.isAir()) { String guard = creativeContainerGuard(p); if (guard != null) return guard; }
         }
         return null;
     }
@@ -419,6 +424,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
+        if (runtime.creativeHelper && !before.isAir()) {
+            String guard = creativeContainerGuard(p);
+            if (guard != null) return interrupted(guard);
+        }
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = Blocks.AIR.defaultBlockState();
         if (!dig) {
@@ -537,6 +546,32 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockEntity be = level().getBlockEntity(p);
         if (!(be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity || be instanceof ShulkerBoxBlockEntity)) return null;
         return (BaseContainerBlockEntity)be;
+    }
+    /** Creative overwrite/demolition guard: a populated, locked, loot or foreign-half container is never destroyed. */
+    private BaseContainerBlockEntity creativeContainer(BlockPos p) {
+        return level().getBlockEntity(p) instanceof BaseContainerBlockEntity c ? c : null;
+    }
+    String creativeContainerGuard(BlockPos p) {
+        // Inventory types without the native lock/open contract are unsupported: fail closed.
+        if (creativeContainer(p) == null)
+            return level().getBlockEntity(p) instanceof net.minecraft.world.Container ? "protected" : null;
+        List<BlockPos> parts = containerPositions(p);
+        // Phase 1: finish every callback-capable custody check before touching any inventory,
+        // since a later half's policy may lock or add pending loot to an earlier half.
+        for (BlockPos part : parts) if (!claimed(part)) return "not_in_claim";
+        for (BlockPos part : parts) if (!nativeInteraction(part)) return "protected";
+        // Phase 2: fail-closed inspection; emptiness last because isEmpty can unpack loot.
+        for (BlockPos part : parts) {
+            BaseContainerBlockEntity c = creativeContainer(part);
+            if (c == null) return "protected";
+            if (c instanceof RandomizableContainerBlockEntity random && random.getLootTable() != null) return "protected";
+            if (c.isLocked() || actor() == null || !c.canOpen(actor())) return "protected";
+        }
+        for (BlockPos part : parts) {
+            BaseContainerBlockEntity c = creativeContainer(part);
+            if (c == null || !c.isEmpty()) return "protected";
+        }
+        return null;
     }
     List<BlockPos> containerPositions(BlockPos p) {
         BlockState s=level().getBlockState(p);
