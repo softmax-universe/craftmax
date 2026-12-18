@@ -11,7 +11,7 @@ fn plan(h: &mut MemoryHost, decision: Value) {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
 }
 fn fill(h: &mut MemoryHost, block: &str, lo: [i64; 3], hi: [i64; 3]) {
-    plan(h, json!({"construction_required":true,"action":{"skill":"fill_area","args_json":json!({
+    plan(h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"fill_area","args_json":json!({
         "x":lo[0],"y":lo[1],"z":lo[2],"x2":hi[0],"y2":hi[1],"z2":hi[2],"block":block}).to_string()}}));
     let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
@@ -111,7 +111,7 @@ fn actor(h: &mut MemoryHost, tree: bool) {
     } else {
         for x in 0..8 { add("minecraft:stone",[x,77,0],[x,77,0]); }
     }
-    plan(h,json!({"construction_required":true,"action":{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}}));
+    plan(h,json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}}));
     let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
     h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
         "status":"done","evidence":{"changed":[{"pos":{"x":344,"y":77,"z":8}}]}}}).to_string()}),CORR).unwrap();
