@@ -1,5 +1,4 @@
 # CraftMax judge notes
-- Check one cancellation result, replacement survival, fourth-flight movement and no movement at the ten-second cutoff.
 - Clear: native-bounded per-invocation evidence; retain failure/Stop/transport progress, reject malformed skips, preserve final receipts. Loopback≠physical.
 - #1028: check compaction/continuation keep requirements+changed-cell evidence; no early `face.say`. Offline≠live.
 - Bench #917: receipts/`bench_plan`/`bench_layers` do not prove rear seat blocks or live inference; require observed geometry.

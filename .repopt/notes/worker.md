@@ -1,5 +1,4 @@
 # CraftMax worker notes
-- TaskRunnerBlockApproachTest uses a fake clock and synchronous movement and stance callbacks to exercise cancellation and retry limits.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
 - Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
