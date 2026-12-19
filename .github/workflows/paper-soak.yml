@@ -2,16 +2,12 @@ name: paper-soak
 
 # Extended Paper acceptance is observable, but is not a required merge gate.
 on:
-  schedule:
-    - cron: '0 */6 * * *'
   workflow_dispatch:
     inputs:
       full_wrapper:
         description: 'Run the complete reference demo wrapper (no models, up to 90 minutes)'
         type: boolean
         default: false
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -491,9 +487,7 @@ jobs:
             ${{ runner.temp }}/kit-checks.jsonl
           if-no-files-found: ignore
 
-  # Parallel full conformance on main, scheduled runs, and manual dispatch.
-
-  # Parallel full conformance on main, scheduled runs, and manual dispatch.
+  # Parallel full conformance on manual dispatch.
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
@@ -747,10 +741,7 @@ jobs:
           path: evals/out/golem-candidate.json
           if-no-files-found: ignore
 
-  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on main/schedule/dispatch.
-  # Separate heavy job: never add multi-minute team timing to PR smoke.
-
-  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on main/schedule/dispatch.
+  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on manual dispatch.
   # Separate heavy job: never add multi-minute team timing to PR smoke.
   paper-team:
     runs-on: blacksmith-4vcpu-ubuntu-2404

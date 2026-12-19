@@ -358,7 +358,7 @@ async fn run_steps(
             completed,
             total,
             cells_changed,
-            &["already_air", "filtered"],
+            &["already_air", "already_placed", "filtered"],
             &prior_placed_cells,
             action,
             telemetry,
@@ -677,7 +677,7 @@ fn slice_clear_area_parcels_with_cap(
                        z2: i64|
      -> std::result::Result<(), &'static str> {
         let mut args =
-            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y});
+            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y, "include_crafted": true});
         if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
             args["blocks"] = filter.clone();
         }
@@ -773,26 +773,23 @@ pub(crate) async fn run(
                 };
                 let start = steps.len();
                 match op {
-                    "mc.clear_area" => match slice_clear_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
+                    "mc.clear_area" | "mc.fill_area" => {
+                        let parcels = if op == "mc.clear_area" {
+                            slice_clear_area_parcels(args)
+                        } else {
+                            slice_fill_area_parcels(args)
+                        };
+                        match parcels {
+                            Ok(parcels) => steps.extend(parcels),
+                            Err(code) => {
+                                return actor_outcome(
+                                    "rejected",
+                                    Some(code),
+                                    json!({"completed_steps": 0}),
+                                );
+                            }
                         }
-                    },
-                    "mc.fill_area" => match slice_fill_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
-                        }
-                    },
+                    }
                     _ => steps.push((op.to_string(), args.clone())),
                 }
                 // Every parcel and approach retry belongs to its original plan step.

@@ -50,3 +50,37 @@ fn native_op_arguments_are_bounded_and_strict() {
         assert!(invoke("place",json!({"x":1,"y":64,"z":2,"block":"minecraft:stone","state":state})).is_err());
     }
 }
+#[test]
+fn spatial_queries_are_bounded_and_strict() {
+    let pos = json!({"x":1,"y":64,"z":2});
+    for ok in [
+        json!({"what":"heightmap"}),
+        json!({"what":"heightmap","center":{"x":3,"z":4},"radius":12,"pad_width":16,"pad_depth":1,"prefer":"near_water","avoid_crafted":false}),
+        json!({"what":"can_reach","to":pos}),
+        json!({"what":"can_reach","from":pos,"to":pos,"mode":"walk","max_steps":512}),
+        json!({"what":"voxel_projection","min":{"x":0,"y":60,"z":0},"max":{"x":23,"y":79,"z":9}}),
+    ] {
+        assert!(invoke("query", ok.clone()).is_ok(), "{ok}");
+    }
+    for bad in [
+        json!({"what":"heightmap","radius":0}),
+        json!({"what":"heightmap","radius":13}),
+        json!({"what":"heightmap","pad_width":17}),
+        json!({"what":"heightmap","prefer":"wet"}),
+        json!({"what":"heightmap","avoid_crafted":"yes"}),
+        json!({"what":"heightmap","center":{"x":1,"y":2,"z":3}}),
+        json!({"what":"heightmap","to":pos}),
+        json!({"what":"can_reach"}),
+        json!({"what":"can_reach","to":pos,"max_steps":15}),
+        json!({"what":"can_reach","to":pos,"mode":"fly"}),
+        json!({"what":"can_reach","to":pos,"radius":3}),
+        json!({"what":"voxel_projection","min":{"x":0,"y":0,"z":0},"max":{"x":24,"y":0,"z":0}}),
+        json!({"what":"voxel_projection","min":{"x":0,"y":0,"z":0},"max":{"x":23,"y":23,"z":23}}),
+        json!({"what":"voxel_projection","min":{"x":5,"y":0,"z":0},"max":{"x":0,"y":0,"z":0}}),
+        json!({"what":"voxel_projection","min":pos}),
+        json!({"what":"inventory","radius":3}),
+        json!({"what":"structure","mode":"walk"}),
+    ] {
+        assert!(invoke("query", bad.clone()).is_err(), "{bad}");
+    }
+}

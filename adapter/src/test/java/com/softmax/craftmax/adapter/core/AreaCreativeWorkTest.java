@@ -157,4 +157,27 @@ class AreaCreativeWorkTest {
             assertTrue(w.flags.stream().allMatch(f->f==!c.crafted()),c.toString()+w.flags);
         }
     }
+    @Test void includeCraftedOptsCreativeClearIntoCraftedBlocksOnlyWhenTrueAndCreative() {
+        record Case(boolean creative,Object flag,boolean crafted){}
+        for(Case c:List.of(new Case(true,true,true),new Case(true,false,false),new Case(true,"true",false),
+                new Case(false,true,false))) {
+            FlagWorld w=new FlagWorld(c.creative());w.boundary=100;
+            w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));args.put("include_crafted",c.flag());
+            w.submit(action("mc.clear_area",args));w.tick(3);
+            assertFalse(w.flags.isEmpty(),c.toString());
+            assertTrue(w.flags.stream().allMatch(f->f==!c.crafted()),c.toString()+w.flags);
+        }
+    }
+    @Test void areaPrimitivesAreMarkedSoDoorAndBedCompanionsNeverExpandInsideAreas() {
+        List<Object> marks=new ArrayList<>();
+        CreativeWorld w=new CreativeWorld(){
+            @Override public String check(Action a,String old){marks.add(a.args().get("areaPrimitive"));return super.check(a,old);}
+        };w.boundary=100;
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+        w.submit(action("mc.clear_area",box(0,1,0,1,1,0)));w.tick(3);
+        var fill=new LinkedHashMap<String,Object>(box(0,2,0,0,2,0));fill.put("block","minecraft:dirt");
+        w.submit(action("mc.fill_area",fill));w.tick(3);
+        assertFalse(marks.isEmpty());assertTrue(marks.stream().allMatch(Boolean.TRUE::equals),marks.toString());
+    }
 }

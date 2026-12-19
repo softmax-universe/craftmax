@@ -513,6 +513,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 }
             });
     }
+    @Override public boolean unsupportedQuery(String what) {
+        return what.equals("heightmap") || what.equals("can_reach") || what.equals("voxel_projection");
+    }
     public Map<String,Object> query(String what) {
         if (what.equals("structure") || what.equals("nearest_blocks")) return query(what,Map.of());
         return switch(what) {

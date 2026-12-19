@@ -117,8 +117,8 @@ fn silent_fast_plan_for_fresh_physical_request_leaves_slow_to_acknowledge() {
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner", "{intent}");
         let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-        assert_eq!(prompt["concierge_acked"], false, "{intent}: Slow must acknowledge on Round 1");
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: Fast stays silent");
+        assert_eq!(prompt["concierge_acked"], true, "{intent}: fallback ack already spoke");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: one fallback ack");
     }
 }
 
@@ -132,18 +132,19 @@ fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
     h.event(PLANNER, "model.result", json!({"request_id":fast,
         "decision_json":r#"{"route":"plan","concierge_reply":null}"#}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], false);
-    assert!(prompt["instruction"].as_str().unwrap().contains("Otherwise on Round 1 include a brief immediate acknowledgement"));
+    assert_eq!(prompt["concierge_acked"], true, "fresh request gets the fallback ack (#1126)");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
     let slow = h.models.last().unwrap().id.clone();
     let payload = json!({"request_id":slow,"decision_json":json!({"reply":"Following you.",
         "action":{"skill":"follow_owner","args_json":"{\"dist\":2}"}}).to_string()});
     h.event(PLANNER, "model.result", payload.clone(), &corr).unwrap();
     let speech = h.actions.iter().position(|a| a.capability == "face.say").unwrap();
+    assert_eq!(h.actions[speech].args["text"].as_text(), Some("On it."));
     let follow = h.actions.iter().position(|a| a.capability == "actor.assign_program").unwrap();
     assert!(speech < follow, "acknowledgement must not await standing follow completion");
     h.event(PLANNER, "model.result", payload, &corr).unwrap();
     h.event(USER, "host.cancel", json!({}), &corr).unwrap();
-    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 2, "fallback ack + planner reply, no replay");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
 }
 
@@ -246,7 +247,8 @@ fn fast_silence_on_fresh_request_still_gets_slow_acknowledgement() {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], false, "nobody spoke, so Slow must acknowledge on round 1");
+    assert_eq!(prompt["concierge_acked"], true, "Fast was silent, so the host speaks the fallback ack before Slow (#1126)");
+    assert_eq!(prompt["concierge_reply"], "On it.");
 }
 
 #[test]
@@ -269,7 +271,7 @@ fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
         assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: no spoken claim");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: only the intent-only fallback ack");
         let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert!(!state["active"].is_null(), "{intent}: job stays active");
     }

@@ -389,6 +389,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
             if (runtime.creativeHelper && !current.isAir()) { String guard = creativeContainerGuard(p); if (guard != null) return guard; }
         }
+        if (FabricMultiPart.standalone(a)) {
+            String part = a.op().equals("mc.dig") ? FabricMultiPart.checkDig(this, p, current)
+                : FabricMultiPart.checkPlace(this, p, FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")));
+            if (part != null) return part;
+        }
         return null;
     }
     @Override public long breakMillis(Action a) {
@@ -410,25 +415,44 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled");
         BlockPos p = at(a); BlockState before = level().getBlockState(p); ItemStack[] oldCargo = cargo.snapshot();
         boolean dig = a.op().equals("mc.dig");
+        // Door/bed second cell (standalone ops only): resolved once, re-verified after every callback.
+        BlockPos companion = null; BlockState companionBefore = null, companionAfter = Blocks.AIR.defaultBlockState();
+        if (FabricMultiPart.standalone(a)) {
+            if (dig) companion = FabricMultiPart.digCompanion(level(), before, p);
+            else {
+                BlockState req = FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state"));
+                companion = FabricMultiPart.placeCompanion(req, p);
+                if (companion != null) companionAfter = FabricMultiPart.placeCompanionState(req);
+            }
+            if (companion != null) companionBefore = level().getBlockState(companion);
+        }
         // Fabric's player break hook attributes the native protection veto to the owner.
         if ((dig || !before.isAir()) && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
+        if (companion != null && (dig || !companionBefore.isAir()) && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), companion, companionBefore, level().getBlockEntity(companion))) return interrupted("protected");
         // Break hooks are reentrant too: do not invoke a second native callback
         // with a revoked actor, changed target or cancelled task.
         if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
-            || !level().getBlockState(p).equals(before) || !active.getAsBoolean()) return interrupted("world changed during break callback");
+            || !level().getBlockState(p).equals(before) || !active.getAsBoolean()
+            || companion != null && !level().getBlockState(companion).equals(companionBefore)) return interrupted("world changed during break callback");
         BlockPos supporting = dig ? null : support(a);
         // Floating creative placement still invokes owner-attributed protection on
         // the target. Never fabricate an unclaimed/unloaded support block.
         if(!dig && supporting==null && runtime.creativeHelper) supporting=p;
         BlockState supportBefore = supporting == null ? null : level().getBlockState(supporting);
         if (!dig && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
+        if (!dig && companion != null && !useAllowed(companion, Direction.getApproximateNearest(companion.getX()-p.getX(), companion.getY()-p.getY(), companion.getZ()-p.getZ()))) return interrupted("protected");
         if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
             || !level().getBlockState(p).equals(before)
+            || companion != null && !level().getBlockState(companion).equals(companionBefore)
             || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
         // check() invokes the host ClaimPolicy. It can cancel/kill this task or
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (runtime.creativeHelper && !before.isAir()) {
             String guard = creativeContainerGuard(p);
+            if (guard != null) return interrupted(guard);
+        }
+        if (companion != null && runtime.creativeHelper && !companionBefore.isAir()) {
+            String guard = creativeContainerGuard(companion);
             if (guard != null) return interrupted(guard);
         }
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
@@ -441,7 +465,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if (runtime.creativeHelper && connected.isAir()) connected = base;
             after = FabricPlacementState.apply(connected, a.args().get("state"));
         }
-        if (!dig && !after.isAir() && before.equals(after)) {
+        if (!dig && companion != null) {
+            if (!FabricMultiPart.placeCompanion(after, p).equals(companion)) return interrupted("world changed during callback");
+            companionAfter = FabricMultiPart.placeCompanionState(after);
+        }
+        if (!dig && !after.isAir() && before.equals(after) && (companion == null || companionBefore.equals(companionAfter))) {
             Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of()); evidence.put("held", held());
             return new Result("done", "placed", "", evidence);
         }
@@ -449,9 +477,31 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
-        if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
+        List<Map<String,Object>> changed = new ArrayList<>();
+        if (companion == null) {
+            if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
+            changed.add(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)));
+        } else {
+            // Suppress shape updates on the first write so a lone half is not popped before its partner exists.
+            int first = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | (dig ? Block.UPDATE_SUPPRESS_DROPS : 0);
+            BlockPos firstPos = dig ? companion : p, secondPos = dig ? p : companion;
+            BlockState firstBefore = dig ? companionBefore : before, firstAfter = dig ? companionAfter : after;
+            BlockState secondBefore = dig ? before : companionBefore, secondAfter = dig ? after : companionAfter;
+            boolean firstWrote = false;
+            if (!firstBefore.equals(firstAfter)) {
+                if (!level().setBlock(firstPos, firstAfter, first)) return interrupted("world refused change");
+                firstWrote = true;
+            }
+            if (!secondBefore.equals(secondAfter) && !level().setBlock(secondPos, secondAfter, Block.UPDATE_ALL)) {
+                if (firstWrote) level().setBlock(firstPos, firstBefore, Block.UPDATE_ALL);
+                return interrupted("world refused change");
+            }
+            if (!before.equals(after)) changed.add(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)));
+            if (!companionBefore.equals(companionAfter))
+                changed.add(Map.of("pos",pos(companion),"from",blockId(companionBefore),"to",blockId(companionAfter)));
+        }
         if(!runtime.creativeHelper) cargo.write(oldCargo);
-        Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
+        Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", changed); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);
     }
     static Result interrupted(String why) { return new Result("failed","interrupted",why,Map.of()); }
@@ -501,6 +551,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return evidence;
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (FabricSpatialQueries.supports(what)) return FabricSpatialQueries.query(this,what,args);
         if (!what.equals("structure")) return query(what);
         BlockPos feet=entity.blockPosition();
         return StructureQuery.observe(new StructureQuery.Cell(feet.getX(),feet.getY(),feet.getZ()), args,

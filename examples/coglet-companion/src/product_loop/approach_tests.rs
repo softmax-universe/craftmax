@@ -16,6 +16,17 @@ fn rej(code: &str) -> Value {
     json!({"status": "rejected", "code": code, "note": "block rule refused", "evidence": {}})
 }
 
+fn response_sequence(responses: Vec<Value>) -> impl FnMut(&Value) -> Value + Send + 'static {
+    let mut responses = responses.into_iter().peekable();
+    move |_| {
+        let response = responses.peek().cloned().unwrap();
+        if responses.len() > 1 {
+            responses.next();
+        }
+        response
+    }
+}
+
 fn run_creative_place_case(pos: Value, args: Value, responses: Vec<Value>) -> (Value, Vec<Value>) {
     run_creative_place_case_with_budget(
         pos,
@@ -33,19 +44,10 @@ fn run_creative_place_case_with_budget(
     budget: std::time::Duration,
     movement_delay: std::time::Duration,
 ) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_creative_place_responder_with_budget(
         pos,
         args,
-        move |_| {
-            let result = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            result
-        },
+        response_sequence(responses),
         budget,
         movement_delay,
     )
@@ -619,20 +621,11 @@ fn partial_clear_reach_failure(changed: usize) -> Value {
 }
 
 fn run_clear_case(responses: Vec<Value>) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_creative_op_responder_with_budget(
         "mc.clear_area",
         Value::Null,
         json!({"x": -61, "y": 79, "z": -3, "x2": -12, "y2": 109, "z2": 46, "floor_y": 79}),
-        move |_| {
-            let r = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            r
-        },
+        response_sequence(responses),
         std::time::Duration::from_secs(15),
         std::time::Duration::ZERO,
     )
@@ -822,21 +815,12 @@ fn fill_args() -> Value {
 }
 
 fn run_fill_case(responses: Vec<Value>, prior: BTreeSet<Cell>) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_op_responder_with_prior(
         "mc.fill_area",
         true,
         Value::Null,
         fill_args(),
-        move |_| {
-            let r = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            r
-        },
+        response_sequence(responses),
         std::time::Duration::from_secs(15),
         std::time::Duration::ZERO,
         prior,

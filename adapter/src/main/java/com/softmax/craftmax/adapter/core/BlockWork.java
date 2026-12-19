@@ -29,6 +29,8 @@ public final class BlockWork {
         Result commit(Action action, String original, java.util.function.BooleanSupplier active);
         Map<String, Object> query(String what);
         default Map<String,Object> query(String what, Map<String,Object> args) { return query(what); }
+        /** True when this host cannot answer the query; inverted so unmocked ports stay supported. */
+        default boolean unsupportedQuery(String what) { return false; }
     }
     private final Port port;
     private final Action action;
