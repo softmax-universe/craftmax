@@ -15,7 +15,6 @@ on:
       - 'spec/v0.1/**'
       - 'docs/cogent-guide.md'
       - '.github/workflows/connector-package.yml'
-  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -23,7 +22,7 @@ permissions:
 
 jobs:
   installed-connector:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

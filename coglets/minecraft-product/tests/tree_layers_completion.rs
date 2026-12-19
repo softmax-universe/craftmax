@@ -354,3 +354,43 @@ fn truncated_partial_clear_fails_closed_for_tree_completion() {
             "{op_status}: {}", state["active"]["validation_errors"]);
     }
 }
+
+#[test]
+fn equal_radius_tiers_feedback_reports_radii_and_how_to_taper() {
+    // #1172: live run rebuilt the top tier at radius 2 (same as the base) and the verifier refused
+    // "tree foliage must taper"; the rejection must tell the planner exactly how to repair it.
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    for y in 78..=80 { leaf_tier(&mut h, y, 2); }
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("tree_incomplete"), "{reason}");
+    assert!(reason.contains("[2, 2, 2]") && reason.contains("shrink the top tier") && reason.contains("mc.clear_area"), "{reason}");
+    // Repair per the feedback: clear the outer ring of the top tier (four disjoint strips), leaving radius 1.
+    for (lo, hi) in [([342, 80, 6], [346, 80, 6]), ([342, 80, 10], [346, 80, 10]), ([342, 80, 7], [342, 80, 9]), ([346, 80, 7], [346, 80, 9])] {
+        let step = json!({"skill":"clear_area","args_json":json!({"x":lo[0],"y":lo[1],"z":lo[2],"x2":hi[0],"y2":hi[1],"z2":hi[2],"floor_y":79}).to_string()});
+        plan(&mut h, json!({"construction_required":true,"action":step}));
+        let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
+            "status":"done","evidence":{"changed":[{"pos":{"x":lo[0],"y":lo[1],"z":lo[2]}}]}}}).to_string()}), CORR).unwrap();
+    }
+    done(&mut h, true);
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+
+#[test]
+fn lopsided_tier_feedback_names_the_exact_cell_to_repair() {
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    leaf_tier(&mut h, 78, 2);
+    leaf_tier(&mut h, 79, 2);
+    leaf_tier(&mut h, 80, 1);
+    fill(&mut h, "minecraft:spruce_leaves", [346, 80, 8], [346, 80, 8]);
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("tree_incomplete") && reason.contains("lopsided rows at y=80") && reason.contains(" at x="), "{reason}");
+}
