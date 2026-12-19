@@ -93,6 +93,23 @@ fn last_error(h: &MemoryHost) -> String {
 fn water_dispatched(h: &MemoryHost) -> bool { acts(h).iter().any(|a| a.to_string().contains("water")) }
 
 #[test]
+fn confirmed_overwrite_invalidates_pedestal_between_plans() {
+    let mut h = start(&["mc.fill_area"]);
+    plan_after_basin(&mut h, vec![fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks")]);
+    receipt(&mut h, ok());
+    receipt(&mut h, ok());
+    let mut glass = fill(79, "minecraft:glass");
+    let mut args: Value = serde_json::from_str(glass["args_json"].as_str().unwrap()).unwrap();
+    args["mode"] = json!("overwrite");
+    glass["args_json"] = json!(args.to_string());
+    plan(&mut h, vec![glass]);
+    receipt(&mut h, ok());
+    plan(&mut h, vec![fill(80, "minecraft:water")]);
+    assert!(!water_dispatched(&h), "stale stone proof survived a confirmed glass overwrite");
+    assert!(last_error(&h).contains("fountain_spout_without_pedestal"), "{}", last_error(&h));
+}
+
+#[test]
 fn skipped_pedestal_fill_blocks_queued_water_at_dispatch() {
     let mut h = start(&["mc.fill_area"]);
     plan_after_basin(&mut h, vec![fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks"), fill(80, "minecraft:water")]);

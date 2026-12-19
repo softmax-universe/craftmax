@@ -294,7 +294,7 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
             }
         }
         let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
