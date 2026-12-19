@@ -66,12 +66,46 @@ fn later_water_uses_only_complete_receipts_and_observes_rim_removal() {
             }
             let before=h.actions.len();
             let mut steps=vec![];
-            if remove { steps.push(json!({"skill":"clear_area","args_json":json!({"x":295,"y":78,"z":10,"x2":295,"y2":78,"z2":10}).to_string()})); }
+            if remove { steps.push(json!({"skill":"clear_area","args_json":json!({"x":295,"y":78,"z":10,"x2":295,"y2":78,"z2":10,"floor_y":76,"blocks":["minecraft:stone_bricks"]}).to_string()})); }
             steps.push(fill(298,78,11,298,11,"minecraft:water"));
             decide(&mut h,json!(steps));
             let dispatched=h.actions[before..].iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program"));
             assert_eq!(dispatched, !remove && result.get("evidence").is_none(),"{result} remove={remove}");
         }
+    }
+}
+#[test]
+fn occupied_basin_cannot_be_opened_after_water() {
+    for nested in [false,true] {
+        let mut steps=basin();
+        steps.push(fill(298,78,11,298,11,"minecraft:water"));
+        let dig=json!({"x":295,"y":78,"z":10,"expectedBlock":"minecraft:stone_bricks"});
+        if nested {
+            steps.push(json!({"skill":"build_plan","args_json":json!({"steps":[{"op":"mc.dig","args":dig}]}).to_string()}));
+        } else { steps.push(json!({"skill":"dig","args_json":dig.to_string()})); }
+        let h=run(json!(steps));
+        assert!(!h.actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")),"occupied rim removed, nested={nested}");
+    }
+}
+#[test]
+fn receipt_confirmed_water_protects_floor_and_rim_but_allows_repairs() {
+    use craftmax_minecraft_product::BODY;
+    for (skill,args,allowed) in [
+        ("dig",json!({"x":295,"y":78,"z":10,"expectedBlock":"minecraft:stone_bricks"}),false),
+        ("clear_area",json!({"x":298,"y":77,"z":11,"x2":298,"y2":77,"z2":11,"floor_y":76,"blocks":["minecraft:stone_bricks"]}),false),
+        ("fill_area",json!({"x":295,"y":78,"z":10,"x2":295,"y2":78,"z2":10,"block":"minecraft:stone_bricks"}),true),
+        ("dig",json!({"x":304,"y":78,"z":15,"expectedBlock":"minecraft:stone_bricks"}),true),
+    ] {
+        let mut h=start();
+        let mut steps=basin(); steps.push(fill(298,78,11,298,11,"minecraft:water"));
+        for step in steps {
+            decide(&mut h,json!([step]));
+            let id=h.actions.iter().rfind(|a| a.capability=="minecraft.act").unwrap().id.clone();
+            h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"filled"}}).to_string()}),&"d".repeat(32)).unwrap();
+        }
+        let before=h.actions.len();
+        decide(&mut h,json!([{"skill":skill,"args_json":args.to_string()}]));
+        assert_eq!(h.actions[before..].iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")),allowed,"{skill} {args}");
     }
 }
 #[test]

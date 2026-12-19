@@ -4,13 +4,15 @@ use std::collections::{BTreeSet, VecDeque};
 
 /// Bounded two-layer containment evidence inside the 14x14 audit interior.
 /// Unknown cells are openings. A source above the basin must drain into it too.
+#[derive(Clone)]
 pub(super) struct Basin {
     x: i64, y: i64, z: i64,
     floor: BTreeSet<(i64,i64)>,
     walls: BTreeSet<(i64,i64)>,
+    water: BTreeSet<(i64,i64,i64)>,
 }
 impl Basin {
-    pub(super) fn new(x:i64,y:i64,z:i64)->Self { Self { x,y,z,floor:BTreeSet::new(),walls:BTreeSet::new() } }
+    pub(super) fn new(x:i64,y:i64,z:i64)->Self { Self { x,y,z,floor:BTreeSet::new(),walls:BTreeSet::new(),water:BTreeSet::new() } }
     fn cells(&self, a:&Value)->Vec<(i64,i64)> {
         let n=|k:&str| a[k].as_i64();
         let (Some(x),Some(z))=(n("x"),n("z")) else { return vec![]; };
@@ -20,6 +22,7 @@ impl Basin {
     }
     pub(super) fn record(&mut self,op:&str,a:&Value) {
         if op=="actor.assign_program" {
+            if a["program"]=="clear_area" { self.record("mc.clear_area", &a["params"]); }
             for step in a["params"]["steps"].as_array().into_iter().flatten() {
                 self.record(step["op"].as_str().unwrap_or(""), &step["args"]);
             }
@@ -34,6 +37,13 @@ impl Basin {
         let a=if op=="mc.blueprint" { match (a["x"].as_i64(),a["z"].as_i64()) {
             (Some(x),Some(z)) => { bp=json!({"x":x,"z":z,"x2":ext("x",x),"z2":ext("z",z)}); &bp }
             _ => return } } else { a };
+        if matches!(op,"mc.place"|"mc.fill_area") && a["block"]=="minecraft:water" {
+            for (x,z) in self.cells(a) {
+                for y in y.min(y2).max(self.y+2)..=y.max(y2).min(self.y+11) {
+                    self.water.insert((x,y,z));
+                }
+            }
+        }
         // Only known watertight full blocks establish containment, never stairs,
         // slabs, fences, decorations, fluids or a hollow fill's omitted interior.
         let solid=!matches!(op,"mc.clear_area"|"mc.dig"|"mc.blueprint") && a["hollow"]!=true && matches!(a["block"].as_str(),
@@ -56,6 +66,30 @@ impl Basin {
         }
     }
     pub(super) fn validate(&self,op:&str,a:&Value)->Result<(),String> {
+        if op=="actor.assign_program" {
+            let mut next=self.clone();
+            if a["program"]=="clear_area" { return self.validate("mc.clear_area", &a["params"]); }
+            for step in a["params"]["steps"].as_array().into_iter().flatten() {
+                let op=step["op"].as_str().unwrap_or("");
+                next.validate(op,&step["args"])?;
+                next.record(op,&step["args"]);
+            }
+            return Ok(());
+        }
+        self.validate_water(op,a)?;
+        if !self.water.is_empty() && matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area"|"mc.dig"|"mc.blueprint") {
+            let mut next=self.clone();
+            next.record(op,a);
+            // Replacing a source does not prove all flowing water has drained.
+            // Keep its drainage footprint protected for the current request.
+            for &(x,y,z) in &self.water {
+                next.validate_water("mc.place",&json!({"x":x,"y":y,"z":z,"block":"minecraft:water"}))
+                    .map_err(|_| "fountain_occupied_containment: this change opens a floor or rim protecting placed water; preserve containment for this request".to_string())?;
+            }
+        }
+        Ok(())
+    }
+    fn validate_water(&self,op:&str,a:&Value)->Result<(),String> {
         if !matches!(op,"mc.place"|"mc.fill_area") || a["block"]!="minecraft:water" { return Ok(()); }
         let mut seen=BTreeSet::new();
         let cells=self.cells(a);
