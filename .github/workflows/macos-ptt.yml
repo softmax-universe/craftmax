@@ -1,10 +1,10 @@
 name: macos-ptt
 on:
   pull_request:
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', '.github/workflows/macos-ptt.yml']
   push:
     branches: [main]
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', '.github/workflows/macos-ptt.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,4 +28,18 @@ jobs:
           perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
             node --test examples/macos-ptt/test/*.test.mjs
             bash examples/macos-ptt/launch.sh --check
+          '
+      - name: "Test: CraftMax.app portable tests and device-free native package (no TCC access)"
+        run: |
+          perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
+            node --test examples/macos-app/test/*.test.mjs examples/flightdeck/test/daemon-flightdeck.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
+            bash examples/macos-app/build.sh
+          '
+      - name: "Test: CraftMax.app native ownership, identity and lifecycle probes (loopback mock, no TCC)"
+        run: |
+          perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
+            bash examples/macos-app/probe/instance-probe.sh
+            bash examples/macos-app/probe/identity-probe.sh
+            bash examples/macos-app/probe/services-probe.sh
+            bash examples/macos-app/probe/native-probe.sh
           '
