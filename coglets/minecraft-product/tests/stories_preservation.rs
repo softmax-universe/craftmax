@@ -56,6 +56,9 @@ fn query_structure(h: &mut MemoryHost, found: bool) {
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
         "status":"done","code":"queried","evidence":evidence}}).to_string()}), CORR).unwrap();
 }
+fn world_acts(h: &MemoryHost) -> usize {
+    h.actions.iter().filter(|a| matches!(a.capability.as_str(), "minecraft.act" | "actor.assign_program")).count()
+}
 fn clear_decision() -> Value {
     json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({
         "x":392,"y":78,"z":8,"x2":397,"y2":88,"z2":12,"floor_y":77}).to_string()}})
@@ -74,21 +77,33 @@ fn extension_host() -> MemoryHost {
 fn stories_clear_refused_after_missing_structure_query_1242() {
     let mut h = extension_host();
     query_structure(&mut h, false);
-    let acts = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    let acts = world_acts(&h);
     let models = h.models.len();
     plan(&mut h, clear_decision());
-    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), acts, "clear must not reach the world");
+    assert_eq!(world_acts(&h), acts, "clear must not reach the world");
     assert_eq!(h.models.len(), models + 1, "planner must receive missing_base_clear feedback");
     let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
     assert!(reason.contains("missing_base_clear"), "{reason}");
 
+    // Positive control: with the cottage observed, the same clear is not refused and reaches the world.
     let mut h = extension_host();
     query_structure(&mut h, true);
-    let acts = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    let acts = world_acts(&h);
     plan(&mut h, clear_decision());
     let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    let refused = state["active"]["validation_errors"].as_array().is_some_and(|e| e.iter().any(|v| v["reason"].as_str().is_some_and(|r| r.contains("missing_base_clear"))));
-    assert!(!refused, "an observed structure must not trigger the missing-base refusal");
-    assert!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count() >= acts);
+    let text = state["active"]["validation_errors"].to_string();
+    assert!(!text.contains("missing_base_clear"), "{text}");
+    assert!(world_acts(&h) > acts, "allowed clear must dispatch: {text}");
+
+    // A new construction (not an extension) is never blocked by this rule, even after found:false.
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Build a cottage with two upper stories and stairs.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+    query_structure(&mut h, false);
+    let acts = world_acts(&h);
+    plan(&mut h, clear_decision());
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(!state["active"]["validation_errors"].to_string().contains("missing_base_clear"));
+    assert!(world_acts(&h) > acts, "new-site clear must dispatch: {}", state["active"]["validation_errors"]);
 }

@@ -548,6 +548,8 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
 /// none, so refuse clearing (which would only destroy the terrain/earlier work) before dispatch (#1242).
 fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
     if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
+    let ask = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if !ask.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "add" | "more" | "extend" | "extension" | "existing" | "additional")) { return Ok(()); }
     let base_missing = job.receipts.iter().rev().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .find(|r| r["op"] == "mc.query" && r["superseded"] != true && r["outcome"]["result"]["evidence"]["what"] == "structure")
         .is_some_and(|r| r["outcome"]["result"]["evidence"]["found"] == false);
