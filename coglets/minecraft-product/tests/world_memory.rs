@@ -46,3 +46,36 @@ fn confirmed_build_survives_new_turn_without_host_memory() {
     let prompt = h.models.last().unwrap().input["prompt"].as_text().unwrap();
     assert!(prompt.contains("minecraft:cobblestone"));
 }
+
+#[test]
+fn planner_catalog_explains_fill_modes_and_protection() {
+    let catalog: Value = serde_json::from_str(craftmax_minecraft_product::CATALOG).unwrap();
+    let fill = catalog["skills"].as_array().unwrap().iter()
+        .find(|skill| skill["id"] == "fill_area").unwrap();
+    let description = fill["description"].as_str().unwrap().to_lowercase();
+    for term in ["mode?", "replace_air", "replace_natural", "overwrite", "creative-only", "protected", "containers"] {
+        assert!(description.contains(term), "missing {term}");
+    }
+}
+
+#[test]
+fn superseded_undo_still_invalidates_imported_history() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Undo the last build",
+        "advertised_ops":["mc.dig","mc.place","mc.goto"]}), &corr).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.plan(&req, json!({"skill":"undo_last","args_json":"{}"}));
+    let key = "/data/minecraft-product.json";
+    let mut state: Value = serde_json::from_slice(&h.files[key]).unwrap();
+    let bounds = json!({"min":{"x":1,"y":70,"z":0},"max":{"x":1,"y":70,"z":0}});
+    state["active"]["memory_context"] = json!({"world":{"builds":[{"bounds":bounds}]}});
+    state["active"]["flight"]["superseded"] = json!(true);
+    let id = state["active"]["flight"]["id"].as_str().unwrap();
+    h.files.insert(key.into(), serde_json::to_vec(&state).unwrap());
+    let receipt = json!({"source":"actor","result":{"status":"needs_help","code":"undo_last",
+        "evidence":{"restored":1,"evict_bounds":bounds,"changed":[{"pos":bounds["min"],"to":"minecraft:air"}]}}});
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":receipt.to_string()}), &corr).unwrap();
+    let state: Value = serde_json::from_slice(&h.files[key]).unwrap();
+    assert_eq!(state["active"]["memory_context"]["world"]["builds"], json!([]));
+}

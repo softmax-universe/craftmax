@@ -43,6 +43,10 @@ final class FabricRuntime implements ActionHandler {
     final FabricVillagers villagers;
     final FabricChunkRetention retention=new FabricChunkRetention();
     Object connection;
+    /** Human-player block edits, coalesced in memory; flushed from tick() at most once per second. */
+    final PlayerEditBuffer playerEdits=new PlayerEditBuffer();
+    /** Receives each flush (server thread). The wire event lands in a follow-up; default drops. */
+    java.util.function.Consumer<List<PlayerEditBuffer.Batch>> playerEditSink=batches->{};
     boolean healthy = true;
     private String sessionId;
     final String delegationEpoch=UUID.randomUUID().toString();
@@ -77,7 +81,7 @@ final class FabricRuntime implements ActionHandler {
         var ops=new ArrayList<>(OPS);ops.add("menu.open");
         if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
-        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down"));
+        if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down","mc.vein_mine","mc.smelt"));
         operations=List.copyOf(ops);
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
@@ -239,6 +243,7 @@ final class FabricRuntime implements ActionHandler {
         caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
         caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
         if(creativeHelper) caps.put("creative",true);
+        if(b.autoApproachBlock()) caps.put("auto_approach_block",true);
         if(flightdeckSpawn) caps.put("max_helpers_per_owner",maxHelpersPerOwner);
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }
@@ -308,8 +313,21 @@ final class FabricRuntime implements ActionHandler {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
     }
     @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null && a.delegation().isEmpty()) state(b); }
+    /** Human BlockItem placement or break. Helpers, fake players and no-op edits are ignored. */
+    void playerEdit(net.minecraft.world.entity.player.Player who,net.minecraft.world.level.Level level,net.minecraft.core.BlockPos pos,
+                    net.minecraft.world.level.block.state.BlockState from,net.minecraft.world.level.block.state.BlockState to) {
+        if(!(who instanceof ServerPlayer player) || player instanceof net.fabricmc.fabric.api.entity.FakePlayer || stopping) return;
+        assertThread();
+        playerEdits.record(player.getUUID(),level.dimension().identifier().toString(),pos.getX(),pos.getY(),pos.getZ(),
+            from,to);
+    }
+    void flushPlayerEdits(long nowMs) {
+        var batches=playerEdits.drain(nowMs);
+        if(!batches.isEmpty()) playerEditSink.accept(batches);
+    }
     void tick() {
         assertThread(); ticks++;
+        flushPlayerEdits(System.nanoTime()/1_000_000);
         for(Entity bubble:List.copyOf(retiredBubbles)){retiredBubbles.remove(bubble);bubble.discard();}
         for(FabricGolemRig rig:List.copyOf(retiredRigs)){retiredRigs.remove(rig);rig.close();}
         villagers.tick();
@@ -409,7 +427,7 @@ final class FabricRuntime implements ActionHandler {
         return false;
     }
     void stop() {
-        assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
+        assertThread(); stopping=true; playerEdits.clear(); connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
         chunks.close();
         for(Entity bubble:List.copyOf(retiredBubbles))bubble.discard();retiredBubbles.clear();
         for(FabricGolemRig rig:List.copyOf(retiredRigs))rig.close();retiredRigs.clear();

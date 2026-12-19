@@ -25,6 +25,9 @@ pub(crate) fn validate(job: &Job, proposed: &Option<Vec<BlockRequirement>>) -> R
             || !requirement.any_of.iter().all(|block| registry_id(block)) {
             return Err("completion_requirements: use a nonempty name (<=80 bytes) and 1..16 exact non-air minecraft registry IDs in any_of".into());
         }
+        if requirement.any_of.len() > 1 && requirement.any_of.iter().any(|block| block == "minecraft:water") {
+            return Err("completion_requirements: minecraft:water must be its own requirement; any other alternative (stone, ice) could settle a water feature without water".into());
+        }
         if let Some(previous) = merged.iter().find(|previous| previous.name == requirement.name) {
             if previous != requirement {
                 return Err("completion_requirements: retained requirements cannot be weakened or redefined; report an obstruction instead".into());
@@ -73,8 +76,22 @@ pub(crate) fn missing(job: &Job) -> Vec<String> {
     };
     let blocks: Vec<String> = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .flat_map(|row| confirmed_blocks(&row)).collect();
-    requirements.iter().filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
-        .map(|requirement| requirement.name.clone()).collect()
+    let mut missing: Vec<String> = requirements.iter()
+        .filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
+        .map(|requirement| requirement.name.clone()).collect();
+    // A fountain without water is not a fountain. The planner may declare `[]` or omit the water
+    // requirement (#1226); the host enforces it so stone-only receipts never settle the build.
+    if wants_fountain_water(job) && !blocks.iter().any(|block| block == "minecraft:water")
+        && !requirements.iter().any(|requirement| requirement.any_of.iter().any(|block| block == "minecraft:water")) {
+        missing.push("fountain water (minecraft:water)".into());
+    }
+    missing
+}
+
+/// True for a fountain request that did not explicitly ask for a dry one.
+fn wants_fountain_water(job: &Job) -> bool {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    text.contains("fountain") && !["dry", "no water", "without water", "waterless"].iter().any(|w| text.contains(w))
 }
 
 #[cfg(test)]

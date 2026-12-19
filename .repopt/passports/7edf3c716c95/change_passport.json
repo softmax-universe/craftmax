@@ -1,0 +1,41 @@
+{
+  "artifact_class": "code",
+  "dependencies": [],
+  "evidence": {
+    "baseline_verdict": null,
+    "blind_command": "npm --prefix driver test",
+    "evidence_hashes": {},
+    "judge_verdict": null,
+    "probes": [
+      "node --test examples/flightdeck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    ]
+  },
+  "mechanism": {
+    "summary": "softmax-universe/craftmax origin/main...HEAD:  4 files changed, 510 insertions(+)",
+    "touched_paths": [
+      "coglets/minecraft-product/src/dispatch.rs",
+      "coglets/minecraft-product/src/receipts.rs",
+      "coglets/minecraft-product/src/validation.rs",
+      "coglets/minecraft-product/tests/fill_replay.rs"
+    ]
+  },
+  "provenance": {
+    "base_sha": "5b6246ae33546ed3466371e88dcb178654941c9a",
+    "commit_sha": "7edf3c716c95a9a64b599431823a3f2029ff9e8f",
+    "origin": "review-bundle:craftmax"
+  },
+  "risk": {
+    "blast_radius": 4,
+    "red_tier_flags": [],
+    "tier": "green"
+  },
+  "rollback": {
+    "command": "git revert --no-edit 5b6246ae33546ed3466371e88dcb178654941c9a..7edf3c716c95a9a64b599431823a3f2029ff9e8f",
+    "prior_blob_shas": {
+      "coglets/minecraft-product/src/dispatch.rs": "ea352d82c0dc3eaaf46724d77a204a2b5817e68e",
+      "coglets/minecraft-product/src/receipts.rs": "b25276f0ac9b5260610da446b22e2be857ccd494",
+      "coglets/minecraft-product/src/validation.rs": "7373eb98dcc6536fa131861a424d91c1b7ce7a53"
+    }
+  },
+  "schema_version": 1
+}

@@ -543,7 +543,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
     let decide = |h: &mut MemoryHost, reply: &str, action: &Value| {
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,
-            "decision_json":json!({"reply":reply,"action":action,"disposition":"done","construction_required":false}).to_string()}), &"1".repeat(32)).unwrap();
+            "decision_json":json!({"reply":reply,"action":action,"disposition":if h.models.len() == 1 { Value::Null } else { json!("done") },"construction_required":false}).to_string()}), &"1".repeat(32)).unwrap();
     };
     decide(&mut h, "Coming to you now.", &come);
     let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
@@ -655,6 +655,7 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}},{"pos":{"x":1,"y":70,"z":0}}],"skipped":[]}), "done"),
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"occupied"}]}), "needs_help"),
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"already_air"},{"pos":"1,70,0","code":"filtered"}]}), "done"),
+        (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"already_placed"}]}), "done"),
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}]}), "needs_help"), // truncated projection dropped the skipped list
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[],"truncated_receipt":true}), "done"),
         (json!({"changed":[{"pos":{"x":0,"y":70,"z":0}}],"skipped":[{"pos":"0,70,0","code":"already_air"}],"truncated_receipt":true}), "needs_help"), // prefix of a cut list

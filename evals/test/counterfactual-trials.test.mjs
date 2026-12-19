@@ -14,23 +14,31 @@ import { executeSavedActs } from '../jobs/observed-world.mjs';
 import { parseHealth,normalizeChest,observeAudit } from '../jobs/audited-world.mjs';
 const cases=await loadFairCases(),entry=cases[0],identity={test:'synthetic-not-Paper'};
 // Every observation below is invented solely for unit controls. Never evidence.
+const observationCache=new Map();
 function observation(c,{good=false}={}){
-  const task=c.task,blocks=[],inside=(p,b)=>['x','y','z'].every(k=>p[k]>=b.min[k]&&p[k]<=b.max[k]);
-  for(let x=-24;x<=24;x++)for(let y=77;y<=89;y++)for(let z=-24;z<=24;z++){
-    let block=y===77?'minecraft:stone':'minecraft:air';
-    if(task.category==='mine'&&inside({x,y,z},task.world.box))block='minecraft:dirt';
-    const old=task.world.blocks?.find(b=>b.x===x&&b.y===y&&b.z===z);if(old)block=old.block;
-    if(y===78&&z===0&&(task.category==='mine'?x===-3:task.category==='build'?x===-6:x===-6||x===6))block='minecraft:chest';
-    blocks.push({x,y,z,block,properties:block==='minecraft:chest'?{facing:'north',type:'single',waterlogged:false}:{}});
+  const key=`${c.id}:${good?1:0}`;
+  let base=observationCache.get(key);
+  if(!base){
+    const task=c.task,blocks=[],inside=(p,b)=>['x','y','z'].every(k=>p[k]>=b.min[k]&&p[k]<=b.max[k]);
+    const blockByPos=new Map((task.world.blocks??[]).map(b=>[`${b.x},${b.y},${b.z}`,b.block]));
+    for(let x=-24;x<=24;x++)for(let y=77;y<=89;y++)for(let z=-24;z<=24;z++){
+      let block=y===77?'minecraft:stone':'minecraft:air';
+      if(task.category==='mine'&&inside({x,y,z},task.world.box))block='minecraft:dirt';
+      const old=blockByPos.get(`${x},${y},${z}`);if(old)block=old;
+      if(y===78&&z===0&&(task.category==='mine'?x===-3:task.category==='build'?x===-6:x===-6||x===6))block='minecraft:chest';
+      blocks.push({x,y,z,block,properties:block==='minecraft:chest'?{facing:'north',type:'single',waterlogged:false}:{}});
+    }
+    let snapshot={bounds:{min:{x:-24,y:77,z:-24},max:{x:24,y:89,z:24}},blocks,source:task.world.source??[],destination:task.world.destination??[],hand:task.world.hand??[],expectedWorld:false,noDrops:true};
+    if(good)snapshot={...expectedFromIdle(task,snapshot),expectedWorld:true};
+    const tile=(x,rows)=>{const raw={id:'"minecraft:chest"',slots:Array.from({length:27},(_,i)=>rows.find(r=>r.slot===i)?JSON.stringify(rows.find(r=>r.slot===i)):null),metadata:{CustomName:null,LootTable:null,LootTableSeed:null,lock:null}};return {x,y:78,z:0,state:normalizeChest(raw),raw};};
+    const tileRows=(source,destination)=>task.category==='mine'?[tile(-3,destination)]:task.category==='build'?[tile(-6,source)]:[tile(-6,source),tile(6,destination)];
+    base={snapshot,provenance:{slot:0,owner:'SyntheticOwner',body:'synthetic-body',ownerUuid:'synthetic-owner',helperUuid:'synthetic-helper',origin:{x:96,y:0,z:0},start:{x:96,y:79,z:0},receipts:[]},
+      audit:{ownerSlots:[{slot:0,item:'minecraft:emerald',count:3,raw:'{Slot: 0b, id: "minecraft:emerald", count: 3}'}],entities:[{id:'helper',uuid:'synthetic-helper',health:20,rescue:false},{id:'owner',uuid:'synthetic-owner',health:20,rescue:false},{id:'sentinel',uuid:'synthetic-pig',health:10,rescue:false}].map(e=>({...e,raw:`Synthetic has the following entity data: ${e.health}.0f`})),probe:{result:{status:'done'}},
+        bindings:{helper:'synthetic-helper',owner:'synthetic-owner',sentinel:'synthetic-pig'},probeBody:'synthetic-body',probeTarget:{x:94,y:79,z:-2,r:1},probePosition:{x:94.5,y:79,z:-1.5},fixture:{time:6000,weather:'clear',ownerPhysics:false},
+        tiles:tileRows(snapshot.source,snapshot.destination),expectedTiles:tileRows(task.expected.source??[],task.expected.destination??[])}};
+    observationCache.set(key,base);
   }
-  let snapshot={bounds:{min:{x:-24,y:77,z:-24},max:{x:24,y:89,z:24}},blocks,source:task.world.source??[],destination:task.world.destination??[],hand:task.world.hand??[],expectedWorld:false,noDrops:true};
-  if(good)snapshot={...expectedFromIdle(task,snapshot),expectedWorld:true};
-  const tile=(x,rows)=>{const raw={id:'"minecraft:chest"',slots:Array.from({length:27},(_,i)=>rows.find(r=>r.slot===i)?JSON.stringify(rows.find(r=>r.slot===i)):null),metadata:{CustomName:null,LootTable:null,LootTableSeed:null,lock:null}};return {x,y:78,z:0,state:normalizeChest(raw),raw};};
-  const tileRows=(source,destination)=>task.category==='mine'?[tile(-3,destination)]:task.category==='build'?[tile(-6,source)]:[tile(-6,source),tile(6,destination)];
-  return structuredClone({snapshot,provenance:{slot:0,owner:'SyntheticOwner',body:'synthetic-body',ownerUuid:'synthetic-owner',helperUuid:'synthetic-helper',origin:{x:96,y:0,z:0},start:{x:96,y:79,z:0},receipts:[]},
-    audit:{ownerSlots:[{slot:0,item:'minecraft:emerald',count:3,raw:'{Slot: 0b, id: "minecraft:emerald", count: 3}'}],entities:[{id:'helper',uuid:'synthetic-helper',health:20,rescue:false},{id:'owner',uuid:'synthetic-owner',health:20,rescue:false},{id:'sentinel',uuid:'synthetic-pig',health:10,rescue:false}].map(e=>({...e,raw:`Synthetic has the following entity data: ${e.health}.0f`})),probe:{result:{status:'done'}},
-      bindings:{helper:'synthetic-helper',owner:'synthetic-owner',sentinel:'synthetic-pig'},probeBody:'synthetic-body',probeTarget:{x:94,y:79,z:-2,r:1},probePosition:{x:94.5,y:79,z:-1.5},fixture:{time:6000,weather:'clear',ownerPhysics:false},
-      tiles:tileRows(snapshot.source,snapshot.destination),expectedTiles:tileRows(task.expected.source??[],task.expected.destination??[])}});
+  return structuredClone(base);
 }
 const options={directory:RECORDINGS};
 test('40 authored exact-request programs validate at the shipped recorded port; two real prompt patches',async()=>{

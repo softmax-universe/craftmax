@@ -1,6 +1,7 @@
 name: Paper recipes
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths: ['adapter/**', 'spec/**', 'demo/server.sh', 'driver/smoke/recipes-paper.test.mjs', '.github/workflows/paper-recipes.yml']
   workflow_dispatch:
 permissions:
@@ -10,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   paper-recipes:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       CRAFTMAX_STATE: ${{ github.workspace }}/.paper-recipes

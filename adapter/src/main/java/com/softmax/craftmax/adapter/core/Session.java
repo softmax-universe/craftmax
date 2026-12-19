@@ -18,6 +18,14 @@ public final class Session {
     private final String nonce = java.util.UUID.randomUUID().toString();
     /** Public correlation nonce, not a credential; unique to this connection. */
     public String nonce() { return nonce; }
+    private String policyRevision = "";
+    private boolean revisionBound;
+    public String policyRevision() { return policyRevision; }
+    /** Set once by authenticated hello, before server-thread publication. */
+    public void policyRevision(String revision) {
+        if (revisionBound) throw new IllegalStateException("revision already bound");
+        policyRevision = java.util.Objects.requireNonNull(revision); revisionBound = true;
+    }
 	private final ActionHandler handler;
 	private final Map<String, Result> results = new HashMap<>();
     private final Map<String, Action> originals = new HashMap<>();

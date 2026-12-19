@@ -3,7 +3,9 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
-mod program;
+mod model_route;
+mod orbit;
+pub(crate) mod program;
 mod survey;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
@@ -47,10 +49,22 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Result<String> {
-    let explicit_model = nonempty_env("CRAFTMAX_MODEL")
-        .or_else(|| nonempty_env("LLM_MODEL"))
-        .or_else(|| nonempty_env("OPENAI_MODEL"));
+fn model(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+) -> Result<String> {
+    let fast = request["model"] == "minecraft-concierge";
+    // Runtime settings override only the Slow planner; Fast never inherits it.
+    let explicit_model = if fast {
+        model_route::explicit(true, nonempty_env)
+    } else {
+        Some(planner_model)
+            .filter(|m| !m.is_empty())
+            .or_else(|| model_route::explicit(false, nonempty_env))
+    };
     let has_openai_or_custom =
         nonempty_env("CRAFTMAX_MODEL_KEY").is_some() || nonempty_env("OPENAI_API_KEY").is_some();
     let has_openrouter = nonempty_env("OPENROUTER_API_KEY").is_some();
@@ -60,8 +74,10 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         && (!has_openai_or_custom || explicit_model.as_deref().is_some_and(|m| m.contains('/')));
     let model = match explicit_model {
         Some(m) => m,
+        None if use_openrouter && fast => "anthropic/claude-haiku-5.5".into(),
         None if use_openrouter => "openai/gpt-6.2-sol".into(),
-        None => return Err("model unavailable".into()),
+        None if fast => "gpt-5.4-nano".into(),
+        None => "gpt-5.4".into(),
     };
     let endpoint = nonempty_env("CRAFTMAX_MODEL_URL").unwrap_or_else(|| {
         if use_openrouter {
@@ -81,11 +97,11 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
         endpoint,
         model,
         secret_name: "craftmax-model".into(),
-        max_output_tokens: 4096,
+        max_output_tokens: if fast { 512 } else { 4096 },
         max_prompt_bytes: 131072,
         input_micro_per_token: 1,
         output_micro_per_token: 1,
-        timeout: Duration::from_secs(60),
+        timeout: Duration::from_secs(if fast { 10 } else { 60 }),
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -106,7 +122,12 @@ fn model(root: &Path, request: &Value, t: &Shared, paused: &AtomicBool) -> Resul
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            "minecraft-planner".into(),
+            if fast {
+                "minecraft-concierge"
+            } else {
+                "minecraft-planner"
+            }
+            .into(),
             Route {
                 provider: "configured".into(),
                 ceiling,
@@ -242,7 +263,10 @@ pub(crate) async fn pump(
             );
             tokio::spawn(async move {
                 let req = request.clone();
-                let result = tokio::task::spawn_blocking(move || model(&r, &req, &t, &p)).await;
+                let planner_model = api.settings.active().planner_model;
+                let result =
+                    tokio::task::spawn_blocking(move || model(&r, &req, &t, &p, planner_model))
+                        .await;
                 let payload = match result {
                     Ok(Ok(text)) => json!({"request_id":request["id"],"decision_json":text}),
                     _ => {
@@ -317,6 +341,7 @@ pub(crate) async fn pump(
                         Some("follow_owner") => {
                             follow::run(&action, &args, &t, &p, f.as_ref()).await
                         }
+                        Some("orbit_owner") => orbit::run(&action, &args, &t, &p, f.as_ref()).await,
                         Some("survey_site") => {
                             survey::run(&action, &args, &t, &p, f.as_ref()).await
                         }
@@ -336,24 +361,30 @@ pub(crate) async fn pump(
                         .await;
                     return;
                 }
-                let result = if op.starts_with("mc.") && args.is_object() && body.is_string() {
+                let (result, completed_cells) = if op.starts_with("mc.")
+                    && args.is_object()
+                    && body.is_string()
+                {
                     if let Some(f) = f {
                         approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
                             .await
                     } else {
-                        Err("Fabric unavailable".into())
+                        (Err("Fabric unavailable".into()), 0)
                     }
                 } else {
-                    Err("native operation unavailable".into())
+                    (Err("native operation unavailable".into()), 0)
                 };
                 // Preserve actual wire receipt; only a pre-dispatch superseded fence is cleanly cancelled.
-                let outcome = match result {
+                let mut outcome = match result {
                     Ok(v) => json!({"source":"adapter","result":v["result"]}),
                     Err(ref err) if is_superseded_dispatch(err) => {
                         json!({"source":"adapter","result":{"status":"cancelled","code":"superseded"}})
                     }
                     Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
+                if op == "mc.clear_area" {
+                    outcome["progress"] = json!({"completed_cells": completed_cells});
+                }
                 await_post_result_state(&t, &outcome).await;
                 let _ = api
                     .product_event(
@@ -411,7 +442,10 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
         let keys = [
             // Prefer confirmed mutation evidence over redundant query/skip detail:
             // world memory learns builds from changed/placed/cleared cells.
-            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
+            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed",
+            "cleared",
+            // Spatial queries keep what/origin/suggested_pad; shed the bulky grids first.
+            "heights", "surfaces",
         ];
         while outcome.to_string().len() > MAX_RECEIPT_BYTES {
             let Some(target_key) = keys.iter().find(|&&k| {
@@ -552,6 +586,22 @@ mod tests {
         assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
         assert_eq!(compact["truncated"], true);
         assert_eq!(compact["result"]["evidence"]["truncated"], true);
+    }
+    #[test]
+    fn compact_receipt_sheds_spatial_grids_but_keeps_pad() {
+        let heights: Vec<Vec<i32>> = (0..60).map(|_| vec![-2048; 25]).collect();
+        let surfaces: Vec<String> = (0..25).map(|_| "N".repeat(25)).collect();
+        let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{
+            "what":"heightmap","origin":{"x":-12,"z":-12},"radius":12,"truncated":false,
+            "heights":heights,"surfaces":surfaces,
+            "suggested_pad":{"x":1,"y":63,"z":2,"flatness_delta":0,"water_adjacent":false}}}});
+        assert!(outcome.to_string().len() > MAX_RECEIPT_BYTES);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        let ev = &compact["result"]["evidence"];
+        assert_eq!(ev["what"], "heightmap");
+        assert_eq!(ev["origin"]["x"], -12);
+        assert_eq!(ev["suggested_pad"]["y"], 63);
     }
     #[test]
     fn compact_fill_receipt_keeps_confirmed_changes_for_world_memory() {

@@ -89,7 +89,7 @@ class FabricPlacementRailsTest {
             assertEquals("broken",result.code(),result.toString());
         }
         for(String kind:List.of("cabin","persistent","horizontal","guarded")) {
-            world.clear();tree();
+            world.clear();body.resources.forget();tree();
             switch(kind) {
                 case "cabin" -> world.put(f.target.east(),Blocks.OAK_PLANKS.defaultBlockState());
                 case "persistent" -> world.put(f.target.above(2).east(),Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT,true));
@@ -100,7 +100,53 @@ class FabricPlacementRailsTest {
             assertEquals(Blocks.OAK_LOG,world.get(f.target).getBlock());
         }
     }
-    @Test void canopyWitnessStillRequiresLiveSafetyAndDoesNotSurviveNewTask() {
+    /** Leaves are not survival-diggable; the creative clear path checks them, then removes them. */
+    void clearLeaf(String id,BlockPos p) {
+        body.check(action(id,"mc.dig",p),null);
+        world.remove(p);
+    }
+    @Test void treePartlyClearedByEarlierParcelRemainsClearableByLaterParcel() {
+        f.hand.set(ItemStack.EMPTY);tree();
+        // Parcel 1 (own action id) takes the canopy and top log; the idle runner then resets.
+        clearLeaf("parcel-1",f.target.above(2).east());
+        assertEquals("broken",body.commit(action("parcel-1","mc.dig",f.target.above(2)),null,()->true).code());
+        body.resources.reset();
+        // Parcel 2 reaches a bare two-log stump with no leaves: previously "protected".
+        for(int y=1;y>=0;y--) {
+            var result=body.commit(action("parcel-2","mc.dig",f.target.above(y)),null,()->true);
+            assertEquals("broken",result.code(),result.toString());
+        }
+        // Canopy-only first parcel, then the bare trunk.
+        world.clear();tree();body.resources.forget();
+        clearLeaf("leaves-1",f.target.above(2).east());
+        body.resources.reset();
+        for(int y=2;y>=0;y--)
+            assertEquals("broken",body.commit(action("trunk-2","mc.dig",f.target.above(y)),null,()->true).code());
+        // Memory never overrides protection: a bare unvalidated trunk, or a built neighbor, stays protected.
+        world.clear();tree();body.resources.forget();world.remove(f.target.above(2).east());
+        assertEquals("protected",body.check(action("bare","mc.dig",f.target),null));
+        world.clear();tree();body.resources.forget();
+        assertEquals("broken",body.commit(action("p1","mc.dig",f.target.above(2)),null,()->true).code());
+        body.resources.reset();
+        world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
+        assertEquals("protected",body.check(action("p2","mc.dig",f.target.above(1)),null));
+    }
+    /** #1047: a parcel boundary can fall between a validated tree's root log and the logs above it. */
+    @Test void validatedTreeWhoseRootLogWasClearedByEarlierParcelRemainsClearable() {
+        f.hand.set(ItemStack.EMPTY);tree();
+        // Parcel 1 validates the tree via its canopy, then takes the canopy and the root log only.
+        clearLeaf("parcel-1",f.target.above(2).east());
+        assertEquals("broken",body.commit(action("parcel-1","mc.dig",f.target),null,()->true).code());
+        body.resources.reset();
+        // Parcel 2 reaches the floating, leafless upper logs: no longer grounded or leafy.
+        for(int y=2;y>=1;y--)
+            assertEquals("broken",body.commit(action("parcel-2","mc.dig",f.target.above(y)),null,()->true).code());
+        // Without prior validation the same floating stump is still protected.
+        world.clear();tree();body.resources.forget();
+        world.remove(f.target.above(2).east());world.remove(f.target);
+        assertEquals("protected",body.check(action("bare","mc.dig",f.target.above(1)),null));
+    }
+    @Test void canopyWitnessStillRequiresLiveSafetyAcrossParcels() {
         tree();
         var resources=new FabricNaturalResources(body);
         var leaf=f.target.above(2).east();
@@ -110,12 +156,57 @@ class FabricPlacementRailsTest {
         world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
         assertEquals("protected",resources.check("clear",f.target,world.get(f.target)));
         world.remove(f.target.west());
-        assertEquals("protected",resources.check("next-clear",f.target,world.get(f.target)));
+        assertNull(resources.check("next-clear",f.target,world.get(f.target)));
         tree();
         assertNull(resources.check("clear",leaf,world.get(leaf)));
         world.remove(leaf);
         resources.reset();
-        assertEquals("protected",resources.check("clear",f.target,world.get(f.target)));
+        assertNull(resources.check("clear",f.target,world.get(f.target)));
+
+    }
+    @Test void rememberedStumpDoesNotAuthorizeNewAttachedBeam() {
+        tree();
+        var resources=new FabricNaturalResources(body);
+        var leaf=f.target.above(2).east();
+        assertNull(resources.check("canopy",leaf,world.get(leaf)));
+        world.remove(leaf);
+        world.put(f.target.east(),Blocks.OAK_LOG.defaultBlockState());
+        resources.reset();
+        assertEquals("protected",resources.check("next",f.target.east(),world.get(f.target.east())));
+        assertEquals("protected",resources.check("next",f.target,world.get(f.target)));
+    }
+    @Test void isolatedLeafCheckCannotAuthorizeFuturePillar() {
+        var resources=new FabricNaturalResources(body);
+        var leaf=f.target.above().east();
+        world.put(leaf,Blocks.OAK_LEAVES.defaultBlockState());
+        resources.check("leaf",leaf,world.get(leaf));
+        world.remove(leaf);
+        world.put(f.target.below(),Blocks.DIRT.defaultBlockState());
+        world.put(f.target,Blocks.OAK_LOG.defaultBlockState());
+        world.put(f.target.above(),Blocks.OAK_LOG.defaultBlockState());
+        resources.reset();
+        assertEquals("protected",resources.check("pillar",f.target,world.get(f.target)));
+    }
+    @Test void naturalOreDoesNotStopLevelingButCraftedMineralBlocksRemainProtected() {
+        for(var ore:List.of(Blocks.COAL_ORE,Blocks.IRON_ORE,Blocks.COPPER_ORE,Blocks.GOLD_ORE,
+            Blocks.REDSTONE_ORE,Blocks.EMERALD_ORE,Blocks.LAPIS_ORE,Blocks.DIAMOND_ORE,
+            Blocks.DEEPSLATE_COAL_ORE,Blocks.DEEPSLATE_IRON_ORE,Blocks.DEEPSLATE_COPPER_ORE,
+            Blocks.DEEPSLATE_GOLD_ORE,Blocks.DEEPSLATE_REDSTONE_ORE,Blocks.DEEPSLATE_EMERALD_ORE,
+            Blocks.DEEPSLATE_LAPIS_ORE,Blocks.DEEPSLATE_DIAMOND_ORE,
+            Blocks.NETHER_GOLD_ORE,Blocks.NETHER_QUARTZ_ORE,Blocks.ANCIENT_DEBRIS)) {
+            world.clear();world.put(f.target,ore.defaultBlockState());
+            var dig=new Action("ore","mc.dig","h_native",60,Map.of("x",f.target.getX(),
+                "y",f.target.getY(),"z",f.target.getZ(),"naturalOnly",true));
+            assertTrue(FabricNaturalResources.natural(world.get(f.target)),ore.toString());
+            assertNull(body.resources.check(dig.id(),f.target,world.get(f.target)),ore.toString());
+            world.put(f.target.above(),ore.defaultBlockState());
+            world.put(f.target,Blocks.STONE.defaultBlockState());
+            assertNull(body.resources.check(dig.id(),f.target,world.get(f.target)),"ore above: "+ore);
+        }
+        for(var crafted:List.of(Blocks.IRON_BLOCK,Blocks.GOLD_BLOCK,Blocks.DIAMOND_BLOCK)) {
+            world.clear();world.put(f.target,crafted.defaultBlockState());
+            assertFalse(FabricNaturalResources.natural(world.get(f.target)),crafted.toString());
+        }
     }
     @Test void forestFloraAndNaturalPaletteDoNotProtectDirt() {
         for(var block:List.of(Blocks.LEAF_LITTER,Blocks.WILDFLOWERS,Blocks.BUSH,Blocks.FIREFLY_BUSH,

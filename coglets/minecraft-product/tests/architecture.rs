@@ -254,3 +254,15 @@ fn failure_metadata_is_local_and_preserves_raw_outcome() {
     }
 }
 
+
+#[test]
+fn multi_story_guidance_demands_continuous_stairs_and_fresh_upper_floors() {
+    // Regression for craftmax#1208 (L2:stories): the planner replayed the same floor and placed
+    // isolated stair blocks at y=85 and y=90, so the independent verifier found no walkable route.
+    let g = craftmax_minecraft_product::architecture::GUIDANCE;
+    for needle in ["Multi-story requests", "fresh hollow_box", "strictly higher y",
+        "continuous stair route per story using build_plan stairs", "rise equal to the floor-to-floor distance",
+        "Never scatter isolated single stairs blocks"] {
+        assert!(g.contains(needle), "guidance missing {needle:?}");
+    }
+}

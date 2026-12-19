@@ -2,6 +2,8 @@
 use super::program::{authorized_body, deadline_s, receipt_result, receipt_status};
 use super::*;
 use std::collections::BTreeSet;
+mod progress;
+use progress::Progress as ConfirmedProgress;
 
 /// A reach refusal that is safe to recover from by approaching and re-issuing `op`.
 /// Zero-change refusals are always safe. `mc.fill_area` / `mc.clear_area` are idempotent
@@ -27,9 +29,17 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
         && reach_code(inner["note"].as_str())
         && evidence["truncated"] != true
         && evidence["completed"].as_u64().is_some_and(|c| c > 0)
-        && evidence["skipped"].as_array().is_none_or(|a| {
-            a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+        && (op != "mc.clear_area"
+            || (evidence["changed"].is_array() && evidence["completed"].is_u64()))
+        && evidence.get("skipped").is_none_or(|skipped| {
+            skipped.as_array().is_some_and(|a| {
+                a.iter().all(|cell| {
+                    matches!(
+                        cell["code"].as_str(),
+                        Some("already_air" | "already_placed" | "filtered")
+                    )
+                })
+            })
         })
 }
 
@@ -53,8 +63,12 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
         .is_none_or(|c| c.as_u64() == Some(0));
     let no_skips = evidence.get("skipped").is_none_or(|s| {
         s.as_array().is_some_and(|a| {
-            a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+            a.iter().all(|cell| {
+                matches!(
+                    cell["code"].as_str(),
+                    Some("already_air" | "already_placed" | "filtered")
+                )
+            })
         })
     });
     if status == Some("rejected") && reach_code(code) {
@@ -130,6 +144,22 @@ fn approach_target(op: &str, args: &Value) -> Option<Value> {
     })
 }
 
+/// The bound body's `body.appeared` capability: the adapter owns single-block approach.
+fn body_auto_approaches_block(telemetry: &Shared) -> bool {
+    let Ok(t) = telemetry.lock() else {
+        return false;
+    };
+    let Some(body_id) = t.binding["body"].as_str() else {
+        return false;
+    };
+    t.bodies
+        .as_array()
+        .and_then(|bodies| bodies.iter().find(|b| b["body"].as_str() == Some(body_id)))
+        .and_then(|body| body.pointer("/data/capabilities/auto_approach_block"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn is_creative_sandbox(telemetry: &Shared) -> bool {
     let Ok(t) = telemetry.lock() else {
         return false;
@@ -190,7 +220,7 @@ pub(super) async fn call_with_approach(
     action_id: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
-) -> Result<Value> {
+) -> (Result<Value>, u64) {
     call_with_approach_with_prior(
         fabric,
         op,
@@ -213,8 +243,9 @@ pub(super) async fn call_with_approach_with_prior(
     telemetry: &Shared,
     paused: &AtomicBool,
     prior_placed_cells: &BTreeSet<Cell>,
-) -> Result<Value> {
-    call_with_approach_budget(
+) -> (Result<Value>, u64) {
+    let mut confirmed = ConfirmedProgress::default();
+    let result = call_with_approach_budget(
         fabric,
         op,
         body,
@@ -224,8 +255,10 @@ pub(super) async fn call_with_approach_with_prior(
         paused,
         std::time::Duration::from_secs(15),
         prior_placed_cells,
+        &mut confirmed,
     )
-    .await
+    .await;
+    (result, confirmed.completed)
 }
 
 pub(super) type Cell = (i64, i64, i64);
@@ -270,7 +303,7 @@ struct Progress {
 
 impl Progress {
     fn absorb(&mut self, op: &str, receipt: &Value) {
-        if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        if op != "mc.fill_area" {
             return;
         }
         let evidence = &receipt_result(receipt)["evidence"];
@@ -298,8 +331,82 @@ impl Progress {
     }
 }
 
+/// Cardinal neighbours of a placement/dig cell, one block below it, so the
+/// helper's eye is level with (or just below) the cell. Walls of a low enclosed room are only
+/// reachable from these stances.
+fn wall_adjacent_targets(op: &str, args: &Value) -> Vec<Value> {
+    // Only wall openings (windows, doors) need this: other blocks keep the
+    // established overhead/side recovery order.
+    let opening = args["block"].as_str().is_some_and(|block| {
+        let name = block.strip_prefix("minecraft:").unwrap_or(block);
+        name.contains("glass") || name.ends_with("_door") || name.ends_with("trapdoor")
+    });
+    if op != "mc.place" || !opening {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    if y >= 318 {
+        return Vec::new();
+    }
+    // Feet one block below (hover) and two below (standing on the floor).
+    [y.saturating_sub(2), y.saturating_sub(1)]
+        .into_iter()
+        .flat_map(|stance_y| {
+            [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)]
+                .into_iter()
+                .map(move |(dx, dz)| {
+                    json!({
+                        "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                        "y": stance_y.clamp(-64, 319),
+                        "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+                    })
+                })
+        })
+        .collect()
+}
+
+/// Interior stances beneath the centre of a single-layer `mc.fill_area` /
+/// `mc.clear_area` (a roof or ceiling), three then two cells below the layer.
+fn thin_area_interior_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area") {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    if args["y2"].as_i64().is_some_and(|y2| y2 != y) || y >= 318 {
+        return Vec::new();
+    }
+    // #911: a floor layer the helper already stands on has no room beneath it.
+    if stands_on_layer(y, feet_y) {
+        return Vec::new();
+    }
+    let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
+    let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let (mid_x, mid_z) = (
+        clamp_xz(mid(x, args["x2"].as_i64())),
+        clamp_xz(mid(z, args["z2"].as_i64())),
+    );
+    [y.saturating_sub(3), y.saturating_sub(2)]
+        .into_iter()
+        .map(|sy| json!({"x": mid_x, "y": sy.clamp(-64, 319), "z": mid_z, "r": 1}))
+        .collect()
+}
+
+/// True when the helper's feet are at or above the cell directly over a
+/// single-layer area at `layer_y`, i.e. the layer is the floor it stands on
+/// (a cottage floor on solid ground). Stances at or below the layer are then
+/// inside terrain, so every flight there runs to its deadline (#911).
+fn stands_on_layer(layer_y: i64, feet_y: Option<f64>) -> bool {
+    feet_y.is_some_and(|feet| feet >= layer_y.saturating_add(1) as f64)
+}
+
 /// Cardinal stances around an area's bounds at its (normalized) top and middle height.
-fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
+fn area_side_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
         return Vec::new();
     }
@@ -317,7 +424,13 @@ fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
     let (mid_x, mid_z) = ((min_x + max_x).div_euclid(2), (min_z + max_z).div_euclid(2));
     let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
     let mut out = Vec::new();
-    for stance_y in [max_y, (min_y + max_y).div_euclid(2)] {
+    // #911: for a floor layer under the helper, stand on top of the layer.
+    let stances = if min_y == max_y && stands_on_layer(max_y, feet_y) {
+        vec![max_y.saturating_add(1)]
+    } else {
+        vec![max_y, (min_y + max_y).div_euclid(2)]
+    };
+    for stance_y in stances {
         for (sx, sz) in [
             (min_x.saturating_sub(2), mid_z),
             (max_x.saturating_add(2), mid_z),
@@ -343,6 +456,7 @@ async fn call_with_approach_budget(
     paused: &AtomicBool,
     budget: std::time::Duration,
     prior_placed_cells: &BTreeSet<Cell>,
+    confirmed: &mut ConfirmedProgress,
 ) -> Result<Value> {
     let first = fabric
         .call(
@@ -353,9 +467,14 @@ async fn call_with_approach_budget(
     let Ok(mut first_receipt) = first else {
         return first;
     };
+    confirmed.observe(op, args, &first_receipt);
     let mut progress = Progress::default();
     strip_self_occupied(&mut first_receipt, &progress.placed, prior_placed_cells);
     if !is_creative_sandbox(telemetry) {
+        return Ok(first_receipt);
+    }
+    if matches!(op, "mc.place" | "mc.dig") && body_auto_approaches_block(telemetry) {
+        // The adapter's BlockApproach already searched stances; a Rust retry would only repeat it.
         return Ok(first_receipt);
     }
     let mut self_pos = current_self_pos(telemetry);
@@ -366,6 +485,9 @@ async fn call_with_approach_budget(
     }
     if is_partial_area_reach_interruption(op, &first_receipt) {
         progress.absorb(op, &first_receipt);
+        if op == "mc.fill_area" {
+            confirmed.completed = progress.completed;
+        }
     }
     let first = Ok(first_receipt);
     let mut candidates = Vec::new();
@@ -389,6 +511,55 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // #1052: an upper story's cell sits above a finished room. Overhead and
+        // outside stances are occluded by the new shell, but the room below has
+        // a clear ray up to the cell. Try this as a bounded interior probe
+        // before any long overhead/side flight can exhaust the allowance.
+        let target = json!({
+            "x": x.clamp(-30_000_000, 30_000_000),
+            "y": y.saturating_sub(2).clamp(-64, 319),
+            "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+        });
+        if !candidates.contains(&target) {
+            candidates.push(target);
+        }
+    }
+    // #1137: a window/door/wall cell of a low enclosed cottage. The overhead
+    // stances put the helper's eyes inside the ceiling or roof, and the
+    // two-block side stances fall inside the opposite wall, so every probe is
+    // refused `out_of_reach`. The cells orthogonally adjacent to the target,
+    // one block below it, put the eye level at the target with a clear ray.
+    // They are bounded one-second probes and run before the long flights.
+    let wall_adjacent_probes = if reach {
+        wall_adjacent_targets(op, args)
+    } else {
+        Vec::new()
+    };
+    let mut wall_adjacent_probe_count = 0;
+    for target in wall_adjacent_probes {
+        if !candidates.contains(&target) {
+            candidates.push(target);
+            wall_adjacent_probe_count += 1;
+        }
+    }
+    // #1125: a flat area layer (the roof of a small enclosed cottage) has no
+    // open overhead or side stance, and a blocked overhead flight spends the
+    // whole recovery allowance before the interior is tried. Probe the
+    // interior column beneath the layer's centre first, with the same bounded
+    // one-second probes used for placements.
+    let thin_area_probes = if reach {
+        thin_area_interior_targets(op, args, self_pos.map(|p| p.1))
+    } else {
+        Vec::new()
+    };
+    let thin_area_probe_count = thin_area_probes.len();
+    candidates.extend(thin_area_probes);
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
@@ -396,7 +567,7 @@ async fn call_with_approach_budget(
         if !candidates.contains(&target) {
             candidates.push(target);
         }
-        for target in area_side_targets(op, args) {
+        for target in area_side_targets(op, args, self_pos.map(|p| p.1)) {
             if !candidates.contains(&target) {
                 candidates.push(target);
             }
@@ -425,6 +596,28 @@ async fn call_with_approach_budget(
             }
         }
     }
+    if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && let (Some(x), Some(y), Some(z)) =
+            (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+        && y < 318
+    {
+        // A small enclosed cottage leaves no open cell at the two-block side
+        // stances (they fall inside the opposite wall) and the cells above a
+        // roof are not an interior view. The last resort is the helper's own
+        // interior column directly beneath the target: roof, lintel and
+        // ceiling cells are all reachable from the floor/standing cell below.
+        for stance_y in [y.saturating_sub(3), y.saturating_sub(2)] {
+            let target = json!({
+                "x": x.clamp(-30_000_000, 30_000_000),
+                "y": stance_y.clamp(-64, 319),
+                "z": z.clamp(-30_000_000, 30_000_000), "r": 1
+            });
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+        }
+    }
     // Interior probes must not starve the established overhead/lower-side
     // recovery (e.g. a fountain's solid bowl). A confirmed one-second navigation
     // timeout is safe to move past; missing receipts still propagate uncertainty.
@@ -432,38 +625,103 @@ async fn call_with_approach_budget(
         && matches!(op, "mc.place" | "mc.dig")
         && args["y"].as_i64().is_some_and(|y| y < 318)
     {
-        candidates.len().min(5)
+        candidates.len().min(6 + wall_adjacent_probe_count)
     } else {
-        0
+        thin_area_probe_count
+    };
+    // #1122: the area's overhead center can be occluded by existing foliage.
+    // Bound that first flight too, so a confirmed timeout leaves the cardinal
+    // tier-height stances reachable under the same recovery allowance.
+    // Ceiling areas already start from a lateral stance; keep their full flight.
+    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+        && approach_target(op, args).is_some_and(|t| {
+            let top = [args["y"].as_i64(), args["y2"].as_i64()]
+                .into_iter()
+                .flatten()
+                .max();
+            t["y"].as_i64() > top
+        });
+    let short_probes = if reach && overhead_area {
+        interior_probes + 1
+    } else {
+        interior_probes
+    };
+    // #1143: for a single-block placement the overhead stance is the last
+    // full-length flight. Lateral and lower fallbacks after it are bounded
+    // too, so one blocked side flight cannot spend the shared allowance and
+    // starve the opposite side or the room below (upper-story air cut).
+    // #1134: the same holds for area ops. After the (probed) overhead stance,
+    // the cardinal side stances can sit inside a neighbouring cottage wall
+    // (the L2 hallway clear_area box abuts the first cottage), so one blocked
+    // side must not spend the allowance and starve the open sides.
+    let bounded_tail_from = if reach
+        && matches!(op, "mc.place" | "mc.dig")
+        && args["y"].as_i64().is_some_and(|y| y < 318)
+    {
+        Some(short_probes + 1)
+    } else if reach && matches!(op, "mc.fill_area" | "mc.clear_area") {
+        // The area's overhead stance is already a one-second probe, so the
+        // very first side flight is the first one to bound.
+        Some(short_probes)
+    } else {
+        None
     };
     // One recovery allowance for all candidate flights AND placement retries.
     // Fresh per-candidate deadlines can otherwise keep a cottage build busy
     // through the observer's entire deadline without returning to Slow.
     let recovery_end = tokio::time::Instant::now() + budget;
     let mut latest = first;
-    for (index, approach) in candidates.into_iter().enumerate() {
+    'candidates: for (index, approach) in candidates.into_iter().enumerate() {
         let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
-        let probe = index < interior_probes;
-        let flight_seconds = remaining
-            .as_secs_f64()
-            .ceil()
-            .min(if probe { 1.0 } else { 15.0 }) as u64;
+        let probe = index < short_probes;
+        let bounded_tail = bounded_tail_from.is_some_and(|from| index >= from);
+        let flight_seconds = remaining.as_secs_f64().ceil().min(if probe {
+            1.0
+        } else if bounded_tail {
+            3.0
+        } else {
+            15.0
+        }) as u64;
         if flight_seconds == 0 {
             break;
         }
 
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
-        let moved = fabric
-            .call_until(
-                "mc.goto".to_string(),
-                json!({"body": body, "args": approach, "deadline_s": flight_seconds, "_product_action": action_id}),
-                recovery_end,
-            )
-            .await?;
+        let mut body = body;
+        let moved = loop {
+            let remaining = recovery_end.saturating_duration_since(tokio::time::Instant::now());
+            let seconds = remaining.as_secs_f64().ceil().min(flight_seconds as f64) as u64;
+            if seconds == 0 {
+                break 'candidates;
+            }
+            let moved = fabric
+                .call_until(
+                    "mc.goto".to_string(),
+                    json!({"body": body, "args": approach, "deadline_s": seconds, "_product_action": action_id}),
+                    recovery_end,
+                )
+                .await?;
+            let result = receipt_result(&moved);
+            if result["status"] != "rejected" || result["code"] != "rate_limited" {
+                break moved;
+            }
+            // Admission was definitively refused: no movement occurred. Keep
+            // this stance instead of burning every candidate in the same
+            // rolling-second limit window. Never retry uncertain receipts.
+            let wake = tokio::time::Instant::now() + std::time::Duration::from_secs(1);
+            if wake >= recovery_end {
+                break 'candidates;
+            }
+            tokio::time::sleep_until(wake).await;
+            let Some(current) = authorized_body(telemetry, paused, action_id, None) else {
+                break 'candidates;
+            };
+            body = current;
+        };
         if receipt_status(&moved) == Some("timed_out") {
-            if probe {
+            if probe || bounded_tail {
                 continue;
             }
             // A spent approach deadline is the end of this recovery attempt, not
@@ -485,7 +743,7 @@ async fn call_with_approach_budget(
             break;
         }
         let Some(body) = authorized_body(telemetry, paused, action_id, None) else {
-            break;
+            return Err("product dispatch superseded".into());
         };
         match fabric
             .call_until(
@@ -496,8 +754,10 @@ async fn call_with_approach_budget(
             .await
         {
             Ok(mut receipt) => {
+                confirmed.observe(op, args, &receipt);
                 strip_self_occupied(&mut receipt, &progress.placed, prior_placed_cells);
                 progress.absorb(op, &receipt);
+                if op == "mc.fill_area" { confirmed.completed = progress.completed; }
                 if is_recoverable_reach_refusal(op, &receipt)
                     || is_self_overlap_occupied(op, args, &receipt, self_pos)
                 {
@@ -518,4 +778,13 @@ async fn call_with_approach_budget(
 
 #[cfg(test)]
 #[path = "approach_tests.rs"]
+mod area_integration_tests;
+#[cfg(test)]
+#[path = "approach/tests/foliage_area.rs"]
+mod foliage_area_tests;
+#[cfg(test)]
+#[path = "approach/recovery_tests.rs"]
+mod recovery_tests;
+#[cfg(test)]
+#[path = "approach/tests.rs"]
 mod tests;

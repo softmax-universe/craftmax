@@ -16,11 +16,17 @@ import org.bukkit.util.Vector;
 /** Bounded, server-thread transfers. No inventory data is read before claim/reach
  * gates; all protection callbacks precede a snapshot-checked atomic commit. */
 final class ContainerWorld implements ContainerWork.Port {
+    private final ServerEvidence evidence;
+    private final Supplier<AuditEvents.Binding> binding;
     private final Mob body;
     private final HelperInventory inventory;
     private final Supplier<Player> owner;
     private final Predicate<Location> claimed;
     ContainerWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed) {
+        this(body, inventory, owner, claimed, null, () -> null);
+    }
+    ContainerWorld(Mob body, HelperInventory inventory, Supplier<Player> owner, Predicate<Location> claimed, ServerEvidence evidence, Supplier<AuditEvents.Binding> binding) {
+        this.evidence = evidence; this.binding = binding;
         this.body=body; this.inventory=inventory; this.owner=owner; this.claimed=claimed;
     }
     private ItemStack hand() { return body.getEquipment().getItemInMainHand(); }
@@ -48,6 +54,8 @@ final class ContainerWorld implements ContainerWork.Port {
         return List.of(block);
     }
     private String access(Action a) {
+        String access = LiveAccess.block(body, a, claimed);
+        if (access != null) return access;
         int y=((Number)a.args().get("y")).intValue();
         if (y<body.getWorld().getMinHeight() || y>=body.getWorld().getMaxHeight()) return "not_in_claim";
         Block b=at(a);
@@ -58,6 +66,7 @@ final class ContainerWorld implements ContainerWork.Port {
         Inventory inv=((Container)s).getInventory();
         // Double chests cannot tunnel across the plot boundary through the permitted half.
         for (Block part:parts(inv,b)) {
+            if (!part.getWorld().isChunkLoaded(part.getX() >> 4, part.getZ() >> 4)) return "out_of_reach";
             if (!claimed.test(part.getLocation())) return "not_in_claim";
             BlockState ps=part.getState();
             if (!(ps instanceof Container c) || !supported(ps)) return "not_a_container";
@@ -77,6 +86,7 @@ final class ContainerWorld implements ContainerWork.Port {
         return null;
     }
     public String check(Action a) {
+        if (!body.isValid()) return "body_gone";
         if (a.op().equals("mc.give")) return giveAccess();
         if (a.op().equals("mc.pickup")) {
             if (owner.get()==null || !owner.get().getWorld().equals(body.getWorld())) return "no_owner_online";
@@ -245,6 +255,7 @@ final class ContainerWorld implements ContainerWork.Port {
             if(remainder.getAmount()==0) selected.get(i).remove(); else selected.get(i).setItemStack(remainder);
         }
         inventory.write(next);
+        if (evidence != null) evidence.pickup(binding.get(), exemplar.getType().getKey().toString(), moved);
         return moved("picked_up",exemplar,moved);
     }
     private boolean eligible(Item item,Player player) {

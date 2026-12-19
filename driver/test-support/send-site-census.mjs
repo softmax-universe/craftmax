@@ -40,7 +40,7 @@ const fixtureTools = new Set([
   'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
-  'examples/flightdeck/run.mjs', 'examples/flightdeck/duplex-ui.mjs',
+  'examples/flightdeck/run.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
