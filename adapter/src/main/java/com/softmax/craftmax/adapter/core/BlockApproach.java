@@ -26,9 +26,12 @@ final class BlockApproach {
 
     BlockApproach(BodyPort body) { this.body = body; }
 
+    /** Player hitbox height: a body standing up to this far below a cell still occupies it. */
+    static final double BODY_HEIGHT = 1.8;
+
     static boolean overlapsCell(Vec3 p, AreaWork.Cell cell) {
         return p.x() > cell.x() - 0.5 && p.x() < cell.x() + 1.5
-            && p.y() > cell.y() - 0.8 && p.y() < cell.y() + 1.0
+            && p.y() > cell.y() - BODY_HEIGHT && p.y() < cell.y() + 1.0
             && p.z() > cell.z() - 0.5 && p.z() < cell.z() + 1.5;
     }
 
