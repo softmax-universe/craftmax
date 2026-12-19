@@ -254,7 +254,6 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const pill = $('presence-pill');
     if (pill && data && typeof data.face_present === 'boolean') {
       pill.textContent = data.face_present ? 'Face: present' : 'Face: absent';
-      pill.dataset.present = String(data.face_present);
     }
   };
   const clear = ({ paint = true } = {}) => {
