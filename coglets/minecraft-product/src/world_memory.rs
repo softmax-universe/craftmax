@@ -2,7 +2,7 @@
 use serde_json::{Value, json};
 type Box3 = ([i64; 3], [i64; 3]);
 fn air(b: &str) -> bool { matches!(b, "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air") }
-fn bounds(v: &Value) -> Option<Box3> {
+pub(crate) fn bounds(v: &Value) -> Option<Box3> {
     let b = if v["bounds"].is_object() { &v["bounds"] } else { &v["sample_bounds"] };
     Some(([b["min"]["x"].as_i64()?, b["min"]["y"].as_i64()?, b["min"]["z"].as_i64()?],
         [b["max"]["x"].as_i64()?, b["max"]["y"].as_i64()?, b["max"]["z"].as_i64()?]))
@@ -21,11 +21,18 @@ fn matches_key(a: &Value, b: &Value) -> bool {
         || (!a["bounds"].is_null() && a["bounds"] == b["bounds"])
 }
 fn upsert(builds: &mut Vec<Value>, mut entry: Value) {
+    // A name identifies one build: reassigning it moves it, never duplicates it.
+    if let Some(n) = entry["name"].as_str().map(str::to_owned) {
+        for b in builds.iter_mut().filter(|b| b["name"].as_str() == Some(n.as_str()) && !matches_key(b, &entry)) {
+            b.as_object_mut().map(|o| o.remove("name"));
+        }
+    }
     if let Some(old) = builds.iter_mut().find(|b| matches_key(b, &entry)) {
         if let (Some(a), Some(b)) = (bounds(old), bounds(&entry)) { entry["bounds"] = box_value(union(a,b)); }
         let mut mats = Vec::new();
         for v in [ &old["materials"], &entry["materials"] ] { for m in v.as_array().into_iter().flatten() { push_material(&mut mats,m.as_str()); } }
         entry["materials"] = json!(mats);
+        if entry["name"].is_null() && !old["name"].is_null() { entry["name"] = old["name"].clone(); }
         if let Some(b) = bounds(&entry) { entry["floor_y"] = json!(b.0[1]-1); }
         *old = entry;
     } else {
@@ -68,14 +75,19 @@ fn collect_build_step(op: &str, args: &Value, bounds: &mut Option<([i64; 3], [i6
 }
 
 
-fn record(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, b: Box3, mats: Vec<String>, sampled: bool) {
+fn record(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, b: Box3, mats: Vec<String>, sampled: bool, name: Option<&str>) {
     evicted.retain(|e| tomb_box(e).is_none_or(|e| !overlaps(e,b)));
-    upsert(builds, json!({"correlation":correlation,"goal":goal.chars().take(120).collect::<String>(),
+    let mut entry = json!({"correlation":correlation,"goal":goal.chars().take(120).collect::<String>(),
         "historical":true,"source":"confirmed_block_changes","sampled":sampled,
-        "bounds":box_value(b),"floor_y":b.0[1]-1,"materials":mats}));
+        "bounds":box_value(b),"floor_y":b.0[1]-1,"materials":mats});
+    if let Some(n) = name { entry["name"] = json!(n); }
+    upsert(builds, entry);
 }
 /// Only confirmed work is admitted; failed partial receipts use changed cells, not requested geometry.
 pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, op: &str, args_json: &str, receipt: &Value) {
+    remember_named(builds, evicted, correlation, goal, op, args_json, receipt, None);
+}
+fn remember_named(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, op: &str, args_json: &str, receipt: &Value, name: Option<&str>) {
     let Ok(args) = serde_json::from_str::<Value>(args_json) else { return; };
     let evidence = &receipt["result"]["evidence"];
     let skipped = evidence["skipped"].as_array().is_some_and(|rows| rows.iter()
@@ -83,6 +95,7 @@ pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correl
     let mut sampled = receipt["result"]["status"] != "done" || (op == "mc.fill_area" && skipped);
     if op == "actor.assign_program" {
         let program = args["program"].as_str().unwrap_or("");
+        let name = if program == "build_plan" { args["params"]["name"].as_str().filter(|n| crate::spatial::valid_name(n)) } else { name };
         if program == "build_plan" {
             // Older actor receipts collapse per-step skips into a bounded change sample.
             let steps = args["params"]["steps"].as_array().into_iter().flatten();
@@ -91,7 +104,7 @@ pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correl
             sampled |= skipped || evidence["fill_skipped"].as_bool().unwrap_or(replacing);
             if !sampled {
                 for step in steps {
-                    remember(builds, evicted, correlation, goal, step["op"].as_str().unwrap_or(""), &step["args"].to_string(), receipt);
+                    remember_named(builds, evicted, correlation, goal, step["op"].as_str().unwrap_or(""), &step["args"].to_string(), receipt, name);
                 }
                 return;
             }
@@ -123,7 +136,7 @@ pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correl
             }
         }
     }
-    if let Some(b) = b { record(builds, evicted, correlation, goal, b, mats, sampled); }
+    if let Some(b) = b { record(builds, evicted, correlation, goal, b, mats, sampled, name); }
 }
 fn natural(b: &str) -> bool {
     ["_log","_wood","_stem","_hyphae","_leaves","_sapling"].iter().any(|s| b.ends_with(s))
@@ -220,6 +233,26 @@ mod undo_tests {
             merge(&mut memory, &builds, &evicted);
             assert_eq!(memory.unwrap()["world"]["builds"], json!([far]));
         }
+    }
+
+    #[test]
+    fn build_plan_name_persists_and_moves_between_builds() {
+        let cell = |x: i64| json!({"pos":{"x":x,"y":1,"z":0},"to":"minecraft:stone"});
+        let plan = |name: Value, x: i64| json!({"program":"build_plan","params":{"name":name,
+            "steps":[{"op":"mc.fill_area","args":{"x":x,"y":1,"z":0,"x2":x,"y2":1,"z2":0,"block":"minecraft:stone"}}]}});
+        let receipt = |x: i64| json!({"result":{"status":"done","evidence":{"changed":[cell(x)]}}});
+        let (mut builds, mut evicted) = (vec![], vec![]);
+        remember(&mut builds, &mut evicted, "c", "g", "actor.assign_program", &plan(json!("hall"), 1).to_string(), &receipt(1));
+        assert_eq!(builds[0]["name"], "hall");
+        // Same footprint without a name keeps the name; invalid names are ignored.
+        remember(&mut builds, &mut evicted, "c", "g", "actor.assign_program", &plan(json!(null), 1).to_string(), &receipt(1));
+        assert_eq!((builds.len(), builds[0]["name"].clone()), (1, json!("hall")));
+        remember(&mut builds, &mut evicted, "d", "g", "actor.assign_program", &plan(json!("Bad Name"), 9).to_string(), &receipt(9));
+        assert!(builds.iter().all(|b| b["name"] != "Bad Name"));
+        // Reusing a name on another build moves it rather than duplicating it.
+        remember(&mut builds, &mut evicted, "e", "g", "actor.assign_program", &plan(json!("hall"), 20).to_string(), &receipt(20));
+        assert_eq!(builds.iter().filter(|b| b["name"] == "hall").count(), 1);
+        assert_eq!(bounds(builds.iter().find(|b| b["name"] == "hall").unwrap()), Some(([20,1,0],[20,1,0])));
     }
 
     #[test]
