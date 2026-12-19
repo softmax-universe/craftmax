@@ -62,6 +62,12 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
 fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
+        if let Some(samples) = outcome["result"]["evidence"]["skipped_work"].as_array_mut() {
+            if samples.pop().is_some() {
+                outcome["result"]["evidence"]["skipped_work_truncated"] = json!(true);
+                continue;
+            }
+        }
         // A partial parcel list could hide a removal. Evict it atomically.
         if outcome["result"]["evidence"]["removals"].is_array() {
             outcome["result"]["evidence"]["removals"] = Value::Null;
@@ -345,13 +351,43 @@ pub(super) async fn dispatch_checked_step(
                 .as_u64()
                 .unwrap_or(50)
                 .clamp(10, 2000);
-            tokio::time::sleep(std::time::Duration::from_millis(retry_ms)).await;
+            if super::approach::while_authorized(
+                async {
+                    tokio::time::sleep(std::time::Duration::from_millis(retry_ms)).await;
+                    Ok(())
+                },
+                &action["id"],
+                telemetry,
+                paused,
+            )
+            .await
+            .is_err()
+            {
+                return Err(actor_outcome(
+                    "cancelled",
+                    Some("stopped"),
+                    json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
+                ));
+            }
             continue;
         }
         break receipt;
     };
-    let inner = receipt_result(&receipt);
+    let mut inner = receipt_result(&receipt);
     let next_cells = cells_changed;
+    // Only explicit, non-truncated reach refusals can be skipped. Missing or
+    // timed-out transport receipts still terminate as uncertain; never replay them.
+    if matches!(
+        op,
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+    ) && super::approach::is_recoverable_reach_refusal(op, &receipt)
+    {
+        if !inner["evidence"].is_object() {
+            inner["evidence"] = json!({});
+        }
+        inner["evidence"]["skipped_step"] = json!("out_of_reach");
+        return Ok((inner, next_cells));
+    }
     if is_self_overlap_place(
         op,
         args,
@@ -399,9 +435,16 @@ pub(super) async fn dispatch_checked_step(
     }
 }
 
+#[cfg(test)]
+#[path = "program_progress_tests.rs"]
+mod progress_tests;
+
 #[path = "program_steps.rs"]
 mod steps;
 use steps::run_steps;
+#[path = "program_skips.rs"]
+mod skips;
+pub(super) use skips::SkippedWork;
 
 const MAX_PARCEL_CELLS: i64 = 96;
 const MAX_AREA_PARCELS: usize = 100_000;
@@ -885,15 +928,6 @@ pub(crate) async fn run(
                 fabric,
             )
             .await;
-            // `completed_steps` counts dispatched parcels; receipt validation
-            // indexes the original plan steps, so report that count too.
-            if let Some(done) = outcome["result"]["evidence"]["completed_steps"].as_u64() {
-                let plan_done = plan_ends
-                    .iter()
-                    .take_while(|end| **end as u64 <= done)
-                    .count();
-                outcome["result"]["evidence"]["completed_plan_steps"] = json!(plan_done);
-            }
             bound_actor_outcome(&mut outcome);
             outcome
         }

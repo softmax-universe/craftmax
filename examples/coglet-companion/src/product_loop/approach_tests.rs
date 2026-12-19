@@ -344,7 +344,12 @@ fn stop_during_rate_limit_backoff_prevents_retry() {
         std::time::Duration::ZERO,
         true,
     );
-    assert_eq!(out["result"]["code"], "out_of_reach");
+    assert!(
+        out["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("superseded")),
+        "{out}"
+    );
     assert_eq!(
         calls.len(),
         2,

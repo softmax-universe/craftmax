@@ -1,6 +1,6 @@
 //! Native `level_area` actor: clears hills above `floor_y`, drains exposed air/water
 //! columns descending to intact solids (preserving buried caves), and fills valleys bottom-up.
-use super::program::{actor_outcome, dispatch_checked_step, slice_clear_area_parcels};
+use super::program::{SkippedWork, actor_outcome, dispatch_checked_step, slice_clear_area_parcels};
 use super::{AtomicBool, Fabric, Shared, Value, json};
 use std::collections::BTreeSet;
 
@@ -193,13 +193,15 @@ pub(super) async fn run(
         );
     };
     let mut completed = 0usize;
+    let mut attempted = 0usize;
+    let mut skipped = SkippedWork::default();
     let mut total_steps = clear_steps.len();
     let mut cells_changed = 0u64;
     for (op, args) in clear_steps {
         match dispatch_checked_step(
             &op,
             &args,
-            completed,
+            attempted,
             completed,
             total_steps,
             cells_changed,
@@ -212,11 +214,14 @@ pub(super) async fn run(
         )
         .await
         {
-            Ok((_, next_cells)) => {
+            Ok((inner, next_cells)) => {
+                attempted += 1;
                 cells_changed = next_cells;
-                completed += 1;
+                if !skipped.observe(&inner, &op, &args) {
+                    completed += 1;
+                }
             }
-            Err(outcome) => return outcome,
+            Err(outcome) => return skipped.finish(outcome),
         }
     }
 
@@ -242,7 +247,7 @@ pub(super) async fn run(
             let inner = match dispatch_checked_step(
                 "mc.clear_area",
                 &args,
-                completed,
+                attempted,
                 completed,
                 total_steps,
                 cells_changed,
@@ -256,11 +261,21 @@ pub(super) async fn run(
             .await
             {
                 Ok((inner, next_cells)) => {
+                    attempted += 1;
                     cells_changed = next_cells;
+                    if skipped.observe(&inner, "mc.clear_area", &args) {
+                        // Unknown/blocked columns must not be drilled deeper or filled.
+                        for x in rx1..=rx2 {
+                            for z in rz1..=rz2 {
+                                mark_cell(&spec, depth, &json!({"x":x,"z":z}), &mut active, false);
+                            }
+                        }
+                        continue;
+                    }
                     completed += 1;
                     inner
                 }
-                Err(outcome) => return outcome,
+                Err(outcome) => return skipped.finish(outcome),
             };
             for row in inner["evidence"]["changed"]
                 .as_array()
@@ -304,7 +319,7 @@ pub(super) async fn run(
                 let inner = match dispatch_checked_step(
                     "mc.fill_area",
                     &args,
-                    completed,
+                    attempted,
                     completed,
                     total_steps,
                     cells_changed,
@@ -318,11 +333,15 @@ pub(super) async fn run(
                 .await
                 {
                     Ok((inner, next_cells)) => {
+                        attempted += 1;
                         cells_changed = next_cells;
+                        if skipped.observe(&inner, "mc.fill_area", &args) {
+                            continue;
+                        }
                         completed += 1;
                         inner
                     }
-                    Err(outcome) => return outcome,
+                    Err(outcome) => return skipped.finish(outcome),
                 };
                 for row in inner["evidence"]["skipped"]
                     .as_array()
@@ -339,11 +358,11 @@ pub(super) async fn run(
                 break;
             }
             if retries >= 2 {
-                return actor_outcome(
+                return skipped.finish(actor_outcome(
                     "needs_help",
                     Some("occupied"),
                     json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
-                );
+                ));
             }
             retries += 1;
             let drain_rects = slice_layer_rects(
@@ -365,7 +384,7 @@ pub(super) async fn run(
                 let inner = match dispatch_checked_step(
                     "mc.clear_area",
                     &args,
-                    completed,
+                    attempted,
                     completed,
                     total_steps,
                     cells_changed,
@@ -379,11 +398,15 @@ pub(super) async fn run(
                 .await
                 {
                     Ok((inner, next_cells)) => {
+                        attempted += 1;
                         cells_changed = next_cells;
+                        if skipped.observe(&inner, "mc.clear_area", &args) {
+                            continue;
+                        }
                         completed += 1;
                         inner
                     }
-                    Err(outcome) => return outcome,
+                    Err(outcome) => return skipped.finish(outcome),
                 };
                 for row in inner["evidence"]["changed"]
                     .as_array()
@@ -402,11 +425,11 @@ pub(super) async fn run(
                             mark_cell(&spec, depth, &row["pos"], &mut drained_mask, true)
                         }
                         Some("filtered") => {
-                            return actor_outcome(
+                            return skipped.finish(actor_outcome(
                                 "needs_help",
                                 Some("occupied"),
                                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
-                            );
+                            ));
                         }
                         _ => {}
                     }
@@ -423,11 +446,11 @@ pub(super) async fn run(
         }
     }
 
-    actor_outcome(
+    skipped.finish(actor_outcome(
         "done",
         Some("area_leveled"),
         json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
-    )
+    ))
 }
 
 #[cfg(test)]
