@@ -32,22 +32,16 @@ replaced by the queue payload:
 `evals/test/regression-gate.test.mjs` ("required workflows run under
 merge_group...") pins these properties.
 
-## Enabling the queue (repo admin, one ruleset)
+## Active queue
 
-Merge queue is only available through repository rulesets, not classic branch
-protection. Classic protection on `main` currently requires the five checks
-(`strict=false`, `enforce_admins=true`); there are no repo rulesets.
+The repository's [main-merge-queue ruleset](https://github.com/softmax-universe/craftmax/rules/29400987)
+enables the queue and controls the squash strategy. Classic branch protection
+requires the five checks above. Check the live settings before diagnosing a blocked entry.
 
-1. Settings -> Rules -> Rulesets -> New ruleset -> New branch ruleset.
-2. Name `main merge queue`; Enforcement `Active`; Target branches: Default branch.
-3. Enable **Require status checks to pass** with the five checks above (they
-   must match the job names exactly).
-4. Enable **Require merge queue**: merge method `Squash` (matches
-   `gh pr merge --squash`), build concurrency 1-3, "Only merge non-failing
-   pull requests", status check timeout >= 15 min.
-5. Save. Keep classic protection (`enforce_admins`) in place; rules layer and
-   the stricter wins.
+```sh
+gh api repos/softmax-universe/craftmax/rules/branches/main
+gh api repos/softmax-universe/craftmax/branches/main/protection/required_status_checks
+```
 
-After the flip, land with `gh pr merge --squash --auto` (or the "Merge when
-ready" button); GitHub adds the PR to the queue. Rollback: set the ruleset to
-`Disabled`.
+Follow the [landing procedure](../../OPTIMIZE.md) after exact-head review and
+authorization. Verify the merge group checks independently of the PR checks.

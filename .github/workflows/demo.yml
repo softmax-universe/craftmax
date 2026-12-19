@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: demo-${{ github.event_name }}-${{ github.ref }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'superseding' || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+  group: demo-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Always-on offline recorded regression gate, including docs-only PRs.
@@ -43,7 +43,7 @@ jobs:
           python-version: '3.12'
       - name: Install gate dependencies (models remain recorded-only)
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
-      - name: "Test: Gate adversarial tests, ratchet, tool docs, and recorded scores"
+      - name: "Test: Gate adversarial tests, ratchet and tool docs"
         run: |
           timeout 45s bash -euo pipefail -c '
             python3 -m unittest discover -s scripts -p "test_file_size_ratchet.py" -v &
@@ -54,14 +54,19 @@ jobs:
             p3=$!
             node --test evals/test/regression-gate.test.mjs evals/test/physical-paths.test.mjs &
             p4=$!
-            bash scripts/check.sh fast &
-            p5=$!
-            for pid in "$p1" "$p2" "$p3" "$p4" "$p5"; do
+            for pid in "$p1" "$p2" "$p3" "$p4"; do
               wait "$pid"
             done
           '
+      - name: "Test: Record scores after adversarial tests finish writing their fixtures"
+        id: score
+        run: |
+          if [ -f evals/out/scorecard.json ]; then
+            mv evals/out/scorecard.json "$RUNNER_TEMP/adversarial-scorecard.json"
+          fi
+          timeout 45s bash scripts/check.sh fast
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.score.outcome != 'skipped'
         with:
           name: regression-scorecard-fast
           path: evals/out/scorecard.json

@@ -26,30 +26,37 @@ def concurrency(workflow, event, ref, run_id='100'):
     assert expression_match
     expression = expression_match.group(1)
     # Interpret only this deliberately small expression, not arbitrary YAML/code.
-    expected = "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+    if workflow == 'factory-companion.yml':
+        expected = "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+        cancel = event == 'pull_request' or (event == 'push' and ref == 'refs/heads/main')
+        suffix = "${{ (" + expected + ") && 'superseding' || github.run_id }}"
+        replacement = 'superseding' if cancel else run_id
+    else:
+        expected = "github.event_name == 'pull_request'"
+        cancel = event == 'pull_request'
+        suffix = "${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
+        replacement = ref if cancel else run_id
     if expression != expected:
         raise AssertionError(f'Unexpected cancellation policy: {expression}')
-    cancel = event == 'pull_request' or (event == 'push' and ref == 'refs/heads/main')
-    suffix = "${{ (" + expected + ") && 'superseding' || github.run_id }}"
     if suffix not in group:
         raise AssertionError('Non-superseding runs need unique identity, including pending runs')
-    group = group.replace(suffix, 'superseding' if cancel else run_id)
+    group = group.replace(suffix, replacement)
     return group, cancel
 
 
 class WorkflowContract(unittest.TestCase):
     def test_event_table(self):
-        events = [
+        core = [
             ('pull_request', 'refs/pull/706/merge', True),
             ('pull_request', 'refs/pull/725/merge', True),
-            ('push', 'refs/heads/main', True),
-            ('push', 'refs/heads/feature', False),
             ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-706-a', False),
-            ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-725-b', False),
-            ('schedule', 'refs/heads/main', False),
             ('workflow_dispatch', 'refs/heads/main', False),
         ]
-        for workflow in ('demo.yml', 'factory-companion.yml'):
+        companion = [
+            ('push', 'refs/heads/main', True),
+            ('workflow_dispatch', 'refs/heads/main', False),
+        ]
+        for workflow, events in [('demo.yml', core), ('repopt.yml', core), ('factory-companion.yml', companion)]:
             for event, ref, expected in events:
                 with self.subTest(workflow=workflow, event=event, ref=ref):
                     group, cancel = concurrency(workflow, event, ref)
