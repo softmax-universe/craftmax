@@ -176,5 +176,5 @@ jobs:
       - name: Verify every factory-companion shard succeeded
         run: |
           echo "shard results: $RESULTS"
-          [ "$(wc -w <<<"$RESULTS")" = 3 ]
+          [ "$(wc -w <<<"$RESULTS")" -eq 3 ]
           for r in $RESULTS; do [ "$r" = success ] || { echo "shard result: $r" >&2; exit 1; }; done
