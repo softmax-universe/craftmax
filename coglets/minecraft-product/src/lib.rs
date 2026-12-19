@@ -250,7 +250,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 }
 mod steering;
 use steering::{apply_steer, STEER_REPLACE};
-pub use geometry::skill;
+pub use geometry::{skill, skill_with_memory};
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
 }
@@ -652,7 +652,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, !s.goal_stack.is_empty());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, &s.builds, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {

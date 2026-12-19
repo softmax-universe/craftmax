@@ -39,7 +39,7 @@ fn clears_cells(op: &str) -> bool {
     matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
@@ -62,7 +62,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_su
     if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
-    let call = calls(job, &decision, learned)?;
+    let call = calls(job, &decision, learned, builds)?;
     completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
@@ -95,6 +95,7 @@ fn calls(
     job: &Job,
     decision: &Decision,
     learned: &[learned::Recipe],
+    builds: &[Value],
 ) -> Result<Vec<(&'static str, Value)>, String> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
         (Some(_), Some(batch)) if !batch.is_empty() => return Err("Decision: use action or actions, not both".into()),
@@ -169,12 +170,12 @@ fn calls(
             if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
                 return Ok(("learned.script", script.call(&step.args_json)?));
             }
-            let mut call = skill(step).map_err(|error| {
+            let mut call = geometry::skill_with_memory(step, builds).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
                     else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
-                        .and_then(|args| actor::diagnose_build_plan(&args)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
+                        .and_then(|args| actor::diagnose_build_plan(&args, builds)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
