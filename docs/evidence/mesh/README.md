@@ -86,8 +86,10 @@ collecting process and finds zero byte matches in wire, Paper and action logs.
 No real/broker-vended secret is committed. Those generated credential files stay
 outside the checkout; the capture contains only hello redaction markers.
 
-The third acceptance box, image AND logs, is deliberately unchecked: no runtime
-image was built or scanned. A JAR/source archive is not an image. The authenticated
+The third acceptance box, image AND logs, now has a separate real CI-built runtime
+image proof: [image/log harness, retained report and scope](image-scan.md). The
+historical Paper capture above is unchanged; offline/source archives never count
+as images. The authenticated
 runtime binding still has an immutable supervisor snapshot; integrating dynamic
 membership must preserve enrollment, grants, route incarnation, terminal custody
 and the existing watchdog. Production certificate issuance is not implemented by
