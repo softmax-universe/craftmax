@@ -117,7 +117,7 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
 
     // A journal without a Hub request exercises the proactive routing path.
     let d = tokio::task::spawn_blocking(move || {
-        let reply = d.post(json!({"op":"guest","request":{
+        let reply = d.post(json!({"op":"guest","request":{"id":100,
             "op":"event","guest":"product","event":{
                 "source":format!("hub:{}", "e".repeat(64)),
                 "kind":"user.request","seq":100,"logical_time":100,
