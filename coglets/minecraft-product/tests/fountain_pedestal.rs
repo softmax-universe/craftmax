@@ -44,11 +44,12 @@ fn spout_after_two_stone_courses_in_order_still_dispatches() {
 // ---- Review rework: execution-time and history behaviour -------------------
 use craftmax_minecraft_product::BODY;
 const CORR: &str = "cccccccccccccccccccccccccccccccc";
-fn start(ops: &[&str]) -> MemoryHost {
+fn start(ops: &[&str]) -> MemoryHost { start_parcels(ops, false) }
+fn start_parcels(ops: &[&str], parcels: bool) -> MemoryHost {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({
         "intent":"Build a round stone fountain with a basin, central pedestal and water spout.",
-        "advertised_ops":ops,
+        "advertised_ops":ops, "parcel_workers":parcels,
         "owner_snapshot_json":json!({"looking_at":{"x":296,"y":76,"z":8}}).to_string()
     }), CORR).unwrap();
     h
@@ -81,6 +82,21 @@ fn skipped_pedestal_fill_blocks_queued_water_at_dispatch() {
     receipt(&mut h, skipped());
     assert!(!water_dispatched(&h), "water released over a skipped pedestal course");
     assert!(last_error(&h).contains("fountain_spout_without_pedestal"), "{}", last_error(&h));
+}
+
+#[test]
+fn parcel_spout_rechecks_skipped_pedestal_before_group_dispatch() {
+    for support in [false, true] {
+        let mut h = start_parcels(&["mc.fill_area"], true);
+        // Same X/Z serializes the pedestal; the disjoint strip can parcel with
+        // the water only after both pedestal receipts have returned.
+        let strip = json!({"skill":"fill_area","args_json":json!({"x":302,"x2":302,"y":78,"y2":78,"z":13,"z2":13,"block":"minecraft:stone_bricks"}).to_string()});
+        plan(&mut h, vec![fill(78,"minecraft:stone_bricks"), fill(79,"minecraft:stone_bricks"), strip, fill(80,"minecraft:water")]);
+        receipt(&mut h, ok());
+        receipt(&mut h, if support { ok() } else { skipped() });
+        assert_eq!(water_dispatched(&h), support, "support={support}");
+        if !support { assert!(last_error(&h).contains("fountain_spout_without_pedestal")); }
+    }
 }
 
 #[test]
