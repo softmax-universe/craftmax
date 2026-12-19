@@ -91,3 +91,21 @@ fn dug_rim_block_is_not_containment_evidence() {
     let mut steps=basin(); steps.push(dig); steps.push(fill(298,78,11,298,11,"minecraft:water"));
     assert!(!run(json!(steps)).actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")));
 }
+#[test]
+fn spout_beside_rim_blueprint_overwrite_and_other_stone_materials() {
+    // Elevated spout (y 80) in a column adjacent to the rim spills over the rim top.
+    let mut steps=basin(); steps.push(fill(296,80,11,296,11,"minecraft:water"));
+    assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "spout beside rim");
+    let mut steps=basin(); steps.push(fill(298,80,11,298,11,"minecraft:water"));
+    assert!(run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "interior spout");
+    // A blueprint over the rim withdraws containment evidence.
+    let mut steps=basin();
+    steps.push(json!({"skill":"blueprint","args_json":json!({"x":295,"y":78,"z":10,"size":{"x":1,"y":1,"z":1},"blocks":[]}).to_string()}));
+    steps.push(fill(298,78,11,298,11,"minecraft:water"));
+    assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "blueprint over rim");
+    for block in ["minecraft:granite","minecraft:andesite","minecraft:deepslate_bricks","minecraft:diorite"] {
+        let mut steps:Vec<_>=basin().into_iter().map(|mut s| { s["args_json"]=json!(s["args_json"].as_str().unwrap().replace("minecraft:stone_bricks",block)); s }).collect();
+        steps.push(fill(298,78,11,298,11,"minecraft:water"));
+        assert!(run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "{block}");
+    }
+}

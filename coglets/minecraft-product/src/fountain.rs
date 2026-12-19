@@ -25,16 +25,28 @@ impl Basin {
             }
             return;
         }
-        if !matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area"|"mc.dig") { return; }
+        if !matches!(op,"mc.place"|"mc.fill_area"|"mc.clear_area"|"mc.dig"|"mc.blueprint") { return; }
         let Some(y)=a["y"].as_i64() else { return; };
-        let y2=a["y2"].as_i64().unwrap_or(y);
+        // A blueprint may replace any cell it covers; never credit it, and drop prior evidence there.
+        let ext=|k:&str,s:i64| if op=="mc.blueprint" { s+a["size"][k].as_i64().unwrap_or(1)-1 } else { s };
+        let y2=if op=="mc.blueprint" { ext("y",y) } else { a["y2"].as_i64().unwrap_or(y) };
+        let bp;
+        let a=if op=="mc.blueprint" { match (a["x"].as_i64(),a["z"].as_i64()) {
+            (Some(x),Some(z)) => { bp=json!({"x":x,"z":z,"x2":ext("x",x),"z2":ext("z",z)}); &bp }
+            _ => return } } else { a };
         // Only known watertight full blocks establish containment, never stairs,
         // slabs, fences, decorations, fluids or a hollow fill's omitted interior.
-        let solid=!matches!(op,"mc.clear_area"|"mc.dig") && a["hollow"]!=true && matches!(a["block"].as_str(),
+        let solid=!matches!(op,"mc.clear_area"|"mc.dig"|"mc.blueprint") && a["hollow"]!=true && matches!(a["block"].as_str(),
             Some("minecraft:stone"|"minecraft:stone_bricks"|"minecraft:cracked_stone_bricks"|
                 "minecraft:mossy_stone_bricks"|"minecraft:chiseled_stone_bricks"|
                 "minecraft:cobblestone"|"minecraft:mossy_cobblestone"|"minecraft:smooth_stone"|
-                "minecraft:bricks"|"minecraft:quartz_block"|"minecraft:smooth_quartz"));
+                "minecraft:bricks"|"minecraft:quartz_block"|"minecraft:smooth_quartz"|
+                "minecraft:granite"|"minecraft:polished_granite"|"minecraft:diorite"|"minecraft:polished_diorite"|
+                "minecraft:andesite"|"minecraft:polished_andesite"|"minecraft:deepslate"|"minecraft:cobbled_deepslate"|
+                "minecraft:polished_deepslate"|"minecraft:deepslate_bricks"|"minecraft:deepslate_tiles"|
+                "minecraft:nether_bricks"|"minecraft:red_nether_bricks"|"minecraft:sandstone"|"minecraft:smooth_sandstone"|
+                "minecraft:red_sandstone"|"minecraft:blackstone"|"minecraft:polished_blackstone"|
+                "minecraft:polished_blackstone_bricks"|"minecraft:prismarine"|"minecraft:prismarine_bricks"));
         for cell in self.cells(a) {
             for (layer,set) in [(self.y+1,&mut self.floor),(self.y+2,&mut self.walls)] {
                 if y.min(y2)<=layer && y.max(y2)>=layer {
@@ -52,8 +64,14 @@ impl Basin {
         } else { BTreeSet::new() };
         let mut queue=VecDeque::from(cells.clone());
         // An elevated spout above a pedestal spills onto all four adjacent columns.
+        // Above rim height a perimeter wall column (one with an off-floor neighbour) is no barrier: water lands on the rim top and runs outward. An interior pedestal is fine.
         if a["y"].as_i64().unwrap_or(self.y+2).max(a["y2"].as_i64().unwrap_or(self.y+2)) > self.y+2 {
-            for (x,z) in cells { queue.extend([(x-1,z),(x+1,z),(x,z-1),(x,z+1)]); }
+            for (x,z) in cells {
+                for c in [(x,z),(x-1,z),(x+1,z),(x,z-1),(x,z+1)] {
+                    if self.walls.contains(&c) && [(c.0-1,c.1),(c.0+1,c.1),(c.0,c.1-1),(c.0,c.1+1)].iter().any(|n| !self.floor.contains(n)) { return Err("fountain_spout_over_rim: elevated water at or beside a rim column spills over the rim top and out of the basin; keep the spout over an interior cell not adjacent to the rim".into()); }
+                    queue.push_back(c);
+                }
+            }
         }
         while let Some((x,z))=queue.pop_front() {
             if !seen.insert((x,z)) || (self.walls.contains(&(x,z)) && !replaced.contains(&(x,z))) { continue; }
