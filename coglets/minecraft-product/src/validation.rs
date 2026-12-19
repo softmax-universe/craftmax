@@ -450,6 +450,7 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             }
         } else { ordered.push((op, args)); }
     }
+    super::fountain::validate_spouts(job, &ordered, gy)?;
     for (op, args) in ordered {
         check(op, args)?;
         if fountain_rim_step(op, args, gy) { rim = true; }
