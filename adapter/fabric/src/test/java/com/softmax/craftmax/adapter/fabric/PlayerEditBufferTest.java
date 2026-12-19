@@ -53,6 +53,25 @@ class PlayerEditBufferTest {
         assertTrue(b.drain(0).isEmpty());
     }
 
+    @Test void nativeStateOnlyPlacementIsCapturedAndCanCancel() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var bottom = net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM);
+        var doubled = bottom.setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.SlabType.DOUBLE);
+        assertEquals(FabricBody.blockId(bottom), FabricBody.blockId(doubled));
+        var b = new PlayerEditBuffer();
+        b.record(A, W, 0, 64, 0, bottom, doubled);
+        var delta = b.drain(0).getFirst().deltas().getFirst();
+        assertEquals(bottom.toString(), delta.from());
+        assertEquals(doubled.toString(), delta.to());
+        assertNotEquals(delta.from(), delta.to());
+        b.record(A, W, 0, 64, 0, bottom, doubled);
+        b.record(A, W, 0, 64, 0, doubled, bottom);
+        assertTrue(b.drain(1000).isEmpty(), "only a true state round-trip cancels");
+    }
+
     @Test void blockItemHookMatchesNativePlaceBlock() throws Exception {
         var nativeMethod = net.minecraft.world.item.BlockItem.class.getDeclaredMethod("placeBlock", BlockPlaceContext.class, BlockState.class);
         var mixin = Class.forName("com.softmax.craftmax.adapter.fabric.mixin.BlockItemMixin");

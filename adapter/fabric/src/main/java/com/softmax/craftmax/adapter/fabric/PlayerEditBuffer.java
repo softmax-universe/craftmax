@@ -33,6 +33,15 @@ final class PlayerEditBuffer {
     private final Set<Key> overflowed = new HashSet<>();
     private long lastFlush = Long.MIN_VALUE;
 
+    /** Preserve native state identity: e.g. bottom and double slabs share a block ID. */
+    void record(UUID player, String world, int x, int y, int z,
+                net.minecraft.world.level.block.state.BlockState from,
+                net.minecraft.world.level.block.state.BlockState to) {
+        // Internal capture representation only, not a wire resource ID. BlockState.toString()
+        // includes all properties, so coalescing cancels only an actual return to the same state.
+        record(player, world, x, y, z, from.toString(), to.toString());
+    }
+
     void record(UUID player, String world, int x, int y, int z, String from, String to) {
         if (from.equals(to)) return;
         Key key = new Key(player, world);

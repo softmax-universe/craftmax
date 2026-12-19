@@ -319,7 +319,7 @@ final class FabricRuntime implements ActionHandler {
         if(!(who instanceof ServerPlayer player) || player instanceof net.fabricmc.fabric.api.entity.FakePlayer || stopping) return;
         assertThread();
         playerEdits.record(player.getUUID(),level.dimension().identifier().toString(),pos.getX(),pos.getY(),pos.getZ(),
-            FabricBody.blockId(from),FabricBody.blockId(to));
+            from,to);
     }
     void flushPlayerEdits(long nowMs) {
         var batches=playerEdits.drain(nowMs);
