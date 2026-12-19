@@ -1,7 +1,6 @@
 package com.softmax.craftmax.adapter.fabric;
 
 import com.softmax.craftmax.adapter.core.Action;
-import com.softmax.craftmax.adapter.core.TaskRunner;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -43,26 +42,16 @@ final class FabricHud {
     static String inferMood(String text) {
         String lower=text.toLowerCase(Locale.ROOT);
         if(lower.startsWith("listening") || lower.startsWith("🎙"))return "listening";
-        if(lower.startsWith("thinking"))return "thinking";
+        if(lower.startsWith("thinking") || lower.startsWith("planning"))return "thinking";
         if(lower.startsWith("revising"))return "revising";
+        if(lower.startsWith("paused"))return "snag";
         return text.isEmpty()?"idle":"working";
     }
+    /** High-level overhead label: movement is visible already, so it shows nothing. */
     static String describe(Action a) {
-        String item=String.valueOf(a.args().getOrDefault("block",a.args().getOrDefault("item",""))).replace("minecraft:","").replace('_',' ');
         return switch(a.op()) {
-            case "mc.follow" -> "Following you";
-            case "mc.goto" -> TaskRunner.targetsOwner(a)?"Coming to you":"Moving";
-            case "mc.dig" -> "Digging";
-            case "mc.place" -> "Placing "+item;
-            case "mc.take" -> "Taking "+item;
-            case "mc.store" -> "Storing "+item;
-            case "mc.pickup" -> "Picking up items";
-            case "mc.view_container" -> "Checking chest";
-            case "mc.collect" -> "Collecting "+item;
-            case "mc.clear_area" -> "Clearing area";
-            case "mc.fill_area" -> "Filling area with "+item;
-            case "mc.blueprint" -> "Building "+a.args().getOrDefault("shape","structure");
-            default -> a.op().replace("mc.","").replace('_',' ');
+            case "mc.follow","mc.goto" -> "";
+            default -> "Working";
         };
     }
     static final int IDLE_GRACE_TICKS = 20;

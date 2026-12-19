@@ -932,10 +932,11 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         assertEquals("stopped", result.get().code()); assertNull(runner.activeId());
     }
 
-    @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
-        assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
-        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+    @Test void gotoHudSuppressesBubbleForAnyTarget() {
+        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
+        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
+        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("Working",HelperHud.describeAction(new Action("g","mc.place","h_1",5,Map.of("block","minecraft:stone"))));
     }
 
     @org.junit.jupiter.params.ParameterizedTest
