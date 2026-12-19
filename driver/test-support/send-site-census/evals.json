@@ -11920,6 +11920,51 @@
       }
     ]
   },
+  "evals/harbor/mine-column/verify.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ff49d865cb92251e4e3019a91860ca04bafea544bc5b4ae7b7d3f263b01e5751",
+    "callsSignature": "4c9989bee33ff382083ab9d4264343edfb4bd7c020580524cca34f3654370dbb",
+    "callCount": 93,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../jobs/mine-score.mjs",
+        "target": "evals/jobs/mine-score.mjs",
+        "signature": "6d1e98910f3513e936d9550de8a74df388c7ad3a404104f18555412722a743c6"
+      }
+    ]
+  },
   "evals/jobs/builder-stock.mjs": {
     "classification": "fixture-only",
     "executableSignature": "2f7599e7f60d5b8d29ea00ad95ee4655956ba825c2fadfff3bea84b2b1058b99",
