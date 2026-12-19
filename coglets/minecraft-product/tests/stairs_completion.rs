@@ -55,3 +55,17 @@ fn stories_done_claim_requires_continuous_stair_flights() {
     plan(&mut h, json!({"reply":"Both stories are done.","disposition":"done"}));
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
 }
+
+#[test]
+fn stories_done_claim_refused_for_1227_trace() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+    place(&mut h, "minecraft:crafting_table", None, [395, 83, 9]);
+    place(&mut h, "minecraft:oak_stairs", Some("[facing=north]"), [395, 83, 10]);
+    place(&mut h, "minecraft:oak_stairs", Some("[facing=south]"), [395, 83, 11]);
+    place(&mut h, "minecraft:crafting_table", None, [395, 88, 9]);
+    place(&mut h, "minecraft:oak_stairs", Some("[facing=north]"), [395, 88, 10]);
+    plan(&mut h, json!({"reply":"Both stories are done.","disposition":"done"}));
+    assert_ne!(last_report(&h).as_deref(), Some("answered"), "isolated stairs must not settle as answered");
+}
