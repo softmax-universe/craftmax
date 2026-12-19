@@ -10,7 +10,7 @@ use progress::Progress as ConfirmedProgress;
 /// over their own bounds (finished cells are skipped as `already_air` or, for fills,
 /// self-placed `occupied`), so a receipt-backed `failed/interrupted:out_of_reach` that
 /// made partial progress may be re-issued too. Truncated or non-reach failures never are.
-fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
+pub(super) fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
     is_zero_change_reach_refusal(receipt) || is_partial_area_reach_interruption(op, receipt)
 }
 
@@ -446,7 +446,62 @@ fn area_side_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> 
     out
 }
 
+// Poll existing authority rather than waiting for a blocked adapter's 65s deadline.
+// Dropping the wait does not assert that dispatched work was rolled back: the
+// stop/control path remains responsible for stopping it at the adapter.
+pub(super) async fn while_authorized<T>(
+    future: impl std::future::Future<Output = Result<T>>,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+) -> Result<T> {
+    tokio::pin!(future);
+    let mut check = tokio::time::interval(std::time::Duration::from_millis(50));
+    loop {
+        if authorized_body(telemetry, paused, action_id, None).is_none() {
+            return Err("product dispatch superseded".into());
+        }
+        tokio::select! {
+            biased;
+            _ = check.tick() => {},
+            result = &mut future => return result,
+        }
+    }
+}
+
 async fn call_with_approach_budget(
+    fabric: &Fabric,
+    op: &str,
+    body: &Value,
+    args: &Value,
+    action_id: &Value,
+    telemetry: &Shared,
+    paused: &AtomicBool,
+    budget: std::time::Duration,
+    prior_placed_cells: &BTreeSet<Cell>,
+    confirmed: &mut ConfirmedProgress,
+) -> Result<Value> {
+    while_authorized(
+        call_with_approach_budget_inner(
+            fabric,
+            op,
+            body,
+            args,
+            action_id,
+            telemetry,
+            paused,
+            budget,
+            prior_placed_cells,
+            confirmed,
+        ),
+        action_id,
+        telemetry,
+        paused,
+    )
+    .await
+}
+
+async fn call_with_approach_budget_inner(
     fabric: &Fabric,
     op: &str,
     body: &Value,
