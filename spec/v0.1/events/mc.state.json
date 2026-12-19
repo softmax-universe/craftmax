@@ -25,6 +25,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "world_id": {
+          "description": "Optional stable world UUID observed by the adapter, not a configured label: Paper world UID, or Fabric save identity plus native dimension. Sessions without world_identity_v1 omit it; absence cannot verify a native persistent-world workspace.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$"
+        },
         "pos": {
           "$ref": "../defs.json#/$defs/pos"
         },

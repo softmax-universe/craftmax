@@ -38,6 +38,7 @@ async fn exercise(cancel: &str) {
     let (fabric, mut peer) = tokio::join!(
         Fabric::attach(
             socket,
+            "ws://127.0.0.1:0",
             "fixture".into(),
             events.clone(),
             telemetry.clone(),

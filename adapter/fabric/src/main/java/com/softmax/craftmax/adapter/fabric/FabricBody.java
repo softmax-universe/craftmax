@@ -643,6 +643,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     Map<String,Object> state() {
         Map<String,Object> result = new LinkedHashMap<>(); result.put("pos",TaskRunner.pos(position())); result.put("hp",entity.getHealth()); result.put("inventory",inventory());
+        String worldIdentity=runtime.worldIdentity(level());
+        if(worldIdentity!=null) result.put("world_id",worldIdentity);
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;

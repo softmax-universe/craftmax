@@ -294,6 +294,22 @@ class EndpointTest {
         nextLegacy.closeBlocking();
     }
 
+    @Test void worldIdentityRequiresExplicitNegotiationAndDoesNotMutateSource() throws Exception {
+        Client legacy = connect(); legacy.call(poseHello("old"));
+        var data = Map.<String,Object>of("world_id","00000000-0000-0000-0000-000000000001");
+        endpoint.event("mc.state","h_test",data);
+        assertFalse(legacy.next().at("/params/data").has("world_id"));
+        Client modern = connect();
+        var request = (ObjectNode)JSON.readTree(poseHello("new"));
+        ((com.fasterxml.jackson.databind.node.ArrayNode)request.at("/params/extensions")).add("world_identity_v1");
+        var response = modern.call(JSON.writeValueAsString(request));
+        assertEquals("world_identity_v1",response.at("/result/extensions/1").asText());
+        endpoint.event("mc.state","h_test",data);
+        assertEquals(data.get("world_id"),modern.next().at("/params/data/world_id").asText());
+        assertTrue(data.containsKey("world_id"));
+        modern.closeBlocking(); legacy.closeBlocking();
+    }
+
     private static ObjectNode eventData(String fixture) throws Exception {
         return (ObjectNode) JSON.readTree(SpecExamplesTest.SPEC.resolve(
                 "examples/valid/event." + fixture + ".json").toFile()).at("/message/params/data");
