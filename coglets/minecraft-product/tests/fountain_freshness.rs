@@ -92,7 +92,8 @@ fn fountain_prompt_requires_water_evidence_not_just_successful_stone_fill() {
     assert!(guidance.contains("If water placement is missing, refused, skipped or unconfirmed"));
 }
 
-const FOUNTAIN: &str = "Build a round stone-brick fountain here with a water basin.";
+// Dry on purpose: these tests exercise construction-evidence rules; water enforcement (#1226) lives in fountain_missing_water.rs.
+const FOUNTAIN: &str = "Build a round dry stone-brick fountain here.";
 fn query() -> (&'static str, &'static str, Value) { ("query", "{\"what\":\"ground\"}", json!({"status":"done","code":"queried"})) }
 fn place(changed: Value) -> (&'static str, &'static str, Value) {
     ("place", "{\"x\":1,\"y\":70,\"z\":0,\"block\":\"minecraft:stone_bricks\"}",
