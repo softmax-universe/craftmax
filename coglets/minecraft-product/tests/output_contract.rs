@@ -18,9 +18,8 @@ fn planner_example_is_a_dispatchable_decision_without_format_retries() {
     assert!(serde_json::from_value::<Decision>(json!({"action":example["action"].to_string()})).is_err(),
         "the string-valued action seen in the live trace must remain invalid");
     let mut malformed = example.clone();
-    malformed["action"]["args_json"] = json!({"what":"entities"});
-    assert!(serde_json::from_value::<Decision>(malformed).is_err(),
-        "the nested args object seen in repair rounds must remain invalid");
+    malformed["action"]["args_json"] = json!(["entities"]);
+    assert!(serde_json::from_value::<Decision>(malformed).is_err(), "non-object/non-string args must stay invalid");
     let step = decision.action.expect("example must demonstrate a single action object");
     assert_eq!(step.skill, "query");
     assert_eq!(serde_json::from_str::<Value>(&step.args_json).unwrap(), json!({"what":"entities"}));
@@ -50,4 +49,42 @@ fn build_brief_rejects_malformed_objects_with_field_named_error() {
             .expect_err("malformed build_brief must be rejected").to_string();
         assert!(err.contains("build_brief"), "error must name build_brief: {err}");
     }
+}
+
+#[test]
+fn step_args_json_accepts_object_or_legacy_string() {
+    let object: Decision = serde_json::from_value(json!({"action":{"skill":"query","args_json":{"what":"entities"}}})).unwrap();
+    let legacy: Decision = serde_json::from_value(json!({"action":{"skill":"query","args_json":r#"{"what":"entities"}"#}})).unwrap();
+    let (o, l) = (object.action.unwrap(), legacy.action.unwrap());
+    assert_eq!(serde_json::from_str::<Value>(&o.args_json).unwrap(), json!({"what":"entities"}));
+    assert_eq!(serde_json::from_str::<Value>(&l.args_json).unwrap(), json!({"what":"entities"}));
+    // Strings are preserved verbatim, objects are re-serialized.
+    let raw = r#"{ "what": "entities" }"#;
+    let kept: Decision = serde_json::from_value(json!({"action":{"skill":"query","args_json":raw}})).unwrap();
+    assert_eq!(kept.action.unwrap().args_json, raw);
+}
+
+#[test]
+fn step_args_json_object_carries_nested_build_plan_steps() {
+    let place = r#"{"x":0,"y":65,"z":0,"block":"minecraft:stone"}"#;
+    let args = json!({"steps":[
+        {"skill":"fill_area","args_json":{"x":0,"y":64,"z":0,"x2":3,"y2":64,"z2":3,"block":"minecraft:stone"},"part_id":"floor"},
+        {"skill":"place","args_json":place,"part_id":"floor"}]});
+    let d: Decision = serde_json::from_value(json!({"actions":[{"skill":"build_plan","args_json":args}]})).unwrap();
+    let step = &d.actions.unwrap()[0];
+    assert_eq!(step.skill, "build_plan");
+    assert_eq!(serde_json::from_str::<Value>(&step.args_json).unwrap(), args);
+    // The same Decision as raw model text (no double-escaping) parses too.
+    let raw = json!({"action":{"skill":"build_plan","args_json":args}}).to_string();
+    assert!(serde_json::from_str::<Decision>(&raw).is_ok());
+}
+
+#[test]
+fn step_args_json_rejects_non_object_non_string() {
+    for bad in [json!(null), json!(7), json!(true), json!(["x"]), json!(1.5)] {
+        let err = serde_json::from_value::<Decision>(json!({"action":{"skill":"query","args_json":bad.clone()}}))
+            .expect_err(&format!("{bad} must be rejected")).to_string();
+        assert!(err.contains("args_json"), "{err}");
+    }
+    assert!(serde_json::from_value::<Decision>(json!({"action":{"skill":"query"}})).is_err());
 }

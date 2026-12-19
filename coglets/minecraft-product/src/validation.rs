@@ -23,13 +23,29 @@ where D: serde::Deserializer<'de> {
     }
 }
 
+/// Accepts `args_json` as an encoded JSON string (legacy) or a plain JSON object (re-serialized).
+pub(crate) fn deserialize_args_json<'de, D>(deserializer: D) -> Result<String, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Value::deserialize(deserializer)? {
+        Value::String(s) => Ok(s),
+        Value::Object(m) => Ok(Value::Object(m).to_string()),
+        _ => Err(D::Error::custom("Step.args_json: expected a JSON object or a string containing an encoded JSON object")),
+    }
+}
+
+/// Ops that can remove or replace blocks, so an earlier `occupied` refusal may no longer hold.
+fn clears_cells(op: &str) -> bool {
+    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
         let action = &value["action"];
-        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string()) {
-            "; put actions at the Decision root (action:null); top-level action.args_json must be a JSON-encoded string, not an object"
+        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string() && !v.is_object()) {
+            "; put actions at the Decision root (action:null); action.args_json must be a JSON object or a JSON-encoded string"
         } else { "" };
         format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
     })?;
@@ -123,6 +139,29 @@ fn calls(
     }
     // A live world flight is intervening work for look-ahead planning.
     if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
+    // Placements the adapter already refused as `occupied`. Replaying the identical cell cannot
+    // succeed, so the planner must report the obstruction or choose another target instead.
+    // Any later world-changing work may have cleared the cell, so it forgets the refusals.
+    let mut occupied: Vec<Value> = Vec::new();
+    // Placements the adapter aborted as `interrupted` (#1190). The Fast Loop bans an identical
+    // action after one surprise and answers a replay with an opaque `SetAside`, so the planner
+    // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
+    // replay up front with actionable feedback instead.
+    let mut interrupted: Vec<Value> = Vec::new();
+    for raw in &job.receipts {
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
+        let (op, result) = (receipt["op"].as_str().unwrap_or(""), &receipt["outcome"]["result"]);
+        if receipt["superseded"] == true { continue; }
+        if op == "mc.place" && result["status"] == "rejected" && result["code"] == "occupied" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                occupied.push(args);
+            }
+        } else if op == "mc.place" && result["status"] == "failed" && result["code"] == "interrupted" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                interrupted.push(args);
+            }
+        } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
+    }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
@@ -142,6 +181,13 @@ fn calls(
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
+            if call.0 == "mc.place" && occupied.contains(&call.1) {
+                return Err("repeated_occupied_place: the adapter already rejected this exact placement as occupied; do not resend it. Query clearance and place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if call.0 == "mc.place" && interrupted.contains(&call.1) {
+                return Err("repeated_interrupted_place: the adapter interrupted this exact placement and the fast policy will not replay it. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
             if call.0 == "mc.query" {
                 if fresh_queries.contains(&call.1) {

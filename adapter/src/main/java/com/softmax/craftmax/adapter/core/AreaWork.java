@@ -148,9 +148,12 @@ public final class AreaWork {
         if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
         selectedCursor=cursor;
         if(frontierCursor!=cursor) {unsupported.clear();frontierCursor=cursor;}
-        int best=-1, unresolved=-1;
+        int best=-1, unresolved=-1, scanned=0;
         int y=cells.get(cursor).y();
         boolean dig=action.op().equals("mc.clear_area");
+        int layer=0; while(cursor+layer<cells.size() && cells.get(cursor+layer).y()==y) layer++;
+        if(layer>=DENSE_LAYER) denseY=y;
+        boolean dense=denseY==y; // stays dense while the layer drains below the threshold
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
             Cell c=cells.get(i);
             if(!body.claimedBlock(c)) continue;
@@ -167,7 +170,14 @@ public final class AreaWork {
             // visible unsupported air to a supported neighbor in this layer;
             // never hide other refusals or bypass the commit-time recheck.
             if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
-            best=i;break;
+            if(dig) {best=i;break;}
+            // Dense fill layers (a 3x3+ plane): take the farthest observable cell first. Nearer placements
+            // would otherwise seal in the cells behind them under an existing canopy, leaving no stance
+            // with line of sight (#1176). Small layers keep the plain first-observable order.
+            if(best<0) best=i;
+            else if(!dense) break;
+            else if(farther(c,cells.get(best))) best=i;
+            if(++scanned>=FILL_SCAN) break;
         }
         // Unknown support is not permission to read or place: approach through
         // the ordinary bounded observation path. Do not bounce between already
@@ -177,6 +187,16 @@ public final class AreaWork {
             cells.add(cursor,cells.remove(best));
             approachedCursor=-1; // Approach offsets belong to the selected cell.
         }
+    }
+    private static final int FILL_SCAN = 64, DENSE_LAYER = 9;
+    private int denseY=Integer.MIN_VALUE;
+    private boolean farther(Cell a,Cell b) {
+        Vec3 at=body.position();
+        return d2(at,a)>d2(at,b);
+    }
+    private static double d2(Vec3 at,Cell c) {
+        double dx=c.x()+.5-at.x(),dy=c.y()+.5-at.y(),dz=c.z()+.5-at.z();
+        return dx*dx+dy*dy+dz*dz;
     }
     private boolean selfOverlaps(Cell cell) {
         return BlockApproach.overlapsCell(body.position(), cell);
@@ -280,6 +300,12 @@ public final class AreaWork {
             // with the same reach, protection and commit-time checks as air.
             boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
                 && "minecraft:water".equals(current);
+            // Idempotent resume: the requested block is already there (checked after sourceWater).
+            if(!dig && !air && !sourceWater && Objects.equals(current,action.args().get("block"))) {
+                Result r = skip(cell,"already_placed",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(!dig && !air && !sourceWater) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;

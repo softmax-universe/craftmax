@@ -176,7 +176,7 @@ fn build_plan_preserves_part_identity_outside_adapter_arguments() {
     assert!(compile(&"x".repeat(65)).is_err());
 }
 #[test]
-fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
+fn nested_step_objects_and_dig_are_supported_but_actions_inside_action_remain_strict() {
     let args=json!({"steps":[{"skill":"dig","args_json":{"x":0,"y":1,"z":0}},
         {"skill":"place","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"block\":\"minecraft:stone\"}"}]});
     let (_,wire)=skill(&Step{skill:"build_plan".into(),args_json:args.to_string()}).unwrap();
@@ -184,7 +184,7 @@ fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
     let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":2,"z2":1,"floor_y":2});
     assert!(skill(&Step{skill:"clear_area".into(),args_json:clear.to_string()}).is_err());
     let mut h=MemoryHost::default();let corr="1".repeat(32);h.request();
-    for action in [json!({"skill":"dig","args_json":{"x":0,"y":1,"z":0}}),json!({"actions":[]})] {
+    for action in [json!({"actions":[]})] {
         let id=h.models.last().unwrap().id.clone();
         h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":action}).to_string()}),&corr).unwrap();
         let p:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();

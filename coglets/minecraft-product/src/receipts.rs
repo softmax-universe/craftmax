@@ -115,6 +115,8 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
@@ -186,7 +188,7 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
             // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered"))),
             None => {
                 let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
                 !(composite && truncated)

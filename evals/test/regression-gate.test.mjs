@@ -134,12 +134,18 @@ test('real offline CLI: baseline PASS, real 95% category mutant FAIL with metric
   }finally{await rm(temporary,{recursive:true,force:true});}
 });
 test('malformed CLI after success invalidates all old scorecard artifacts',async()=>{
-  const sha=baselineCommit(baseline);
-  for(const args of [['--tier','bogus'],['--unknown-option'],['--tier']]) {
-    const good=cli(['--base-ref',sha]);assert.equal(good.status,0,good.stderr);
+  const good = cli(['--base-ref', baselineCommit(baseline)]);
+  assert.equal(good.status, 0, good.stderr);
+  const outputs = ['scorecard.json', 'scorecard-jobs.json', 'scorecard-stories.json']
+    .map(name => new URL('../out/' + name, import.meta.url));
+  const passing = await readFile(outputs[0]);
+  assert.equal(JSON.parse(passing).passed, true);
+  for (const args of [['--tier', 'bogus'], ['--unknown-option'], ['--tier']]) {
+    // Seed every output so a stale card from any tier would fail this case.
+    for (const file of outputs) await writeFile(file, passing);
     const bad=cli(args);assert.equal(bad.status,1);assert.match(bad.stderr,/T-EVAL-gate FAIL gate.arguments:/);
-    for(const name of ['scorecard.json','scorecard-jobs.json','scorecard-stories.json']) {
-      const card=JSON.parse(await readFile(new URL('../out/'+name,import.meta.url),'utf8'));
+    for (const file of outputs) {
+      const card = JSON.parse(await readFile(file, 'utf8'));
       assert.equal(card.passed,false);assert.equal(card.tier,'invalid');assert.deepEqual(card.measuredTiers,[]);
     }
   }
