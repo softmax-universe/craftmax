@@ -65,6 +65,13 @@ fn clear_area_blocks_reject_duplicates_without_hashset() {
     assert!(!src.contains("std::collections::HashSet"), "HashSet pulls WASI random_get into the product guest");
 }
 #[test]
+fn clear_area_include_crafted_must_be_boolean() {
+    let step = |v: Value| Step{skill:"clear_area".into(),args_json:json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":1,"floor_y":0,"include_crafted":v}).to_string()};
+    assert!(skill(&step(json!(true))).is_ok());
+    assert!(skill(&step(json!(false))).is_ok());
+    assert!(skill(&step(json!("yes"))).is_err());
+}
+#[test]
 fn messy_voice_actor_contract_routes_one_assignment() {
     for (intent, name, args) in [
         ("pip clear 50 x 50 area, make a flat spot", "level_area", json!({"x":0,"y":60,"z":0,"x2":49,"y2":80,"z2":49,"floor_y":64})),
@@ -176,7 +183,7 @@ fn build_plan_preserves_part_identity_outside_adapter_arguments() {
     assert!(compile(&"x".repeat(65)).is_err());
 }
 #[test]
-fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
+fn nested_step_objects_and_dig_are_supported_but_actions_inside_action_remain_strict() {
     let args=json!({"steps":[{"skill":"dig","args_json":{"x":0,"y":1,"z":0}},
         {"skill":"place","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"block\":\"minecraft:stone\"}"}]});
     let (_,wire)=skill(&Step{skill:"build_plan".into(),args_json:args.to_string()}).unwrap();
@@ -184,7 +191,7 @@ fn nested_step_objects_and_dig_are_supported_but_outer_args_remain_strict() {
     let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":2,"z2":1,"floor_y":2});
     assert!(skill(&Step{skill:"clear_area".into(),args_json:clear.to_string()}).is_err());
     let mut h=MemoryHost::default();let corr="1".repeat(32);h.request();
-    for action in [json!({"skill":"dig","args_json":{"x":0,"y":1,"z":0}}),json!({"actions":[]})] {
+    for action in [json!({"actions":[]})] {
         let id=h.models.last().unwrap().id.clone();
         h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"action":action}).to_string()}),&corr).unwrap();
         let p:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();

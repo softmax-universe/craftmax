@@ -131,6 +131,21 @@ class FabricPlacementRailsTest {
         world.put(f.target.west(),Blocks.OAK_PLANKS.defaultBlockState());
         assertEquals("protected",body.check(action("p2","mc.dig",f.target.above(1)),null));
     }
+    /** #1047: a parcel boundary can fall between a validated tree's root log and the logs above it. */
+    @Test void validatedTreeWhoseRootLogWasClearedByEarlierParcelRemainsClearable() {
+        f.hand.set(ItemStack.EMPTY);tree();
+        // Parcel 1 validates the tree via its canopy, then takes the canopy and the root log only.
+        clearLeaf("parcel-1",f.target.above(2).east());
+        assertEquals("broken",body.commit(action("parcel-1","mc.dig",f.target),null,()->true).code());
+        body.resources.reset();
+        // Parcel 2 reaches the floating, leafless upper logs: no longer grounded or leafy.
+        for(int y=2;y>=1;y--)
+            assertEquals("broken",body.commit(action("parcel-2","mc.dig",f.target.above(y)),null,()->true).code());
+        // Without prior validation the same floating stump is still protected.
+        world.clear();tree();body.resources.forget();
+        world.remove(f.target.above(2).east());world.remove(f.target);
+        assertEquals("protected",body.check(action("bare","mc.dig",f.target.above(1)),null));
+    }
     @Test void canopyWitnessStillRequiresLiveSafetyAcrossParcels() {
         tree();
         var resources=new FabricNaturalResources(body);
