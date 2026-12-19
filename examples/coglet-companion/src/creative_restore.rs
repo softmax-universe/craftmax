@@ -49,15 +49,25 @@ impl Auth<'_> {
     }
     fn scope_locked(&self, t: &crate::telemetry::Telemetry) -> Result<Value, String> {
         let body = match self {
-            Self::FlightDeck { expected, paused, .. } => {
+            Self::FlightDeck {
+                expected, paused, ..
+            } => {
                 if !paused.load(std::sync::atomic::Ordering::SeqCst) || !fenced(t, expected) {
                     return Err("restore fenced".into());
                 }
                 &t.selected
             }
-            Self::Product { action_id, paused, body, .. } => {
+            Self::Product {
+                action_id,
+                paused,
+                body,
+                ..
+            } => {
                 if crate::product_loop::program::authorized_body_locked(t, paused, action_id, None)
-                    .as_ref() != Some(body) || !crate::creative_undo::creative(t, body) {
+                    .as_ref()
+                    != Some(body)
+                    || !crate::creative_undo::creative(t, body)
+                {
                     return Err("restore fenced".into());
                 }
                 body
@@ -67,8 +77,11 @@ impl Auth<'_> {
     }
 
     // Keep authorization and the corresponding ledger or event update under one lock.
-    fn authorized<'a>(&self, telemetry: &'a Shared, scope: &Value)
-        -> Option<std::sync::MutexGuard<'a, crate::telemetry::Telemetry>> {
+    fn authorized<'a>(
+        &self,
+        telemetry: &'a Shared,
+        scope: &Value,
+    ) -> Option<std::sync::MutexGuard<'a, crate::telemetry::Telemetry>> {
         let t = telemetry.lock().ok()?;
         (self.scope_locked(&t).ok()? == *scope).then_some(t)
     }
@@ -153,11 +166,12 @@ pub async fn run(
                 method.into(),
                 auth.params(json!({"body":scope["body"],"args":a,"deadline_s":10})),
             )
-            .await {
-                Ok(receipt) => receipt,
-                Err(_) if matches!(auth, Auth::Product { .. }) => break,
-                Err(error) => return Err(error),
-            };
+            .await
+        {
+            Ok(receipt) => receipt,
+            Err(_) if matches!(auth, Auth::Product { .. }) => break,
+            Err(error) => return Err(error),
+        };
         let change = inner(&receipt)["evidence"]["changed"]
             .as_array()
             .and_then(|rs| {
