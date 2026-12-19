@@ -52,11 +52,9 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
     assert_eq!(frame["id"], "request-1");
     assert_eq!(frame["kind"], "error");
     assert_eq!(frame["code"], "ConversationError");
-    drop(stream);
-    drop(socket);
+    drop(stream); drop(socket);
     let socket = DomainSocket::bind(root.path(), &lock).await.unwrap();
-    let stream = accept(&socket).await;
-    drop(stream);
+    drop(accept(&socket).await);
     tokio::task::spawn_blocking(move || drop(d)).await.unwrap();
 }
 use futures_util::{SinkExt, StreamExt};
