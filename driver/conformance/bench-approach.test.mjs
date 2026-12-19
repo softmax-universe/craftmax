@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fixture, serverPos } from './fixture.mjs';
-import { blockViews, setBlock } from './blocks-fixture.mjs';
+import { blockViews, setBlock, autoApproach } from './blocks-fixture.mjs';
 import { actWithApproach } from './test-support/bench-approach.mjs';
 
 test('creative bench placement recovers reach without occupying the seat cell', async t => {
@@ -20,6 +20,14 @@ test('creative bench placement recovers reach without occupying the seat cell', 
   };
   const outcome = await actWithApproach({ act, op: 'mc.place', args,
     deadline_s: 10, playProfile: 'creative-sandbox' });
+  if (autoApproach(f)) {
+    // The adapter owns the approach: one call, no seat-cell occupancy, no client retry.
+    assert.deepEqual(calls.map(c => c.op), ['mc.place']);
+    assert.equal(outcome.result.code, 'placed', JSON.stringify(calls));
+    assert.ok(calls[0].pos.y >= args.y + 1, JSON.stringify(calls));
+    await blockViews(f, args, args.block);
+    return;
+  }
   assert.equal(calls[0].result.code, 'out_of_reach');
   assert.deepEqual(calls.map(c => c.op), ['mc.place', 'mc.goto', 'mc.place']);
   assert.equal(calls[1].result.code, 'arrived');
