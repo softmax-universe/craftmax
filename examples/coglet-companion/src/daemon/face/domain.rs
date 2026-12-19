@@ -4,11 +4,16 @@ use coglet_hub::app_presence::socket;
 use tokio::net::UnixStream;
 
 fn publish(api: &Api, data: Value) {
-    api.face.hub_present.store(data["face_present"].as_bool().unwrap_or(false), std::sync::atomic::Ordering::SeqCst);
+    api.face.hub_present.store(
+        data["face_present"].as_bool().unwrap_or(false),
+        std::sync::atomic::Ordering::SeqCst,
+    );
     if let Ok(mut t) = api.telemetry.lock() {
         t.presence = data.clone();
     }
-    let _ = api.events.send(json!({"type":"presence.changed","data":data}));
+    let _ = api
+        .events
+        .send(json!({"type":"presence.changed","data":data}));
 }
 
 pub(super) fn spawn(api: Api, path: String) {
@@ -16,9 +21,15 @@ pub(super) fn spawn(api: Api, path: String) {
         let mut delay = Duration::from_millis(100);
         loop {
             let _ = connection(&api, &path).await;
-            if let Ok(mut sender) = api.face.domain.lock() { *sender = None; }
-            if let Ok(mut binding) = api.face.binding.lock() { *binding = None; }
-            if let Ok(mut request) = api.face.domain_request.lock() { *request = None; }
+            if let Ok(mut sender) = api.face.domain.lock() {
+                *sender = None;
+            }
+            if let Ok(mut binding) = api.face.binding.lock() {
+                *binding = None;
+            }
+            if let Ok(mut request) = api.face.domain_request.lock() {
+                *request = None;
+            }
             // A disconnected transport cannot attest that a Face remains present.
             publish(&api, json!({"face_present":false,"connected":false}));
             tokio::time::sleep(delay).await;
@@ -33,19 +44,24 @@ async fn connection(api: &Api, path: &str) -> std::io::Result<()> {
     if !meta.file_type().is_socket() || meta.mode() & 0o777 != 0o600 {
         return Err(std::io::Error::other("Hub socket must be private (0600)"));
     }
-    let mut stream = tokio::time::timeout(Duration::from_secs(5), UnixStream::connect(path)).await??;
+    let mut stream =
+        tokio::time::timeout(Duration::from_secs(5), UnixStream::connect(path)).await??;
     if stream.peer_cred()?.uid() != meta.uid() {
         return Err(std::io::Error::other("Hub socket owner mismatch"));
     }
     // The bridge derives Minecraft's coglet identity and M/Minecraft badge from
     // the domain; Register denies unknown fields (no coglet/badge wire fields).
     let device = iroh::SecretKey::from_bytes(&[77; 32]).public().to_string();
-    socket::write(&mut stream, &json!({"kind":"register","domain":"minecraft",
+    socket::write(
+        &mut stream,
+        &json!({"kind":"register","domain":"minecraft",
         "device":device,"match_rules":[
             {"app_bundle_id":"com.mojang.minecraft"},
             {"app_bundle_id":"pomme-client"},
             {"app_bundle_id":"java:minecraft-client"}],
-        "catalog":[],"subscribe_presence":true})).await?;
+        "catalog":[],"subscribe_presence":true}),
+    )
+    .await?;
     let ack = tokio::time::timeout(Duration::from_secs(5), socket::read(&mut stream)).await??;
     if ack["kind"] != "registered" || ack["domain"] != "minecraft" {
         return Err(std::io::Error::other("Hub rejected Minecraft registration"));
@@ -58,13 +74,21 @@ async fn connection(api: &Api, path: &str) -> std::io::Result<()> {
         loop {
             let frame = socket::read(&mut reader).await;
             let failed = frame.is_err();
-            if incoming.send(frame).await.is_err() || failed { break; }
+            if incoming.send(frame).await.is_err() || failed {
+                break;
+            }
         }
     });
     struct Reader(tokio::task::JoinHandle<()>);
-    impl Drop for Reader { fn drop(&mut self) { self.0.abort(); } }
+    impl Drop for Reader {
+        fn drop(&mut self) {
+            self.0.abort();
+        }
+    }
     let _reader = Reader(reader_task);
-    if let Ok(mut sender) = api.face.domain.lock() { *sender = Some(tx); }
+    if let Ok(mut sender) = api.face.domain.lock() {
+        *sender = Some(tx);
+    }
     let mut events = api.events.subscribe();
     let mut admissions = tokio::task::JoinSet::new();
     let mut tick = tokio::time::interval(Duration::from_secs(1));
