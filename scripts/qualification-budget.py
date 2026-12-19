@@ -13,7 +13,7 @@ import sys
 import tarfile
 
 SEVERITIES = {'UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'}
-DISPOSITIONS = {'not-reachable', 'fix-unavailable'}
+DISPOSITIONS = ('not-reachable', 'fix-unavailable', 'upstream-bundled')
 IDENTITY = ('target', 'class', 'type', 'id', 'package', 'version', 'severity')
 FINDING_FIELDS = set(IDENTITY) | {'status', 'fixed_version'}
 BASE = 'sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070'
@@ -51,7 +51,15 @@ def classify(report):
     for result in results:
         secrets += len(result.get('Secrets') or [])
         for vuln in result.get('Vulnerabilities') or []:
-            row: dict[str, str] = dict(zip(IDENTITY, (result.get('Target'), result.get('Class'),
+            target = result.get('Target')
+            # Trivy prefixes OS targets with the caller's archive path. Keep the
+            # exact distro identity, independent of the private output directory.
+            os_info = report.get('Metadata', {}).get('OS', {})
+            if result.get('Class') == 'os-pkgs':
+                distro = f"{os_info.get('Family')} {os_info.get('Name')}"
+                if isinstance(target, str) and target.endswith(' (' + distro + ')'):
+                    target = distro
+            row: dict[str, str] = dict(zip(IDENTITY, (target, result.get('Class'),
                 result.get('Type'), vuln.get('VulnerabilityID'), vuln.get('PkgName'),
                 vuln.get('InstalledVersion'), vuln.get('Severity'))))
             status = vuln.get('Status') or 'unknown'
@@ -117,6 +125,12 @@ def evaluate(evidence, policy, now=None):
         if entry is None:
             blocking += 1
         else:
+            if entry['disposition'] == 'upstream-bundled':
+                require(row['class'] == 'lang-pkgs' and row['type'] == 'jar',
+                        'upstream-bundled requires a jar finding')
+                require(all(entry.get(field) == row[field]
+                            for field in ('status', 'fixed_version')),
+                        'upstream-bundled fix metadata changed')
             if entry['disposition'] == 'fix-unavailable':
                 require(not row['fixed_version'] and row['status'] in {
                     'affected', 'will_not_fix', 'fix_deferred', 'end_of_life'},
@@ -186,16 +200,25 @@ def zero_policy():
                 d + ':' + s: 0 for d in DISPOSITIONS for s in SEVERITIES}}
 
 
+def reviewed_policy():
+    """Load the checked-in, reviewed fixture policy; never ambient overrides."""
+    text = (Path(__file__).resolve().parents[1] / 'demo/qualification-image.md').read_text()
+    start = '<!-- qualification-policy:start -->\n```json\n'
+    end = '\n```\n<!-- qualification-policy:end -->'
+    require(text.count(start) == 1 and text.count(end) == 1, 'missing/ambiguous policy')
+    return json.loads(text.split(start, 1)[1].split(end, 1)[0])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', type=Path, required=True)
-    parser.add_argument('--policy', type=Path, help='reviewed JSON policy; default is zero budget')
+    parser.add_argument('--policy', type=Path, help='explicit reviewed JSON policy; default is the checked-in fixture policy')
     parser.add_argument('--out', type=Path, required=True, help='new private metadata evidence file')
     parser.add_argument('--trivy', default='trivy')
     parser.add_argument('--cache-dir', type=Path, required=True)
     args = parser.parse_args()
     try:
-        policy = json.loads(args.policy.read_text()) if args.policy else zero_policy()
+        policy = json.loads(args.policy.read_text()) if args.policy else reviewed_policy()
         evidence = scan(args.image, args.trivy, args.cache_dir)
         # Retain metadata even when the gate fails; never overwrite earlier evidence.
         with os.fdopen(os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),

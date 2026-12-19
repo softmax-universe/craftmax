@@ -78,6 +78,46 @@ class BudgetTests(unittest.TestCase):
             with self.subTest(status=status, fixed=fixed), self.assertRaisesRegex(ValueError, 'fix-unavailable'):
                 self.check(evidence, policy)
 
+    def test_os_target_normalizes_only_archive_prefix(self):
+        report = report_fixture()
+        report['Metadata']['OS'] = {'Family': 'debian', 'Name': '12.15'}
+        for path in ('/private/one.tar', '/other/two.tar'):
+            report['Results'][0]['Target'] = path + ' (debian 12.15)'
+            self.assertEqual(budget.classify(report)[1][0]['target'], 'debian 12.15')
+        report['Results'][0]['Target'] = '/private/one.tar (debian 13)'
+        self.assertEqual(budget.classify(report)[1][0]['target'], '/private/one.tar (debian 13)')
+
+    def test_upstream_bundled_is_jar_only_and_metadata_exact(self):
+        evidence, policy = self.excepted()
+        row = evidence['findings'][0]
+        row.update(target='Java', **{'class': 'lang-pkgs', 'type': 'jar'},
+                   status='fixed', fixed_version='1.1')
+        policy['exceptions'] = [dict(row, disposition='upstream-bundled', owner='ops',
+            reason='seeded upstream approval', expires='2026-12-20T00:00:00Z')]
+        policy['budgets']['not-reachable:HIGH'] = 0
+        policy['budgets']['upstream-bundled:HIGH'] = 1
+        self.assertTrue(self.check(evidence, policy)['qualified'])
+        row['fixed_version'] = '1.2'
+        with self.assertRaisesRegex(ValueError, 'metadata changed'):
+            self.check(evidence, policy)
+        row['fixed_version'] = '1.1'
+        row['class'] = policy['exceptions'][0]['class'] = 'os-pkgs'
+        with self.assertRaisesRegex(ValueError, 'jar finding'):
+            self.check(evidence, policy)
+
+    def test_checked_in_policy_constraints(self):
+        policy = budget.reviewed_policy()
+        self.assertEqual(policy['scanner_version'], '0.77.0')
+        self.assertEqual(len(policy['exceptions']), 507)
+        self.assertEqual(sum(policy['budgets'].values()), 511)
+        for entry in policy['exceptions']:
+            self.assertIn('David approval 2026-12-19', entry['reason'])
+            self.assertEqual(entry['expires'], '2027-01-02T00:00:00Z')
+            self.assertTrue(entry['owner'])
+            self.assertFalse(any('*' in entry[k] for k in budget.IDENTITY))
+            if entry['disposition'] == 'fix-unavailable':
+                self.assertEqual(entry['fixed_version'], '')
+
     def test_empty_seed(self):
         self.assertTrue(self.check(*fixture())['qualified'])
 
@@ -270,7 +310,18 @@ else:
                 result = subprocess.run([sys.executable, str(root / 'connector/security/scan.py'),
                     '--image', str(image), '--qualification-out', str(output),
                     '--cache-dir', str(work / 'cache')], env=env, capture_output=True)
-                self.assertEqual(result.returncode, 0 if mode == 'clean' else 1, result.stderr)
+                # The production baseline rejects an empty synthetic report:
+                # all checked-in exceptions would be stale. Test the empty
+                # zero-policy success separately through the explicit CLI.
+                self.assertEqual(result.returncode, 1, result.stderr)
+                if mode == 'clean':
+                    zero = work / 'zero-policy.json'
+                    zero.write_text(json.dumps(budget.zero_policy()))
+                    direct = subprocess.run([sys.executable, str(root / 'scripts/qualification-budget.py'),
+                        '--image', str(image), '--policy', str(zero), '--trivy', str(scanner),
+                        '--cache-dir', str(work / 'cache'), '--out', str(work / 'zero-evidence.json')],
+                        env=env, capture_output=True)
+                    self.assertEqual(direct.returncode, 0, direct.stderr)
                 self.assertNotIn(b'DO-NOT-REFLECT', result.stdout + result.stderr)
                 if mode != 'scanner-failure':
                     evidence = json.loads(output.read_text())
