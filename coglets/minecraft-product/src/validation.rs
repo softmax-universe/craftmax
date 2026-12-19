@@ -294,12 +294,32 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
             }
         }
         let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
     }
     Value::Array(projected)
+}
+
+/// True when this receipt proves the projected removal step removed no cells.
+pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> bool {
+    let result = &row["outcome"]["result"];
+    let evidence = &result["evidence"];
+    let source = row["outcome"]["source"].as_str();
+    let reliable = row["outcome"]["truncated"] != true;
+    let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
+        .or(evidence["completed"].as_u64()) == Some(0);
+    reliable && match source {
+        Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
+        // Legacy Actor totals excluded digs. Zero only proves no clear removals.
+        Some("actor") => prior_op == "mc.clear_area" && zero,
+        Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
+            && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
+                | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
+        Some("adapter") => zero,
+        _ => false,
+    }
 }
 
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
@@ -348,12 +368,6 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
-            let result = &row["outcome"]["result"];
-            let evidence = &result["evidence"];
-            let source = row["outcome"]["source"].as_str();
-            let reliable = row["outcome"]["truncated"] != true;
-            let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
-                .or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
@@ -368,16 +382,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                     return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                let removed_nothing = reliable && match source {
-                    Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
-                    // Legacy Actor totals excluded digs. Zero only proves no clear removals.
-                    Some("actor") => prior_op == "mc.clear_area" && zero,
-                    Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
-                        && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
-                            | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
-                    Some("adapter") => zero,
-                    _ => false,
-                };
+                let removed_nothing = removed_nothing(&row, prior_op, prior);
                 if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
             }
             if reopened { break; }
@@ -440,6 +445,16 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             basin = fountain::Basin::new(gx, gy, gz);
         }
     }
+    // #1217: spout pedestal proof sees the flattened, ordered steps of the whole plan.
+    let mut ordered: Vec<(&str, &Value)> = Vec::new();
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
+            }
+        } else { ordered.push((op, args)); }
+    }
+    super::fountain::validate_spouts(job, &ordered, gy)?;
     for (op, args) in calls {
         let steps = if *op == "actor.assign_program" { args["params"]["steps"].as_array() } else { None };
         if let Some(steps) = steps {
