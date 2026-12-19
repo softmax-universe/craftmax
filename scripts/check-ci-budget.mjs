@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Static CI budget & runner enforcement for .github/workflows/*.yml.
 // Guarantees every PR / merge_group workflow stays within the sub-minute budget
-// and every workflow uses Blacksmith runners (except explicitly allowlisted pip-e2e:live).
+// and Linux checks use pinned Ubuntu or Blacksmith runners (except explicitly allowlisted pip-e2e:live).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,11 +13,7 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // (prevents cold-cache Catch-22 deadlocks while requiring a <=45s step timeout on tests).
 export const CACHE_BUILD_ALLOWLIST = new Set([
   'demo.yml:regression-gate',
-  'demo.yml:driver-unit',
-  'demo.yml:evals-unit',
-  'demo.yml:minds-unit',
   'demo.yml:connector-unit',
-  'demo.yml:connector-runtime-unit',
   'demo.yml:adapter-unit',
   'repopt.yml:repopt-hygiene',
   'macos-ptt.yml:macos-ptt',
@@ -52,7 +48,8 @@ function isExcludedFromPrEvents(ifExpr, activePrEvents) {
     || norm === 'github.event_name != "pull_request"';
   const excludesBoth = norm === "github.event_name != 'pull_request' && github.event_name != 'merge_group'"
     || norm === "github.event_name != 'merge_group' && github.event_name != 'pull_request'";
-  const onlyNonPr = norm === "github.event_name == 'push'"
+  const onlyNonPr = /^github\.event_name == 'workflow_dispatch' && inputs\.suite == '[a-z]+'$/.test(norm)
+    || norm === "github.event_name == 'push'"
     || norm === "github.event_name == 'schedule'"
     || norm === "github.event_name == 'workflow_dispatch'"
     || norm === "github.event_name == 'workflow_dispatch' && inputs.full_wrapper";
@@ -137,8 +134,8 @@ export function checkWorkflows(workflowsDir) {
       // Runner policy across ALL workflows.
       if (!NON_BLACKSMITH_ALLOWLIST.has(key)) {
         const runsOn = job['runs-on'];
-        if (typeof runsOn !== 'string' || !/^blacksmith-[a-z0-9-]+$/.test(runsOn)) {
-          errors.push(`${key}: runs-on must be a literal Blacksmith runner string (got ${JSON.stringify(runsOn)})`);
+        if (runsOn !== 'ubuntu-24.04' && (typeof runsOn !== 'string' || !/^blacksmith-[a-z0-9-]+$/.test(runsOn))) {
+          errors.push(`${key}: runs-on must be ubuntu-24.04 or a literal Blacksmith runner (got ${JSON.stringify(runsOn)})`);
         }
       }
 

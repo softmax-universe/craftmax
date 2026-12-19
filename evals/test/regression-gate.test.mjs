@@ -159,7 +159,11 @@ test('required workflows run under merge_group with the queue base/head, not PR-
   assert.match(filter.run,/merge_group/);
   assert.ok(demo.jobs.demo.needs.includes('changes'));
   for(const name of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
-    assert.equal(demo.jobs[name].needs,'changes',name);
+    if (name==='connector-unit' || name==='adapter-unit') {
+      assert.equal(demo.jobs[name].needs,'changes',name);
+    } else {
+      assert.match(demo.jobs[name].if,/^github.event_name == 'workflow_dispatch' && inputs.suite == /,name);
+    }
     assert.ok(demo.jobs.demo.needs.includes(name),name);
   }
   assert.ok(demo.jobs.demo.needs.includes('regression-gate'));

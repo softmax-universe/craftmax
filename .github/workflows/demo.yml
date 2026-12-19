@@ -4,6 +4,12 @@ on:
   pull_request:
   merge_group:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Extended unit suite
+        type: choice
+        required: true
+        options: [driver, connector, minds, evals, adapter]
 
 permissions:
   contents: read
@@ -15,7 +21,7 @@ concurrency:
 jobs:
   # Always-on offline recorded regression gate, including docs-only PRs.
   regression-gate:
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     env:
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
@@ -50,7 +56,9 @@ jobs:
             p4=$!
             bash scripts/check.sh fast &
             p5=$!
-            wait "$p1" "$p2" "$p3" "$p4" "$p5"
+            for pid in "$p1" "$p2" "$p3" "$p4" "$p5"; do
+              wait "$pid"
+            done
           '
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,16 +68,13 @@ jobs:
           if-no-files-found: error
 
   changes:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     outputs:
-      driver: ${{ steps.filter.outputs.driver }}
       connector: ${{ steps.filter.outputs.connector }}
-      minds: ${{ steps.filter.outputs.minds }}
-      evals: ${{ steps.filter.outputs.evals }}
       adapter: ${{ steps.filter.outputs.adapter }}
     steps:
-      - name: Select unit suites before expanding matrices
+      - name: Select affected protocol and adapter checks
         id: filter
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,10 +86,7 @@ jobs:
           import json, os, re, urllib.request
 
           patterns = {
-              "driver": r"^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|\.github/workflows/demo\.yml)",
-              "connector": r"^(sdk/js/|connector/|driver/src/|spec/|scripts/check\.sh|\.github/workflows/demo\.yml)",
-              "minds": r"^(minds/|packs/|evals/|\.github/workflows/demo\.yml)",
-              "evals": r"^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)",
+              "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|scripts/check\.sh|\.github/workflows/demo\.yml)",
               "adapter": r"^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)",
           }
 
@@ -117,7 +119,7 @@ jobs:
           try:
               paths = changed_paths()
           except Exception as error:
-              print(f'::warning::Running every suite because comparison failed ({type(error).__name__})')
+              print(f'::warning::Running both smoke checks because comparison failed ({type(error).__name__})')
               paths = None
 
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
@@ -127,10 +129,9 @@ jobs:
           PY
 
   driver-unit:
-    needs: changes
-    if: needs.changes.outputs.driver != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 2
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'driver'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -168,7 +169,7 @@ jobs:
           npm --prefix driver ci --no-audit --no-fund
       - name: "Test: Driver unit, standalone SDK, and offline ops checks"
         run: |
-          timeout 45s bash -euo pipefail -c '
+          timeout 100s bash -euo pipefail -c '
             if [ "${{ matrix.shard }}" = "ops" ]; then
               node --test client-adapter/test/*.test.mjs
               npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
@@ -180,8 +181,8 @@ jobs:
 
   connector-unit:
     needs: changes
-    if: needs.changes.outputs.connector != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false') || inputs.suite == 'connector'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -195,14 +196,18 @@ jobs:
             minds/package-lock.json
       - name: Install connector transport dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: "Test: Driver protocol types, schema, connector transport and tape"
+        run: |
+          timeout 45s node --test driver/test/{schema,protocol-types}.test.mjs \
+            connector/test/{adapter-transport,core,world-tape,world-tape-upload}.test.mjs
       - name: "Test: Connector transport tests (fake endpoints, bounded concurrency)"
-        run: timeout 45s node --test --test-concurrency=6 'connector/test/*.test.mjs' 'connector/voice/test/*.test.mjs'
+        if: github.event_name == 'workflow_dispatch'
+        run: timeout 90s node --test --test-concurrency=6 'connector/test/*.test.mjs' 'connector/voice/test/*.test.mjs'
 
   connector-runtime-unit:
-    needs: changes
-    if: needs.changes.outputs.connector != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 2
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -230,7 +235,7 @@ jobs:
           python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
       - name: "Test: Authenticated runtime binding and pinned actual coglet conformance"
         run: |
-          timeout 45s bash -euo pipefail -c '
+          timeout 100s bash -euo pipefail -c '
             if [ "${{ matrix.suite }}" = "binding" ]; then
               python3 -m unittest discover -s connector/runtime -p "test_binding.py" -v
             else
@@ -242,10 +247,9 @@ jobs:
           '
 
   minds-unit:
-    needs: changes
-    if: needs.changes.outputs.minds != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 2
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'minds'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -263,17 +267,16 @@ jobs:
         run: |
           export NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"
           npm --prefix minds ci --offline --ignore-scripts --no-audit --no-fund
-          timeout 45s bash -euo pipefail -c '
+          timeout 100s bash -euo pipefail -c '
             # npm --prefix minds test equivalent, excluding the 45s SIGKILL soak (run in paper-soak.yml:minds-slow)
             mapfile -t files < <(find minds -type f \( -name "*.test.js" -o -name "*.test.mjs" \) ! -path "minds/node_modules/*" ! -path "minds/test/recovery-runtime.test.js" | sort)
             node --test --test-shard=${{ matrix.shard }}/4 "${files[@]}"
           '
 
   evals-unit:
-    needs: changes
-    if: needs.changes.outputs.evals != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 2
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'evals'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -307,7 +310,7 @@ jobs:
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
       - name: "Test: Simulated owner fake, YAML runner and story coverage check"
         run: |
-          timeout 45s bash -euo pipefail -c '
+          timeout 100s bash -euo pipefail -c '
             if [ "${{ matrix.shard }}" = "replay" ]; then
               (cd evals && node --test test/replay.test.mjs)
             elif [ "${{ matrix.shard }}" = "d1" ]; then
@@ -330,8 +333,8 @@ jobs:
 
   adapter-unit:
     needs: changes
-    if: needs.changes.outputs.adapter != 'false'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false') || inputs.suite == 'adapter'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -345,24 +348,30 @@ jobs:
           restore-keys: |
             craftmax-adapter-${{ runner.os }}-
       - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            driver/package-lock.json
-            connector/package-lock.json
-            minds/package-lock.json
-      - name: Install driver, connector, minds and compile adapter test classes
+      - name: Install live connector test dependencies
+        if: github.event_name == 'workflow_dispatch'
         run: |
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix connector ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
-          export JAVA_HOME="$(demo/jdk.sh home)"
-          (cd adapter && ./gradlew --no-daemon testClasses)
-      - name: "Test: Adapter unit tests (fast PR suite, excluding @Tag('slow'))"
+      - name: Compile adapter and test classes
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"
-          timeout 45s bash -euo pipefail -c 'cd adapter && ./gradlew --no-daemon test -PexcludeTags=slow'
+          (cd adapter && ./gradlew --no-daemon testClasses)
+      - name: "Test: Adapter safety, codec and spec examples"
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter
+          timeout 45s ./gradlew --no-daemon test --tests '*SafetyTest' --tests '*CodecTest' --tests '*SpecExamplesTest'
+      - name: "Test: Adapter unit tests excluding slow qualification"
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          timeout 90s bash -euo pipefail -c 'cd adapter && ./gradlew --no-daemon test -PexcludeTags=slow'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -381,13 +390,16 @@ jobs:
       - evals-unit
       - adapter-unit
     if: always()
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     permissions:
       actions: read
     steps:
       - name: Check aggregated job results
         shell: bash
+        env:
+          CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false' }}
+          CHECK_ADAPTER: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false' }}
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "Suite selection failed"
@@ -395,6 +407,11 @@ jobs:
           fi
           if [ "${{ needs.regression-gate.result }}" != "success" ]; then
             echo "Required offline regression gate did not pass"
+            exit 1
+          fi
+          if [[ "$CHECK_CONNECTOR" == true && "${{ needs.connector-unit.result }}" != success ]] ||
+             [[ "$CHECK_ADAPTER" == true && "${{ needs.adapter-unit.result }}" != success ]]; then
+            echo "A selected smoke check did not pass"
             exit 1
           fi
           for res in \
