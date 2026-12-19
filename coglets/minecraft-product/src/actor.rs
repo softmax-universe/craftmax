@@ -96,12 +96,22 @@ fn compile_build_step(step: &Step, builds: &[Value]) -> Result<Vec<(&'static str
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum StepArgs { Text(String), Object(Map<String, Value>) }
+/// Canonical `{skill, args_json}` or wire-format alias `{op, args}` (`op` may carry an `mc.` prefix).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct BuildStep { skill: String, args_json: StepArgs }
+struct BuildStep { skill: Option<String>, args_json: Option<StepArgs>, op: Option<String>, args: Option<StepArgs> }
 fn nested_step(item: &Value) -> Result<Step, HostError> {
     let step: BuildStep = serde_json::from_value(item.clone()).map_err(|_| bad())?;
-    Ok(Step { skill: step.skill, args_json: match step.args_json {
+    let (skill, args) = match step {
+        BuildStep { skill: Some(s), args_json: Some(a), op: None, args: None } => (s, a),
+        BuildStep { skill: None, args_json: None, op: Some(op), args: Some(a) } => {
+            let name = op.strip_prefix("mc.").unwrap_or(&op);
+            if name.is_empty() { return Err(bad()); }
+            (name.to_owned(), a)
+        }
+        _ => return Err(bad()),
+    };
+    Ok(Step { skill, args_json: match args {
         StepArgs::Text(s) => s, StepArgs::Object(m) => Value::Object(m).to_string(),
     } })
 }
@@ -113,7 +123,7 @@ pub(super) fn diagnose_build_plan(args: &Value, builds: &[Value]) -> Option<Stri
         let mut primitive = item.clone();
         primitive.as_object_mut()?.remove("part_id");
         let reason = match nested_step(&primitive) {
-            Err(_) => Some("expected {skill, args_json: JSON string or object}".to_owned()),
+            Err(_) => Some("expected {skill, args_json: JSON string or object} (alias {op, args} also accepted)".to_owned()),
             Ok(step) => match compile_build_step(&step, builds) {
                 Ok(ops) => {
                     total += ops.len();
@@ -126,7 +136,7 @@ pub(super) fn diagnose_build_plan(args: &Value, builds: &[Value]) -> Option<Stri
                 }),
             },
         };
-        if let Some(reason) = reason { return Some(format!("steps[{i}] ({}): {reason}", item["skill"].as_str().unwrap_or("?"))); }
+        if let Some(reason) = reason { return Some(format!("steps[{i}] ({}): {reason}", item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?"))); }
     }
     None
 }
