@@ -29,6 +29,7 @@ struct ActiveFaceTurn {
 pub(crate) struct Face {
     handle: Option<FaceHandle>,
     domain: Arc<Mutex<Option<mpsc::Sender<Value>>>>,
+    domain_overflow: Arc<tokio::sync::Notify>,
     hub_mode: bool,
     hub_present: Arc<std::sync::atomic::AtomicBool>,
     domain_request: Arc<Mutex<Option<(String, String)>>>,
@@ -60,7 +61,12 @@ impl Face {
                 "payload":frame}});
         }
         let sender = self.domain.lock().ok().and_then(|s| s.clone());
-        sender.is_some_and(|s| s.try_send(frame).is_ok())
+        let sent = sender.is_some_and(|s| s.try_send(frame).is_ok());
+        if !sent {
+            // The socket loop must fail closed rather than strand a Hub request.
+            self.domain_overflow.notify_one();
+        }
+        sent
     }
     async fn speak(
         &self,

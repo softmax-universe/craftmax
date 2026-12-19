@@ -38,6 +38,59 @@ pub(super) fn spawn(api: Api, path: String) {
     });
 }
 
+async fn replace_request(face: &Face, turn: &str, id: String) {
+    // End a displaced request while its original id is still bound.
+    let previous = face
+        .domain_request
+        .lock()
+        .ok()
+        .and_then(|r| r.as_ref().map(|(t, _)| t.clone()));
+    if let Some(previous) = previous {
+        face.finish(&previous, false).await;
+        if let Ok(mut binding) = face.binding.lock() {
+            *binding = None;
+        }
+    }
+    if let Ok(mut current) = face.domain_request.lock() {
+        *current = Some((turn.to_owned(), id));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn overlapping_turn_terminates_original_request_before_rebinding() {
+        let face = Face::default();
+        let (tx, mut rx) = mpsc::channel(32);
+        *face.domain.lock().unwrap() = Some(tx);
+        replace_request(&face, "first", "request-1".into()).await;
+        replace_request(&face, "second", "request-2".into()).await;
+        let displaced = rx.recv().await.unwrap();
+        assert_eq!(displaced["id"], "request-1");
+        assert_eq!(displaced["turn_id"], "first");
+        assert_eq!(displaced["kind"], "error");
+        face.finish("second", true).await;
+        let done = rx.recv().await.unwrap();
+        assert_eq!(done["id"], "request-2");
+        assert_eq!(done["kind"], "done");
+    }
+
+    #[tokio::test]
+    async fn saturated_terminal_queue_signals_connection_failure() {
+        let face = Face::default();
+        let (tx, _rx) = mpsc::channel(1);
+        tx.try_send(json!({"kind":"speech"})).unwrap();
+        *face.domain.lock().unwrap() = Some(tx);
+        replace_request(&face, "turn", "request".into()).await;
+        face.finish("turn", true).await;
+        tokio::time::timeout(Duration::from_millis(100), face.domain_overflow.notified())
+            .await
+            .expect("full queue must close the connection, not strand the request");
+    }
+}
+
 async fn connection(api: &Api, path: &str) -> std::io::Result<()> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
     let meta = std::fs::symlink_metadata(path)?;
@@ -94,6 +147,7 @@ async fn connection(api: &Api, path: &str) -> std::io::Result<()> {
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     loop {
         tokio::select! {
+            _ = api.face.domain_overflow.notified() => return Err(std::io::Error::other("outbound queue overflow")),
             Some(_) = admissions.join_next(), if !admissions.is_empty() => (),
             frame = frames.recv() => {
                 let frame = frame.ok_or_else(|| std::io::Error::other("Hub closed"))??;
@@ -108,7 +162,7 @@ async fn connection(api: &Api, path: &str) -> std::io::Result<()> {
                         if admissions.len() >= 32 { return Err(std::io::Error::other("admission overflow")); }
                         admissions.spawn(async move {
                             let _admission = a.face.admission.lock().await;
-                            if let Ok(mut current) = a.face.domain_request.lock() { *current = Some((turn.clone(), id)); }
+                            replace_request(&a.face, &turn, id).await;
                             if a.paused.load(std::sync::atomic::Ordering::SeqCst) {
                                 refuse(&a.face, &turn).await;
                             } else {
