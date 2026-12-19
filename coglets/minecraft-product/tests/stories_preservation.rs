@@ -121,7 +121,7 @@ fn stories_clear_preserves_observed_cottage_1242() {
     );
 
     for (name, d) in [
-        ("stair opening", clear_box(394, 9, 395, 10, 81, 82, 80)),
+        ("stair opening", clear_box(394, 9, 395, 10, 80, 82, 79)),
         ("above roof", clear_box(392, 8, 397, 12, 82, 88, 81)),
     ] {
         let mut h = extension_host();
@@ -138,6 +138,23 @@ fn stories_clear_preserves_observed_cottage_1242() {
             "{name} must dispatch: {}",
             refusal(&h)
         );
+    }
+}
+
+/// Identical geometry is protected regardless of the user's phrasing.
+#[test]
+fn structure_preservation_is_not_keyword_routed_1242() {
+    for intent in ["Add another floor to that cottage", "Extend this building", "Put two upper stories on that cottage with stairs connecting all 3 floors."] {
+        for found in [false, true] {
+            let mut h = MemoryHost::default();
+            h.event(USER, "user.request", json!({"intent":intent,
+                "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+            query_structure(&mut h, found);
+            let acts = world_acts(&h);
+            plan(&mut h, clear_decision());
+            assert_eq!(world_acts(&h), acts, "{intent}, found={found}: {}", refusal(&h));
+            assert!(refusal(&h).contains(if found { "preserve_existing_structure" } else { "missing_base_clear" }), "{intent}: {}", refusal(&h));
+        }
     }
 }
 

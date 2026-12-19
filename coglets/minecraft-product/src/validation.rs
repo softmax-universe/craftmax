@@ -548,9 +548,6 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
 /// structure query instead of the request wording: `found:false` means there is no cottage over the
 /// queried seed to extend, and `found:true` bounds mark lower stories a wholesale clear would erase.
 fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    if !crate::status::stories_request(job, job.construction_required) {
-        return Ok(());
-    }
     let Some(row) = job
         .receipts
         .iter()
