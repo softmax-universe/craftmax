@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CraftMax local world tape</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #171b22; color: #e8edf3; }
+  body { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.6rem; } label, button, select { margin: .4rem; }
+  canvas { width: 100%; background: #252c36; border: 1px solid #606b7b; image-rendering: pixelated; }
+  input[type=range] { width: 60%; } pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #status { min-height: 2em; } button, select, input { font: inherit; }
+</style>
+<h1>Local world-tape playback</h1>
+<p>Offline observation viewer, not a live spectator or physical qualification. Flat colours only.
+  Empty canvas cells are unknown; outlined cells are observed air. Top-down X/Z at the selected Y.</p>
+<label>Complete NDJSON tape <input id="file" type="file" accept=".jsonl,.ndjson"></label>
+<p id="status" role="status">Select a local file (maximum 4 MiB). Nothing is uploaded.</p>
+<fieldset id="controls" disabled>
+  <legend>Timeline</legend>
+  <button id="reset">Reset</button><button id="play">Play</button>
+  <label>Frame <input id="frame" type="range" min="0" max="0" value="0"></label>
+  <label>Actor <select id="actor"><option value="">All actors</option></select></label>
+  <label>Y slice <input id="y" type="number" min="-30000000" max="30000000" step="1" value="0"></label>
+</fieldset>
+<canvas id="map" width="960" height="540" aria-label="Top-down observed world cells and actor markers"></canvas>
+<pre id="details"></pre>
+<script type="module">
+import { LIMITS, parseTape, createPlayback } from './tape.mjs';
+const $ = id => document.getElementById(id);
+let tape = null, playback = null, timer = null, generation = 0;
+const stop = () => { clearInterval(timer); timer = null; $('play').textContent = 'Play'; };
+function clear() {
+  stop(); tape = null; playback = null; $('controls').disabled = true;
+  $('details').textContent = ''; $('actor').replaceChildren(new Option('All actors', ''));
+  $('map').getContext('2d').clearRect(0, 0, 960, 540);
+}
+function colour(id) {
+  let n = 0; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) >>> 0;
+  return `hsl(${n % 360} 42% 48%)`;
+}
+function draw() {
+  if (!playback) return;
+  const state = playback.state(), y = Number($('y').value), c = $('map').getContext('2d');
+  c.clearRect(0, 0, 960, 540);
+  $('frame').value = state.frame;
+  $('details').textContent = JSON.stringify({ frame: state.frame, frames: tape.frames, at: state.at,
+    selected: state.selected, selectedPose: state.selectedPose, visibleActors: state.poses,
+    actionCount: state.actionCount, lastAction: state.action }, null, 2);
+  if (!Number.isSafeInteger(y) || Math.abs(y) > 30_000_000) {
+    $('status').textContent = 'Choose an integer Y slice in coordinate bounds.'; return;
+  }
+  const cells = state.blocks.map(([k, block]) => ({ xyz: k.split(',').map(Number), block })).filter(p => p.xyz[1] === y);
+  const actors = state.poses.filter(p => p.y === y && (!state.selected || p.actor === state.selected));
+  // Bounds loops rather than spread: never an argument-count overflow for a large tape.
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const p of [...cells.map(p => ({ x: p.xyz[0], z: p.xyz[2] })), ...actors]) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+  }
+  if (!Number.isFinite(minX)) { $('status').textContent = `Frame ${state.frame}: no observations at Y=${y}.`; return; }
+  const scale = Math.min(40, 920 / (maxX - minX + 1), 500 / (maxZ - minZ + 1));
+  const point = (x, z) => [20 + (x - minX) * scale, 20 + (z - minZ) * scale];
+  for (const p of cells) {
+    const [x, z] = point(p.xyz[0], p.xyz[2]); c.fillStyle = colour(p.block);
+    if (p.block === 'minecraft:air') { c.strokeStyle = '#8b97a8'; c.strokeRect(x, z, scale, scale); }
+    else c.fillRect(x, z, scale, scale);
+  }
+  for (const p of actors) {
+    const [x, z] = point(p.x, p.z); c.fillStyle = '#ffffff'; c.beginPath();
+    c.arc(x + scale / 2, z + scale / 2, Math.max(3, scale / 3), 0, Math.PI * 2); c.fill();
+    c.fillText(p.actor, x + 5, z - 3);
+  }
+  $('status').textContent = `Frame ${state.frame}/${tape.frames - 1} · ${state.at} ms · Y=${y} · ${cells.length} observed cells`;
+}
+$('file').addEventListener('change', async () => {
+  const request = ++generation; clear(); const file = $('file').files[0]; if (!file) return;
+  if (file.size > LIMITS.bytes) { $('status').textContent = 'World tape refused: bytes'; return; }
+  try {
+    const bytes = await file.arrayBuffer(); if (request !== generation) return;
+    const parsed = parseTape(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    tape = parsed; playback = createPlayback(tape);
+    for (const actor of tape.actors) $('actor').append(new Option(actor, actor));
+    $('frame').max = tape.frames - 1; $('frame').value = 0;
+    $('y').value = Number(playback.state().blocks[0][0].split(',')[1]);
+    $('controls').disabled = false; draw();
+  } catch (e) {
+    if (request !== generation) return;
+    clear(); $('status').textContent = e.name === 'TapeError' ? e.message : 'World tape refused: invalid UTF-8 or file';
+  }
+});
+$('frame').addEventListener('input', () => { stop(); playback.seek(Number($('frame').value)); draw(); });
+$('actor').addEventListener('change', () => { playback.select($('actor').value || null); draw(); });
+$('y').addEventListener('input', draw);
+$('reset').addEventListener('click', () => { stop(); playback.reset(); draw(); });
+$('play').addEventListener('click', () => {
+  if (timer) { stop(); return; }
+  if (playback.state().frame === tape.frames - 1) playback.reset();
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => {
+    const next = playback.state().frame + 1;
+    if (next >= tape.frames) { stop(); return; }
+    playback.seek(next); draw();
+  }, 200); // one bounded frame per tick; timestamps are displayed, not real-time interpolation
+});
+</script>
+</html>
