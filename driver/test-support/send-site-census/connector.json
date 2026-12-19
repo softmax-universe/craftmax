@@ -75,14 +75,6 @@
       }
     ]
   },
-  "connector/creative-preimages.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "0a46561ca1a056479d67f7c30bebb119a3cd7beb57bfbe6854983a9cf60c9329",
-    "callsSignature": "edb145fa724c612705e4ec7f33faefc228487d5b250ca3cca32e2edd548870dc",
-    "callCount": 147,
-    "sendSites": [],
-    "imports": []
-  },
   "connector/area-clear-batch.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "0d0d97abc85d426e442884e8db1902cc268aab7c07b25e827fdfd2623892ef0e",
@@ -305,6 +297,14 @@
         "signature": "06c85895404e96cde314f59caf6dde1fe8adb75055c599d91532b3a70eea3edb"
       }
     ]
+  },
+  "connector/creative-preimages.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0a46561ca1a056479d67f7c30bebb119a3cd7beb57bfbe6854983a9cf60c9329",
+    "callsSignature": "edb145fa724c612705e4ec7f33faefc228487d5b250ca3cca32e2edd548870dc",
+    "callCount": 147,
+    "sendSites": [],
+    "imports": []
   },
   "connector/creative-preview.mjs": {
     "classification": "reviewed-runtime",
