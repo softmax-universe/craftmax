@@ -537,7 +537,7 @@ mod tests {
 pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<String> {
     let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
     let words: Vec<&str> = intent.split(|c: char| !c.is_alphanumeric()).collect();
-    let story = words.iter().any(|w| matches!(*w, "story" | "stories" | "storey" | "storeys"));
+    let story = words.iter().any(|w| matches!(*w, "stories" | "storeys"));
     if construction == Some(false) || !story || !words.iter().any(|w| matches!(*w, "upper" | "fresh" | "stairs" | "stair")) { return None; }
     let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
