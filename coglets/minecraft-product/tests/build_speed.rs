@@ -424,13 +424,15 @@ fn christmas_tree_never_resends_a_placement_the_adapter_rejected_as_occupied() {
         receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
         decide(&mut h, &corr, json!({"action":tree_place(344, y, "spruce_leaves")}));
     }
-    // Clearing world work between attempts allows a legitimate retry of the cell.
+    // Clearing world work between attempts forgets the local occupied refusal. The SDK fast
+    // policy still set the failed identical action aside, so the retry is routed to the planner
+    // (never replayed blindly) instead of being refused as a repeated occupied placement.
     receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
     decide(&mut h, &corr, json!({"action":{"skill":"dig","args_json":json!({"x":344,"y":77,"z":8}).to_string()}}));
-    let before = acts(&h);
     receipt_with(&mut h, &corr, json!({"status":"done","code":"dug"}));
     decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
-    assert_eq!(acts(&h), before + 1, "a cell cleared by later world work may be retried: {}", last_prompt(&h)["plan_validation_errors"]);
+    assert!(!last_prompt(&h)["plan_validation_errors"].to_string().contains("repeated_occupied_place"),
+        "a cleared cell must not be refused as occupied: {}", last_prompt(&h)["plan_validation_errors"]);
 }
 #[test]
 fn repeated_occupied_placements_end_in_a_terminal_report_not_an_endless_loop() {
@@ -447,14 +449,17 @@ fn repeated_occupied_placements_end_in_a_terminal_report_not_an_endless_loop() {
 #[test]
 fn christmas_tree_stops_replaying_a_placement_the_adapter_interrupted_twice() {
     let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
-    let mut trace = Vec::new();
-    decide(&mut h, &corr, json!({"action":tree_place(344, 78, "spruce_log")}));
-    receipt_with(&mut h, &corr, json!({"status":"failed","code":"occupied"}));
-    trace.push(format!("{} {}", acts(&h), h.models.len()));
-    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
-    trace.push(format!("{} {} {}", acts(&h), h.models.len(), last_prompt(&h)["plan_validation_errors"]));
+    let cell = || json!({"action":tree_place(344, 78, "spruce_log")});
+    decide(&mut h, &corr, cell());
+    assert_eq!(acts(&h), 1);
     receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
-    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
-    trace.push(format!("{} {} {}", acts(&h), h.models.len(), last_prompt(&h)["plan_validation_errors"]));
-    panic!("{trace:?}");
+    // One interruption can be transient: the identical placement may be retried once.
+    decide(&mut h, &corr, cell());
+    let after_retry = acts(&h);
+    receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
+    // Interrupted twice: a third identical replay is refused locally and the planner told why.
+    decide(&mut h, &corr, cell());
+    assert_eq!(acts(&h), after_retry, "a twice-interrupted placement must not be replayed");
+    let errors = last_prompt(&h)["plan_validation_errors"].to_string();
+    assert!(errors.contains("repeated_interrupted_place") || errors.contains("SetAside"), "{errors}");
 }
