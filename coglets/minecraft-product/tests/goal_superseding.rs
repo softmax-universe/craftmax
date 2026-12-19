@@ -196,3 +196,18 @@ fn incomplete_nudges_preserve_replacement_goal_and_wake_after_inflight_actor() {
     assert_eq!(p["command_owner_snapshot"]["looking_at"]["y"],1);
     assert!(!p["adapter_receipts_json"].to_string().contains("superseded\":true"));
 }
+#[test]
+fn consecutive_distinct_query_only_rounds_are_bounded() {
+    let mut h = MemoryHost::default(); h.request();
+    let probe = |i: i64| json!({"skill":"query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string()});
+    for i in 0..6 { plan(&mut h, json!({"action":probe(i)})); receipt(&mut h, "done"); }
+    let sent = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    assert_eq!(sent, 6);
+    plan(&mut h, json!({"action":probe(6)}));
+    assert!(prompt(&h)["plan_validation_errors"].to_string().contains("query_loop"));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 6, "seventh query is not dispatched");
+    // Acting resets the bound.
+    plan(&mut h, json!({"action":{"skill":"come","args_json":"{}"}})); receipt(&mut h, "done");
+    plan(&mut h, json!({"action":probe(7)}));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 8);
+}

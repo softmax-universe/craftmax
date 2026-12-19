@@ -180,21 +180,6 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
             let (radius, height, laps) = (get("radius", 4, 12, 2)?, get("height_offset", 2, 8, 0)?, get("laps", 3, 10, 1)?);
             return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
-        "build_plan" if m.contains_key("tree") => {
-            if m.len() != 1 { return Err(bad()); }
-            let steps = tree::steps(&m["tree"])?;
-            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
-        }
-        "build_plan" if m.contains_key("fountain") => {
-            if m.len() != 1 { return Err(bad()); }
-            let steps = fountain::steps(&m["fountain"])?;
-            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
-        }
-        "build_plan" if m.contains_key("bench") => {
-            if m.len() != 1 { return Err(bad()); }
-            let steps = bench::steps(&m["bench"])?;
-            return Ok(Some(json!({"program":name,"params":{"steps":steps}})));
-        }
         "build_plan" => {
             if m.keys().any(|k| k != "steps" && k != "name") { return Err(bad()); }
             if m.get("name").is_some_and(|n| !n.as_str().is_some_and(spatial::valid_name)) { return Err(bad()); }
