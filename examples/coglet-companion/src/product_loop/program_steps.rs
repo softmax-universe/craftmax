@@ -47,7 +47,10 @@ pub(super) async fn run_steps(
                 Ok((inner, n)) => (*n, inner["evidence"]["completed"].as_u64()),
                 Err(out) => {
                     let ev = &out["result"]["evidence"];
-                    (ev["completed_cells"].as_u64().unwrap_or(cells_changed), ev["last_completed"].as_u64())
+                    (
+                        ev["completed_cells"].as_u64().unwrap_or(cells_changed),
+                        ev["last_completed"].as_u64(),
+                    )
                 }
             };
             let delta = total_cells.saturating_sub(cells_changed);
@@ -56,10 +59,15 @@ pub(super) async fn run_steps(
             } else if op == "mc.dig" && result.is_ok() {
                 // A single successful dig may have no area counters.
                 reported.or(Some(1))
-            } else if op == "mc.dig" && result.as_ref().is_err_and(|out| {
-                out["result"]["status"] == "rejected"
-                    && matches!(out["result"]["code"].as_str(), Some("target_changed" | "occupied" | "already_air"))
-            }) {
+            } else if op == "mc.dig"
+                && result.as_ref().is_err_and(|out| {
+                    out["result"]["status"] == "rejected"
+                        && matches!(
+                            out["result"]["code"].as_str(),
+                            Some("target_changed" | "occupied" | "already_air")
+                        )
+                })
+            {
                 Some(0)
             } else {
                 reported
@@ -78,7 +86,9 @@ pub(super) async fn run_steps(
             Ok((inner, next_cells)) => {
                 if op == "mc.fill_area" {
                     fill_skipped |= inner["evidence"]["skipped"].as_array().is_some_and(|rows| {
-                        rows.iter().any(|row| matches!(row["code"].as_str(), Some("protected" | "occupied")))
+                        rows.iter().any(|row| {
+                            matches!(row["code"].as_str(), Some("protected" | "occupied"))
+                        })
                     });
                 }
                 match op.as_str() {
@@ -116,5 +126,3 @@ pub(super) async fn run_steps(
         json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed, "fill_skipped": fill_skipped}),
     )
 }
-
-

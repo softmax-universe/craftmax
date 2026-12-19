@@ -109,13 +109,24 @@ async fn exercise(cancel: &str) {
                 "block":"minecraft:stone","mode":"overwrite"}}]}});
         let (outcome, ()) = tokio::join!(
             crate::product_loop::program::run(
-                "build_plan", &action, &plan, &telemetry, &paused, Some(&fabric)
+                "build_plan",
+                &action,
+                &plan,
+                &telemetry,
+                &paused,
+                Some(&fabric)
             ),
             async {
                 let fill = read(&mut peer, "mc.fill_area").await;
                 assert_eq!(fill["params"]["args"]["mode"], "overwrite");
-                done(&mut peer, &fill, "ok", json!({"completed":0,"changed":[],
-                    "skipped":[{"pos":point(68),"code":"protected"}]})).await;
+                done(
+                    &mut peer,
+                    &fill,
+                    "ok",
+                    json!({"completed":0,"changed":[],
+                    "skipped":[{"pos":point(68),"code":"protected"}]}),
+                )
+                .await;
             }
         );
         assert_eq!(outcome["result"]["status"], "done");
@@ -123,24 +134,39 @@ async fn exercise(cancel: &str) {
         assert_eq!(outcome["result"]["evidence"]["fill_skipped"], true);
         return;
     }
-    if matches!(cancel, "disconnect_move" | "disconnect_write" | "superseded") {
+    if matches!(
+        cancel,
+        "disconnect_move" | "disconnect_write" | "superseded"
+    ) {
         let action = json!({"id":"act-68","correlation_id":turn});
         let program = json!({"program":"undo_last"});
         let (outcome, ()) = tokio::join!(
             crate::product_loop::program::run(
-                "undo_last", &action, &program, &telemetry, &paused, Some(&fabric)
+                "undo_last",
+                &action,
+                &program,
+                &telemetry,
+                &paused,
+                Some(&fabric)
             ),
             async {
                 let nav = read(&mut peer, "mc.goto").await;
                 done(&mut peer, &nav, "arrived", json!({})).await;
                 let write = read(&mut peer, "mc.dig").await;
                 assert_eq!(write["params"]["args"]["y"], 68);
-                done(&mut peer, &write, "ok", json!({"changed":[{
-                    "pos":point(68),"from":"minecraft:oak_planks","to":"minecraft:air"
-                }]})).await;
+                done(
+                    &mut peer,
+                    &write,
+                    "ok",
+                    json!({"changed":[{
+                        "pos":point(68),"from":"minecraft:oak_planks","to":"minecraft:air"
+                    }]}),
+                )
+                .await;
                 let nav = read(&mut peer, "mc.goto").await;
                 if cancel == "superseded" {
-                    telemetry.lock().unwrap().product["active"]["flight"]["superseded"] = json!(true);
+                    telemetry.lock().unwrap().product["active"]["flight"]["superseded"] =
+                        json!(true);
                     done(&mut peer, &nav, "arrived", json!({})).await;
                     return;
                 }
@@ -155,9 +181,15 @@ async fn exercise(cancel: &str) {
         let evidence = &outcome["result"]["evidence"];
         assert_eq!(evidence["restored"], 1);
         assert_eq!(evidence["changed"][0]["pos"], point(68));
-        assert_eq!(evidence["evict_bounds"], json!({"min":point(68),"max":point(68)}));
+        assert_eq!(
+            evidence["evict_bounds"],
+            json!({"min":point(68),"max":point(68)})
+        );
         if cancel == "superseded" {
-            assert_eq!(telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"], 0);
+            assert_eq!(
+                telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"],
+                0
+            );
         }
         return;
     }
@@ -299,14 +331,19 @@ async fn exercise(cancel: &str) {
     } else {
         assert!(result.unwrap_err().contains("fenced"));
         if matches!(cancel, "stop" | "resume" | "reselect") {
-            assert_eq!(api.telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"], 0);
+            assert_eq!(
+                api.telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"],
+                0
+            );
         }
     }
 }
 
 #[tokio::test]
 async fn creative_restore_over_fabric() {
-    for cancellation in ["", "task", "refused", "during", "epoch", "stop", "resume", "reselect"] {
+    for cancellation in [
+        "", "task", "refused", "during", "epoch", "stop", "resume", "reselect",
+    ] {
         tokio::time::timeout(Duration::from_secs(6), exercise(cancellation))
             .await
             .unwrap();
