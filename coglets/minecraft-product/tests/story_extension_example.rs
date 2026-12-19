@@ -35,8 +35,41 @@ fn stories_guidance_has_measured_layout_not_chairs_as_connections_1242() {
     for needle in ["Story extension example (relative coordinates, never world authority)",
         "height:5, skip_floor:true", "F, F+4, F+8", "Build both shells BEFORE cutting stairs",
         "(X+2,L+1,Z+6), facing:east, rise:4, clear_headroom:true",
-        "A furniture chair made of *_stairs is NOT a floor connection"] {
+        "A furniture chair made of *_stairs is NOT a floor connection",
+        "clear_headroom is destructive, not an observation",
+        "never clear existing furnishings to fit this example"] {
         assert!(g.contains(needle), "missing guidance: {needle}");
+    }
+}
+
+#[test]
+fn furnished_base_requires_an_observed_alternative_lane() {
+    let (x,f,z) = (0,64,0);
+    let mut world = World::new();
+    apply(&mut world,compile(vec![shell(x,f,z,false)]));
+    let chair = (x+1,f+1,z+6);
+    world.insert(chair,"minecraft:oak_stairs".into());
+    let before = world.clone();
+    apply(&mut world,compile(vec![shell(x,f+4,z,true),shell(x,f+8,z,true)]));
+    let flights = |lane| compile([f,f+4].into_iter().map(|l| step("stairs",json!({
+        "x":x+2,"y":l+1,"z":lane,"facing":"east","rise":4,
+        "block":"minecraft:oak_stairs","clear_headroom":true}))).collect());
+    // This is why observing just the treads is insufficient: the entry clear deletes a chair.
+    let mut unsafe_copy = world.clone();
+    apply(&mut unsafe_copy,flights(z+6));
+    assert!(!unsafe_copy.contains_key(&chair));
+    // The guidance requires choosing an observed empty lane, not moving/deleting furniture.
+    apply(&mut world,flights(z+2));
+    for (&p,block) in &before {
+        if p.1 == f+4 && p.2 == z+2 && (x+2..=x+5).contains(&p.0) { continue; }
+        assert_eq!(world.get(&p),Some(block));
+    }
+    for l in [f,f+4] {
+        for i in 0..4 {
+            let p = (x+2+i,l+1+i,z+2);
+            assert_eq!(world.get(&p).map(String::as_str),Some("minecraft:oak_stairs"));
+            for h in 1..=if i == 3 {2} else {3} { assert!(!world.contains_key(&(p.0,p.1+h,p.2))); }
+        }
     }
 }
 
