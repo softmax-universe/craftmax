@@ -126,6 +126,13 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
                 result["evidence"][key] = n.clone();
             }
         }
+        // Structure facts are bounded guard evidence, not lossy planner prose.
+        if v["op"] == "mc.query" {
+            let e = &outcome["result"]["evidence"];
+            for key in ["what", "found", "block_count", "bounds"] {
+                if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
+            }
+        }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
         let (compact_args, args_hash) = if v["op"] == "actor.assign_program" && raw_args.len() > 512 {

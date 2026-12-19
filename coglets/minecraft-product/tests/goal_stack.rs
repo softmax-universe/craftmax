@@ -32,6 +32,7 @@ fn live_supersede_question_answers_once_and_restores_construction_contract() {
     s["active"]["completion_requirements"] = json!([{"name":"door","any_of":["minecraft:oak_door"]}]);
     s["active"]["feature_nudges"] = json!(2);
     s["active"]["construction_required"] = json!(true);
+    s["active"]["preserve_existing"] = json!(true);
     s["active"]["build_plan"] = json!({"kind":"cottage"});
     s["active"]["finishing_plan"] = json!({"kind":"door"});
     s["active"]["command_owner_snapshot"] = json!({"looking_at":{"x":1,"y":70,"z":3}});
@@ -39,9 +40,10 @@ fn live_supersede_question_answers_once_and_restores_construction_contract() {
     steer(&mut h, "pip why are you making it filled in, how do i go in");
     assert!(!h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("On it now.")));
     assert_eq!(prompt(&h)["suspended_goals"][0]["priority"],2);
+    assert!(state(&h)["active"]["preserve_existing"].is_null());
     answer(&mut h);
     let s = state(&h);
-    for key in ["goal_uid","active_request","intent","completion_requirements","feature_nudges","construction_required","build_plan","finishing_plan","command_owner_snapshot"] {
+    for key in ["goal_uid","active_request","intent","completion_requirements","feature_nudges","construction_required","preserve_existing","build_plan","finishing_plan","command_owner_snapshot"] {
         assert_eq!(s["active"][key], original[key], "{key}");
     }
     assert_eq!(s["goal_stack"],json!([]));

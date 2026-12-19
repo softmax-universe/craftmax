@@ -120,6 +120,7 @@ pub(super) fn apply_steer<H: Host>(
         job.last_done = None;
         job.build_plan = None;
         job.construction_required = None;
+        job.preserve_existing = None;
         job.finishing_plan = None;
         job.completion_requirements = None;
         job.feature_nudges = 0;
@@ -145,6 +146,7 @@ pub(super) fn apply_steer<H: Host>(
             job.last_done = None;
             job.build_plan = None;
             job.construction_required = None;
+            job.preserve_existing = None;
             job.finishing_plan = None;
             job.completion_requirements = None;
             job.feature_nudges = 0;

@@ -67,6 +67,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
     isolated_stairs(job, &call)?;
+    if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
+        missing_base_clear(job, &call)?;
+    }
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -543,6 +546,98 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
     Ok(())
 }
 
+/// #1242: for a declared preservation task, judge each site clear against the latest
+/// structure query instead of the request wording: `found:false` means there is no cottage over the
+/// queried seed to extend, and `found:true` bounds mark lower stories a wholesale clear would erase.
+fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let Some(row) = job
+        .receipts
+        .iter()
+        .rev()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .find(|r| {
+            r["op"] == "mc.query"
+                && r["superseded"] != true
+                && r["outcome"]["result"]["evidence"]["what"] == "structure"
+        })
+    else {
+        return Ok(());
+    };
+    let evidence = &row["outcome"]["result"]["evidence"];
+    let seed = row["args_json"]
+        .as_str()
+        .and_then(|a| serde_json::from_str::<Value>(a).ok())
+        .map(|a| a["seed"].clone())
+        .unwrap_or(Value::Null);
+    let n = |v: &Value| v.as_i64();
+    for args in clear_boxes(calls) {
+        if args.get("blocks").is_some() {
+            continue;
+        }
+        let (Some(x), Some(x2), Some(z), Some(z2), Some(y), Some(y2)) = (
+            n(&args["x"]),
+            n(&args["x2"]),
+            n(&args["z"]),
+            n(&args["z2"]),
+            n(&args["y"]),
+            n(&args["y2"]),
+        ) else {
+            continue;
+        };
+        let (xs, zs) = ((x.min(x2), x.max(x2)), (z.min(z2), z.max(z2)));
+        let bottom = args["floor_y"]
+            .as_i64()
+            .map_or(y.min(y2), |f| y.min(y2).max(f + 1));
+        let top = y.max(y2);
+        if evidence["found"] == false {
+            if let (Some(sx), Some(sz)) = (n(&seed["x"]), n(&seed["z"])) {
+                if (xs.0..=xs.1).contains(&sx) && (zs.0..=zs.1).contains(&sz) {
+                    return Err("missing_base_clear: the latest structure query returned found:false at a seed inside this clear, so there is no cottage to extend and clearing only destroys terrain or earlier work. Re-query from a solid seed on the building (floor_y below it), build without clearing, or report the missing base with action null and disposition needs_help".into());
+                }
+            }
+        } else if evidence["found"] == true {
+            let (min, max) = (&evidence["bounds"]["min"], &evidence["bounds"]["max"]);
+            if let (Some(a), Some(b), Some(c), Some(d), Some(lo), Some(hi)) = (
+                n(&min["x"]),
+                n(&max["x"]),
+                n(&min["z"]),
+                n(&max["z"]),
+                n(&min["y"]),
+                n(&max["y"]),
+            ) {
+                if xs.0 <= a && xs.1 >= b && zs.0 <= c && zs.1 >= d && bottom <= hi && top >= lo {
+                    return Err(format!(
+                        "preserve_existing_structure: this clear spans the whole observed structure footprint x {a}..{b}, z {c}..{d} through y {bottom}..{top}, which erases its lower stories. Keep the observed floors and walls; clear only a localized stair opening or build the new stories above y {hi}"
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+/// Clear/level boxes a decision would dispatch: standalone, assigned program, or build_plan step.
+fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
+    let mut out = vec![];
+    for (op, args) in calls {
+        match *op {
+            "mc.clear_area" => out.push(args.clone()),
+            "actor.assign_program" => match args["program"].as_str() {
+                Some("clear_area" | "level_area") => out.push(args["params"].clone()),
+                Some("build_plan") => out.extend(
+                    args["params"]["steps"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|s| s["op"] == "mc.clear_area")
+                        .map(|s| s["args"].clone()),
+                ),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    out
+}
 /// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
 /// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
 /// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
