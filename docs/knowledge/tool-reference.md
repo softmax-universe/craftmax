@@ -2303,8 +2303,55 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
           ],
           "type": "string"
         },
+        "orient": {
+          "description": "Semantic horizontal orientation. Dominant X/Z axis; X wins ties; zero horizontal delta and explicit facing conflicts reject with bad_args. Fabric only; Paper/client reject unsupported.",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "ascend": {
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ascend"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "face_toward": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "face_toward"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "face_away_from": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "face_away_from"
+              ],
+              "type": "object"
+            }
+          ]
+        },
         "state": {
-          "description": "Paper/Fabric block property string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). The client adapter rejects it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "description": "Paper/Fabric block property string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). The client adapter rejects it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Standalone Fabric placement of lower door/DoublePlant halves and bed feet includes the companion cell atomically; explicit upper/head and area primitives remain single-cell.",
           "maxLength": 512,
           "minLength": 1,
           "type": "string"
