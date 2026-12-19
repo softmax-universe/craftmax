@@ -6,13 +6,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Atomic two-cell blocks (doors, beds) for standalone mc.place / mc.dig only.
+ * Atomic two-cell blocks (doors, beds, double plants) for standalone mc.place / mc.dig only.
  * AreaWork marks its per-cell primitives with {@code areaPrimitive} so a fill or clear
  * never writes outside its own cell set (floor_y, changed/skipped disjointness).
  */
@@ -23,21 +24,23 @@ final class FabricMultiPart {
 
     /** Companion cell for a freshly placed first half, or null for single-cell placement. */
     static BlockPos placeCompanion(BlockState after, BlockPos p) {
-        if (after.getBlock() instanceof DoorBlock && after.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) return p.above();
+        if ((after.getBlock() instanceof DoorBlock || after.getBlock() instanceof DoublePlantBlock)
+            && after.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) return p.above();
         if (after.getBlock() instanceof BedBlock && after.getValue(BedBlock.PART) == BedPart.FOOT)
             return p.relative(after.getValue(BedBlock.FACING));
         return null;
     }
 
     static BlockState placeCompanionState(BlockState after) {
-        if (after.getBlock() instanceof DoorBlock) return after.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+        if (after.getBlock() instanceof DoorBlock || after.getBlock() instanceof DoublePlantBlock)
+            return after.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER);
         return after.setValue(BedBlock.PART, BedPart.HEAD);
     }
 
-    /** Matching other half of an existing door/bed at p, or null when absent or mismatched. */
+    /** Matching other half of an existing door/bed/double plant at p, or null when absent or mismatched. */
     static BlockPos digCompanion(Level level, BlockState before, BlockPos p) {
         BlockPos c; 
-        if (before.getBlock() instanceof DoorBlock) {
+        if (before.getBlock() instanceof DoorBlock || before.getBlock() instanceof DoublePlantBlock) {
             c = before.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? p.above() : p.below();
         } else if (before.getBlock() instanceof BedBlock) {
             Direction f = before.getValue(BedBlock.FACING);
@@ -49,6 +52,8 @@ final class FabricMultiPart {
         if (before.getBlock() instanceof DoorBlock) {
             if (o.getValue(DoorBlock.HALF) == before.getValue(DoorBlock.HALF)
                 || o.getValue(DoorBlock.FACING) != before.getValue(DoorBlock.FACING)) return null;
+        } else if (before.getBlock() instanceof DoublePlantBlock) {
+            if (o.getValue(DoublePlantBlock.HALF) == before.getValue(DoublePlantBlock.HALF)) return null;
         } else if (o.getValue(BedBlock.PART) == before.getValue(BedBlock.PART)
             || o.getValue(BedBlock.FACING) != before.getValue(BedBlock.FACING)) return null;
         return c;

@@ -19,7 +19,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
         "query" => ("mc.query", &["what", "seed", "floor_y"]),
         "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
-        "place" => ("mc.place", &["x", "y", "z", "block", "face", "state"]),
+        "place" => ("mc.place", &["x", "y", "z", "block", "face", "state", "orient"]),
         "fill_area" => (
             "mc.fill_area",
             &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
@@ -181,6 +181,23 @@ pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostErro
     match skill {
         "take" | "store" if !resource(m.get("item")) => return Err(bad()),
         "place" => {
+            if let Some(value) = m.get("orient") {
+                let orient = value.as_object().filter(|o| o.len() == 1).ok_or_else(bad)?;
+                if m.get("state").and_then(Value::as_str).is_some_and(|s| s.contains("facing=")) {
+                    return Err(bad());
+                }
+                if let Some(dir) = orient.get("ascend") {
+                    if !["north", "south", "east", "west"].contains(&dir.as_str().unwrap_or(""))
+                        || !m.get("block").and_then(Value::as_str).is_some_and(|s| s.ends_with("_stairs")) {
+                        return Err(bad());
+                    }
+                } else {
+                    let pos = orient.get("face_toward").or_else(|| orient.get("face_away_from"))
+                        .and_then(Value::as_object).filter(|p| p.len() == 3).ok_or_else(bad)?;
+                    for (key, low, high) in AXES { integer(pos, key, low, high)?; }
+                    if pos.get("x") == m.get("x") && pos.get("z") == m.get("z") { return Err(bad()); }
+                }
+            }
             if m.get("state").is_some_and(|v| !v.as_str().is_some_and(|s|
                 !s.is_empty() && s.len() <= 512 && !s.chars().any(char::is_control))) {
                 return Err(bad());
@@ -284,4 +301,31 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
         _ => false,
     };
     valid.then_some(()).ok_or_else(bad)
+}
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn expand(name: &str, args: &Value) -> Result<(&'static str, Value), HostError> {
+        skill(&Step { skill: name.into(), args_json: args.to_string() })
+    }
+
+    #[test]
+    fn semantic_orient_is_forwarded_and_strictly_validated() {
+        for orient in [json!({"ascend":"north"}), json!({"face_toward":{"x":2,"y":64,"z":0}}),
+            json!({"face_away_from":{"x":-2,"y":64,"z":0}})] {
+            let args = json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":orient});
+            let (_, forwarded) = expand("place", &args).unwrap();
+            assert_eq!(forwarded.get("orient"), args.get("orient"));
+        }
+        for orient in [json!({}), json!(null), json!({"ascend":"up"}),
+            json!({"ascend":"east","extra":true}), json!({"face_toward":{"x":1,"y":100,"z":0}}),
+            json!({"face_toward":{"x":1.5,"y":64,"z":0}}), json!({"face_toward":{"x":2,"z":0}}),
+            json!({"face_away_from":{"x":30000001,"y":64,"z":0}})] {
+            assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":orient})).is_err());
+        }
+        assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:stone","orient":{"ascend":"east"}})).is_err());
+        assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":{"ascend":"east"},"state":"[facing=north]"})).is_err());
+    }
 }
