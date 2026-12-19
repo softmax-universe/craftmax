@@ -3,7 +3,7 @@
 //! This checks source guidance delivered to the planner, not live inference/Fabric acceptance.
 mod common;
 use common::MemoryHost;
-use craftmax_minecraft_product::USER;
+use craftmax_minecraft_product::{BODY, PLANNER, USER};
 use serde_json::{json, Value};
 
 #[test]
@@ -36,4 +36,59 @@ fn extension_prompt_requires_observed_base_and_localized_clearing() {
         !h.actions.iter().any(|a| a.capability == "minecraft.act"),
         "guidance does not grant construction authority"
     );
+}
+
+const CORR: &str = "25252525252525252525252525252525";
+fn plan(h: &mut MemoryHost, decision: Value) {
+    let id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
+}
+fn query_structure(h: &mut MemoryHost, found: bool) {
+    plan(h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
+        "args_json":json!({"what":"structure","seed":{"x":392,"y":76,"z":8}}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let evidence = if found {
+        json!({"found":true,"block_count":300,"bounds":{"min":{"x":392,"y":77,"z":8},"max":{"x":397,"y":80,"z":12}},
+            "materials":["minecraft:oak_planks"],"roof_y":80,"truncated":false,"what":"structure"})
+    } else {
+        json!({"found":false,"block_count":0,"bounds":null,"materials":[],"roof_y":null,"truncated":false,"what":"structure"})
+    };
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":"done","code":"queried","evidence":evidence}}).to_string()}), CORR).unwrap();
+}
+fn clear_decision() -> Value {
+    json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({
+        "x":392,"y":78,"z":8,"x2":397,"y2":88,"z2":12,"floor_y":77}).to_string()}})
+}
+fn extension_host() -> MemoryHost {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+    h
+}
+
+/// #1242 replay: the structure query returned found:false (no cottage), then the planner dispatched a
+/// site clear spanning y=78..88. That clear is refused with actionable feedback; with an observed
+/// structure the same decision is not refused by this rule.
+#[test]
+fn stories_clear_refused_after_missing_structure_query_1242() {
+    let mut h = extension_host();
+    query_structure(&mut h, false);
+    let acts = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    let models = h.models.len();
+    plan(&mut h, clear_decision());
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), acts, "clear must not reach the world");
+    assert_eq!(h.models.len(), models + 1, "planner must receive missing_base_clear feedback");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("missing_base_clear"), "{reason}");
+
+    let mut h = extension_host();
+    query_structure(&mut h, true);
+    let acts = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    plan(&mut h, clear_decision());
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let refused = state["active"]["validation_errors"].as_array().is_some_and(|e| e.iter().any(|v| v["reason"].as_str().is_some_and(|r| r.contains("missing_base_clear"))));
+    assert!(!refused, "an observed structure must not trigger the missing-base refusal");
+    assert!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count() >= acts);
 }

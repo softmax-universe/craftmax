@@ -67,6 +67,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
     isolated_stairs(job, &call)?;
+    missing_base_clear(job, &call)?;
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -543,6 +544,18 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
     Ok(())
 }
 
+/// A stories request extends an observed building. After a `found:false` structure query there is
+/// none, so refuse clearing (which would only destroy the terrain/earlier work) before dispatch (#1242).
+fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
+    let base_missing = job.receipts.iter().rev().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .find(|r| r["op"] == "mc.query" && r["superseded"] != true && r["outcome"]["result"]["evidence"]["what"] == "structure")
+        .is_some_and(|r| r["outcome"]["result"]["evidence"]["found"] == false);
+    if base_missing && calls.iter().any(|(op, a)| matches!(*op, "mc.clear_area" | "mc.dig") || (*op == "actor.assign_program" && (a["program"] == "clear_area" || a["params"]["steps"].as_array().into_iter().flatten().any(|s| s["op"] == "mc.clear_area")))) {
+        return Err("missing_base_clear: the latest structure query returned found:false, so there is no observed cottage to extend; clearing now only destroys terrain or earlier work. Re-query the structure from a solid seed on the building (floor_y below it) or report the missing base with action null and disposition needs_help".into());
+    }
+    Ok(())
+}
 /// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
 /// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
 /// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
