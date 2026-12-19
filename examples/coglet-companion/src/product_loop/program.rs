@@ -689,8 +689,7 @@ fn slice_clear_area_parcels_with_cap(
                        y2: i64,
                        z2: i64|
      -> std::result::Result<(), &'static str> {
-        let mut args =
-            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y, "include_crafted": true});
+        let mut args = json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y, "include_crafted": true});
         if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
             args["blocks"] = filter.clone();
         }
@@ -889,7 +888,10 @@ pub(crate) async fn run(
             // `completed_steps` counts dispatched parcels; receipt validation
             // indexes the original plan steps, so report that count too.
             if let Some(done) = outcome["result"]["evidence"]["completed_steps"].as_u64() {
-                let plan_done = plan_ends.iter().take_while(|end| **end as u64 <= done).count();
+                let plan_done = plan_ends
+                    .iter()
+                    .take_while(|end| **end as u64 <= done)
+                    .count();
                 outcome["result"]["evidence"]["completed_plan_steps"] = json!(plan_done);
             }
             bound_actor_outcome(&mut outcome);
@@ -901,7 +903,18 @@ pub(crate) async fn run(
                 Some("area_cleared"),
                 json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
             ),
-            Ok(steps) => run_steps(steps, &[], "area_cleared", action, telemetry, paused, fabric).await,
+            Ok(steps) => {
+                run_steps(
+                    steps,
+                    &[],
+                    "area_cleared",
+                    action,
+                    telemetry,
+                    paused,
+                    fabric,
+                )
+                .await
+            }
             Err(code) => actor_outcome("rejected", Some(code), json!({"completed_steps": 0})),
         },
         "level_area" => {
