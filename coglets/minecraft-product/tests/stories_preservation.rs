@@ -59,20 +59,27 @@ fn query_structure(h: &mut MemoryHost, found: bool) {
 fn world_acts(h: &MemoryHost) -> usize {
     h.actions.iter().filter(|a| matches!(a.capability.as_str(), "minecraft.act" | "actor.assign_program")).count()
 }
-fn clear_decision() -> Value {
+fn clear_box(x: i64, z: i64, x2: i64, z2: i64, y: i64, y2: i64, floor: i64) -> Value {
     json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({
-        "x":392,"y":78,"z":8,"x2":397,"y2":88,"z2":12,"floor_y":77}).to_string()}})
+        "x":x,"y":y,"z":z,"x2":x2,"y2":y2,"z2":z2,"floor_y":floor}).to_string()}})
+}
+fn clear_decision() -> Value {
+    clear_box(392, 8, 397, 12, 78, 88, 77)
 }
 fn extension_host() -> MemoryHost {
     let mut h = MemoryHost::default();
-    h.event(USER, "user.request", json!({"intent":"Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.",
+    h.event(USER, "user.request", json!({"intent":"Put two upper stories on that cottage with stairs connecting all 3 floors.",
         "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
     h
 }
+fn refusal(h: &MemoryHost) -> String {
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    state["active"]["validation_errors"].to_string()
+}
 
 /// #1242 replay: the structure query returned found:false (no cottage), then the planner dispatched a
-/// site clear spanning y=78..88. That clear is refused with actionable feedback; with an observed
-/// structure the same decision is not refused by this rule.
+/// site clear spanning y=78..88 over the queried seed. That clear is refused with actionable feedback
+/// and never reaches the world.
 #[test]
 fn stories_clear_refused_after_missing_structure_query_1242() {
     let mut h = extension_host();
@@ -81,29 +88,76 @@ fn stories_clear_refused_after_missing_structure_query_1242() {
     let models = h.models.len();
     plan(&mut h, clear_decision());
     assert_eq!(world_acts(&h), acts, "clear must not reach the world");
-    assert_eq!(h.models.len(), models + 1, "planner must receive missing_base_clear feedback");
-    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
-    assert!(reason.contains("missing_base_clear"), "{reason}");
+    assert_eq!(
+        h.models.len(),
+        models + 1,
+        "planner must receive missing_base_clear feedback"
+    );
+    assert!(
+        refusal(&h).contains("missing_base_clear"),
+        "{}",
+        refusal(&h)
+    );
+}
 
-    // Positive control: with the cottage observed, the same clear is not refused and reaches the world.
+/// With the cottage observed (x392..397, z8..12, y77..80) a clear over its whole footprint would
+/// erase the lower story and is refused, while a localized stair opening and a clear above the
+/// roof dispatch. No keyword in the request is involved.
+#[test]
+fn stories_clear_preserves_observed_cottage_1242() {
     let mut h = extension_host();
     query_structure(&mut h, true);
     let acts = world_acts(&h);
     plan(&mut h, clear_decision());
-    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    let text = state["active"]["validation_errors"].to_string();
-    assert!(!text.contains("missing_base_clear"), "{text}");
-    assert!(world_acts(&h) > acts, "allowed clear must dispatch: {text}");
+    assert_eq!(
+        world_acts(&h),
+        acts,
+        "whole-footprint clear through the cottage must not reach the world"
+    );
+    assert!(
+        refusal(&h).contains("preserve_existing_structure"),
+        "{}",
+        refusal(&h)
+    );
 
-    // A new construction (not an extension) is never blocked by this rule, even after found:false.
+    for (name, d) in [
+        ("stair opening", clear_box(394, 9, 395, 10, 81, 82, 80)),
+        ("above roof", clear_box(392, 8, 397, 12, 82, 88, 81)),
+    ] {
+        let mut h = extension_host();
+        query_structure(&mut h, true);
+        let acts = world_acts(&h);
+        plan(&mut h, d);
+        assert!(
+            !refusal(&h).contains("preserve_existing_structure"),
+            "{name}: {}",
+            refusal(&h)
+        );
+        assert!(
+            world_acts(&h) > acts,
+            "{name} must dispatch: {}",
+            refusal(&h)
+        );
+    }
+}
+
+/// Fresh construction that has not queried a structure keeps the new-site clear.
+#[test]
+fn new_construction_site_clear_unaffected_1242() {
     let mut h = MemoryHost::default();
-    h.event(USER, "user.request", json!({"intent":"Build a cottage with two upper stories and stairs.",
-        "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
-    query_structure(&mut h, false);
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent":"Build a cottage with two upper stories and stairs.",
+        "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}),
+        CORR,
+    )
+    .unwrap();
     let acts = world_acts(&h);
     plan(&mut h, clear_decision());
-    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    assert!(!state["active"]["validation_errors"].to_string().contains("missing_base_clear"));
-    assert!(world_acts(&h) > acts, "new-site clear must dispatch: {}", state["active"]["validation_errors"]);
+    assert!(
+        world_acts(&h) > acts,
+        "new-site clear must dispatch: {}",
+        refusal(&h)
+    );
 }
