@@ -1,14 +1,14 @@
 ---
-status: ready
+status: shipped
 priority: high
 created: 2026-12-07
-source: docs/specs/active/2026-12-07-fabric-26-3-adapter.md
+source: docs/specs/implemented/2026-12-07-fabric-26-3-adapter.md
 ---
 
 # Fabric 26.3 / Java 25 Server Adapter & Pluggable Host SPI
 
 - **Subsystem:** adapter, driver
-- **Active spec:** [2026-12-07-fabric-26-3-adapter.md](../specs/active/2026-12-07-fabric-26-3-adapter.md)
+- **Spec (shipped):** [2026-12-07-fabric-26-3-adapter.md](../specs/implemented/2026-12-07-fabric-26-3-adapter.md)
 - **Depends on:** none
 
 ## Problem / Motivation
@@ -27,3 +27,13 @@ CraftMax's wire contract (`spec/v0.1/`), connector, minds, and conformance suite
 - [ ] `(cd adapter && ./gradlew --no-daemon check test jar)` remains green and backwards-compatible on Java 21 / Paper 1.21.8.
 - [ ] `(cd adapter/fabric && ./gradlew --no-daemon check test jar)` builds `craftmax-fabric-adapter.jar` on Java 25 / MC 26.3 with zero duplicated `core/` or `wire/` code.
 - [ ] `demo/fabric-server.sh up` passes the CraftMax Allay MVP conformance suites (`driver/conformance/run.mjs --config conformance/config.fabric.json`) with vanilla Minecraft 26.3 clients.
+
+## Evidence & Outcome
+
+Reconciled 2026-12-16 against main `c3289483c`; offline/CI evidence only, no live-server, physical or cost claim (cost unknown).
+
+- **FB-1** shipped: `adapter/core-lib/`, `adapter/src/main/java/com/softmax/craftmax/adapter/core/CraftmaxHostSpi.java` (PR #50).
+- **FB-2** shipped: `adapter/fabric/` Allay MVP and `demo/jdk.sh` Java 25 support (PR #61).
+- **FB-3** shipped: full-contract parity, Host SPI wiring and protection fixture (PRs #81, #83).
+- **FB-4** shipped: `demo/fabric-server.sh`, `driver/conformance/config.fabric.json`, Fabric CI job `fabric-26-4-smoke` in `.github/workflows/demo.yml` (PR #95).
+- The Fabric target later moved from MC 26.3 to 26.4 (PRs #341, #114); the 26.3 wording above is historical.
