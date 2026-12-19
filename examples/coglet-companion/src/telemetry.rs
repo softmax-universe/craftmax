@@ -330,12 +330,20 @@ impl Telemetry {
         }
     }
     fn presence_view(&self) -> Value {
-        if self.presence.is_null() { json!({"face_present":false}) } else { self.presence.clone() }
+        if self.presence.is_null() {
+            json!({"face_present":false})
+        } else {
+            self.presence.clone()
+        }
     }
     pub fn cogent_chat_text(&self, id: &str) -> Result<Option<String>> {
         use rusqlite::OptionalExtension;
         self.db
-            .query_row("SELECT text FROM chat WHERE id = ?1 AND role = 'cogent' LIMIT 1", [id], |r| r.get(0))
+            .query_row(
+                "SELECT text FROM chat WHERE id = ?1 AND role = 'cogent' LIMIT 1",
+                [id],
+                |r| r.get(0),
+            )
             .optional()
             .map_err(|e| e.to_string())
     }

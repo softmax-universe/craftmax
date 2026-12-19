@@ -30,7 +30,11 @@ impl Daemon {
             .arg(root)
             .output()
             .unwrap();
-        assert!(init.status.success(), "{}", String::from_utf8_lossy(&init.stderr));
+        assert!(
+            init.status.success(),
+            "{}",
+            String::from_utf8_lossy(&init.stderr)
+        );
         let mut cmd = Command::new(BIN);
         cmd.args(["--daemon"]).arg(root).arg("127.0.0.1:0");
         for name in [
@@ -156,15 +160,30 @@ fn absent_presence_auth_validation_and_unconfigured_tts() {
         .unwrap();
     assert_eq!(foreign.status(), 403);
 
-    assert_eq!(d.post("/api/presence/probe", &json!({"text": "   "})).status(), 400);
     assert_eq!(
-        d.post("/api/presence/probe", &json!({"text": "hi", "extra": 1})).status(),
+        d.post("/api/presence/probe", &json!({"text": "   "}))
+            .status(),
+        400
+    );
+    assert_eq!(
+        d.post("/api/presence/probe", &json!({"text": "hi", "extra": 1}))
+            .status(),
         422
     );
-    assert_eq!(d.post("/api/presence/probe", &json!({"text": "hi"})).status(), 409);
+    assert_eq!(
+        d.post("/api/presence/probe", &json!({"text": "hi"}))
+            .status(),
+        409
+    );
 
-    assert_eq!(d.post("/api/voice/tts", &json!({"text": "hello"})).status(), 503);
-    assert_eq!(d.post("/api/voice/tts", &json!({"id": "missing"})).status(), 404);
+    assert_eq!(
+        d.post("/api/voice/tts", &json!({"text": "hello"})).status(),
+        503
+    );
+    assert_eq!(
+        d.post("/api/voice/tts", &json!({"id": "missing"})).status(),
+        404
+    );
     assert_eq!(d.post("/api/voice/tts", &json!({})).status(), 400);
 }
 
@@ -174,7 +193,10 @@ fn fallback_tts_streams_pcm_from_fake_upstream() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(
         &tmp.path().join("state"),
-        &[("VOICE_TTS_ENDPOINT", &endpoint), ("CRAFTMAX_MODEL_KEY", "model-key-fixture")],
+        &[
+            ("VOICE_TTS_ENDPOINT", &endpoint),
+            ("CRAFTMAX_MODEL_KEY", "model-key-fixture"),
+        ],
     );
     let response = d.post("/api/voice/tts", &json!({"text": "hello"}));
     assert_eq!(response.status(), 200);
@@ -184,8 +206,14 @@ fn fallback_tts_streams_pcm_from_fake_upstream() {
     );
     assert_eq!(response.headers()["cache-control"], "no-store");
     assert_eq!(response.bytes().unwrap().as_ref(), PCM);
-    assert_eq!(seen.lock().unwrap().as_slice(), ["Bearer model-key-fixture"]);
-    assert_eq!(d.post("/api/voice/tts", &json!({"id": "nope"})).status(), 404);
+    assert_eq!(
+        seen.lock().unwrap().as_slice(),
+        ["Bearer model-key-fixture"]
+    );
+    assert_eq!(
+        d.post("/api/voice/tts", &json!({"id": "nope"})).status(),
+        404
+    );
 }
 
 #[test]
@@ -199,5 +227,8 @@ fn custom_model_endpoint_never_leaks_model_key_to_default_tts() {
         ],
     );
     // Only the custom-endpoint key exists, so the default OpenAI TTS target stays unconfigured.
-    assert_eq!(d.post("/api/voice/tts", &json!({"text": "hello"})).status(), 503);
+    assert_eq!(
+        d.post("/api/voice/tts", &json!({"text": "hello"})).status(),
+        503
+    );
 }

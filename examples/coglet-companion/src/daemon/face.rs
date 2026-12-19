@@ -43,8 +43,13 @@ fn tts_config_and_secret() -> Option<(String, String)> {
         return Some((endpoint, model_key.or(openai_key)?));
     }
     let custom = non_empty_env("CRAFTMAX_MODEL_URL").is_some()
-        || non_empty_env("OPENAI_BASE_URL").is_some_and(|b| !b.starts_with("https://api.openai.com"));
-    let key = if custom { openai_key } else { model_key.or(openai_key) }?;
+        || non_empty_env("OPENAI_BASE_URL")
+            .is_some_and(|b| !b.starts_with("https://api.openai.com"));
+    let key = if custom {
+        openai_key
+    } else {
+        model_key.or(openai_key)
+    }?;
     Some(("https://api.openai.com/v1/audio/speech".into(), key))
 }
 fn tts_config() -> Option<PcmSynthesizerConfig> {
@@ -59,12 +64,17 @@ pub(super) async fn start(
     root: &std::path::Path,
     telemetry: &crate::telemetry::Shared,
     events: &broadcast::Sender<Value>,
-) -> Result<(Face, Option<(FacePresenceHost, mpsc::Receiver<FaceInbound>)>)> {
+) -> Result<(
+    Face,
+    Option<(FacePresenceHost, mpsc::Receiver<FaceInbound>)>,
+)> {
     let Some(device) = non_empty_env("SOFTMAX_DEVICE_ID") else {
         return Ok((Face::default(), None));
     };
     let bytes: [u8; 32] = (device.len() == 64
-        && device.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+        && device
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
     .then(|| hex::decode(&device).ok())
     .flatten()
     .and_then(|b| b.try_into().ok())
@@ -81,7 +91,11 @@ pub(super) async fn start(
         Some(config) => Some(
             FaceTts::new(
                 config,
-                Arc::new(|_| tts_config_and_secret().map(|(_, k)| k).ok_or_else(|| "tts secret unavailable".to_string())),
+                Arc::new(|_| {
+                    tts_config_and_secret()
+                        .map(|(_, k)| k)
+                        .ok_or_else(|| "tts secret unavailable".to_string())
+                }),
             )
             .map_err(|e| e.to_string())?,
         ),
@@ -101,11 +115,16 @@ pub(super) async fn start(
     let pairing = host.pairing();
     let inbound = host.take_inbound().ok_or("face inbound unavailable")?;
     if let Ok(mut t) = telemetry.lock() {
-        t.face_pairing = json!({"hub":pairing.hub,"device":pairing.device,"addresses":pairing.addresses});
+        t.face_pairing =
+            json!({"hub":pairing.hub,"device":pairing.device,"addresses":pairing.addresses});
         t.presence = snapshot_json(&handle.presence_snapshot());
     }
     // `presence.changed` mirrors `fabric.event`: broadcast only, never retained.
-    let (mut rx, tel, ev) = (host.service().subscribe(), telemetry.clone(), events.clone());
+    let (mut rx, tel, ev) = (
+        host.service().subscribe(),
+        telemetry.clone(),
+        events.clone(),
+    );
     tokio::spawn(async move {
         while let Ok(snapshot) = rx.recv().await {
             let data = snapshot_json(&snapshot);
@@ -115,11 +134,20 @@ pub(super) async fn start(
             let _ = ev.send(json!({"type":"presence.changed","data":data}));
         }
     });
-    Ok((Face { handle: Some(handle), binding: Default::default() }, Some((host, inbound))))
+    Ok((
+        Face {
+            handle: Some(handle),
+            binding: Default::default(),
+        },
+        Some((host, inbound)),
+    ))
 }
 
 fn bound_to(face: &Face, t: &str) -> bool {
-    face.binding.lock().ok().is_some_and(|b| b.as_ref().is_some_and(|b| b.face_turn_id == t))
+    face.binding
+        .lock()
+        .ok()
+        .is_some_and(|b| b.as_ref().is_some_and(|b| b.face_turn_id == t))
 }
 fn bind(face: &Face, correlation_id: &str, turn: &str, emitted: bool) {
     if let Ok(mut b) = face.binding.lock() {
@@ -146,11 +174,19 @@ async fn refuse(face: &Face, turn: &str) {
 async fn admit(api: &Api, t_in: String, text: String) {
     let face = &api.face;
     let active = api.telemetry.lock().ok().and_then(|t| {
-        t.product["active"]["correlation"].as_str().map(str::to_owned)
+        t.product["active"]["correlation"]
+            .as_str()
+            .map(str::to_owned)
     });
     if let Some(c1) = active {
         bind(face, &c1, &t_in, false);
-        match api.submit(Command::Steer { turn: c1, text: text.clone() }).await {
+        match api
+            .submit(Command::Steer {
+                turn: c1,
+                text: text.clone(),
+            })
+            .await
+        {
             Ok(_) => return,
             Err(e) if e.contains("not active or settled") => (),
             Err(_) => return refuse(face, &t_in).await,
@@ -158,19 +194,36 @@ async fn admit(api: &Api, t_in: String, text: String) {
     }
     let c_new = hex::encode(&iroh::SecretKey::generate().to_bytes()[..16]);
     bind(face, &c_new, &t_in, false);
-    let fence = api.telemetry.lock().ok().and_then(|t| t.ingress_fence().ok());
+    let fence = api
+        .telemetry
+        .lock()
+        .ok()
+        .and_then(|t| t.ingress_fence().ok());
     let command = match fence {
         Some(fence) => Command::Ingress {
-            turn: c_new.clone(), steer_turn: None, allow_new: true, allow_steer: false,
-            text: text.clone(), fence, source: Some("voice".into()), timing: None,
+            turn: c_new.clone(),
+            steer_turn: None,
+            allow_new: true,
+            allow_steer: false,
+            text: text.clone(),
+            fence,
+            source: Some("voice".into()),
+            timing: None,
         },
-        None => Command::Voice { turn: c_new.clone(), text: text.clone() },
+        None => Command::Voice {
+            turn: c_new.clone(),
+            text: text.clone(),
+        },
     };
     match api.submit(command).await {
         Ok(_) => (),
         Err(e) if e.contains("busy") || e.contains("turn changed") => {
             // Lost a race with a newly started mission: steer once.
-            let active = api.telemetry.lock().ok().and_then(|t| t.product["active"]["correlation"].as_str().map(str::to_owned));
+            let active = api.telemetry.lock().ok().and_then(|t| {
+                t.product["active"]["correlation"]
+                    .as_str()
+                    .map(str::to_owned)
+            });
             match active {
                 Some(c1) => {
                     bind(face, &c1, &t_in, false);
@@ -190,9 +243,23 @@ async fn stream_actions(h: &FaceHandle, turn: &str, actions: &[&Value]) -> bool 
     for a in actions {
         match a["capability"].as_str() {
             Some("face.mood") => {
-                let (n, i, d) = (a["args"]["name"].as_str(), a["args"]["intensity"].as_u64(), a["args"]["duration_ms"].as_u64());
+                let (n, i, d) = (
+                    a["args"]["name"].as_str(),
+                    a["args"]["intensity"].as_u64(),
+                    a["args"]["duration_ms"].as_u64(),
+                );
                 if let (Some(name), Some(intensity), Some(duration_ms)) = (n, i, d) {
-                    any |= h.mood(turn, Mood { name: name.into(), intensity: intensity as u32, duration_ms: duration_ms as u32 }).await.unwrap_or(false);
+                    any |= h
+                        .mood(
+                            turn,
+                            Mood {
+                                name: name.into(),
+                                intensity: intensity as u32,
+                                duration_ms: duration_ms as u32,
+                            },
+                        )
+                        .await
+                        .unwrap_or(false);
                 }
             }
             Some("face.say") => {
@@ -209,15 +276,38 @@ async fn stream_actions(h: &FaceHandle, turn: &str, actions: &[&Value]) -> bool 
 /// Inspect every committed journal; `25s` post-speech idle closes long-build turns.
 async fn on_journal(face: &Face, journal: &Value) {
     let Some(h) = &face.handle else { return };
-    let actions: Vec<&Value> = journal["actions"].as_array().into_iter().flatten().collect();
-    let c1 = journal["events"].as_array().into_iter().flatten().find_map(|e| e["correlation_id"].as_str())
+    let actions: Vec<&Value> = journal["actions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .collect();
+    let c1 = journal["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find_map(|e| e["correlation_id"].as_str())
         .or_else(|| actions.iter().find_map(|a| a["correlation_id"].as_str()))
         .map(str::to_owned);
-    let cancel = journal["events"].as_array().into_iter().flatten().any(|e| e["kind"] == "host.cancel");
-    let terminal = cancel || actions.iter().any(|a| a["capability"] == "product.report" && a["args"]["intent_status"] != "working");
-    let speech: Vec<&Value> = actions.iter().copied().filter(|a| matches!(a["capability"].as_str(), Some("face.say" | "face.mood"))).collect();
+    let cancel = journal["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|e| e["kind"] == "host.cancel");
+    let terminal = cancel
+        || actions.iter().any(|a| {
+            a["capability"] == "product.report" && a["args"]["intent_status"] != "working"
+        });
+    let speech: Vec<&Value> = actions
+        .iter()
+        .copied()
+        .filter(|a| matches!(a["capability"].as_str(), Some("face.say" | "face.mood")))
+        .collect();
     let matched = face.binding.lock().ok().and_then(|b| {
-        b.as_ref().filter(|b| c1.as_deref() == Some(b.correlation_id.as_str()) || (cancel && c1.is_none())).map(|b| b.face_turn_id.clone())
+        b.as_ref()
+            .filter(|b| {
+                c1.as_deref() == Some(b.correlation_id.as_str()) || (cancel && c1.is_none())
+            })
+            .map(|b| b.face_turn_id.clone())
     });
     if let Some(turn) = matched {
         if stream_actions(h, &turn, &speech).await {
@@ -229,8 +319,17 @@ async fn on_journal(face: &Face, journal: &Value) {
             }
         }
         if terminal {
-            let emitted = face.binding.lock().ok().and_then(|mut b| b.take()).is_some_and(|b| b.emitted_any);
-            let _ = if emitted { h.finish_turn(&turn).await } else { h.fail_turn(&turn).await };
+            let emitted = face
+                .binding
+                .lock()
+                .ok()
+                .and_then(|mut b| b.take())
+                .is_some_and(|b| b.emitted_any);
+            let _ = if emitted {
+                h.finish_turn(&turn).await
+            } else {
+                h.fail_turn(&turn).await
+            };
         }
     } else if !speech.is_empty() && h.is_face_present() {
         let turn = uuid_v4();
@@ -246,11 +345,20 @@ async fn on_journal(face: &Face, journal: &Value) {
     }
 }
 fn uuid_v4() -> String {
-    let mut b: [u8; 16] = iroh::SecretKey::generate().to_bytes()[..16].try_into().unwrap_or([7; 16]);
+    let mut b: [u8; 16] = iroh::SecretKey::generate().to_bytes()[..16]
+        .try_into()
+        .unwrap_or([7; 16]);
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h = hex::encode(b);
-    format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32])
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..32]
+    )
 }
 
 pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receiver<FaceInbound>) {
@@ -292,7 +400,9 @@ pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receive
                 }
                 FaceInbound::Cancel { turn_id } => {
                     if bound_to(&api.face, &turn_id) {
-                        if let Ok(mut b) = api.face.binding.lock() { *b = None; }
+                        if let Ok(mut b) = api.face.binding.lock() {
+                            *b = None;
+                        }
                     }
                 }
             }
@@ -309,7 +419,11 @@ pub(super) async fn presence(State(api): State<Api>, headers: HeaderMap) -> Resp
     if let Some(denied) = guard(&headers, &api) {
         return denied;
     }
-    let value = api.face.handle.as_ref().map(|h| snapshot_json(&h.presence_snapshot()))
+    let value = api
+        .face
+        .handle
+        .as_ref()
+        .map(|h| snapshot_json(&h.presence_snapshot()))
         .unwrap_or_else(|| json!({"face_present":false}));
     Json(value).into_response()
 }
@@ -319,7 +433,11 @@ pub(super) async fn presence(State(api): State<Api>, headers: HeaderMap) -> Resp
 pub(super) struct Probe {
     text: String,
 }
-pub(super) async fn probe(State(api): State<Api>, headers: HeaderMap, Json(body): Json<Probe>) -> Response {
+pub(super) async fn probe(
+    State(api): State<Api>,
+    headers: HeaderMap,
+    Json(body): Json<Probe>,
+) -> Response {
     if let Some(denied) = guard(&headers, &api) {
         return denied;
     }
@@ -349,16 +467,31 @@ pub(super) struct Tts {
     #[allow(dead_code)]
     format: Option<String>,
 }
-pub(super) async fn tts(State(api): State<Api>, headers: HeaderMap, Json(body): Json<Tts>) -> Response {
+pub(super) async fn tts(
+    State(api): State<Api>,
+    headers: HeaderMap,
+    Json(body): Json<Tts>,
+) -> Response {
     if let Some(denied) = guard(&headers, &api) {
         return denied;
     }
-    if body.id.is_some() && api.face.handle.as_ref().is_some_and(FaceHandle::is_face_present) {
+    if body.id.is_some()
+        && api
+            .face
+            .handle
+            .as_ref()
+            .is_some_and(FaceHandle::is_face_present)
+    {
         return ingress::refusal(StatusCode::CONFLICT, "active Face owns speech output");
     }
     let text = match (&body.text, &body.id) {
         (Some(t), _) => t.clone(),
-        (None, Some(id)) => match api.telemetry.lock().map_err(|_| "inspection poisoned".to_string()).and_then(|t| t.cogent_chat_text(id)) {
+        (None, Some(id)) => match api
+            .telemetry
+            .lock()
+            .map_err(|_| "inspection poisoned".to_string())
+            .and_then(|t| t.cogent_chat_text(id))
+        {
             Ok(Some(t)) => t,
             Ok(None) => return ingress::refusal(StatusCode::NOT_FOUND, "no such cogent chat"),
             Err(e) => return ingress::refusal(StatusCode::INTERNAL_SERVER_ERROR, e),
@@ -368,7 +501,8 @@ pub(super) async fn tts(State(api): State<Api>, headers: HeaderMap, Json(body): 
     let (Some(config), Some((_, key))) = (tts_config(), tts_config_and_secret()) else {
         return ingress::refusal(StatusCode::SERVICE_UNAVAILABLE, "tts unconfigured");
     };
-    let request = PcmSynthesizer::new(config).and_then(|s| s.request(&mut |_: &str| Ok(key.clone()), &text));
+    let request =
+        PcmSynthesizer::new(config).and_then(|s| s.request(&mut |_: &str| Ok(key.clone()), &text));
     let Ok(request) = request else {
         return ingress::refusal(StatusCode::BAD_REQUEST, "invalid tts text");
     };
