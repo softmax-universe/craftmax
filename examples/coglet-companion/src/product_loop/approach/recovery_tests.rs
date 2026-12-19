@@ -566,6 +566,9 @@ fn floor_layer_under_helper_is_approached_from_above_not_from_inside_terrain() {
     let gotos: Vec<_> = calls.iter().filter(|c| c["method"] == "mc.goto").collect();
     assert!(!gotos.is_empty(), "{calls:?}");
     for goto in &gotos {
-        assert!(goto["params"]["args"]["y"].as_i64().unwrap() > 76, "{gotos:?}");
+        assert!(
+            goto["params"]["args"]["y"].as_i64().unwrap() > 76,
+            "{gotos:?}"
+        );
     }
 }
