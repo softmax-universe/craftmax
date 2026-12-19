@@ -1,9 +1,15 @@
 """Stdlib guards for CI event isolation and the native shard contract."""
+import io
 import itertools
+import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import textwrap
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / '.github/workflows'
@@ -59,9 +65,12 @@ class WorkflowContract(unittest.TestCase):
                 self.assertEqual(first[0] == second[0], expected)
                 self.assertEqual(first[1], expected)
 
-    def test_native_queue_coverage_and_summary(self):
+    def test_native_post_merge_coverage_and_summary(self):
         text = (WORKFLOWS / 'factory-companion.yml').read_text()
-        self.assertIn('\n  merge_group:\n', text.split('\npermissions:')[0])
+        triggers = text.split('\npermissions:')[0]
+        self.assertIn('\n  push:\n    branches: [main]', triggers)
+        self.assertIn('\n  workflow_dispatch:', triggers)
+        self.assertNotRegex(triggers, r'(?m)^  (pull_request|pull_request_target|merge_group):')
         self.assertIn('needs: [build-companion, flightdeck-and-smoke, rust-tests]', text)
         self.assertIn('if: always()', text)
         script = text.split('      - name: Verify every factory-companion shard succeeded\n', 1)[1].split('run: |\n', 1)[1]
@@ -93,10 +102,30 @@ class WorkflowContract(unittest.TestCase):
             self.assertIn(f'examples/coglet-companion/.source/coglet/coglets/{guest}/manifest.json', text)
         self.assertIn('chmod +x "$COGLET_BIN"', text)
 
-    def test_three_dot_changes_filter(self):
+    def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
-        self.assertIn('/compare/{base}...{head}', text)
-        self.assertNotIn('/compare/{base}..{head}', text)
+        script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
+        env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
+                   GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
+        all_suites = {'driver', 'connector', 'adapter', 'minds', 'evals'}
+        docs = {'filename': 'README.md'}
+        rename = {'status': 'renamed', 'filename': 'adapter/new', 'previous_filename': 'connector/old'}
+        for entry, expected in [
+            (rename, {'driver', 'connector', 'adapter'}),
+            ({'filename': None}, all_suites),
+            ({'filename': 'docs/../adapter/x'}, all_suites),
+            ({'filename': 'docs/new', 'status': 'renamed'}, all_suites),
+            ({**rename, 'previous_filename': ''}, all_suites),
+            ({'filename': 'docs/new', 'previous_filename': 42}, all_suites),
+        ]:
+            response = io.BytesIO(json.dumps({'files': [docs, entry]}).encode())
+            with self.subTest(entry=entry), tempfile.NamedTemporaryFile() as output, \
+                    patch.dict(os.environ, env, GITHUB_OUTPUT=output.name), \
+                    patch('urllib.request.urlopen', return_value=response) as compare:
+                exec(script, {})
+                self.assertEqual(compare.call_args.args[0].full_url, 'https://api.github.com/repos/org/repo/compare/base...head')
+                results = dict(line.split('=') for line in output.read().decode().splitlines())
+                self.assertEqual({name for name, run in results.items() if run == 'true'}, expected)
 
 
 if __name__ == '__main__':

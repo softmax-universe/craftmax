@@ -97,9 +97,22 @@ jobs:
               headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN']}
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as response:
                   files = json.load(response)['files']
-              if not files or len(files) >= 300:
+              if not isinstance(files, list) or not files or len(files) >= 300:
                   return None
-              return {path for f in files for path in (f['filename'], f.get('previous_filename')) if path}
+              paths = set()
+              for entry in files:
+                  if not isinstance(entry, dict):
+                      return None
+                  names = [entry.get('filename')]
+                  if entry.get('status') == 'renamed' or 'previous_filename' in entry:
+                      names.append(entry.get('previous_filename'))
+                  for name in names:
+                      if not isinstance(name, str) or not name.strip() or '\0' in name:
+                          return None
+                      if any(part in ('', '.', '..') for part in name.split('/')):
+                          return None
+                      paths.add(name)
+              return paths
 
           try:
               paths = changed_paths()
