@@ -234,6 +234,14 @@
       }
     ]
   },
+  "ops/load/arrival-profile.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "f3d83b722fe1b6cfcb4d4e2146708361f8401a2cf37ffdd397d18229a66624be",
+    "callsSignature": "6c0bd4cc78491da10ff68e928a40eadbd0d0fb213ed43a30cb59fd64158586fd",
+    "callCount": 20,
+    "sendSites": [],
+    "imports": []
+  },
   "ops/load/capture.mjs": {
     "classification": "fixture-only",
     "executableSignature": "e6d95fe3104f7a961e5f5ec646a4df37698f96d46298b6784775b2764f6c0af5",
@@ -275,9 +283,9 @@
   },
   "ops/load/fleet.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "151349d1087287cdad31e4cf43582ca7b7d7f2b07611054c33220335eddf6c32",
-    "callsSignature": "b2cf4f18471a9a719a53df68a525b456b9018d6f7bfb4fb65bddcd2be0daaf43",
-    "callCount": 120,
+    "executableSignature": "658b76bd867a3fd390893589ab57031a79f626683515c6ae22b7f058f3468dcd",
+    "callsSignature": "f6c9f6c4450d491023ee14ecd1307b19d547f03d3bd70db89aa807da88fffc55",
+    "callCount": 224,
     "sendSites": [
       {
         "context": "<module>/runFleet",
@@ -296,6 +304,24 @@
         "callee": "observed.act",
         "type": "CallExpression",
         "signature": "bfde753a581c33e1afb739871fce329b6b5a15fbe2a738b2ebebca701d636c57"
+      },
+      {
+        "context": "<module>/runArrivalFleet/callbacks",
+        "callee": "e.latest.send",
+        "type": "CallExpression",
+        "signature": "37d0b7b72e63b6c2461ba196ef740939c34eb0113fe54525f8a3bb347bb7cd98"
+      },
+      {
+        "context": "<module>/runArrivalFleet/callbacks/task",
+        "callee": "e.latest.send",
+        "type": "CallExpression",
+        "signature": "37d0b7b72e63b6c2461ba196ef740939c34eb0113fe54525f8a3bb347bb7cd98"
+      },
+      {
+        "context": "<module>/runArrivalFleet/callbacks/task/out",
+        "callee": "observed.act",
+        "type": "CallExpression",
+        "signature": "88ca44ad410db7ca5bc93b1d386b18f85a6aed8649682b8af00eaa01f8c6e1e0"
       }
     ],
     "imports": [
@@ -352,6 +378,12 @@
         "specifier": "../metrics/metrics.mjs",
         "target": "ops/metrics/metrics.mjs",
         "signature": "4832a46d8dbfc3873977195ec2cade87f855097f830496c8bec9559aa9b77534"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./arrival-profile.mjs",
+        "target": "ops/load/arrival-profile.mjs",
+        "signature": "d2bee7ce143f6888666e7854d0b36a8b35d769d990d77fd0e97039503109bdc7"
       }
     ]
   },
