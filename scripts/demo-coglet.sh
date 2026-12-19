@@ -79,8 +79,17 @@ NODE
 )" || exit $?
   eval "$port_exports"
 fi
-# The coglet runtime owns Softmax pairing (FacePresenceHost); Flightdeck stays a read-only observer.
-if [[ "$smoke" == 0 && ( "$with_softmax" == 1 || -n "${SOFTMAX_DEVICE_ID:-}" ) ]]; then
+# Shared Hub takes precedence over standalone pairing, even with --with-softmax.
+# Isolated/smoke runs must never register with a developer's live Hub.
+hub_sock="${COGLET_HUB_DOMAINS_SOCK:-$HOME/Library/Application Support/Softmax/hub/domains.sock}"
+if [[ "$smoke" == 1 || "$isolated" == 1 ]]; then
+  with_softmax=0
+  unset COGLET_HUB_DOMAINS_SOCK SOFTMAX_DEVICE_ID SOFTMAX_FACE_BIND SOFTMAX_FACE_KEY_PATH
+elif [[ -n "${COGLET_HUB_DOMAINS_SOCK:-}" || -S "$hub_sock" ]]; then
+  export COGLET_HUB_DOMAINS_SOCK="$hub_sock"
+  unset SOFTMAX_DEVICE_ID SOFTMAX_FACE_BIND SOFTMAX_FACE_KEY_PATH
+  with_softmax=0
+elif [[ "$with_softmax" == 1 || -n "${SOFTMAX_DEVICE_ID:-}" ]]; then
   with_softmax=1
   if [[ ! "${SOFTMAX_DEVICE_ID:-}" =~ ^[0-9a-f]{64}$ ]]; then
     echo 'SOFTMAX_DEVICE_ID must be 64 lowercase hex characters' >&2; exit 2

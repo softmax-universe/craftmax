@@ -1,4 +1,7 @@
 //! Black-box tests launch one real native daemon, not a replacement engine.
+#[cfg(unix)]
+#[path = "support/hub_domain.rs"]
+mod hub_domain;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::{
@@ -34,6 +37,13 @@ impl Daemon {
         Self::open(root, fabric)
     }
     fn open(root: &std::path::Path, fabric: Option<(&str, &std::path::Path)>) -> Self {
+        Self::open_hub(root, fabric, None)
+    }
+    fn open_hub(
+        root: &std::path::Path,
+        fabric: Option<(&str, &std::path::Path)>,
+        hub: Option<&std::path::Path>,
+    ) -> Self {
         let mut cmd = Command::new(BIN);
         cmd.args(["--daemon"])
             .arg(root)
@@ -51,6 +61,7 @@ impl Daemon {
             .env_remove("RCON_PORT")
             .env_remove("RCON_PASSWORD")
             .env_remove("MC_HOST")
+            .env_remove("COGLET_HUB_DOMAINS_SOCK")
             .env_remove("SOFTMAX_DEVICE_ID")
             .env_remove("SOFTMAX_FACE_BIND")
             .env_remove("SOFTMAX_FACE_KEY_PATH")
@@ -59,6 +70,9 @@ impl Daemon {
         if let Some((url, file)) = fabric {
             cmd.env("CRAFTMAX_FABRIC_URL", url)
                 .env("ADAPTER_TOKEN_FILE", file);
+        }
+        if let Some(socket) = hub {
+            cmd.env("COGLET_HUB_DOMAINS_SOCK", socket);
         }
         let mut child = cmd.spawn().unwrap();
         let stdout = child.stdout.take().unwrap();

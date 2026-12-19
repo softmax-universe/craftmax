@@ -956,6 +956,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let face_pairing=telemetry.lock().map(|t|t.face_pairing.clone()).unwrap_or_default();
         let api=Api { face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         if let Some((host,inbound))=face_host { face::spawn(api.clone(),host,inbound); }
+        face::spawn_domain(api.clone());
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
