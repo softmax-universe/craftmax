@@ -22,6 +22,39 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
     // failure cannot race the admission utterance's one-frame assertion.
     let model = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let model_url = format!("http://{}/v1/chat/completions", model.local_addr().unwrap());
+    // Answer the bound greeting through Fast, then return the listener so the
+    // unbound planner request below can be held until cancellation.
+    let greeting = tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut request, _) = model.accept().await.unwrap();
+        let mut bytes = Vec::new();
+        let mut chunk = [0; 8192];
+        loop {
+            let n = request.read(&mut chunk).await.unwrap();
+            assert!(n > 0, "bound greeting request closed before its body");
+            bytes.extend_from_slice(&chunk[..n]);
+            if let Some(end) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+                let header = String::from_utf8_lossy(&bytes[..end]);
+                let length = header
+                    .lines()
+                    .find_map(|line| {
+                        let (name, value) = line.split_once(':')?;
+                        name.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().unwrap())
+                    })
+                    .unwrap();
+                if bytes.len() >= end + 4 + length {
+                    break;
+                }
+            }
+        }
+        let body = json!({"choices":[{"message":{"role":"assistant","content":
+            json!({"route":"answer","concierge_reply":"Hello from Pip."}).to_string()
+        },"finish_reason":"stop"}]})
+        .to_string();
+        request.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
+        model
+    });
     let d = tokio::task::spawn_blocking(move || {
         let init = Command::new(BIN)
             .args(["--init", "--approve-bootstrap"])
@@ -118,6 +151,10 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
     assert_eq!(done["id"], "request-bound");
     assert_eq!(done["turn_id"], "hub-bound-turn");
     assert_eq!(done["kind"], "done");
+    let model = tokio::time::timeout(Duration::from_secs(10), greeting)
+        .await
+        .unwrap()
+        .unwrap();
 
     // A journal without a Hub request exercises the proactive routing path.
     let d = tokio::task::spawn_blocking(move || {

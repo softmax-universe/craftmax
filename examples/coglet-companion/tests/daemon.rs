@@ -84,7 +84,8 @@ impl Daemon {
         }
         if let Some(url) = model_url {
             cmd.env("CRAFTMAX_MODEL_URL", url)
-                .env("CRAFTMAX_MODEL_KEY", "fixture-key");
+                .env("CRAFTMAX_MODEL_KEY", "fixture-key")
+                .env("CRAFTMAX_FAST_MODEL", "fixture-fast");
         }
         let mut child = cmd.spawn().unwrap();
         let stdout = child.stdout.take().unwrap();
