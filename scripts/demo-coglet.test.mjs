@@ -267,7 +267,7 @@ test('nonflat helper clearance rejects obstructions without editing them or hidi
 
 test('launcher world defaults keep smoke, CI and Paper flat, and respect explicit selection', () => {
   const source = readFileSync('scripts/demo-coglet.sh', 'utf8');
-  const selection = source.slice(source.indexOf('if [[ "$smoke" == 1 ||'), source.indexOf('export BIND='));
+  const selection = source.slice(source.indexOf('if [[ "$smoke" == 1 ||', source.indexOf('# Before downloads')), source.indexOf('export BIND='));
   for (const [arg, env, expected] of [['', {}, 'populated'], ['--smoke', {}, 'flat'], ['', { CI: 'true' }, 'flat'],
     ['', { CRAFTMAX_SERVER_ADAPTER: 'paper' }, 'flat'], ['--smoke', { CRAFTMAX_WORLD_PRESET: 'populated' }, 'populated']]) {
     const result = spawnSync('bash', ['-c', `smoke=0; [[ "$1" != --smoke ]] || smoke=1; ${selection}\necho "$CRAFTMAX_WORLD_PRESET"`, 'test', arg],

@@ -14,6 +14,9 @@ use std::{
     time::Instant,
 };
 
+#[cfg(unix)]
+mod domain;
+
 const IDLE: Duration = Duration::from_secs(25);
 
 struct ActiveFaceTurn {
@@ -25,10 +28,61 @@ struct ActiveFaceTurn {
 #[derive(Clone, Default)]
 pub(crate) struct Face {
     handle: Option<FaceHandle>,
+    domain: Arc<Mutex<Option<mpsc::Sender<Value>>>>,
+    hub_mode: bool,
+    hub_present: Arc<std::sync::atomic::AtomicBool>,
+    domain_request: Arc<Mutex<Option<(String, String)>>>,
     binding: Arc<Mutex<Option<ActiveFaceTurn>>>,
     /// Serializes turn admission so rapid `FaceInbound::Turn`s cannot race the active
     /// correlation or overwrite `binding` before `api.submit` commits.
     admission: Arc<tokio::sync::Mutex<()>>,
+}
+
+pub(super) fn spawn_domain(api: Api) {
+    #[cfg(unix)]
+    if api.face.hub_mode {
+        if let Some(path) = non_empty_env("COGLET_HUB_DOMAINS_SOCK") { domain::spawn(api, path); }
+    }
+}
+impl Face {
+    async fn send_domain(&self, turn: &str, mut frame: Value) -> bool {
+        let request = self.domain_request.lock().ok().and_then(|r| r.clone());
+        if let Some((t, id)) = request.filter(|(t, _)| t == turn) {
+            frame["id"] = json!(id);
+            frame["turn_id"] = json!(t);
+        } else {
+            // Proactive messages use the Hub's durable event routing path.
+            frame = json!({"kind":"proactive","event":{
+                "kind":"minecraft.update","seq":1,"logical_time":1,
+                "correlation_id":hex::encode(&iroh::SecretKey::generate().to_bytes()[..16]),
+                "payload":frame}});
+        }
+        let sender = self.domain.lock().ok().and_then(|s| s.clone());
+        sender.is_some_and(|s| s.try_send(frame).is_ok())
+    }
+    async fn speak(&self, turn: &str, text: &str, final_chunk: bool) -> std::result::Result<bool, FacePresenceError> {
+        if let Some(h) = &self.handle { return h.speak(turn, text, final_chunk).await; }
+        Ok(self.send_domain(turn, json!({"kind":"speech","text":text,"final_chunk":final_chunk})).await)
+    }
+    async fn mood(&self, turn: &str, mood: Mood) -> std::result::Result<bool, FacePresenceError> {
+        if let Some(h) = &self.handle { return h.mood(turn, mood).await; }
+        Ok(self.send_domain(turn, json!({"kind":"mood","mood":{"name":mood.name,"intensity":mood.intensity,"duration_ms":mood.duration_ms}})).await)
+    }
+    async fn finish(&self, turn: &str, ok: bool) {
+        let _ = self.send_domain(turn, json!({"kind":if ok {"done"} else {"error"},"code":"ConversationError"})).await;
+        if let Ok(mut r) = self.domain_request.lock() { if r.as_ref().is_some_and(|(t,_)| t == turn) { *r = None; } }
+    }
+    async fn finish_turn(&self, turn: &str) -> std::result::Result<bool, FacePresenceError> {
+        if let Some(h) = &self.handle { return h.finish_turn(turn).await; }
+        self.finish(turn, true).await; Ok(true)
+    }
+    async fn fail_turn(&self, turn: &str) -> std::result::Result<bool, FacePresenceError> {
+        if let Some(h) = &self.handle { return h.fail_turn(turn).await; }
+        self.finish(turn, false).await; Ok(true)
+    }
+    fn is_face_present(&self) -> bool {
+        self.handle.as_ref().is_some_and(FaceHandle::is_face_present) || self.hub_present.load(std::sync::atomic::Ordering::SeqCst)
+    }
 }
 
 fn non_empty_env(name: &str) -> Option<String> {
@@ -103,6 +157,9 @@ pub(super) async fn start(
     Face,
     Option<(FacePresenceHost, mpsc::Receiver<FaceInbound>)>,
 )> {
+    if non_empty_env("COGLET_HUB_DOMAINS_SOCK").is_some() {
+        return Ok((Face { hub_mode: true, ..Face::default() }, None));
+    }
     let Some(device) = non_empty_env("SOFTMAX_DEVICE_ID") else {
         return Ok((Face::default(), None));
     };
@@ -173,6 +230,10 @@ pub(super) async fn start(
             handle: Some(handle),
             binding: Default::default(),
             admission: Default::default(),
+            domain: Default::default(),
+            hub_mode: false,
+            hub_present: Default::default(),
+            domain_request: Default::default(),
         },
         Some((host, inbound)),
     ))
@@ -195,6 +256,7 @@ fn bind(face: &Face, correlation_id: &str, turn: &str, emitted: bool) {
     }
 }
 async fn refuse(face: &Face, turn: &str) {
+    if face.hub_mode { face.finish(turn, false).await; }
     if bound_to(face, turn) {
         if let Ok(mut b) = face.binding.lock() {
             *b = None;
@@ -273,7 +335,7 @@ async fn admit(api: &Api, t_in: String, text: String) {
     }
 }
 
-async fn stream_actions(h: &FaceHandle, turn: &str, actions: &[&Value]) -> bool {
+async fn stream_actions(h: &Face, turn: &str, actions: &[&Value]) -> bool {
     let mut any = false;
     for a in actions {
         match a["capability"].as_str() {
@@ -310,7 +372,8 @@ async fn stream_actions(h: &FaceHandle, turn: &str, actions: &[&Value]) -> bool 
 
 /// Inspect every committed journal; `25s` post-speech idle closes long-build turns.
 async fn on_journal(face: &Face, journal: &Value) {
-    let Some(h) = &face.handle else { return };
+    if face.handle.is_none() && !face.hub_mode { return; }
+    let h = face;
     let actions: Vec<&Value> = journal["actions"]
         .as_array()
         .into_iter()
@@ -440,6 +503,7 @@ pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receive
                         });
                     }
                 }
+                FaceInbound::ForegroundChanged { .. } => (),
                 FaceInbound::Cancel { turn_id } => {
                     if bound_to(&api.face, &turn_id) {
                         if let Ok(mut b) = api.face.binding.lock() {
@@ -461,12 +525,12 @@ pub(super) async fn presence(State(api): State<Api>, headers: HeaderMap) -> Resp
     if let Some(denied) = guard(&headers, &api) {
         return denied;
     }
-    let value = api
-        .face
-        .handle
-        .as_ref()
-        .map(|h| snapshot_json(&h.presence_snapshot()))
-        .unwrap_or_else(|| json!({"face_present":false}));
+    let value = if api.face.hub_mode {
+        api.telemetry.lock().map(|t| t.presence.clone()).unwrap_or_else(|_| json!({"face_present":false}))
+    } else {
+        api.face.handle.as_ref().map(|h| snapshot_json(&h.presence_snapshot()))
+            .unwrap_or_else(|| json!({"face_present":false}))
+    };
     Json(value).into_response()
 }
 
