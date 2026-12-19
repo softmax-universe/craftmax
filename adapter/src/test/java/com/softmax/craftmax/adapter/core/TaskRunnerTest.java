@@ -134,6 +134,8 @@ class TaskRunnerTest {
         now=25000; r.tick();
         assertEquals(1,results.size()); assertEquals("failed",results.getFirst().status());
         assertEquals("interrupted",results.getFirst().code());
+        // #1168: a bare interrupted receipt hid which path fired; the note must name the reflex.
+        assertEquals("reflex_suspension:lava",results.getFirst().note());
     }
     @Test void obstructedOrUnreachableIntermediateLegFallsBackToActualGoal() {
         var goals=new ArrayList<Vec3>();
