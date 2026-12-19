@@ -337,7 +337,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 .filter_map(|p| p["op"].as_str().map(|op| (op, &p["args"], p["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row))))).collect();
             let evidence = &row["outcome"]["result"]["evidence"];
             let removed_nothing = matches!(row["outcome"]["source"].as_str(), Some("actor" | "adapter")) && row["outcome"]["truncated"] != true
-                && evidence["completed_cells"].as_u64().or(evidence["completed"].as_u64()) == Some(0);
+                && evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64()).or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.

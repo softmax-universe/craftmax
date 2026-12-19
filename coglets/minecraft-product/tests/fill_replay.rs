@@ -511,3 +511,37 @@ fn sliced_parcels_do_not_make_undispatched_plan_steps_look_executed() {
         assert_eq!(acts(&h), acted, "undispatched clear reopened fill via parcel count, age={age}");
     }
 }
+
+/// An unrelated placement counts toward `completed_cells`, but only cells actually
+/// removed by clears can reopen a completed fill; a clear that removed nothing
+/// (zero-cell, or a sliced clear whose failure precedes any removal) must not.
+#[test]
+fn unrelated_actor_changes_and_failed_sliced_clear_do_not_reopen_floor() {
+    for age in [false, true] {
+        for removed in [Some(0), None] {
+            let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+            h.event(USER, "user.request", json!({"intent":"Rebuild floor","advertised_ops":["mc.fill_area","mc.clear_area","mc.goto","mc.place"]}), &corr).unwrap();
+            plan(&mut h, &corr, FILL);
+            receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+            let steps = json!([
+                {"skill":"place","args_json":"{\"block\":\"minecraft:stone\",\"x\":500,\"y\":80,\"z\":500}"},
+                {"skill":"clear_area","args_json":"{\"x\":393,\"x2\":396,\"y\":81,\"y2\":81,\"z\":9,\"z2\":12,\"floor_y\":80}"}
+            ]);
+            decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+            assert_eq!(h.actions.last().unwrap().capability, "actor.assign_program");
+            let id = h.actions.last().unwrap().id.clone();
+            let mut ev = json!({"completed_steps":1,"failed_step":1,"completed_cells":1});
+            if let Some(n) = removed { ev["removed_cells"] = json!(n); }
+            h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"timed_out","evidence":ev}}).to_string()}), &corr).unwrap();
+            if age { age_receipts(&mut h, &corr); }
+            let acted = acts(&h);
+            plan(&mut h, &corr, FILL);
+            if removed.is_some() {
+                assert_eq!(acts(&h), acted, "untouched floor reopened, age={age}");
+            } else {
+                // Legacy receipts without removal evidence stay conservative: replay allowed.
+                assert_eq!(acts(&h), acted + 1, "unknown removal must stay retryable, age={age}");
+            }
+        }
+    }
+}

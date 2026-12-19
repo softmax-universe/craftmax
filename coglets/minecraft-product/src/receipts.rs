@@ -121,7 +121,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
         }
-        for key in ["completed_cells", "completed", "completed_steps", "completed_plan_steps"] {
+        for key in ["completed_cells", "completed", "completed_steps", "completed_plan_steps", "removed_cells"] {
             if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {
                 result["evidence"][key] = n.clone();
             }

@@ -348,6 +348,8 @@ async fn run_steps(
     };
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
+    // Cells removed by clear steps only; placements must not count as removal evidence.
+    let mut removed_cells = 0u64;
     let mut changed = Vec::new();
     let mut prior_placed_cells = BTreeSet::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
@@ -382,6 +384,9 @@ async fn run_steps(
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     merge_changed(&mut changed, &inner);
                 }
+                if op == "mc.clear_area" {
+                    removed_cells = removed_cells.saturating_add(next_cells.saturating_sub(cells_changed));
+                }
                 cells_changed = next_cells;
                 completed += 1;
             }
@@ -389,6 +394,11 @@ async fn run_steps(
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     merge_changed(&mut changed, &outcome["result"]);
                 }
+                if op == "mc.clear_area" {
+                    let total = outcome["result"]["evidence"]["completed_cells"].as_u64().unwrap_or(cells_changed);
+                    removed_cells = removed_cells.saturating_add(total.saturating_sub(cells_changed));
+                }
+                outcome["result"]["evidence"]["removed_cells"] = json!(removed_cells);
                 outcome["result"]["evidence"]["changed"] = json!(changed);
                 bound_actor_outcome(&mut outcome);
                 return outcome;
@@ -398,7 +408,7 @@ async fn run_steps(
     actor_outcome(
         "done",
         Some(done_code),
-        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "changed": changed}),
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "changed": changed}),
     )
 }
 
