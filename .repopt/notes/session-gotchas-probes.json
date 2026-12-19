@@ -5,6 +5,12 @@
       "description": "Read-only current-source D1b guard before expensive qualification; does not prove capture provenance or replace the full historical suite",
       "command": "node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs",
       "direction": "pass_required"
+    },
+    {
+      "id": "schema_recording_identity_preflight",
+      "description": "Existing schema-key behavioral guard for a replay-breaking schema trap; does not authorize recording refresh or replace affected replay tests",
+      "command": "node --test --test-name-pattern='^recording hash includes schema' minds/test/model-port.test.js",
+      "direction": "pass_required"
     }
   ]
 }

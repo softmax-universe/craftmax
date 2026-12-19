@@ -33,6 +33,13 @@ test('real SDK socket negotiates hello and operation-specific result without gam
   assert.equal(connector.violations.length,0);assert.equal(frames.length,2);
   await assert.rejects(connector.open(),WireError);
 });
+test('SDK carries policy revision and never downgrades a refused evidence hello', async t => {
+  const ok = await peer(t); await ok.connector.connect({policyRevision: 'sha-123'});
+  assert.equal(ok.frames[0].params.policyRevision, 'sha-123');
+  const denied = await peer(t, () => ({jsonrpc: '2.0', error: {code: -32602, message: 'Invalid params', data: {code: 'bad_args'}}}));
+  await assert.rejects(denied.connector.connect({policyRevision: 'sha-123'}), /hello refused/);
+  assert.equal(denied.frames.length, 1);
+});
 test('SDK retries strict legacy hello on the same loopback connection',async t=>{
   const schema=JSON.parse(readFileSync(new URL('../spec/v0.1/hello/params.json',import.meta.url)));
   delete schema.properties.extensions;

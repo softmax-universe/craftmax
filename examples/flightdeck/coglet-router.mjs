@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { randomBytes } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import { mountTelemetry } from './ui/telemetry.mjs';
+import { mountSettings } from './ui/settings.mjs';
 import { mountViews } from './ui/views.mjs';
 import { BUILD_PALETTE, CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
@@ -84,8 +85,8 @@ export function daemonHandler(client, { origin, html }) {
       } finally { clearTimeout(timer); cleanup(); }
       return;
     }
-    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace'].includes(path)) ||
-          (req.method === 'POST' && ['/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
+    if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'].includes(path)) ||
+          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat', '/api/habit'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -123,7 +124,7 @@ export function daemonHandler(client, { origin, html }) {
           const chunks = []; let size = 0;
           for await (const chunk of req) {
             size += chunk.length;
-            if (size > (path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
+            if (size > (path === '/api/settings' ? 8192 : path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
             chunks.push(chunk);
           }
           body = Buffer.concat(chunks);
@@ -160,7 +161,7 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, kb = mountKb, kbData = [], palette = {} }) {
+export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {} }) {
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
@@ -193,11 +194,23 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     const opts = method === 'GET' ? { method }
       : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload ?? {}) };
     const r = await fetch(path, opts);
-    const data = await r.json();
-    if (!r.ok) throw Error(data?.error ?? `HTTP ${r.status}`);
+    const text = typeof r.text === 'function' ? await r.text() : '';
+    let data = null;
+    if (text.trim()) {
+      try { data = JSON.parse(text); } catch (err) { if (r.ok) throw err; }
+    } else if (typeof r.json === 'function' && typeof r.text !== 'function') {
+      data = await r.json();
+    }
+    if (!r.ok) {
+      const err = Error(data?.error ?? (text.trim() || `HTTP ${r.status}`));
+      err.status = r.status;
+      throw err;
+    }
     return data;
   };
-  const viewDeck = views({ window, document, queryRoute, scheduleFlush: scheduleViewFlush, palette });
+  const settingsDeck = settings({ document, queryRoute });
+  const viewDeck = views({ window, document, queryRoute, scheduleFlush: scheduleViewFlush, palette,
+    onTabSelect: name => { if (name === 'settings') return settingsDeck.load(); } });
   const projection = telemetry({ window, document, onVoxels: cells => viewDeck.setVoxels(cells), palette });
   kb({ document, kbData });
 
@@ -255,6 +268,55 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
+  let undoBody;
+  function undoButton(key, part, count) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = part == null ? 'Undo Task' : 'Revert Part';
+    button.disabled = count <= 0;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const { result } = await command({ op: 'creative_restore', turn: activeTurn, job_id: key.job, task_id: key.task, part_id: part });
+        $('admission').textContent = `Restored ${result.restored}/${result.total} cells · ${result.skipped} skipped · ${result.complete ? 'finished' : 'interrupted'}`;
+        if (part != null) { $('input').value = 'Re-steer ' + part + '…'; $('input').focus?.(); }
+      } catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
+    });
+    return button;
+  }
+  const showUndo = snapshot => {
+    const box = $('creative-undo'), work = $('undo-tasks');
+    if (!box || !work) return;
+    const ledger = snapshot?.creative_undo;
+    undoBody = ledger?.body;
+    box.hidden = !ledger;
+    work.hidden = true;
+    box.textContent = work.textContent = '';
+    if (!ledger) return;
+    const label = document.createElement('p');
+    label.textContent = `Creative undo · ${ledger.cells}/${ledger.limit} cells · process-local; unknown cells skipped${ledger.overflow ? ' · cap reached, partial undo only' : ''}`;
+    box.append(label);
+    const tasks = new Map();
+    for (const group of ledger.parts ?? []) {
+      const { key, cells, unknown, attempted } = group;
+      const count = group.restorable ?? (cells - unknown - attempted);
+      const line = document.createElement('div');
+      line.textContent = `${key.part} · ${key.task.slice(0, 8)} · ${count}/${cells} restorable, ${unknown} unknown · `;
+      line.append(undoButton(key, key.part, count));
+      box.append(line);
+      if (group.terminal === true) {
+        const id = JSON.stringify([key.job, key.task]);
+        tasks.set(id, { key, count: group.task_restorable ?? ((tasks.get(id)?.count ?? 0) + count) });
+      }
+    }
+    for (const { key, count } of tasks.values()) {
+      const line = document.createElement('div');
+      line.textContent = `Task ${key.task.slice(0, 8)} · `;
+      line.append(undoButton(key, null, count));
+      work.append(line);
+      work.hidden = false;
+    }
+  };
   async function submit(op, text) {
     const candidate = op === 'steer' ? activeTurn : turn();
     const order = ++submitted;
@@ -311,14 +373,16 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
   const gap = message => { incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
       const { panels: _panels, ...summary } = snapshot;
       $('daemon').textContent = JSON.stringify(summary);
-      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); sequence = -1; incomplete = true; }
+      if (pid != null && snapshot.pid != null && pid !== snapshot.pid) { clear(); settingsDeck.invalidate(); sequence = -1; incomplete = true; }
       pid = snapshot.pid ?? pid;
+      if (snapshot.sequence < sequence) return;
+      showUndo(snapshot);
       const complete = Number.isSafeInteger(snapshot.pid) && snapshot.pid > 0 &&
         Number.isSafeInteger(snapshot.sequence) && snapshot.sequence >= 0 &&
         snapshot.retention?.scope === 'daemon_process' && snapshot.retention.per_panel === 128 &&
@@ -328,7 +392,6 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       if (!complete) {
         gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
-      if (snapshot.sequence < sequence) return;
       clear({ paint: false });
       for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
         const data = entry?.data ?? entry;
@@ -359,6 +422,10 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
         if (sequence >= 0 && envelope.sequence > sequence + 1) gap('Stream gap · history incomplete; waiting for retained snapshot');
         sequence = envelope.sequence;
       }
+      if (type === 'creative.undo') { showUndo(data); return; }
+      if (type === 'fabric.disconnected' || (type === 'fabric.event' && data?.params?.body === undoBody &&
+          (['body.gone', 'body.vanished'].includes(data.method) ||
+           (data.method === 'body.appeared' && data.params.data?.capabilities?.creative !== true)))) showUndo(null);
       const evSummary = compactEvent(type, data);
       ingest('events', evSummary, { raw: { type, data } });
       if (['memory', 'build-plan', 'spend'].includes(type)) ingest(type, data);
@@ -373,7 +440,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       }
     } catch { gap('Invalid daemon event · history incomplete'); }
   }
-  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected'])
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
   window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); voice.cancel(); });
@@ -405,20 +472,21 @@ export function daemonHTML(mountVoice) {
 </section>
 <div id="splitter" role="separator" aria-label="Resize workspace panes"></div>
 <section id="instrument-rack" aria-label="Telemetry & Build">
-<div id="current-work"><div id="mission-card" data-idle="true"><div class="work-head"><span><strong>Working On:</strong> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
+<div id="undo-tasks" hidden></div><div id="current-work"><div id="mission-card" data-idle="true"><div class="work-head"><span><strong>Working On:</strong> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
 <div id="rack-tabs" role="tablist" aria-label="Telemetry views">
 <button type="button" role="tab" id="tab-build" aria-selected="true" aria-controls="panel-build">Build <span id="badge-build" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-memory" aria-selected="false" aria-controls="panel-memory" tabindex="-1">Memory <span id="badge-memory" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-events" aria-selected="false" aria-controls="panel-events" tabindex="-1">Events <span id="badge-events" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-kb" aria-selected="false" aria-controls="panel-kb" tabindex="-1">Minecraft KB</button>
 <button type="button" role="tab" id="tab-diagnostics" aria-selected="false" aria-controls="panel-diagnostics" tabindex="-1">Diagnostics</button>
+<button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">Model Settings</button>
 </div>
 <div id="rack-content">
 <div id="panel-build" class="instrument-body" role="tabpanel" aria-labelledby="tab-build">
 <div class="card">
 <div class="row" style="justify-content:space-between"><h2>Build Plan · 3D &amp; Floorplan</h2><span id="build-summary" class="muted"></span></div>
 <div class="build-canvases"><div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas><div class="row" style="margin-top:6px"><button type="button" id="build-reset">Reset view</button><span class="muted">Drag to rotate · wheel zoom</span></div></div><div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas><div class="row" style="margin-top:6px"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto Y</button><span id="floor-y-label" class="muted"></span></div></div></div>
-<div id="material-list" class="chips"></div>
+<div id="material-list" class="chips"></div><div id="creative-undo" hidden></div>
 </div>
 </div>
 <div id="panel-memory" class="instrument-body" role="tabpanel" aria-labelledby="tab-memory" hidden>
@@ -441,6 +509,16 @@ export function daemonHTML(mountVoice) {
 <div id="kb-list" class="kb-grid"></div>
 </div>
 </div>
+<div id="panel-settings" class="instrument-body" role="tabpanel" aria-labelledby="tab-settings" hidden>
+<div class="card"><h2>Model Settings</h2><p class="muted">Configure resident daemon models. Empty values use defaults. Provider availability is read-only.</p>
+<div id="settings-providers" class="chips" aria-label="Provider availability"></div>
+<form id="settings-form">
+<div class="setting-row"><label for="setting-planner-model">Planner model</label><span id="setting-planner-model-badge" class="muted"></span><select id="setting-planner-model-preset" aria-label="Planner model preset" disabled></select><input id="setting-planner-model" aria-label="Planner model override" placeholder="Use default" disabled></div>
+<div class="setting-row"><label for="setting-realtime-stt-model">Realtime speech model</label><span id="setting-realtime-stt-model-badge" class="muted"></span><select id="setting-realtime-stt-model-preset" aria-label="Realtime speech model preset" disabled></select><input id="setting-realtime-stt-model" aria-label="Realtime speech model override" placeholder="Use default" disabled></div>
+<div class="setting-row"><label for="setting-wav-stt-model">Recorded speech model</label><span id="setting-wav-stt-model-badge" class="muted"></span><select id="setting-wav-stt-model-preset" aria-label="Recorded speech model preset" disabled></select><input id="setting-wav-stt-model" aria-label="Recorded speech model override" placeholder="Use default" disabled></div>
+<div class="row"><button id="settings-save" type="submit" class="primary" disabled>Save</button><button id="settings-reset" type="button" disabled>Reset to defaults</button></div>
+</form><p id="settings-status" role="status" aria-live="polite">Select this tab to load settings</p></div>
+</div>
 <div id="panel-diagnostics" class="instrument-body" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
 <div class="card">
 <div class="row" style="justify-content:space-between"><h2>Diagnostics &amp; Raw Logs</h2><button type="button" id="load-diagnostics">Load Overview &amp; Trace</button></div>
@@ -455,5 +533,5 @@ export function daemonHTML(mountVoice) {
 </section>
 </div>
 </div>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
 }

@@ -66,17 +66,30 @@ public final class AreaWork {
     private List<Cell> cells;
     private final List<Object> changed=new ArrayList<>(),skipped=new ArrayList<>();
     private int cursor;
+    private int pass = 1, passChanged;
+    private final List<Cell> deferred = new ArrayList<>();
+    /** Only temporary support failures are retried; all other refusals stay terminal. */
+    private Result deferSupport(Cell cell) {
+        if (pass >= 3) return new Result("failed","interrupted","no_support",evidence());
+        deferred.add(cells.remove(cursor));
+        selectedCursor = frontierCursor = approachedCursor = -1;
+        return null;
+    }
+    private Result nextPass() {
+        if (cursor != cells.size() || deferred.isEmpty()) return null;
+        if (changed.size() == passChanged) return new Result("failed","interrupted","no_support",evidence());
+        cells.addAll(snake(deferred, false, body.position()));
+        deferred.clear(); pass++; passChanged = changed.size();
+        selectedCursor = frontierCursor = approachedCursor = -1;
+        return null;
+    }
     private BlockWork block;
-    private FlightStepper approach;
-    private Vec3 walkingApproach;
-    private double walkingDistance;
-    private long walkingProgress;
+    private final BlockApproach approach;
     private int approachedCursor = -1;
-    private final Set<Vec3> attemptedSpots = new HashSet<>();
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
-        this.body=body;this.action=action;
+        this.body=body;this.action=action;this.approach=new BlockApproach(body);
         cells=action.op().equals("mc.collect")?null:new ArrayList<>(snake(
             plan(action, body.maxAreaCells()), action.op().equals("mc.clear_area"), body.position()));
         if(action.op().equals("mc.clear_area")) {
@@ -98,7 +111,10 @@ public final class AreaWork {
     /** Keep committed cells; discard uncommitted work and approaches after a reflex. */
     public void resume() {
         if (block != null) block.cancel();
-        block = null; stopApproach(); attemptedSpots.clear(); approachedCursor = -1;
+        // #1157: keep the per-cell tried-stance set (and the cursor it belongs to). Clearing it here
+        // let every reflex mint a fresh finite candidate list, so an unreachable layer re-flew the same
+        // stances until the 60s task deadline instead of exhausting to out_of_reach.
+        block = null; approach.stop();
     }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
@@ -107,12 +123,11 @@ public final class AreaWork {
         return e;
     }
     public void cancel() { if(block!=null) block.cancel(); stopApproach(); }
-    private boolean approaching() { return approach != null || walkingApproach != null; }
-    private void stopApproach() {
-        if (walkingApproach != null) body.stopNavigation();
-        approach = null; walkingApproach = null;
-    }
+    private boolean approaching() { return approach.active(); }
+    private void stopApproach() { approach.stop(); }
     private Result completion() {
+        Result retry = nextPass();
+        if (retry != null) return retry;
         boolean collect=action.op().equals("mc.collect");
         int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
         return cursor==cells.size() || changed.size()>=requested ? new Result("done",switch(action.op()) {
@@ -133,14 +148,19 @@ public final class AreaWork {
         if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
         selectedCursor=cursor;
         if(frontierCursor!=cursor) {unsupported.clear();frontierCursor=cursor;}
-        int best=-1, unresolved=-1;
+        int best=-1, unresolved=-1, scanned=0;
         int y=cells.get(cursor).y();
         boolean dig=action.op().equals("mc.clear_area");
+        int layer=0; while(cursor+layer<cells.size() && cells.get(cursor+layer).y()==y) layer++;
+        if(layer>=DENSE_LAYER) denseY=y;
+        boolean dense=denseY==y; // stays dense while the layer drains below the threshold
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
             Cell c=cells.get(i);
             if(!body.claimedBlock(c)) continue;
             Map<String,Object> args=new LinkedHashMap<>(c.wire());
             if(!dig) args.put("block",action.args().get("block"));
+            args.put("areaPrimitive",true);
+            placementMode(args);
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             if(dig && body.blocks().clearAir(probe)) {best=i;break;}
             String observation=body.blocks().observeCheck(probe);
@@ -152,7 +172,14 @@ public final class AreaWork {
             // visible unsupported air to a supported neighbor in this layer;
             // never hide other refusals or bypass the commit-time recheck.
             if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
-            best=i;break;
+            if(dig) {best=i;break;}
+            // Dense fill layers (a 2x2+ plane; #1207: a 2x4 canopy layer fell under the old 3x3 cut-off): take the farthest observable cell first. Nearer placements
+            // would otherwise seal in the cells behind them under an existing canopy, leaving no stance
+            // with line of sight (#1176). Small layers keep the plain first-observable order.
+            if(best<0) best=i;
+            else if(!dense) break;
+            else if(farther(c,cells.get(best))) best=i;
+            if(++scanned>=FILL_SCAN) break;
         }
         // Unknown support is not permission to read or place: approach through
         // the ordinary bounded observation path. Do not bounce between already
@@ -163,63 +190,37 @@ public final class AreaWork {
             approachedCursor=-1; // Approach offsets belong to the selected cell.
         }
     }
-    private static boolean overlapsCell(Vec3 p, Cell cell) {
-        return p.x() >= cell.x() - 0.5 && p.x() <= cell.x() + 1.5
-            && p.y() >= cell.y() - 0.8 && p.y() <= cell.y() + 1.2
-            && p.z() >= cell.z() - 0.5 && p.z() <= cell.z() + 1.5;
+    private static final int FILL_SCAN = 64, DENSE_LAYER = 4;
+    private int denseY=Integer.MIN_VALUE;
+    private boolean farther(Cell a,Cell b) {
+        Vec3 at=body.position();
+        return d2(at,a)>d2(at,b);
+    }
+    private static double d2(Vec3 at,Cell c) {
+        double dx=c.x()+.5-at.x(),dy=c.y()+.5-at.y(),dz=c.z()+.5-at.z();
+        return dx*dx+dy*dy+dz*dz;
+    }
+    private boolean replacing() {
+        return action.op().equals("mc.fill_area")
+            && Set.of("replace_natural", "overwrite").contains(action.args().getOrDefault("mode", "replace_air"));
+    }
+    private void placementMode(Map<String,Object> args) {
+        if (action.op().equals("mc.fill_area")) args.put("mode", action.args().getOrDefault("mode", "replace_air"));
     }
     private boolean selfOverlaps(Cell cell) {
-        return overlapsCell(body.position(), cell);
-    }
-    private Vec3 findApproachSpot(Cell cell) {
-        int[][] offsets = body.walks() ? new int[][] {
-            {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
-            {2,-1,0},{-2,-1,0},{0,-1,2},{0,-1,-2},
-            {2,1,0},{-2,1,0},{0,1,2},{0,1,-2}
-        } : new int[][] {
-            {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
-            {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
-            {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            {0,-2,0}
-        };
-        // A visible endpoint need not have a traversable route. Try each finite
-        // candidate at most once per cell; never retry the same failed flight.
-        if (approachedCursor != cursor) attemptedSpots.clear();
-        approachedCursor = cursor;
-        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
-        Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
-        for (int[] o : offsets) {
-            Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + (body.walks() ? 0 : 0.1) + o[1], cell.z() + 0.5 + o[2]);
-            if (attemptedSpots.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
-                || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
-            int count=0; boolean clearOfBox=true;
-            for(int i=cursor;i<cells.size();i++) {
-                Cell remaining=cells.get(i);
-                if (!dig && overlapsCell(p, remaining)) clearOfBox = false;
-                if(body.claimedBlock(remaining) && body.blocks().observeCheckFrom(probe(remaining),p)==null) count++;
-            }
-            boolean elevated=!body.walks() && p.y()>cell.y()+.5;
-            double distance=body.position().distance(p);
-            if((!dig && clearOfBox && !bestClearOfBox)
-                || ((dig || clearOfBox==bestClearOfBox) && (count>bestCount || (count==bestCount && (elevated && !bestElevated
-                || elevated==bestElevated && distance<bestDistance))))) {
-                best=p;bestCount=count;bestClearOfBox=clearOfBox;bestElevated=elevated;bestDistance=distance;
-            }
-        }
-        return best;
+        return BlockApproach.overlapsCell(body.position(), cell);
     }
     private Action probe(Cell cell) {
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
         return new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),cell.wire());
     }
     private boolean startApproach(Cell cell, long now) {
-        Vec3 spot = findApproachSpot(cell);
-        if (spot == null) return false;
-        attemptedSpots.add(spot);
-        if (body.walks()) {
-            walkingApproach = spot; walkingDistance = body.position().distance(spot); walkingProgress = now;
-        } else approach = new FlightStepper(spot, 0.8, 0.001, 40);
-        return true;
+        // A visible endpoint need not have a traversable route. Try each finite
+        // candidate at most once per cell; never retry the same failed flight.
+        if (approachedCursor != cursor) approach.clearAttempts();
+        approachedCursor = cursor;
+        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        return approach.start(this::probe, cell, cells.subList(cursor, cells.size()), dig, now);
     }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
@@ -259,6 +260,9 @@ public final class AreaWork {
             }
             boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
+            // Area cells are single-cell primitives: never expand door/bed companions here.
+            args.put("areaPrimitive",true);
+            placementMode(args);
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             // Air is a native no-op, not a block-identity observation. Probe only
             // through the loaded/authorized platform guard, including mid-flight
@@ -275,25 +279,10 @@ public final class AreaWork {
                 && (dig || !selfOverlaps(cell))) {
                 stopApproach();selectedCursor=-1;continue;
             }
-            if (walkingApproach != null) {
-                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                double distance = body.position().distance(walkingApproach);
-                if (distance < walkingDistance - .05) { walkingDistance = distance; walkingProgress = now; }
-                if (distance <= .2 || now - walkingProgress >= 3000) {
-                    stopApproach(); selectedCursor=-1; continue;
-                }
-                body.navigate(walkingApproach, .2, now, active);
-                return null;
-            }
-            if (approach != null) {
-                Vec3 at = body.position();
-                Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
-                // Reach/collision probes may cross the deadline or cancel the
-                // task. Revalidate at the physical writer, not just tick entry.
-                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-                if (!next.equals(at)) body.move(next,active);
-                if (approach.phase() == FlightStepper.Phase.MOVING) return null;
-                approach = null;
+            if (approaching()) {
+                BlockApproach.Step moved = approach.step(now, active);
+                if (moved == BlockApproach.Step.INACTIVE) return new Result("failed","interrupted","task inactive",evidence());
+                if (moved == BlockApproach.Step.MOVING) return null;
                 // Reselect only after arrival: drain newly observable cells.
                 selectedCursor=-1;
                 continue;
@@ -318,15 +307,41 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if(!dig && !air) {
+            // Flowing basin water is not a completed source-water fill. Let the
+            // creative native writer normalize it (or confirm an existing source)
+            // with the same reach, protection and commit-time checks as air.
+            boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
+                && "minecraft:water".equals(current);
+            // Idempotent resume: the requested block is already there (checked after sourceWater).
+            if(!dig && !air && !sourceWater && Objects.equals(current,action.args().get("block"))) {
+                Result r = skip(cell,"already_placed",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
+            if(!dig && !air && !sourceWater && !replacing()) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
+            // Only a creative clear that opts in (include_crafted) or names a block filter may
+            // demolish crafted blocks; survival and unfiltered clears stay natural-only.
+            boolean craftedOk=creativeClear && (Boolean.TRUE.equals(action.args().get("include_crafted"))
+                || action.args().get("blocks") instanceof List<?> filter && !filter.isEmpty());
+            if(dig && !craftedOk) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
             if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;
+            if (!dig && "no_support".equals(gate)) {
+                Result retry = deferSupport(cell);
+                if (retry != null) return retry;
+                fastSkips++; continue;
+            }
+            if (replacing() && ("protected".equals(gate) || "occupied".equals(gate) && !selfOverlaps(cell))) {
+                Result r = skip(cell, gate, active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             // Opt-in area primitives only; retain the same guarded atomic writer.
             block=new BlockWork(body.blocks(),primitive,now,creativeClear || creativePlace);
@@ -334,7 +349,15 @@ public final class AreaWork {
         if (block == null) return null;
         Result result=block.tick(now,active);
         if(result==null) return null;
-        if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
+        if(!result.status().equals("done")) {
+            if (Set.of("mc.fill_area","mc.blueprint").contains(action.op()) && "no_support".equals(result.note())) {
+                block = null;
+                Result retry = deferSupport(cells.get(cursor));
+                if (retry != null) return retry;
+                return completion();
+            }
+            return new Result("failed","interrupted",result.note(),evidence());
+        }
         changed.addAll((List<?>)result.evidence().get("changed"));
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;

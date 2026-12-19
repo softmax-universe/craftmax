@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Bounded supported cardinal steps. No autonomous native path survives task custody. */
 final class FabricGroundNavigation {
@@ -15,7 +16,10 @@ final class FabricGroundNavigation {
     private List<GroundRoute.Cell> route=List.of();
     private Vec3 target;
     private long nextStep;
-    FabricGroundNavigation(Mob entity,Predicate<Vec3> roam) {this.entity=entity;this.roam=roam;}
+    private final Predicate<BlockPos> opener;
+    FabricGroundNavigation(Mob entity,Predicate<Vec3> roam) {this(entity,roam,p->false);}
+    /** The opener owns every claim/protection check; it returns true only after a confirmed change. */
+    FabricGroundNavigation(Mob entity,Predicate<Vec3> roam,Predicate<BlockPos> opener) {this.entity=entity;this.roam=roam;this.opener=opener;}
     private ServerLevel level() {return (ServerLevel)entity.level();}
     private GroundRoute.Cell cell(Vec3 p) {return new GroundRoute.Cell((int)Math.floor(p.x()),(int)Math.floor(p.y()),(int)Math.floor(p.z()));}
     private Vec3 position() {return new Vec3(entity.getX(),entity.getY(),entity.getZ());}
@@ -42,13 +46,16 @@ final class FabricGroundNavigation {
         return false;
     }
     boolean edge(GroundRoute.Cell from,GroundRoute.Cell to) {
+        return edge(from,to,this::clear);
+    }
+    static boolean edge(GroundRoute.Cell from,GroundRoute.Cell to,Predicate<Vec3> clear) {
         if(Math.abs(from.x()-to.x())+Math.abs(from.z()-to.z())!=1 || Math.abs(from.y()-to.y())>1)return false;
         Vec3 a=from.center(),b=to.center();double high=Math.max(a.y(),b.y());
         for(int i=0;i<=4;i++) {
             double t=i/4.;
-            if(!clear(new Vec3(a.x(),a.y()+(high-a.y())*t,a.z()))
-                || !clear(new Vec3(a.x()+(b.x()-a.x())*t,high,a.z()+(b.z()-a.z())*t))
-                || !clear(new Vec3(b.x(),high+(b.y()-high)*t,b.z())))return false;
+            if(!clear.test(new Vec3(a.x(),a.y()+(high-a.y())*t,a.z()))
+                || !clear.test(new Vec3(a.x()+(b.x()-a.x())*t,high,a.z()+(b.z()-a.z())*t))
+                || !clear.test(new Vec3(b.x(),high+(b.y()-high)*t,b.z())))return false;
         }
         return true;
     }
@@ -89,13 +96,43 @@ final class FabricGroundNavigation {
         if(target==null || target.distance(goal)>.25 || route.isEmpty()) {
             target=goal;route=find(start,goal,radius);
         }
-        if(route.isEmpty())return;
+        if(route.isEmpty()){doorway(actual,start,goal,active);return;}
         GroundRoute.Cell next=route.getFirst();
         if(!supported(next) || !edge(start,next)){route=List.of();return;}
         Vec3 center=start.center();if(Math.abs(actual.y()-center.y())>.1)return;
         for(int i=0;i<=4;i++){double t=i/4.;if(!clear(new Vec3(actual.x()+(center.x()-actual.x())*t,actual.y(),actual.z()+(center.z()-actual.z())*t)))return;}
         if(!active.getAsBoolean())return;
         move(next.center());route=route.subList(1,route.size());
+    }
+    // Doorways: the cardinal route search cannot sweep through a closed or half-open
+    // door frame. Open a hand-openable door ahead, then walk the doorway directly.
+    // Only cells that are doors take part, so this never becomes free-form flight.
+    private void doorway(Vec3 actual,GroundRoute.Cell start,Vec3 goal,BooleanSupplier active) {
+        double dx=goal.x()-actual.x(),dz=goal.z()-actual.z();
+        List<Direction> dirs=new ArrayList<>();
+        for(Direction d:Direction.Plane.HORIZONTAL)if(d.getStepX()*dx+d.getStepZ()*dz>1e-6)dirs.add(d);
+        dirs.sort(Comparator.comparingDouble((Direction d)->-(d.getStepX()*dx+d.getStepZ()*dz)));
+        BlockPos current=new BlockPos(start.x(),start.y(),start.z());
+        if(!doorwayReadable(current,active))return;
+        boolean here=FabricSurvival.openable(level().getBlockState(current));
+        for(Direction d:dirs) {
+            BlockPos ahead=new BlockPos(start.x()+d.getStepX(),start.y(),start.z()+d.getStepZ());
+            if(!doorwayReadable(ahead,active))continue;
+            var state=level().getBlockState(ahead);
+            boolean door=FabricSurvival.openable(state);
+            if(!door && !here)continue;
+            if(door && !state.getValue(BlockStateProperties.OPEN)) {
+                if(!active.getAsBoolean())return;
+                if(opener.test(ahead))return;
+                continue;
+            }
+            Vec3 to=new Vec3(ahead.getX()+.5,start.y(),ahead.getZ()+.5);
+            if(active.getAsBoolean() && supported(to) && active.getAsBoolean()){move(to);return;}
+        }
+    }
+    private boolean doorwayReadable(BlockPos at,BooleanSupplier active) {
+        return active.getAsBoolean() && level().hasChunkAt(at) && level().isInWorldBounds(at)
+            && roam.test(new Vec3(at.getX(),at.getY(),at.getZ())) && active.getAsBoolean();
     }
     private void move(Vec3 p) {
         Vec3 from=position();entity.setYRot((float)Math.toDegrees(Math.atan2(from.x()-p.x(),p.z()-from.z())));

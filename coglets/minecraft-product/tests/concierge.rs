@@ -55,11 +55,224 @@ fn concierge_ack_context_suppresses_preamble_guidance_but_preserves_completion()
         h.event(BODY,"body.receipt",json!({"action_id":a.id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"done\"}}"}),&corr).unwrap();
     }
     let req=h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Five jumps complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let replies:Vec<_>=h.actions.iter().filter(|a|a.capability=="face.say").collect();
     assert_eq!(replies.len(),1);
     assert_eq!(replies[0].args["text"].as_text(),Some("Five jumps complete."));
     h.event(USER,"user.request",json!({"intent":"Come here"}),&"2".repeat(32)).unwrap();
     let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["concierge_acked"],false,"ack never leaks to next turn");
+}
+fn fast_request(h: &mut MemoryHost) -> String {
+    let id = fast_request_with(h, "hello");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    id
+}
+fn fast_request_with(h: &mut MemoryHost, intent: &str) -> String {
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    h.models.last().unwrap().id.clone()
+}
+
+#[test]
+fn fast_answer_speaks_once_without_slow_or_body() {
+    let mut h = MemoryHost::default();
+    let id = fast_request(&mut h);
+    let payload = json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Hello!"}).to_string()});
+    h.event(PLANNER, "model.result", payload.clone(), &"1".repeat(32)).unwrap();
+    h.event(PLANNER, "model.result", payload, &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"].is_null());
+}
+
+#[test]
+fn fast_handoff_acknowledges_once_then_requests_slow() {
+    for reply in [json!("I'll come over."), Value::Null] {
+        let mut h = MemoryHost::default();
+        let id = fast_request_with(&mut h, if reply.is_null() { "yes" } else { "hello" });
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], true);
+        assert_eq!(prompt["concierge_reply"], if reply.is_null() { json!("") } else { reply.clone() });
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), if reply.is_null() { 0 } else { 1 });
+    }
+}
+
+// #1107: Fast chose plan with a silent reply for a fresh physical request ("do a little
+// dance"); Slow must still acknowledge on Round 1 so the first spoken reply is not
+// deferred to job completion (submit_to_first_reply_ms live gate).
+#[test]
+fn silent_fast_plan_for_fresh_physical_request_leaves_slow_to_acknowledge() {
+    for intent in ["do a little dance", "fly away and bounce 5 times", "hello"] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner", "{intent}");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], true, "{intent}: fallback ack already spoke");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: one fallback ack");
+    }
+}
+
+#[test]
+fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
+    let mut h = MemoryHost::default();
+    let corr = "6".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"follow me", "fast_concierge":true,
+        "advertised_ops":["mc.follow"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":fast,
+        "decision_json":r#"{"route":"plan","concierge_reply":null}"#}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true, "fresh request gets the fallback ack (#1126)");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    let slow = h.models.last().unwrap().id.clone();
+    let payload = json!({"request_id":slow,"decision_json":json!({"reply":"Following you.",
+        "action":{"skill":"follow_owner","args_json":"{\"dist\":2}"}}).to_string()});
+    h.event(PLANNER, "model.result", payload.clone(), &corr).unwrap();
+    let speech = h.actions.iter().position(|a| a.capability == "face.say").unwrap();
+    assert_eq!(h.actions[speech].args["text"].as_text(), Some("On it."));
+    let follow = h.actions.iter().position(|a| a.capability == "actor.assign_program").unwrap();
+    assert!(speech < follow, "acknowledgement must not await standing follow completion");
+    h.event(PLANNER, "model.result", payload, &corr).unwrap();
+    h.event(USER, "host.cancel", json!({}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 2, "fallback ack + planner reply, no replay");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
+}
+
+/// Prompt contract + authored handoff, not live-model latency proof (#1116).
+#[test]
+fn fresh_come_here_requires_fast_ack_before_slow_and_body() {
+    let mut h = MemoryHost::default();
+    let corr = "7".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"come here", "fast_concierge":true,
+        "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap();
+    let prompt: Value = serde_json::from_str(fast.input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("For a fresh plan request, give a brief nonempty acknowledgement now"));
+    assert!(instruction.contains("do not leave the first reply to the Slow planner or action completion"));
+    assert!(instruction.contains("'come here' -> plan with 'Coming over.'"));
+    assert!(instruction.contains("Skip the acknowledgement (null) only for quick follow-ups/confirmations"));
+    let id = fast.id.clone();
+    let response = json!({"request_id":id,"decision_json":
+        r#"{"route":"plan","concierge_reply":"Coming over."}"#});
+    h.event(PLANNER, "model.result", response.clone(), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let slow: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(slow["concierge_acked"], true);
+    assert_eq!(slow["concierge_reply"], "Coming over.");
+    // Duplicate Fast delivery cannot repeat speech or launch another Slow request.
+    h.event(PLANNER, "model.result", response, &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
+#[test]
+fn fast_failure_or_malformed_response_falls_back_silently() {
+    for decision in [None, Some("not json"), Some(r#"{"route":"answer","concierge_reply":null}"#)] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        let payload = match decision {
+            Some(raw) => json!({"request_id":id,"decision_json":raw}),
+            None => json!({"request_id":id,"error":"unavailable","retryable":false}),
+        };
+        h.event(PLANNER, "model.result", payload, &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+    }
+}
+#[test]
+fn stop_and_steer_fence_pending_fast_reply() {
+    for kind in ["host.cancel", "user.steer"] {
+        let mut h = MemoryHost::default();
+        let id = fast_request(&mut h);
+        h.event(USER, kind, json!({"text":"come here", "supersede":true}), &"1".repeat(32)).unwrap();
+        let before = h.actions.len();
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Stale hello"}).to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.actions.len(), before);
+        if kind == "user.steer" {
+            let slow = h.models.last().unwrap().id.clone();
+            assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+            h.event(PLANNER, "model.result", json!({"request_id":slow,"decision_json":json!({"thought":null,"reply":"Ready.","action":null,"disposition":"done","construction_required":false,"completion_requirements":[]}).to_string()}), &"1".repeat(32)).unwrap();
+            assert!(h.actions.iter().any(|a| a.capability == "face.say" && a.args["text"].as_text() == Some("Ready.")));
+        }
+    }
+}
+
+#[test]
+fn explicit_admission_reply_bypasses_fast_even_when_opted_in() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"come here", "fast_concierge":true,"admission_reply":"I'm checking that now."}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+    assert_eq!(h.models[0].model, "minecraft-planner");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+}
+
+#[test]
+fn fast_silence_on_recovered_confirmation_or_nudge_stays_silent() {
+    for intent in ["yes", "keep going"] {
+        let mut h = MemoryHost::default();
+        let corr = "a".repeat(32);
+        h.event(USER, "user.request", json!({"intent":"Build a fountain"}), &corr).unwrap();
+        // Exhaust planner retries, leaving a failed standing goal.
+        for _ in 0..3 {
+            let id = h.models.last().unwrap().id.clone();
+            h.event(PLANNER, "model.result", json!({"request_id":id,"error":"unavailable"}), &corr).unwrap();
+        }
+        let id = fast_request_with(&mut h, intent);
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["concierge_acked"], true, "follow-up silence survives goal recovery: {intent}");
+    }
+}
+
+/// #1095: Fast chose a null acknowledgement for a fresh build request, so the
+/// owner heard nothing until completion (32 s first reply vs 8 s budget).
+#[test]
+fn fast_silence_on_fresh_request_still_gets_slow_acknowledgement() {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "Build a round stone-brick fountain with a water basin");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["concierge_acked"], true, "Fast was silent, so the host speaks the fallback ack before Slow (#1126)");
+    assert_eq!(prompt["concierge_reply"], "On it.");
+}
+
+#[test]
+fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
+    for intent in ["do a little dance", "Jump up and down", "please come here", "build a fountain", "follow Dot"] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent, "fast_concierge":true}), &corr).unwrap();
+        let id = h.models.last().unwrap().id.clone();
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        let instruction = prompt["instruction"].as_str().unwrap();
+        assert_eq!(prompt["owner_request"], intent);
+        assert!(instruction.contains("Requests to move or perform"));
+        assert!(instruction.contains("are never answers: choose plan"));
+        assert!(instruction.contains("'do a little dance' and 'could you jump?' need plan"));
+        assert!(instruction.contains("Questions ABOUT those activities"));
+        // #1103: a standing `follow Dot` answered as conversation never dispatches mc.follow.
+        assert!(instruction.contains("come, follow, build"), "follow must be named as a physical request");
+        // Authored completion verifies the handoff, not live model adherence.
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
+        assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: only the intent-only fallback ack");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(!state["active"].is_null(), "{intent}: job stays active");
+    }
 }

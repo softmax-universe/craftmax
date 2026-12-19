@@ -92,7 +92,7 @@ class OwnerSnapshotLoadedOnlyTest {
         when(f.level.getEntities(eq(f.body.owner()),any(AABB.class),any())).thenReturn(List.of(behind,before));
         var result=capture();assertNull(result.get("looking_at"));
         assertEquals(Map.of("id","e_test","type","minecraft:cow","distance",.5),result.get("entity"));
-        verify(state).getShape(any(),eq(pos),any());
+        verify(state,times(2)).getShape(any(),eq(pos),any()); // Solid and fluid-aware outline rays.
         verify(f.level,never()).getBlockState(pos.east());
     }
     @org.junit.jupiter.params.ParameterizedTest
@@ -225,6 +225,7 @@ class OwnerSnapshotLoadedOnlyTest {
         buildHeight();verticalRay(321.5,-1);
         var pos=new BlockPos(14,319,0);
         var state=mock(net.minecraft.world.level.block.state.BlockState.class);
+        when(state.getFluidState()).thenReturn(Blocks.AIR.defaultBlockState().getFluidState());
         when(state.getShape(any(),eq(pos),any())).thenAnswer(i->{
             net.minecraft.world.level.BlockGetter view=i.getArgument(0);
             assertTrue(view.getBlockState(pos.above()).isAir());
@@ -236,7 +237,7 @@ class OwnerSnapshotLoadedOnlyTest {
         doReturn(state).when(f.level).getBlockState(pos);
         assertNull(capture().get("looking_at"));
         // Native traversal reuses a MutableBlockPos, so do not compare its final value.
-        verify(state).getShape(any(),any(),any());
+        verify(state,times(2)).getShape(any(),any(),any()); // Solid and fluid-aware rays.
         verify(f.level,never()).getBlockState(pos.above());
         verify(f.level,never()).getBlockEntity(pos.above());
     }

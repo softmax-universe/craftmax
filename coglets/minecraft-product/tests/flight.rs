@@ -19,6 +19,38 @@ fn dance_guidance_requires_visible_horizontal_reversals_not_tolerance_sized_wayp
 }
 
 #[test]
+fn waypoint_goto_requires_a_target_while_come_keeps_owner_default() {
+    use craftmax_minecraft_product::{skill, Step};
+    for args in [json!({}), json!({"r":1})] {
+        assert!(skill(&Step { skill: "goto".into(), args_json: args.to_string() }).is_err(),
+            "targetless waypoint must not silently move to owner: {args}");
+    }
+    for args in [json!({"x":10,"y":74,"z":10,"r":1}), json!({"entity":"h_dot"}), json!({"player":"p_owner"})] {
+        assert!(skill(&Step { skill: "goto".into(), args_json: args.to_string() }).is_ok());
+    }
+    assert!(skill(&Step { skill: "come".into(), args_json: "{}".into() }).is_ok());
+}
+
+#[test]
+fn targetless_bounce_batch_is_replanned_without_dispatch_then_grounded_steps_run() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"fly away and bounce 5 times","advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":[
+        {"skill":"goto","args_json":"{\"x\":10,\"y\":74,\"z\":10}"},
+        {"skill":"goto","args_json":"{}"}
+    ]}).to_string()}), &corr).unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "invalid batch must be rejected atomically");
+    assert_eq!(h.models.len(), 2, "invalid waypoint returns to planner, not owner-directed flight");
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":
+        {"skill":"goto","args_json":"{\"x\":10,\"y\":74,\"z\":10}"}
+    }).to_string()}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+}
+
+#[test]
 fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
@@ -45,7 +77,7 @@ fn flight_guidance_and_twenty_bounces_continue_across_batches() {
     assert_eq!(h.actions.iter().filter(|a|a.capability=="minecraft.act").count(),42);
     assert!(!h.actions.iter().any(|a|a.capability=="factory.request"));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\"}"}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"20 bounces complete.\",\"disposition\":\"done\",\"construction_required\":false}"}),&corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
@@ -72,7 +104,7 @@ fn completed_dance_counts_summarized_receipts_and_finishes_without_replaying() {
     assert_eq!(receipts.len(), 7);
     assert!(receipts[..4].iter().all(|r| r.as_str().is_some_and(|s| s.starts_with("[summary]"))));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\"}"}), &corr).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"Dance complete.\",\"disposition\":\"done\",\"construction_required\":false}"}), &corr).unwrap();
     let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
     assert_eq!(report.args["status"].as_text(), Some("answered"));
 }
@@ -100,4 +132,29 @@ fn dance_origin_is_pinned_at_admission_and_survives_helper_drift_across_rounds()
     let second: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     // Live state drifted, but the planner still sees the original origin.
     assert_eq!(second["helper_start_position"], json!({"x":-5.5,"y":78,"z":-1.5}));
+}
+
+#[test]
+fn dance_waypoints_must_stay_anchored_to_admission_origin_for_the_verifier_rubric() {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let corr = "4".repeat(32);
+    h.event(WORLD, "world.observation", state(-5.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let step = |x: i64, z: i64| json!({"skill":"goto","args_json":json!({"x":x,"y":78,"z":z,"r":1}).to_string()});
+    let decide = |h: &mut MemoryHost, actions: Vec<Value>| {
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    };
+    // Waypoints anchored away from the admission origin push the helper past the rubric's 4-block cap: refused, replanned.
+    for bad in [step(-10, -1), step(-5, 5)] {
+        let bad: Value = bad;
+        let models = h.models.len();
+        decide(&mut h, vec![bad.clone()]);
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 0, "off-origin dance waypoint must not dispatch: {:?}", h.actions.last().map(|a| &a.args));
+        assert_eq!(h.models.len(), models + 1, "planner must be asked again for {bad:?}");
+        let p = h.models.last().unwrap().input["prompt"].as_text().unwrap().to_string(); let v: Value = serde_json::from_str(&p).unwrap(); assert!(p.contains("dance_waypoint_off_origin"), "{} {}", v["plan_validation_errors"], v["helper_start_position"]);
+    }
+    decide(&mut h, vec![step(-7, -1), step(-4, -1), step(-7, -1), step(-4, -1), step(-7, -1), step(-4, -1), step(-5, -1)]);
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "origin-anchored dance dispatches");
 }

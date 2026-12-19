@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-vein-mine",
+    "method": "mc.vein_mine",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "x": 1,
+        "y": 12,
+        "z": 2,
+        "radius": 2,
+        "max": 4
+      }
+    }
+  }
+}

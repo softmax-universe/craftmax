@@ -2,6 +2,15 @@
 use serde_json::Value;
 use crate::FULL_RECEIPTS;
 
+/// Verify the pinned prediction, never a newly replanned expectation. Old flights
+/// without a prediction migrate to the conservative terminal-done contract.
+pub(crate) fn verify(guard: &mut crate::fast_policy::Guard, flight: &crate::Flight, before: &Value, after: &Value) -> Result<bool, coglet_guest_rust::HostError> {
+    if flight.predictions.is_empty() {
+        let Some(prediction) = guard.predict(&flight.op, &flight.args_json)? else { return Ok(false); };
+        guard.verify(&[prediction], before, after)
+    } else { guard.verify(&flight.predictions, before, after) }
+}
+
 pub(crate) fn fnv1a_hex(raw: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for &b in raw.as_bytes() {
@@ -106,9 +115,16 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
+        }
+        for key in ["completed_cells", "completed", "completed_steps", "completed_plan_steps", "removed_cells"] {
+            if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {
+                result["evidence"][key] = n.clone();
+            }
         }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
@@ -130,7 +146,14 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             (v["args_json"].clone(), existing_hash)
         };
         let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
-            "knowledge":v["knowledge"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
+            "confirmed_blocks":crate::requirements::confirmed_blocks(&v),
+            "construction_changed":crate::status::constructed(&v),
+            "tree_invalidated":crate::status::tree_invalidated(&v),
+            "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
+        if v["op"] == "actor.assign_program" {
+            row["tree_geometry"] = crate::status::tree_projection(&v);
+            row["fill_geometry"] = crate::validation::fill_projection(&v);
+        }
         if let Some(hash) = args_hash {
             row["args_hash"] = Value::String(hash);
         }
@@ -158,10 +181,12 @@ pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serd
 }
 
 pub(crate) fn receipt_done(row: &Value) -> bool {
+    if row["verified"] == false { return false; }
     matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor")) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 pub(crate) fn receipt_complete(row: &Value) -> bool {
+    if row["verified"] == false { return false; }
     let truncated = row["outcome"]["truncated"] == true;
     let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
     receipt_done(row)
@@ -169,7 +194,7 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
             // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered"))),
             None => {
                 let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
                 !(composite && truncated)

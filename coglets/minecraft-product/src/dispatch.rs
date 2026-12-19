@@ -30,9 +30,24 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 
 // Only the opt-in host can receive a group of independently validated area calls.
 // Move, query, hollow and overlapping calls retain their sequential receipt barriers.
-pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<bool, HostError> {
+pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, guard: &fast_policy::Guard) -> Result<bool, HostError> {
+    job.guard_blocked = false;
     while !job.queue.is_empty() {
         let mut next = job.queue.remove(0);
+        // Lookahead was validated before the live receipt arrived. Recheck at
+        // the execution boundary: a clear-then-fill program may have completed
+        // the very fill that a staged plan was allowed to propose.
+        let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+        if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), primitive)]) {
+            job.queue.clear();
+            job.validation_errors.push(json!({"source":"validation","message":message}));
+            return Ok(false);
+        }
+        if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
+            || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
+                .is_ok_and(|args| args["program"] == "build_plan" && args["params"]["steps"].as_array().is_some_and(|steps|
+                    steps.iter().any(|s| matches!(s["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint"))))))
+        { job.construction_required = Some(true); }
         // Even a single validated blueprint is a Body program. The host Actor
         // owns continuous execution/approach; no planner strip loop is involved.
         if next.op == "mc.blueprint" {
@@ -47,17 +62,43 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) ->
         {
             continue;
         }
+        let Some(prediction) = guard.predict(&next.op, &next.args_json)? else {
+            job.guard_blocked = true;
+            job.queue.clear();
+            job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+            return Ok(false);
+        };
+        let mut predictions = vec![prediction];
         let mut args = json!({"op":next.op,"args_json":next.args_json});
         if job.parcel_workers {
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
+                for parcel in &parcels {
+                    if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"validation","message":message}));
+                        return Ok(false);
+                    }
+                    let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
+                        job.guard_blocked = true;
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+                        return Ok(false);
+                    };
+                    predictions.push(prediction);
+                }
                 args["parcels"] = json!(parcels);
+                // Retain the complete dispatched geometry in receipt history as well
+                // as on the coordinator wire. Prediction pins stay per parcel.
+                let mut historical: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+                historical["parcels"] = args["parcels"].clone();
+                next.args_json = historical.to_string();
             }
         }
         report(ctx, job, "working")?;
         let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
-        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false });
+        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions, survey: false });
         return Ok(true);
     }
     Ok(false)

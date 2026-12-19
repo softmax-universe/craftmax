@@ -320,6 +320,14 @@ protection actor is invented. Retained native owner attribution still passes all
 claim, native protection and callback snapshot checks. Adapter-private expiring
 chunk tickets retain eligible work, and are released on cap/kill/shutdown.
 
+Set optional-survival-acts=true to advertise the survival ports, including
+mc.vein_mine. Vein mining performs sequential native timed digs through the
+ordinary protection, cargo and callback fences. It uses 26-neighbour connectivity,
+a Chebyshev radius of at most 8 and a maximum of 64 blocks. It never loads chunks,
+reads hidden material or navigates to remote ore: every selected cell must pass
+the current body reach/visibility checks. This is bounded local mining, not
+unlimited automatic excavation. Default survival acts remain disabled.
+
 Set optional-area-acts=true to advertise mc.collect, mc.clear_area, mc.fill_area
 and mc.blueprint. The default is false and unadvertised acts are refused. These
 use shared core AreaWork and the same protected Fabric block primitives, inventory,

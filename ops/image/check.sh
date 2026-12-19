@@ -36,7 +36,10 @@ fi
 "$engine" save "$image_id" > "$evidence/image.tar"
 pin="$(python3 ops/image/manifest.py create --archive "$evidence/image.tar" --manifest "$evidence/image.json")"
 verified_id="$(python3 ops/image/manifest.py verify --archive "$evidence/image.tar" --manifest "$evidence/image.json" --pin "$pin")"
-[[ "$verified_id" == "$image_id" ]]
+if [[ "$verified_id" != "$image_id" ]]; then
+    echo 'Verified archive ID differs from the local Docker ID. Check image store compatibility.' >&2
+    exit 1
+fi
 # Only load AFTER verification. Deployment likewise uses this returned immutable
 # local ID, not a mutable tag or a registry-manifest digest inferred from it.
 "$engine" load --input "$evidence/image.tar"

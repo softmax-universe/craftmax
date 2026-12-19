@@ -113,6 +113,12 @@ What is new in craftmax: server-side mob bodies (the allay's flying control, the
 
 ## Voyager-style skill verification and retrieval (#1)
 
+The explicit `skills/cogent/navigate-waypoints.js` policy visits at most 32 frozen
+Minecraft destinations through `mc.goto`; each leg needs a correlated receipt
+and fresh arrival state under unchanged owner/world/claim/Stop custody. It uses
+the trusted host world-observation seam, not discovery or traversal proof; its
+offline fixtures do not qualify Paper execution.
+
 The in-repo `skills/cogent/` library adds the loop around the already-ported
 control primitives, rather than re-porting Voyager's 133 learned skills.
 
@@ -1011,6 +1017,15 @@ configured container after stop confirmation, records a separately reconciled
 ledger only when conservation checks pass, and never resumes the parked job.
 Insufficient/conflicting observations remain uncertain for explicit host review.
 This is an opt-in reference library, not enablement of existing owner-only hosts.
+### Trusted server-event grades
+
+Reference Paper production emits operator-local pickup/craft/place audit rows bound
+to helper actor, authenticated connection nonce and optional hello `policyRevision`.
+`evals/graders/` checks one binding at a time and reports policy revisions separately;
+natural stone pickup provenance and same-binding own-table crafts supplement, never
+replace, world-state checks. Legacy hellos remain ungraded. A policy swap reconnects;
+repeated hello cannot relabel prior work. See [grading contract](../evals/graders/README.md).
+
 ### Scoped memory privacy
 
 Memory facts (places, preferences, failure hints) carry an authenticated `p_*`

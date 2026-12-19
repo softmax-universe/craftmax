@@ -198,11 +198,11 @@ export class Connector {
    * @param {Partial<import('./protocol.d.ts').HelloParams>} options
    * @returns {Promise<import('./protocol.d.ts').HelloResult>}
    */
-  async connect({ version = VERSION, token = this.token, extensions = ['owner_snapshot_v1'] } = {}) {
+  async connect({ version = VERSION, token = this.token, extensions = ['owner_snapshot_v1'], policyRevision } = {}) {
     await this.open();
-    const params = { version, ...(token === undefined ? {} : { token }) };
+    const params = { version, ...(token === undefined ? {} : { token }), ...(policyRevision === undefined ? {} : { policyRevision }) };
     let r = await this.request('hello', extensions.length ? { ...params, extensions } : params);
-    if (extensions.length && r.error?.code === -32602 && r.error.data?.code === 'bad_args') {
+    if (policyRevision === undefined && extensions.length && r.error?.code === -32602 && r.error.data?.code === 'bad_args') {
       this.ops.delete(r.id);
       r = await this.request('hello', params);
     }

@@ -52,6 +52,8 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-PR511-conflict-requalification','58880afc','d1b-main-58880afc-product-stories.jsonl'],
+ ['PR594-before-server-event-evidence','d405e1cc','d1b-pr594-before-server-events.jsonl'],
  ['main-before-director-evidence-isolation','862751fd','d1b-main-862751fd-product-stories.jsonl'],
  ['before-pip-latency','905f510e','d1b-before-pip-latency-product-stories.jsonl'],
  ['before-area-batching','416f6c67','d1b-before-area-batching-product-stories.jsonl'],
@@ -130,6 +132,8 @@ const retainedSources=[
  ['pre-PR86-dec12-integration','2464a1e36089d2c00011533f8f4f7b3266918c2c','d1b-2464a1e3-product-stories.jsonl'],
  ['main-before-PR260-block-state-integration','81d3416a','d1b-81d3416a-product-stories.jsonl'],
  ['main-before-PR260-after-RCON-requalification','8ee18f31','d1b-main-8ee18f31-product-stories.jsonl'],
+ ['PR1173-before-spatial-query-integration','5b6246ae33546ed3466371e88dcb178654941c9a','d1b-pr1173-product-stories.jsonl'],
+ ['PR1206-before-stair-route-integration','ad95296b271fdcb31258b510fb83d60b2eebd014','d1b-main-ad95296b-fresh-product-stories.jsonl'],
 ];
 test('D1b retained source table has unique labels and evidence files',()=>{
  for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);
@@ -199,6 +203,14 @@ for(const [original,artifact,artifactRef] of [
  ['3c3a1eb1','d1b-product-stories.jsonl','3c3a1eb1'],
  // Preserve Fabric-flight qualification before the reflex/navigation integration.
  ['b7261d9b','d1b-product-stories.jsonl','f3ccd9b35'],
+ // Preserve the client-adapter schema capture before merged reflex requalification.
+ ['7f39b067','d1b-product-stories.jsonl','c5430eaf'],
+ // Preserve reflex integration qualification before perception's wire-schema changes.
+ ['dcf220bf','d1b-product-stories.jsonl','d405e1cc'],
+ // Preserve perception integration before main's director provenance changes.
+ ['518a9ae6','d1b-product-stories.jsonl','518a9ae6'],
+ // Keep waterline qualification before director evidence-isolation integration.
+ ['7c5db929','d1b-product-stories.jsonl','7c5db929'],
  // Preserve actual spawn-schema executions before integrating newer main sources.
  ['258f511e','d1b-product-stories.jsonl','258f511e'],
  // Preserve main's reflex integration qualification before the combined-source capture.
@@ -207,18 +219,116 @@ for(const [original,artifact,artifactRef] of [
  ['be72f383','d1b-product-stories.jsonl','be72f383'],
  // Preserve the real prior capture before Flightdeck retirement/main integration.
  ['cd72173b','d1b-product-stories.jsonl','cd72173b'],
+ // Preserve actual Flightdeck-retirement executions before server-event integration.
+ ['9b049890','d1b-product-stories.jsonl','af2284ce'],
+ // Preserve actual server-event executions before the piston provenance correction.
+ ['bd5d1590','d1b-product-stories.jsonl','bd5d1590'],
  // Preserve retirement qualification before optional hazard source integration.
  ['f599028b','d1b-product-stories.jsonl','f599028b'],
+ // Conflict integration retains both original manifests before fresh merged-source captures.
+ ['b10ec98a','d1b-product-stories.jsonl','b10ec98a'],
+ ['0dc628f6','d1b-product-stories.jsonl','0dc628f6'],
+ // Preserve both original capture sets before conflict-only integration with #1068.
+ ['1bb25e13','d1b-product-stories.jsonl','1bb25e13'],
+ ['5b616704','d1b-product-stories.jsonl','5b616704'],
  // Preserve real prior captures at their original source identities.
  ['437c08f7','d1b-product-stories.jsonl','437c08f7'],
  ['d2a01b65','d1b-product-stories.jsonl','d2a01b65'],
  ['211e4598','d1b-product-stories.jsonl','211e4598'],
  ['7467d495','d1b-product-stories.jsonl','7467d495'],
  ['defc55f7','d1b-product-stories.jsonl','defc55f7'],
+ // Preserve main's provenance capture before perception wire integration.
+ ['650b1658','d1b-product-stories.jsonl','650b1658'],
  // Preserve provenance-overlay qualification before the world-tape schema addition.
  ['53d26b5b','d1b-product-stories.jsonl','53d26b5b'],
- // Preserve pre-Fabric-parity qualification; #565 changed the placement schema.
- ['70d71708','d1b-product-stories.jsonl','70d71708']
+ // Preserve main's real executions before mesh port selection requalification.
+ ['68345936','d1b-pre-gol01-ports-product-stories.jsonl'],
+ // Preserve both branches' qualifications before this main integration.
+ ['ee16dbf9','d1b-product-stories.jsonl','ee16dbf9'],
+ ['77ce4832','d1b-product-stories.jsonl','77ce4832'],
+ ['50c424951','d1b-product-stories.jsonl','50c424951'],
+ // Preserve perception qualification before the world-tape schema integration.
+ ['62985f6b','d1b-product-stories.jsonl','3db5c334'],
+ // Retain historical world-tape, waterline and pre-Fabric-parity executions.
+ ['7c359247','d1b-product-stories.jsonl','42a5605e'],
+ ['1f48d23f','d1b-product-stories.jsonl','fd4130de'],
+ ['1da9ac59','d1b-product-stories.jsonl','1da9ac59'],
+ ['70d71708','d1b-product-stories.jsonl','70d71708'],
+ ['28e2f2d','d1b-product-stories.jsonl','68045c5'],
+ // Preserve #909's qualification before #512 added the server-health source/schema.
+ ['8857739e47fc16e4f89b2b4d775c5d7a38df7a73','d1b-product-stories.jsonl','8857739e47fc16e4f89b2b4d775c5d7a38df7a73'],
+ // Preserve main's #926 recapture before mesh port selection requalification.
+ ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
+ // Preserve approved fountain qualification before clearAir batching integration.
+ ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
+ // Preserve #926 main capture before perception/container-memory integration.
+ // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
+ ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
+ // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
+ ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve the real capture made before PR #511 client-adapter placement schema sources (conflict integration).
+ ['8673f596','d1b-product-stories.jsonl','8673f596'],
+ // Preserve both pre-integration captures; only fresh combined-source executions are current.
+ ['ec6b6723','d1b-product-stories.jsonl','ec6b6723'],
+ ['474147fd','d1b-product-stories.jsonl','474147fd'],
+ // Preserve main's capture before the PR594 server-evidence (Hello policyRevision / AuditEvents) sources.
+ ['8673f5964','d1b-product-stories.jsonl','8673f5964'],
+ // Preserve both prior real capture sets before the post-#979 mesh-port integration.
+ ['a11bac646','d1b-product-stories.jsonl','a11bac646'],
+ ['76112eea','d1b-product-stories.jsonl','76112eea'],
+ // Preserve both exact-source capture sets before the latest main integration.
+ ['81d99c2b9','d1b-product-stories.jsonl','81d99c2b9'],
+ ['3a9180abb','d1b-product-stories.jsonl','3a9180abb'],
+ // Preserve the real pre-AreaWork integration capture before refreshing assembled sources.
+ ['0da518ff5','d1b-product-stories.jsonl','0da518ff5'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ ['95aec5f74','d1b-product-stories.jsonl','95aec5f74'],
+ // Preserve main's #979 fresh capture before perception/container-memory integration.
+ ['95aec5f7','d1b-product-stories.jsonl','95aec5f7'],
+ // Preserve both sides of the conflict-only main integration before fresh executions.
+ ['aaec30b8','d1b-product-stories.jsonl','aaec30b8'],
+ ['3a9180ab','d1b-product-stories.jsonl','3a9180ab'],
+ // Preserve the real capture made before #1027/#1030 changed AreaWork and StructureQuery sources.
+ // Preserve both branches' real captures before conflict-only integration.
+ ['506d25a0a','d1b-product-stories.jsonl','506d25a0a'],
+ // Preserve both real captures before PR707's conflict-only main integration.
+ ['20a654203','d1b-product-stories.jsonl','20a654203'],
+ ['7c61708a5','d1b-product-stories.jsonl','7c61708a5'],
+ // Preserve both exact-source capture sets before this #572 integration requalification.
+ ['15406fa17','d1b-product-stories.jsonl','15406fa17'],
+ ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
+ ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
+ // Preserve the two real captures before this conflict-only source integration.
+ ['3e95d822','d1b-product-stories.jsonl','3e95d822'],
+ ['4b0068e','d1b-product-stories.jsonl','4b0068e'],
+ ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
+ ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
+ // Preserve both branches' executions before the hallway/NO_PATH integration.
+ ['ab001595','d1b-product-stories.jsonl','ab001595'],
+ ['5b616704','d1b-product-stories.jsonl','5b616704'],
+  // Preserve main's real captures before the PR594 server-evidence sources were integrated.
+  ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
+  ['743670a0f','d1b-product-stories.jsonl','743670a0f'],
+  // Preserve PR707's run-59/exact-head capture and main's PR991/PR594 captures before the final integration recapture.
+  ['a46d9ac49','d1b-product-stories.jsonl','a46d9ac49'],
+  ['bd840f2e4','d1b-product-stories.jsonl','bd840f2e4'],
+  // Preserve both original capture sets before conflict-only integration with main after #594.
+  ['fec713698','d1b-product-stories.jsonl','fec713698'],
+  // Preserve both real captures before conflict-only integration after #991/#1133.
+  ['4b743117','d1b-product-stories.jsonl','4b743117'],
+  ['8c264340','d1b-product-stories.jsonl','b09fd36a'],
+  // Preserve both real capture sets (PR991 pre-main-merge, main PR594-merged) before the PR991/main integration recapture.
+  ['3861f0772','d1b-product-stories.jsonl','3861f0772'],
+  ['a56fd4bd9','d1b-product-stories.jsonl','a56fd4bd9'],
+  // Preserve PR707's run-63 capture before main's #1142 integration and the claims-mutation fixture repair.
+  ['1fe192c7e','d1b-product-stories.jsonl','1fe192c7e'],
+  // Preserve run-64's real executions before main's claims-mutation integration.
+  ['8a683535f','d1b-product-stories.jsonl','8a683535f'],
+  // Preserve run-65's capture before the final integration recapture.
+  ['995ae8eaa','d1b-product-stories.jsonl','995ae8eaa'],
+  // Preserve PR707's run-66 capture and main's #1152 capture before this conflict-only integration recapture.
+  ['3153e8322','d1b-product-stories.jsonl','3153e8322'],
+  ['cc20f60c','d1b-product-stories.jsonl','be4250030']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;

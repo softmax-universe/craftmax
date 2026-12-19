@@ -51,6 +51,13 @@ class CreativeDigTimingTest {
         return port;
     }
 
+    @Test void semanticPlacementOrientationIsExplicitlyUnsupported() {
+        Action place = new Action("orient", "mc.place", "helper", 10,
+            Map.of("x",0,"y",64,"z",0,"block","minecraft:oak_stairs","orient",Map.of("ascend","east")));
+        assertEquals("unsupported", timing.check(place, null));
+        verify(target, never()).setBlockData(any());
+    }
+
     @Test void configuredCreativeStoneDigCommitsOnNextTickNotAdmission() {
         config.set("creative-helper", true);
         config.set("break-time-multiplier", 100);
