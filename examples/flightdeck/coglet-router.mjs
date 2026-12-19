@@ -86,7 +86,7 @@ export function daemonHandler(client, { origin, html }) {
       return;
     }
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'].includes(path)) ||
-          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'].includes(path)))) {
+          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat', '/api/habit'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
