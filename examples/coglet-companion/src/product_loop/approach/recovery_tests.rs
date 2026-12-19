@@ -531,3 +531,44 @@ fn resumed_hallway_fill_with_already_placed_skips_recovers_from_reach_interrupti
     );
     assert_eq!(out["result"]["code"], "area_filled", "{out}");
 }
+
+#[test]
+fn floor_layer_under_helper_is_approached_from_above_not_from_inside_terrain() {
+    // #911: an L2 cottage floor fill at y=76 while the helper stands on it
+    // (feet y=77). Side stances at the layer's own height, and interior
+    // stances below it, are inside the ground: every such flight runs to its
+    // deadline and the observation expires with "action not retried".
+    let args = json!({"x": 392, "y": 76, "z": 8, "x2": 396, "y2": 76, "z2": 12, "block": "minecraft:cobblestone"});
+    let mut arrived = false;
+    let (out, calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        json!({"x": 388.5, "y": 77.0, "z": 8.5}),
+        args,
+        move |req| {
+            if req["method"] == "mc.goto" {
+                if req["params"]["args"]["y"].as_i64().unwrap() <= 76 {
+                    return json!({"status": "timed_out", "code": "deadline"});
+                }
+                arrived = true;
+                return json!({"status": "done", "code": "arrived"});
+            }
+            if arrived {
+                json!({"status": "done", "code": "area_filled", "evidence": {"completed": 25}})
+            } else {
+                json!({"status": "failed", "code": "interrupted", "note": "out_of_reach",
+                    "evidence": {"changed": [], "skipped": [], "completed": 0}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::ZERO,
+    );
+    assert_eq!(out["result"]["code"], "area_filled", "{calls:?}");
+    let gotos: Vec<_> = calls.iter().filter(|c| c["method"] == "mc.goto").collect();
+    assert!(!gotos.is_empty(), "{calls:?}");
+    for goto in &gotos {
+        assert!(
+            goto["params"]["args"]["y"].as_i64().unwrap() > 76,
+            "{gotos:?}"
+        );
+    }
+}
