@@ -53,3 +53,4 @@ Linked requirements remain active; paths are repo-root-relative.
 - App Mini One: host auth != TCC/login/world bypass; static != scheduler/native/window-switch/install acceptance. Preserve #509 ownership/exact-head gates (docs/runbooks/craftmax-app-mini-one.md).
 - Image: ops/image/PRODUCT.md; real config-only backend/Paper, matching image IDs/hashes both placements; inventory/owner/claim/audit/receipts. Startup Stop != mid-job/rollback/no-lost-job. Recovery product-unreachable.
 - Checks: repopt doctor . --run-probes --quiz; exact-base scripts/check.sh fast; manifest subsystem commands. Require exact-head green PR CI and merge. NUCR: local JDK (evals/redteam/README.md).
+- Judge: reject fixes that replay mutating actions on timeout; require a regression that fails before the fix (coglets/minecraft-product/tests/fill_replay.rs).

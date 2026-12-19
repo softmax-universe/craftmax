@@ -368,6 +368,8 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
             }
         }
+        // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
+        let mut unconfirmed_runs = 0;
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
@@ -380,6 +382,16 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                }
+                // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
+                // fill that still left cells unconfirmed made no progress either: stop replaying so the
+                // planner gets feedback instead of looping until the observation deadline expires.
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true
+                    && crate::receipts::receipt_done(&row) && !confirmed {
+                    unconfirmed_runs += 1;
+                    if unconfirmed_runs >= 2 {
+                        return Err(format!("fill_no_progress: {op} {args} already ran twice and still left cells unconfirmed, so replaying it again changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells, move closer or clear only the blocking cells first, then connect adjacent floors with a continuous stair route"));
+                    }
                 }
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_stalled(&row) {
                     return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
