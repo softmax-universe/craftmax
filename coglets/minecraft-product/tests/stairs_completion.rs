@@ -57,15 +57,24 @@ fn stories_done_claim_requires_continuous_stair_flights() {
 }
 
 #[test]
-fn stories_done_claim_refused_for_1227_trace() {
+fn stories_level_adjacent_stairs_refused_before_dispatch_1227() {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({"intent":"Add 2 more stories to that cottage, with windows, furniture and stairs connecting all 3 floors.",
         "advertised_ops":["mc.place","mc.fill_area","mc.query"]}), CORR).unwrap();
+    // Live #1227 trace: a stairs tread, then another level beside it (facing south), then repeated per floor.
     place(&mut h, "minecraft:crafting_table", None, [395, 83, 9]);
     place(&mut h, "minecraft:oak_stairs", Some("[facing=north]"), [395, 83, 10]);
-    place(&mut h, "minecraft:oak_stairs", Some("[facing=south]"), [395, 83, 11]);
-    place(&mut h, "minecraft:crafting_table", None, [395, 88, 9]);
-    place(&mut h, "minecraft:oak_stairs", Some("[facing=north]"), [395, 88, 10]);
+    let acts = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
+    let models = h.models.len();
+    plan(&mut h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"place",
+        "args_json":json!({"x":395,"y":83,"z":11,"block":"minecraft:oak_stairs","state":"[facing=south]"}).to_string()}}));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), acts, "level-adjacent stairs must not reach the world");
+    assert_eq!(h.models.len(), models + 1, "planner must receive stairs_flat feedback");
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("stairs_flat"), "{reason}");
+    // A rising continuation is still admitted, and the isolated pair still cannot be claimed done.
+    place(&mut h, "minecraft:oak_stairs", Some("[facing=north]"), [395, 84, 9]);
     plan(&mut h, json!({"reply":"Both stories are done.","disposition":"done"}));
-    assert_ne!(last_report(&h).as_deref(), Some("answered"), "isolated stairs must not settle as answered");
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
 }
