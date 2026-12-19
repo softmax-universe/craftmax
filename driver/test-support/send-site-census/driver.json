@@ -337,9 +337,9 @@
   },
   "driver/conformance/blocks-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "79416400130d88ed749535bb5cc38db70ca104df1bd21c282ce095038663b76a",
-    "callsSignature": "e4a41721c7aee28f9a4e65b2d16e18a789094fca15e8ac24f2a747e3a2f884cf",
-    "callCount": 84,
+    "executableSignature": "63685fff5fa009cc201dd1526a5e507e68a5f98434edebccfd7ca4b142672612",
+    "callsSignature": "90424ad3ffe998e68717da5d04419239aee8d6af2c0a2cf3e2afbe7daf7fdab1",
+    "callCount": 89,
     "sendSites": [
       {
         "context": "<module>/inventory/response",

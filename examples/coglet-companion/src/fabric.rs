@@ -46,12 +46,13 @@ impl Fabric {
         .await
         .map_err(|_| "Fabric connect timeout")?
         .map_err(|e| e.to_string())?;
-        Self::attach(socket, token, events, telemetry, paused).await
+        Self::attach(socket, url, token, events, telemetry, paused).await
     }
     pub(crate) async fn attach<
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
     >(
         mut socket: tokio_tungstenite::WebSocketStream<S>,
+        url: &str,
         token: String,
         events: broadcast::Sender<Value>,
         telemetry: crate::telemetry::Shared,
