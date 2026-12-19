@@ -113,4 +113,44 @@ class SpatialQueryTest {
         assertTrue(out.reachable()); assertTrue(out.path().isEmpty());
         assertTrue(GroundRoute.find(start, new Vec3(.5, 0, .5), .1, 10, c -> true, (a, b) -> true).isEmpty());
     }
+    @Test void invalidStartsCannotFinishOrEscape() {
+        var feet=new GroundRoute.Cell(1,64,0);
+        var from=Map.of("x",0,"y",64,"z",0);
+        for(boolean walk:List.of(true,false)) {
+            for(int x:List.of(0,1)) {
+                var result=ReachQuery.observe(feet,Map.of("from",from,"to",Map.of("x",x,"y",64,"z",0)),ports(walk,Set.of(feet)));
+                assertEquals(Map.of("what","can_reach","reachable",false,"truncated",false),result);
+            }
+            assertEquals(0,ReachQuery.observe(feet,Map.of("to",Map.of("x",1,"y",64,"z",0)),ports(walk,Set.of(feet))).get("steps"));
+        }
+    }
+    @Test void groundBudgetIncludesStartAndOnlyTruncatesValidEdges() {
+        var a=new GroundRoute.Cell(0,64,0);
+        var b=new GroundRoute.Cell(1,64,0);
+        var cut=GroundRoute.search(a,b.center(),.001,1,16,b::equals,(u,v)->true);
+        assertFalse(cut.reachable());
+        assertTrue(cut.truncated());
+        assertTrue(GroundRoute.search(a,b.center(),.001,2,16,b::equals,(u,v)->true).reachable());
+        assertFalse(GroundRoute.search(a,b.center(),.001,1,16,b::equals,(u,v)->false).truncated());
+    }
+    @Test void overflowLegendKeepsSpecialGlyphsAndOmitsHiddenBlocks() {
+        var result=VoxelViewQuery.observe(FEET,Map.of("min",Map.of("x",0,"y",64,"z",0),
+            "max",Map.of("x",8,"y",65,"z",7)),new VoxelViewQuery.Port() {
+                public boolean available(int x,int y,int z) {return x!=8 || z!=7;}
+                public String block(int x,int y,int z) {
+                    if(y==64 && x==0 && z==0) return "minecraft:block_0";
+                    if(y==64) return x==0 && z==1?"minecraft:aaa_hidden":null;
+                    return x==8 && z==6?null:"minecraft:block_"+(x*8+z);
+                }
+            });
+        var legend=(Map<?,?>)result.get("legend");
+        assertEquals(64,legend.size());
+        assertEquals("other",legend.get("#"));
+        assertEquals("air",legend.get("."));
+        assertEquals("unavailable",legend.get("?"));
+        assertFalse(legend.containsValue("minecraft:aaa_hidden"));
+        for(String view:List.of("top_view","side_view"))
+            for(Object row:(List<?>)result.get(view))
+                for(char ch:row.toString().toCharArray()) assertTrue(legend.containsKey(String.valueOf(ch)));
+    }
 }

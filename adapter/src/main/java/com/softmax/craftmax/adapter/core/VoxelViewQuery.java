@@ -30,43 +30,40 @@ public final class VoxelViewQuery {
             r.put("truncated",true); r.put("legend",Map.of()); r.put("top_view",List.of()); r.put("side_view",List.of()); return r;
         }
         int w=x1-x0+1,h=y1-y0+1,d=z1-z0+1;
-        String[][][] cell=new String[w][h][d]; // null=air, ""=unavailable
-        int reads=0;
+        // Ascending y overwrites the top view. The first non-air z wins on the side.
+        String[][] top=new String[d][w],side=new String[h][w];
         for(int x=0;x<w;x++) for(int y=0;y<h;y++) for(int z=0;z<d;z++) {
             int X=x0+x,Y=y0+y,Z=z0+z;
-            reads++;
-            if(!port.available(X,Y,Z)) {cell[x][y][z]="";continue;}
-            cell[x][y][z]=port.block(X,Y,Z);
+            String id=port.available(X,Y,Z)?port.block(X,Y,Z):"";
+            if(id==null) continue;
+            top[z][x]=id;
+            if(side[h-1-y][x]==null) side[h-1-y][x]=id;
         }
         TreeSet<String> ids=new TreeSet<>();
-        for(String[][] p:cell) for(String[] q:p) for(String s:q) if(s!=null && !s.isEmpty()) ids.add(s);
-        Map<String,Character> glyph=new HashMap<>(); int i=0;
-        for(String id:ids) glyph.put(id,i<GLYPHS.length()?GLYPHS.charAt(i++):'#');
-        Set<Character> used=new TreeSet<>();
-        List<String> top=new ArrayList<>(),side=new ArrayList<>();
-        for(int z=0;z<d;z++) {
-            StringBuilder sb=new StringBuilder();
-            for(int x=0;x<w;x++) {
-                char c='.'; 
-                for(int y=h-1;y>=0;y--) { String s=cell[x][y][z]; if(s==null) continue; c=s.isEmpty()?'?':glyph.get(s); break; }
-                sb.append(c); used.add(c);
-            }
-            top.add(sb.toString());
-        }
-        for(int y=h-1;y>=0;y--) {
-            StringBuilder sb=new StringBuilder();
-            for(int x=0;x<w;x++) {
-                char c='.';
-                for(int z=0;z<d;z++) { String s=cell[x][y][z]; if(s==null) continue; c=s.isEmpty()?'?':glyph.get(s); break; }
-                sb.append(c); used.add(c);
-            }
-            side.add(sb.toString());
-        }
-        Map<String,Object> legend=new LinkedHashMap<>();
-        for(char c:used) legend.put(String.valueOf(c),c=='.'?"air":c=='?'?"unavailable":c=='#'?"other":null);
-        for(var e:glyph.entrySet()) legend.put(String.valueOf(e.getValue()),e.getKey());
-        legend.values().removeIf(Objects::isNull);
-        r.put("truncated",truncated); r.put("legend",legend); r.put("top_view",top); r.put("side_view",side);
+        for(String[][] view:List.of(top,side)) for(String[] row:view)
+            for(String id:row) if(id!=null && !id.isEmpty()) ids.add(id);
+        Map<String,Character> glyph=new HashMap<>();
+        int i=0; // Reserve three of the 64 legend entries for air, unavailable and overflow.
+        for(String id:ids) glyph.put(id,i<64-3?GLYPHS.charAt(i++):'#');
+        Map<String,Object> legend=new TreeMap<>();
+        r.put("truncated",truncated);
+        r.put("top_view",render(top,glyph,legend));
+        r.put("side_view",render(side,glyph,legend));
+        r.put("legend",legend);
         return r;
+    }
+
+    private static List<String> render(String[][] view,Map<String,Character> glyph,Map<String,Object> legend) {
+        List<String> rows=new ArrayList<>();
+        for(String[] row:view) {
+            StringBuilder line=new StringBuilder();
+            for(String id:row) {
+                char c=id==null?'.':id.isEmpty()?'?':glyph.get(id);
+                line.append(c);
+                legend.put(String.valueOf(c),c=='.'?"air":c=='?'?"unavailable":c=='#'?"other":id);
+            }
+            rows.add(line.toString());
+        }
+        return rows;
     }
 }

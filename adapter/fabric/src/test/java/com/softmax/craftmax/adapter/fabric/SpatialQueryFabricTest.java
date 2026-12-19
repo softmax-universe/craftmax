@@ -44,4 +44,66 @@ class SpatialQueryFabricTest {
         var reach=fixture.body.query("can_reach",Map.of("to",Map.of("x",3,"y",65,"z",0)));
         assertEquals(false,reach.get("reachable"));
     }
+    private boolean reach(int from,int to,String mode) {
+        var result=fixture.body.query("can_reach",Map.of("mode",mode,
+            "from",Map.of("x",from,"y",65,"z",0),"to",Map.of("x",to,"y",65,"z",0)));
+        return Boolean.TRUE.equals(result.get("reachable"));
+    }
+    @Test void walkingSweepAndFlightUseOnlyFencedBlockReads() {
+        assertTrue(reach(0,1,"walk"));
+        assertTrue(reach(0,1,"body"));
+        doAnswer(i->((BlockPos)i.getArgument(0)).getX()>=0).when(fixture.body).claimed(any());
+        assertFalse(reach(-1,0,"walk"));
+        verify(fixture.level,never()).noCollision(any(),any(net.minecraft.world.phys.AABB.class));
+    }
+    @Test void fullBodyAndSupportMustBeAvailable() {
+        when(fixture.entity.getBoundingBox()).thenReturn(new net.minecraft.world.phys.AABB(-.7,65,-.7,.7,67.7,.7));
+        assertTrue(reach(15,15,"walk"));
+        doReturn(false).when(fixture.body).claimed(new BlockPos(16,67,1));
+        assertFalse(reach(15,15,"body"));
+        assertFalse(reach(15,15,"walk"));
+        doReturn(true).when(fixture.body).claimed(any());
+        when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(null);
+        assertFalse(reach(15,15,"body"));
+        assertFalse(reach(15,15,"walk"));
+        doReturn(false).when(fixture.body).claimed(new BlockPos(0,64,0));
+        assertFalse(reach(0,0,"walk"));
+    }
+    @Test void lavaIsUnknownAndCannotAttractOrSupportPads() {
+        doAnswer(i->{
+            BlockPos pos=i.getArgument(0);
+            if(pos.getY()>64) return Blocks.AIR.defaultBlockState();
+            return (pos.getX()==0?Blocks.STONE:Blocks.LAVA).defaultBlockState();
+        }).when(fixture.level).getBlockState(any());
+        var result=fixture.body.query("heightmap",Map.of("radius",1,"pad_width",1,"prefer","near_water"));
+        assertEquals(List.of("UNU","UNU","UNU"),result.get("surfaces"));
+        var pad=(Map<?,?>)result.get("suggested_pad");
+        assertEquals(0,pad.get("x"));
+        assertEquals(false,pad.get("water_adjacent"));
+    }
+    @Test void taggedWaterAttractsPads() {
+        // Bootstrap has no server datapack tags.
+        var water=mock(net.minecraft.world.level.block.state.BlockState.class);
+        var fluid=mock(net.minecraft.world.level.material.FluidState.class);
+        when(water.getFluidState()).thenReturn(fluid);
+        when(fluid.is(net.minecraft.tags.FluidTags.WATER)).thenReturn(true);
+        doReturn(water).when(fixture.level).getBlockState(new BlockPos(0,64,0));
+        var result=fixture.body.query("heightmap",Map.of("radius",1,"pad_width",1,"prefer","near_water"));
+        assertEquals(List.of("NNN","NWN","NNN"),result.get("surfaces"));
+        assertEquals(true,((Map<?,?>)result.get("suggested_pad")).get("water_adjacent"));
+    }
+    @Test void stepUpChecksHeadroomOverTheLowerCellDuringTheSweep() {
+        doAnswer(i->{
+            BlockPos p=i.getArgument(0);
+            return p.getZ()==0 && p.getX()>=0 && p.getX()<=1 && p.getY()>=64 && p.getY()<=66;
+        }).when(fixture.body).claimed(any());
+        doReturn(Blocks.STONE.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(1,65,0));
+        var args=Map.<String,Object>of("mode","walk","from",Map.of("x",0,"y",65,"z",0),
+            "to",Map.of("x",1,"y",66,"z",0));
+        assertEquals(true,fixture.body.query("can_reach",args).get("reachable"));
+        doReturn(Blocks.STONE.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,66,0));
+        assertEquals(false,fixture.body.query("can_reach",args).get("reachable"));
+        doReturn(false).when(fixture.body).claimed(new BlockPos(0,66,0));
+        assertEquals(false,fixture.body.query("can_reach",args).get("reachable"));
+    }
 }

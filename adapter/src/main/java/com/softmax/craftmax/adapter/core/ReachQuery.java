@@ -12,7 +12,7 @@ public final class ReachQuery {
         /** Ground mode: a supported, claimed, unobstructed standing cell. */
         boolean standing(GroundRoute.Cell at);
         boolean edge(GroundRoute.Cell from,GroundRoute.Cell to);
-        /** Flight mode: canRoam && !blocked for a body at the cell. */
+        /** Flight mode: claimed, loaded and clear for a body at the cell. */
         boolean open(GroundRoute.Cell at);
     }
     public static Map<String,Object> observe(GroundRoute.Cell feet,Map<String,Object> args,Port port) {
@@ -25,7 +25,10 @@ public final class ReachQuery {
         GroundRoute.Cell start=feet,goal=new GroundRoute.Cell(to.x(),to.y(),to.z());
         if(args.get("from")!=null) {var f=SpatialArgs.pos(args.get("from"),"from"); start=new GroundRoute.Cell(f.x(),f.y(),f.z());}
         GroundRoute.Outcome out;
-        if("walk".equals(m) || port.walks())
+        boolean walk="walk".equals(m) || port.walks();
+        if(!(walk ? port.standing(start) : port.open(start)))
+            out=new GroundRoute.Outcome(false,List.of(),false);
+        else if(walk)
             out=GroundRoute.search(start,goal.center(),.001,MAX_VISITED,max,port::standing,port::edge);
         else out=fly(start,goal,max,port);
         Map<String,Object> r=new LinkedHashMap<>();

@@ -31,7 +31,7 @@ public final class GroundRoute {
             for(int[] dir:new int[][]{{1,0},{0,1},{-1,0},{0,-1}}) for(int dy:new int[]{0,1,-1}) {
                 Cell to=new Cell(from.x()+dir[0],from.y()+dy,from.z()+dir[1]);
                 if(previous.containsKey(to) || !standing.test(to) || !edge.test(from,to)) continue;
-                if(depth.get(from)>=maxSteps || previous.size()>budget) {truncated=true;continue;}
+                if(depth.get(from)>=maxSteps || previous.size()>=budget) {truncated=true;continue;}
                 previous.put(to,from); depth.put(to,depth.get(from)+1); queue.add(to);
             }
         }
