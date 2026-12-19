@@ -76,8 +76,22 @@ pub(crate) fn missing(job: &Job) -> Vec<String> {
     };
     let blocks: Vec<String> = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .flat_map(|row| confirmed_blocks(&row)).collect();
-    requirements.iter().filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
-        .map(|requirement| requirement.name.clone()).collect()
+    let mut missing: Vec<String> = requirements.iter()
+        .filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
+        .map(|requirement| requirement.name.clone()).collect();
+    // A fountain without water is not a fountain. The planner may declare `[]` or omit the water
+    // requirement (#1226); the host enforces it so stone-only receipts never settle the build.
+    if wants_fountain_water(job) && !blocks.iter().any(|block| block == "minecraft:water")
+        && !requirements.iter().any(|requirement| requirement.any_of.iter().any(|block| block == "minecraft:water")) {
+        missing.push("fountain water (minecraft:water)".into());
+    }
+    missing
+}
+
+/// True for a fountain request that did not explicitly ask for a dry one.
+fn wants_fountain_water(job: &Job) -> bool {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    text.contains("fountain") && !["dry", "no water", "without water", "waterless"].iter().any(|w| text.contains(w))
 }
 
 #[cfg(test)]
