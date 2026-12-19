@@ -109,7 +109,7 @@ pub(crate) struct Api {
     tx: crate::mailbox::OwnerTx<Work>,
     pub(super) events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
-    rcon: Option<crate::rcon::RconHud>,
+    pub(crate) rcon: Option<crate::rcon::RconHud>,
     last_hud_partial: std::sync::Arc<
         std::sync::Mutex<Option<(String, Option<String>, String, std::time::Instant)>>,
     >,
