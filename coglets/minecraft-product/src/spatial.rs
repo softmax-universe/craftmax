@@ -127,6 +127,11 @@ pub(super) fn compile(name: &str, m: &Map<String, Value>, builds: &[Value]) -> R
                     let extra = if i == rise-1 {2} else {3};
                     clear(&mut ops, [x+dx*i,y+i,z+dz*i], [x+dx*i,y+i+extra,z+dz*i], y+i-1, true, 256)?;
                 }
+                // The final tread sits level with the upper floor. Its exit landing (the next cell
+                // along the flight, standing on that floor) needs two clear blocks or the route
+                // is not traversable (#1213).
+                let top = y + rise - 1;
+                clear(&mut ops, [x+dx*rise,top+1,z+dz*rise], [x+dx*rise,top+2,z+dz*rise], top, true, 256)?;
             }
             for i in 0..rise {
                 let p = [x+dx*i,y+i,z+dz*i]; point(p)?;

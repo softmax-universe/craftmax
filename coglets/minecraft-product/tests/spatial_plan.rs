@@ -79,7 +79,7 @@ fn stairs_clear_before_atomic_treads_in_all_directions() {
     for (facing,dx,dz) in [("north",0,-1),("south",0,1),("east",1,0),("west",-1,0)] {
         for rise in [1,2,12] {
             let ops = compile(vec![step("stairs",stairs(facing,rise))]).unwrap();
-            assert_eq!(ops.len() as i64,2*rise+1);
+            assert_eq!(ops.len() as i64,2*rise+2);
             for i in -1..rise {
                 let c = &ops[(i+1) as usize];
                 assert_eq!(c["op"],"mc.clear_area");
@@ -90,8 +90,14 @@ fn stairs_clear_before_atomic_treads_in_all_directions() {
                 assert_eq!(a["y2"],y+if i==-1 || i==rise-1 {2} else {3});
                 assert_eq!(a["include_crafted"],true);
             }
+            // #1213: the exit landing beside the top tread keeps two blocks of standing room.
+            let l = &ops[(rise+1) as usize];
+            assert_eq!(l["op"],"mc.clear_area");
+            let top = 64+rise-1;
+            assert_eq!(l["args"],json!({"x":10+dx*rise,"y":top+1,"z":20+dz*rise,
+                "x2":10+dx*rise,"y2":top+2,"z2":20+dz*rise,"floor_y":top,"include_crafted":true}));
             for i in 0..rise {
-                let s = &ops[(rise+1+i) as usize];
+                let s = &ops[(rise+2+i) as usize];
                 assert_eq!(s["op"],"mc.place");
                 assert_eq!(s["args"],json!({"x":10+dx*i,"y":64+i,"z":20+dz*i,
                     "block":"minecraft:oak_stairs","state":format!("[facing={facing}]")}));
@@ -104,8 +110,9 @@ fn stairs_clear_before_atomic_treads_in_all_directions() {
 #[test]
 fn expansion_limit_is_inclusive_and_input_limit_unchanged() {
     let mut a = stairs("east",12); a["clear_headroom"]=json!(false);
-    let mut steps = vec![step("stairs",stairs("east",12));20]; // 500
-    steps.push(step("stairs",a));
+    let mut steps = vec![step("stairs",stairs("east",12));19]; // 494
+    steps.push(step("stairs",a)); // +12
+    steps.extend(vec![step("place",json!({"x":0,"y":64,"z":0,"block":"minecraft:stone"}));6]);
     assert_eq!(compile(steps.clone()).unwrap().len(),512);
     steps.push(step("place",json!({"x":0,"y":64,"z":0,"block":"minecraft:stone"})));
     assert!(compile(steps).is_err());
@@ -153,7 +160,7 @@ fn mixed_primitives_and_json_string_envelopes_still_compile() {
     let opening = json!({"x":10,"y":65,"z":20,"x2":10,"y2":66,"z2":20});
     let ops = compile(vec![step("hollow_box",shell()),step("cut_opening",json!(opening.to_string())),
         step("stairs",stairs("east",2)),step("place",json!({"x":11,"y":65,"z":21,"block":"minecraft:torch"}))]).unwrap();
-    assert_eq!(ops.len(),13);
+    assert_eq!(ops.len(),14);
     assert_eq!(ops[6]["op"],"mc.clear_area");
-    assert_eq!(ops[12]["op"],"mc.place");
+    assert_eq!(ops[13]["op"],"mc.place");
 }
