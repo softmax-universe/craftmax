@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   softmax-pip:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -56,7 +56,7 @@ jobs:
         run: node --test examples/flightdeck/test/softmax*.test.mjs
   # Pinned library and production guest build, once. Shards consume its artifact.
   build-companion:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
@@ -102,7 +102,7 @@ jobs:
 
   flightdeck-and-smoke:
     needs: [build-companion]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       COGLET_BIN: ${{ github.workspace }}/examples/coglet-companion/target/release/craftmax-coglet-companion
@@ -132,7 +132,7 @@ jobs:
 
   rust-tests:
     needs: [build-companion]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 4
@@ -168,7 +168,7 @@ jobs:
   factory-companion:
     needs: [build-companion, flightdeck-and-smoke, rust-tests]
     if: always()
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       RESULTS: ${{ join(needs.*.result, ' ') }}

@@ -1,0 +1,12 @@
+# Verifier-only offline fixture metadata; deliberately no environment image.
+version = "1.0"
+
+[metadata]
+name = "haul-filter"
+description = "Saved filtered-material haul verifier (offline fixture only)"
+
+[verifier]
+timeout_sec = 30
+
+[agent]
+timeout_sec = 120

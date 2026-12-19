@@ -11,7 +11,7 @@ export class CogletDaemon {
   }
   request(path, { method = 'GET', headers = {}, body, signal } = {}) {
     const routes = { GET: ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'],
-      POST: ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat'] };
+      POST: ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat', '/api/habit'] };
     if (!routes[method]?.includes(path)) throw Error('Unsupported daemon route');
     const forwarded = {};
     for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {

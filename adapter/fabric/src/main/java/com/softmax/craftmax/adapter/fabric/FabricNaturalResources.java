@@ -99,7 +99,9 @@ final class FabricNaturalResources {
         // A tree an earlier parcel already validated may have lost its canopy/top logs
         // since; its remembered logs stand in for the missing leaves and log count.
         // Persistent (player-placed) leaves always veto.
-        if(persistentLeaf || !grounded)return Map.of();
+        // Its ground-level log may already be dug (clear_area works bottom-up within a
+        // parcel), so the remembered logs also stand in for the grounded evidence.
+        if(persistentLeaf || !(grounded || remembered))return Map.of();
         return remembered || found.size()>=2 && leaves?found:Map.of();
     }
     void reset() {task=null;trunk.clear();}

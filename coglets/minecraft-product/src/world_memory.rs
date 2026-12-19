@@ -38,7 +38,7 @@ pub(crate) fn migrate(builds: &mut Vec<Value>, recent: &mut Vec<Value>) {
 }
 fn push_material(mats: &mut Vec<String>, block: Option<&str>) {
     if let Some(b) = block.filter(|s| !s.is_empty() && *s != "minecraft:air") {
-        if mats.len() < 8 && !mats.iter().any(|m| m == b) { mats.push(b.to_owned()); }
+        if mats.len() < 32 && !mats.iter().any(|m| m == b) { mats.push(b.to_owned()); }
     }
 }
 
@@ -140,7 +140,7 @@ pub(crate) fn evict_cleared(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, o
             (0..3).all(|i| p[["x","y","z"][i]].as_i64().is_some_and(|v| v>=b.0[i] && v<=b.1[i]))
                 && c["from"].as_str().is_some_and(|m| mats.contains(&m)) && c["to"].as_str().is_some_and(air)
         }));
-        let natural_only = !args.get("blocks").is_some() && args["naturalOnly"] != false && mats.iter().all(|m| natural(m));
+        let natural_only = !args.get("blocks").is_some() && args["include_crafted"] != true && args["naturalOnly"] != false && mats.iter().all(|m| natural(m));
         if !filtered && !observed && !natural_only { return true; }
         let rect = [lo[0].max(b.0[0]), hi[0].min(b.1[0]), lo[2].max(b.0[2]), hi[2].min(b.1[2])];
         let mut rects = build["cleared_xz"].as_array().cloned().unwrap_or_default();

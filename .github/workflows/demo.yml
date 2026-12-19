@@ -21,7 +21,7 @@ concurrency:
 jobs:
   # Always-on offline recorded regression gate, including docs-only PRs.
   regression-gate:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_8VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     env:
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
@@ -45,7 +45,7 @@ jobs:
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
       - name: "Test: Gate adversarial tests, ratchet and tool docs"
         run: |
-          timeout 45s bash -euo pipefail -c '
+          timeout 90s bash -euo pipefail -c '
             python3 -m unittest discover -s scripts -p "test_file_size_ratchet.py" -v &
             p1=$!
             python3 scripts/file_size_ratchet.py &
@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: error
 
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_4VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 1
     outputs:
       connector: ${{ steps.filter.outputs.connector }}
@@ -135,7 +135,7 @@ jobs:
 
   driver-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'driver'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -187,7 +187,7 @@ jobs:
   connector-unit:
     needs: changes
     if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false') || inputs.suite == 'connector'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -211,7 +211,7 @@ jobs:
 
   connector-runtime-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_8VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -253,7 +253,7 @@ jobs:
 
   minds-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'minds'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -280,7 +280,7 @@ jobs:
 
   evals-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'evals'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -339,7 +339,7 @@ jobs:
   adapter-unit:
     needs: changes
     if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false') || inputs.suite == 'adapter'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -395,7 +395,7 @@ jobs:
       - evals-unit
       - adapter-unit
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_8VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 1
     permissions:
       actions: read
