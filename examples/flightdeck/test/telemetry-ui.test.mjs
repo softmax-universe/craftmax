@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
 function browser({ dom = false, response, savedTab } = {}) {
-  const nodes = new Map(), spoken = [], requests = [];
+  const nodes = new Map(), requests = [];
   const node = id => {
     if (!nodes.has(id)) {
       const calls = [], handlers = {};
@@ -40,10 +40,10 @@ function browser({ dom = false, response, savedTab } = {}) {
     emit(type, value) { this.listeners[type]?.({ data: JSON.stringify(value) }); }
     close() {}
   }
-  const html = daemonHTML(() => ({ start() {}, stop() {}, cancel() {}, reply(value) { spoken.push(value); } }));
+  const html = daemonHTML();
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
-    spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {},
+    window: { EventSource, crypto: { randomUUID }, addEventListener() {},
       localStorage: { getItem: key => key === 'craftmax.deck.tab' ? savedTab : null, setItem() {} } },
     document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : { createElement: () => node(randomUUID()) }) }, fetch: (...args) => { requests.push(args); if (response) return response(...args); throw Error('No telemetry requests allowed'); }
   });
@@ -53,7 +53,7 @@ function browser({ dom = false, response, savedTab } = {}) {
     panels: { memory: [], 'build-plan': [], spend: [], chat: [], ...panels },
     retention: { per_panel: 128, scope: 'daemon_process' }
   });
-  return { node, stream, event, snapshot, spoken, requests, deck };
+  return { node, stream, event, snapshot, requests, deck, html };
 }
 
 for (const type of ['action', 'build-plan']) {
@@ -120,7 +120,6 @@ test('full snapshot recovers all panels, fences sequences, resets process scope 
   assert.match(ui.node('memory-detail').textContent, /recovered/);
   assert.equal(ui.node('chat').textContent, '<b>retained</b>');
   assert.match(ui.node('spend-total').textContent, /unknown/);
-  assert.equal(ui.spoken.length, 0);
   ui.event('memory', { fact: 'duplicate' }, 5);
   ui.event('memory', { fact: 'new' }, 6);
   ui.event('memory', { fact: 'duplicate' }, 6);
@@ -130,7 +129,7 @@ test('full snapshot recovers all panels, fences sequences, resets process scope 
   assert.doesNotMatch(ui.node('memory').textContent, /stale/);
   ui.event('action', { capability: 'face.say', args: { text: 'once' } }, 7);
   ui.event('action', { capability: 'face.say', args: { text: 'once' } }, 7);
-  assert.equal(ui.spoken.length, 1);
+  assert.equal(ui.node('chat').textContent.split('once').length - 1, 1);
   ui.event('memory', { fact: 'gap' }, 9);
   assert.match(ui.node('connection').textContent, /incomplete/);
   ui.snapshot(9, { memory: ['repaired gap'] });
@@ -249,43 +248,31 @@ test('large native solid and hollow fills expand only a bounded spatial projecti
   }
 });
 
-test('daemon voice HUD displays a scoped subtitle without speech or commands', () => {
+test('served UI is a voice-free observer with a read-only Face presence pill', () => {
   const ui = browser();
-  ui.event('voice.hud', { text: 'Build a tower', state: 'partial', body: 'h_pip', scope: 'daemon_ui' }, 1);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tower');
-  ui.event('voice.hud', { text: 'Build a tall tower', state: 'final', body: 'h_pip', scope: 'daemon_ui' }, 2);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
-  ui.event('voice.hud', { text: 'foreign', scope: 'other' }, 3);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
-  assert.equal(ui.spoken.length, 0);
+  assert.doesNotMatch(ui.html, /SpeechRecognition|speechSynthesis|voice-bar|id="ptt"|id="duplex"|voice-subtitle|\/api\/voice/);
+  assert.equal(ui.node('presence-pill').textContent, '');
+  ui.snapshot(1, {}, 10);
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
+  ui.stream.emit('snapshot', { revision: 'fixture', pid: 10, mode: 'resident', sequence: 2, presence: { face_present: true },
+    panels: { memory: [], 'build-plan': [], spend: [], chat: [] }, retention: { per_panel: 128, scope: 'daemon_process' } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: present');
+  ui.stream.emit('presence.changed', { data: { face_present: false } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
   assert.equal(ui.requests.length, 0);
-  ui.snapshot(4);
-  assert.equal(ui.node('voice-subtitle').textContent, '');
 });
 
-test('retained HUD restores after reconnect without speech, commands or cross-process leakage', () => {
+test('presence.changed SSE telemetry updates the pill and voice.hud is passive telemetry only', () => {
   const ui = browser();
-  const hud = text => ({ type: 'voice.hud', data: { text, state: 'final', body: 'h_pip', scope: 'daemon_ui' } });
-  ui.event('voice.hud', hud('before disconnect').data, 1);
-  ui.stream.emit('error');
-  ui.snapshot(3, { 'voice.hud': [hud('retained transcript')] });
-  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
-  assert.match(ui.node('connection').textContent, /recovered/);
-  ui.event('voice.hud', hud('duplicate').data, 3);
-  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
-  ui.event('voice.hud', hud('live update').data, 4);
-  assert.equal(ui.node('voice-subtitle').textContent, 'live update');
-  ui.snapshot(5, { 'voice.hud': [hud('older'), hud('')] });
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  ui.snapshot(6, { 'voice.hud': [{ text: 'foreign', scope: 'other' }] });
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  ui.snapshot(7, { 'voice.hud': [hud('bounded')] });
-  ui.snapshot(8, { 'voice.hud': Array(129).fill(hud('oversized')) });
-  assert.equal(ui.node('voice-subtitle').textContent, 'bounded');
-  assert.match(ui.node('connection').textContent, /incomplete/);
+  ui.snapshot(1);
+  ui.stream.emit('presence.changed', { type: 'presence.changed', data: { face_present: true } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: present');
+  ui.event('voice.hud', { text: 'Build a tower', state: 'partial', body: 'h_pip', scope: 'daemon_ui' }, 2);
+  ui.event('action', { capability: 'face.say', args: { text: 'On it now.' } }, 3);
+  assert.match(ui.node('chat').textContent, /On it now/);
+  assert.equal(ui.requests.length, 0);
   ui.snapshot(0, {}, 11);
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  assert.equal(ui.spoken.length, 0);
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
   assert.equal(ui.requests.length, 0);
 });
 

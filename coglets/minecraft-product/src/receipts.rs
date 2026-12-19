@@ -126,6 +126,13 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
                 result["evidence"][key] = n.clone();
             }
         }
+        // Structure facts are bounded guard evidence, not lossy planner prose.
+        if v["op"] == "mc.query" {
+            let e = &outcome["result"]["evidence"];
+            for key in ["what", "found", "block_count", "bounds"] {
+                if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
+            }
+        }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
         let (compact_args, args_hash) = if v["op"] == "actor.assign_program" && raw_args.len() > 512 {
@@ -200,4 +207,13 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
                 !(composite && truncated)
             }
         }
+}
+
+/// A `done` composite fill whose only unfinished cells were skipped as `occupied`/`not_in_claim`
+/// (#1219). Replaying the identical fill skips the same cells again and returns another
+/// `area_filled` receipt without progress, so the planner loops instead of building the next story.
+pub(crate) fn receipt_stalled(row: &Value) -> bool {
+    if !receipt_done(row) || receipt_complete(row) || row["outcome"]["truncated"] == true { return false; }
+    row["outcome"]["result"]["evidence"]["skipped"].as_array().is_some_and(|list| list.iter().all(|cell|
+        matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered" | "occupied" | "not_in_claim"))))
 }

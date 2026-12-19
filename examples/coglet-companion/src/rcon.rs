@@ -52,6 +52,78 @@ struct HudState {
     desired: Option<DesiredHud>,
     expires_at: Option<Instant>,
     last_sent: Option<DesiredHud>,
+    /// Persistent complex-goal projection (no TTL). Voice PTT states temporarily
+    /// take precedence; once voice clears/expires the HUD falls back to this.
+    goal: Option<DesiredHud>,
+    /// Complex goal owner: (body, mission correlation, sanitized title).
+    goal_title: Option<(String, String, String)>,
+}
+
+impl HudState {
+    fn new() -> Self {
+        Self {
+            phases: HashMap::new(),
+            order: Vec::new(),
+            desired: None,
+            expires_at: None,
+            last_sent: None,
+            goal: None,
+            goal_title: None,
+        }
+    }
+    /// What the HUD shows when no voice state is active for `body`.
+    fn resting(&self, body: &str) -> DesiredHud {
+        match &self.goal {
+            Some(goal) if goal.body == body => goal.clone(),
+            _ => DesiredHud {
+                body: body.into(),
+                mood: "idle".into(),
+                text: String::new(),
+            },
+        }
+    }
+}
+
+/// Matches `FabricHud.bubbleText`'s 27 code point budget.
+pub(crate) const GOAL_MAX_CHARS: usize = 27;
+
+/// Movement-only goals stay silent over Pip's head (movement is already visible).
+pub(crate) fn is_trivial_goal(title: &str) -> bool {
+    const MOVES: &[&str] = &[
+        "come",
+        "coming",
+        "follow",
+        "following",
+        "go",
+        "going",
+        "move",
+        "moving",
+        "walk",
+        "walking",
+        "run",
+        "running",
+        "stay",
+        "wait",
+        "stop",
+        "return",
+        "back",
+    ];
+    const FILLER: &[&str] = &[
+        "here", "there", "to", "the", "a", "me", "you", "my", "your", "owner", "player", "us",
+        "over", "near", "nearby", "close", "closer", "with", "along", "side", "behind", "after",
+        "please", "pip", "now", "again", "and", "at", "up", "next", "by", "toward", "towards",
+        "location", "position", "spot", "him", "her", "them",
+    ];
+    let lower = title.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.is_empty()
+        || (words.iter().any(|w| MOVES.contains(w))
+            && words
+                .iter()
+                .all(|w| MOVES.contains(w) || FILLER.contains(w)))
 }
 
 #[derive(Clone)]
@@ -149,13 +221,7 @@ impl RconHud {
         if !matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1") {
             return None;
         }
-        let state = Arc::new(Mutex::new(HudState {
-            phases: HashMap::new(),
-            order: Vec::new(),
-            desired: None,
-            expires_at: None,
-            last_sent: None,
-        }));
+        let state = Arc::new(Mutex::new(HudState::new()));
         let notify = Arc::new(Notify::new());
         let actor_state = state.clone();
         let actor_notify = notify.clone();
@@ -166,12 +232,7 @@ impl RconHud {
     }
 
     pub(crate) fn update(&self, body: &str, hud_state: &str, text: &str, turn: Option<&str>) {
-        if !body.starts_with("h_")
-            || body.len() > 80
-            || !body
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        {
+        if !valid_body(body) {
             return;
         }
         let phase = match hud_state {
@@ -207,10 +268,14 @@ impl RconHud {
             guard.phases.insert(key, phase);
         }
         let (mood, formatted) = format_hud(hud_state, text);
-        let next = DesiredHud {
-            body: body.into(),
-            mood: mood.into(),
-            text: formatted,
+        let next = if phase == Phase::Clear {
+            guard.resting(body) // Voice ended: fall back to the active complex goal.
+        } else {
+            DesiredHud {
+                body: body.into(),
+                mood: mood.into(),
+                text: formatted,
+            }
         };
         if next.command().len() > MAX_CMD_BYTES {
             return;
@@ -233,6 +298,112 @@ impl RconHud {
     pub(crate) fn clear_turn(&self, body: &str, turn: Option<&str>) {
         self.update(body, "clear", "", turn);
     }
+
+    /// Project (or clear) the active complex goal over a helper's head.
+    ///
+    /// `mood` is `working` or `snag`; trivial movement-only titles and `None`
+    /// clear the goal projection instead. `snag` shows `Paused`. While a voice
+    /// state is active (`expires_at` pending) the goal is only recorded; the
+    /// actor/`update(clear)` falls back to it when voice ends.
+    pub(crate) fn set_goal(&self, body: &str, mood: &str, goal_title: Option<&str>) {
+        if !valid_body(body) {
+            return;
+        }
+        let title = goal_title
+            .map(|t| sanitize_text(t, GOAL_MAX_CHARS))
+            .filter(|t| !t.is_empty() && !is_trivial_goal(t));
+        let Ok(mut guard) = self.state.lock() else {
+            return;
+        };
+        let goal = title.map(|title| match mood {
+            "snag" => DesiredHud {
+                body: body.into(),
+                mood: "snag".into(),
+                text: "Paused".into(),
+            },
+            _ => DesiredHud {
+                body: body.into(),
+                mood: "working".into(),
+                text: title,
+            },
+        });
+        self.apply_goal(&mut guard, body, goal);
+    }
+
+    fn apply_goal(&self, guard: &mut HudState, body: &str, goal: Option<DesiredHud>) {
+        if goal.is_none() && guard.goal.is_none() {
+            return; // Nothing was projected, so nothing to clear.
+        }
+        guard.goal = goal;
+        if guard.expires_at.is_some() {
+            return; // Voice HUD is showing; fall back when it ends.
+        }
+        let next = guard.resting(body);
+        if guard.desired.as_ref() == Some(&next) && guard.last_sent.as_ref() == Some(&next) {
+            return;
+        }
+        guard.desired = Some(next);
+        self.notify.notify_one();
+    }
+
+    /// Drop any goal projection for `body` (e.g. helper deselected).
+    pub(crate) fn clear_goal(&self, body: &str) {
+        if let Ok(mut guard) = self.state.lock() {
+            guard.goal_title = None;
+            if guard.goal.as_ref().is_some_and(|g| g.body == body) {
+                self.apply_goal(&mut guard, body, None);
+            }
+        }
+    }
+
+    /// Observe committed `product.thought` / `product.report` actions.
+    pub(crate) fn observe_journal(&self, body: &str, journal: &serde_json::Value) {
+        for action in journal["actions"].as_array().into_iter().flatten() {
+            let args = &action["args"];
+            match action["capability"].as_str() {
+                Some("product.thought") => {
+                    let Some(title) = args["goal_title"].as_str() else {
+                        continue;
+                    };
+                    let title = sanitize_text(title, GOAL_MAX_CHARS);
+                    if title.is_empty() || is_trivial_goal(&title) {
+                        continue;
+                    }
+                    let mission = action["correlation_id"].as_str().unwrap_or_default();
+                    if let Ok(mut g) = self.state.lock() {
+                        g.goal_title = Some((body.into(), mission.into(), title.clone()));
+                    }
+                    self.set_goal(body, "working", Some(&title));
+                }
+                Some("product.report") => {
+                    let mission = args["mission"].as_str().unwrap_or_default();
+                    let owned = self.state.lock().ok().and_then(|g| {
+                        g.goal_title
+                            .clone()
+                            .filter(|(b, m, _)| b == body && m == mission)
+                    });
+                    let Some((_, _, title)) = owned else {
+                        continue; // Not the mission owning the projected goal.
+                    };
+                    match args["intent_status"].as_str() {
+                        Some("working") => self.set_goal(body, "working", Some(&title)),
+                        Some("needs_help") => self.set_goal(body, "snag", Some(&title)),
+                        Some("done" | "failed" | "cancelled" | "idle") => self.clear_goal(body),
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn valid_body(body: &str) -> bool {
+    body.starts_with("h_")
+        && body.len() <= 80
+        && body
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 async fn write_packet(stream: &mut TcpStream, id: i32, kind: i32, payload: &str) -> Result<()> {
@@ -314,14 +485,10 @@ async fn run_actor(
                 && Instant::now() >= deadline
             {
                 g.expires_at = None;
-                if let Some(prev) = &g.desired
+                if let Some(prev) = g.desired.clone()
                     && !prev.text.is_empty()
                 {
-                    g.desired = Some(DesiredHud {
-                        body: prev.body.clone(),
-                        mood: "idle".into(),
-                        text: String::new(),
-                    });
+                    g.desired = Some(g.resting(&prev.body));
                 }
             }
             let send = g.desired.as_ref().and_then(|d| {
@@ -400,6 +567,206 @@ mod tests {
         );
     }
 
+    async fn goal_harness() -> (RconHud, Arc<Mutex<Vec<String>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let received = Arc::new(Mutex::new(Vec::<String>::new()));
+        let rec = received.clone();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let (id, _, _) = read_packet(&mut sock).await.unwrap();
+            write_packet(&mut sock, id, 0, "").await.unwrap();
+            write_packet(&mut sock, id, 2, "").await.unwrap();
+            loop {
+                match read_packet(&mut sock).await {
+                    Ok((cid, 2, cmd)) => {
+                        rec.lock().unwrap().push(cmd);
+                        let _ = write_packet(&mut sock, cid, 0, "ok").await;
+                    }
+                    Ok(_) => {}
+                    // Idle reads time out after IO_TIMEOUT; keep the session open.
+                    Err(e) if e.to_string().contains("timeout") => {}
+                    Err(_) => break,
+                }
+            }
+        });
+        let state = Arc::new(Mutex::new(HudState::new()));
+        let notify = Arc::new(Notify::new());
+        tokio::spawn(run_actor(
+            "127.0.0.1".into(),
+            port,
+            "pw".into(),
+            state.clone(),
+            notify.clone(),
+        ));
+        (RconHud { state, notify }, received)
+    }
+
+    fn journal(actions: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "actions": actions })
+    }
+
+    fn thought(title: &str) -> serde_json::Value {
+        serde_json::json!({"capability":"product.thought","correlation_id":"m1","args":{"text":null,"goal_title":title}})
+    }
+
+    fn report(status: &str) -> serde_json::Value {
+        serde_json::json!({"capability":"product.report","args":{"mission":"m1","intent_status":status}})
+    }
+
+    async fn settle() {
+        tokio::time::sleep(Duration::from_millis(120)).await;
+    }
+
+    #[test]
+    fn trivial_movement_goals_are_recognized() {
+        for t in [
+            "Come here",
+            "Come to the owner",
+            "Follow me",
+            "Moving",
+            "Coming to you",
+            "Go to the owner",
+            "",
+        ] {
+            assert!(is_trivial_goal(t), "{t:?} should be trivial");
+        }
+        for t in [
+            "Building a house",
+            "Clearing 4 trees",
+            "Follow the river and build a bridge",
+            "Walk to the village and build a well",
+        ] {
+            assert!(!is_trivial_goal(t), "{t:?} should be complex");
+        }
+    }
+
+    #[tokio::test]
+    async fn complex_goal_projects_and_completion_clears() {
+        let (hud, received) = goal_harness().await;
+        hud.observe_journal(
+            "h_pip",
+            &journal(serde_json::json!([thought("Building a house")])),
+        );
+        settle().await;
+        hud.observe_journal("h_pip", &journal(serde_json::json!([report("working")])));
+        settle().await;
+        hud.observe_journal("h_pip", &journal(serde_json::json!([report("needs_help")])));
+        settle().await;
+        hud.observe_journal("h_pip", &journal(serde_json::json!([report("done")])));
+        settle().await;
+        assert_eq!(
+            received.lock().unwrap().clone(),
+            vec![
+                "helper hud h_pip --mood working Building a house",
+                "helper hud h_pip --mood snag Paused",
+                "helper hud h_pip --mood idle clear",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn cancellation_and_idle_clear_the_goal() {
+        for end in ["cancelled", "idle"] {
+            let (hud, received) = goal_harness().await;
+            hud.observe_journal(
+                "h_pip",
+                &journal(serde_json::json!([thought("Clearing 4 trees")])),
+            );
+            settle().await;
+            hud.observe_journal("h_pip", &journal(serde_json::json!([report(end)])));
+            settle().await;
+            assert_eq!(
+                received.lock().unwrap().clone(),
+                vec![
+                    "helper hud h_pip --mood working Clearing 4 trees",
+                    "helper hud h_pip --mood idle clear",
+                ],
+                "{end}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn trivial_movement_goals_stay_silent() {
+        let (hud, received) = goal_harness().await;
+        for t in ["Come here", "Come to the owner", "Follow me", "Moving"] {
+            hud.observe_journal(
+                "h_pip",
+                &journal(serde_json::json!([thought(t), report("working")])),
+            );
+            hud.set_goal("h_pip", "working", Some(t));
+        }
+        settle().await;
+        assert!(
+            received.lock().unwrap().is_empty(),
+            "{:?}",
+            received.lock().unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn long_goal_titles_are_sanitized_and_bounded() {
+        let (hud, received) = goal_harness().await;
+        hud.set_goal(
+            "h_pip",
+            "working",
+            Some("Build\n§a an enormous castle with many towers and moats"),
+        );
+        settle().await;
+        let cmds = received.lock().unwrap().clone();
+        let text = cmds[0]
+            .strip_prefix("helper hud h_pip --mood working ")
+            .unwrap();
+        assert!(text.chars().count() <= GOAL_MAX_CHARS, "{text}");
+        assert!(
+            text.starts_with("Build a enormous") || text.starts_with("Build"),
+            "{text}"
+        );
+        assert!(!text.contains('§') && !text.contains('\n'));
+    }
+
+    #[tokio::test]
+    async fn voice_takes_precedence_then_falls_back_to_goal() {
+        let (hud, received) = goal_harness().await;
+        hud.set_goal("h_pip", "working", Some("Building a house"));
+        settle().await;
+        let turn = Some("44444444-4444-4444-4444-444444444444");
+        hud.update("h_pip", "listening", "", turn);
+        settle().await;
+        // A goal update mid-voice must not clobber the voice HUD.
+        hud.set_goal("h_pip", "working", Some("Building a tower"));
+        settle().await;
+        hud.update("h_pip", "sending", "", turn);
+        settle().await;
+        hud.clear_turn("h_pip", turn);
+        settle().await;
+        assert_eq!(
+            received.lock().unwrap().clone(),
+            vec![
+                "helper hud h_pip --mood working Building a house",
+                "helper hud h_pip --mood listening 🎙 Listening…",
+                "helper hud h_pip --mood thinking 🎙 Thinking…",
+                "helper hud h_pip --mood working Building a tower",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn voice_ttl_expiry_falls_back_to_goal() {
+        let (hud, received) = goal_harness().await;
+        hud.set_goal("h_pip", "working", Some("Building a house"));
+        hud.update("h_pip", "listening", "", None);
+        tokio::time::sleep(HUD_TTL + Duration::from_millis(500)).await;
+        let cmds = received.lock().unwrap().clone();
+        assert_eq!(
+            cmds.last().unwrap(),
+            "helper hud h_pip --mood working Building a house",
+            "{cmds:?}"
+        );
+        assert!(cmds.iter().any(|c| c.contains("Listening")));
+    }
+
     #[tokio::test]
     async fn rcon_auth_and_hud_fencing_deliver_loopback_commands() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -420,13 +787,7 @@ mod tests {
                 }
             }
         });
-        let state = Arc::new(Mutex::new(HudState {
-            phases: HashMap::new(),
-            order: Vec::new(),
-            desired: None,
-            expires_at: None,
-            last_sent: None,
-        }));
+        let state = Arc::new(Mutex::new(HudState::new()));
         let notify = Arc::new(Notify::new());
         tokio::spawn(run_actor(
             "127.0.0.1".into(),
@@ -521,13 +882,7 @@ mod tests {
                 }
             }
         });
-        let state = Arc::new(Mutex::new(HudState {
-            phases: HashMap::new(),
-            order: Vec::new(),
-            desired: None,
-            expires_at: None,
-            last_sent: None,
-        }));
+        let state = Arc::new(Mutex::new(HudState::new()));
         let notify = Arc::new(Notify::new());
         tokio::spawn(run_actor(
             "127.0.0.1".into(),

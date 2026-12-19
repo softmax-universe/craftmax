@@ -1602,45 +1602,6 @@
       }
     ]
   },
-  "minds/memory/hypotheses.js": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "d022fd55aaae19185b9c828424cc2fe6491184d0f2f360fd437c839f591e6735",
-    "callsSignature": "4f9af485c362ccb27cb51d675023a6956ffecf30e47cd5787882f821745f1ecd",
-    "callCount": 106,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:crypto",
-        "target": null,
-        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs",
-        "target": null,
-        "signature": "8fab10c5f6d3e4868874dd22b47b14722d75c1abe16b1dfc54c1a98a6db4a20e"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:path",
-        "target": null,
-        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./index.js",
-        "target": "minds/memory/index.js",
-        "signature": "c7f6dfdf5ea602e3b35025c24d0c21ba419f3baec5246ed4db8c53c30548afbf"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./privacy.js",
-        "target": "minds/memory/privacy.js",
-        "signature": "a8e0e37a5ffdcf291c4c26afe0b225e177fe45b46e2f25c2bfadf79d91c6182d"
-      }
-    ]
-  },
   "minds/memory/episodic-audit.js": {
     "classification": "reviewed-runtime",
     "executableSignature": "cda88139e78b6a73744c39e6c060c21bf753577632f44f85dcf291a97113acfa",
@@ -1690,6 +1651,45 @@
         "specifier": "node:url",
         "target": null,
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
+  "minds/memory/hypotheses.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d022fd55aaae19185b9c828424cc2fe6491184d0f2f360fd437c839f591e6735",
+    "callsSignature": "4f9af485c362ccb27cb51d675023a6956ffecf30e47cd5787882f821745f1ecd",
+    "callCount": 106,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "8fab10c5f6d3e4868874dd22b47b14722d75c1abe16b1dfc54c1a98a6db4a20e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/memory/index.js",
+        "signature": "c7f6dfdf5ea602e3b35025c24d0c21ba419f3baec5246ed4db8c53c30548afbf"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./privacy.js",
+        "target": "minds/memory/privacy.js",
+        "signature": "a8e0e37a5ffdcf291c4c26afe0b225e177fe45b46e2f25c2bfadf79d91c6182d"
       }
     ]
   },

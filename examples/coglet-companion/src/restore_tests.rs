@@ -196,6 +196,7 @@ async fn exercise(cancel: &str) {
     }
     let (tx, mut rx) = crate::mailbox::channel();
     let api = Api {
+        face: Default::default(),
         settings: crate::daemon::settings::SettingsStore::open(root.path()),
         telemetry,
         tx,

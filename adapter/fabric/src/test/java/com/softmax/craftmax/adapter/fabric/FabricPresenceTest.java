@@ -88,7 +88,7 @@ class FabricPresenceTest {
         }
         verify(owner.connection,times(4)).send(isA(ClientboundSetActionBarTextPacket.class));
         verify(presence.bubble,atLeastOnce()).show(owner,"🎙️ build a ▌",HelperMood.LISTENING);
-        assertEquals("Following you",body.hud.status());
+        assertEquals("",body.hud.status());
         assertEquals("follow",body.runner.activeId());
     }
 

@@ -16,8 +16,8 @@ public enum HelperMood {
         if (s.isEmpty() || s.equals("waiting for orders.")) return IDLE;
         if (s.startsWith("listening")) return LISTENING;
         if (s.startsWith("revising") || s.startsWith("replanning")) return REVISING;
-        if (s.startsWith("thinking")) return THINKING;
-        if (s.startsWith("snag") || s.startsWith("failed") || s.startsWith("retrying")) return SNAG;
+        if (s.startsWith("thinking") || s.startsWith("planning")) return THINKING;
+        if (s.startsWith("snag") || s.startsWith("paused") || s.startsWith("failed") || s.startsWith("retrying")) return SNAG;
         if (s.equals("done") || s.startsWith("done!") || s.startsWith("done.") || s.startsWith("done:")) return DONE;
         return WORKING;
     }

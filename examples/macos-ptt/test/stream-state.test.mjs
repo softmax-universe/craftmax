@@ -23,3 +23,22 @@ test('blur cancels stream including after release while admission is pending; la
   s.device({type:'focus',active:false});assert.equal(signal.aborted,true);partial('late');resolve({accepted:true});await s.pending;await tick();
   assert.ok(!hud.some(v=>v.text==='late'));s.close();
 });
+test('Face presence silences standalone TTS and runtime face.say actions are spoken only without a Face',async()=>{
+  const spoken=[];let stopped=0;
+  const s=new Session({tts:true,stopPlayback:()=>stopped++,client:{speak:async id=>{spoken.push(id);return Buffer.alloc(2);}},play:async()=>{}});
+  s.device({type:'focus',active:true});
+  s.event('snapshot',{presence:{face_present:false},panels:{chat:[{data:{capability:'face.say',id:'old'}}]},chat:[{id:'legacy'}]});
+  s.event('action',{data:{capability:'face.say',id:'old',args:{text:'again'}}});
+  s.event('action',{data:{capability:'face.say',id:'new',args:{text:'hello'}}});
+  await tick();assert.deepEqual(spoken,['new']);
+  s.event('presence.changed',{data:{face_present:true}});assert.equal(s.facePresent,true);assert.ok(stopped>0);
+  s.event('action',{data:{capability:'face.say',id:'muted',args:{text:'quiet'}}});await tick();
+  assert.deepEqual(spoken,['new']);
+  s.event('presence.changed',{data:{face_present:false}});assert.equal(s.facePresent,false);
+  s.event('snapshot',{presence:{face_present:true}});assert.equal(s.facePresent,true);s.close();
+});
+test('cycleHelper prefers roster.selected_body over status.body',async()=>{
+  const logs=[];let chosen;
+  const s=new Session({log:m=>logs.push(m),client:{roster:async()=>({selected_body:'b',status:{body:'a'},bodies:[{body:'a'},{body:'b'},{body:'c'}]}),selectHelper:async b=>{chosen=b;return {body:b};}}});
+  s.device({type:'focus',active:true});await s.cycleHelper();assert.equal(chosen,'c');s.close();
+});

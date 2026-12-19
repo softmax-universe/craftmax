@@ -43,6 +43,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             job.validation_errors.push(json!({"source":"validation","message":message}));
             return Ok(false);
         }
+        if let Err(message) = fountain::recheck_queued(job, &next.op, &next.args_json) {
+            job.queue.clear();
+            job.validation_errors.push(json!({"source":"validation","message":message}));
+            return Ok(false);
+        }
         if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
             || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
                 .is_ok_and(|args| args["program"] == "build_plan" && args["params"]["steps"].as_array().is_some_and(|steps|
@@ -74,6 +79,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
                 for parcel in &parcels {
+                    if let Err(message) = fountain::recheck_queued(job, &next.op, &parcel.to_string()) {
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"validation","message":message}));
+                        return Ok(false);
+                    }
                     if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
                         job.queue.clear();
                         job.validation_errors.push(json!({"source":"validation","message":message}));

@@ -66,6 +66,10 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
+    isolated_stairs(job, &call)?;
+    if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
+        missing_base_clear(job, &call)?;
+    }
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -82,6 +86,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
             .any(|row| crate::status::constructed(&row));
         if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
             return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
+        }
+        if let Some(gap) = built.then(|| crate::status::stories_gap(job, construction)).flatten() {
+            return Err(format!("stairs_incomplete: the upper stories are not complete ({gap}); build each upper story as its own fresh hollow_box and connect every pair of floors with a build_plan stairs flight (clear_headroom true, treads one up and one along) before claiming done"));
         }
         if let Some(gap) = crate::status::bench_gap(job, construction) {
             return Err(format!("bench_incomplete: a bench is not complete ({gap}); place the missing blocks (four corner log supports, a plank seat over the whole footprint including the row beneath the back, a plank back above it) and re-inspect before claiming done"));
@@ -294,12 +301,32 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
             }
         }
         let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
     }
     Value::Array(projected)
+}
+
+/// True when this receipt proves the projected removal step removed no cells.
+pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> bool {
+    let result = &row["outcome"]["result"];
+    let evidence = &result["evidence"];
+    let source = row["outcome"]["source"].as_str();
+    let reliable = row["outcome"]["truncated"] != true;
+    let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
+        .or(evidence["completed"].as_u64()) == Some(0);
+    reliable && match source {
+        Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
+        // Legacy Actor totals excluded digs. Zero only proves no clear removals.
+        Some("actor") => prior_op == "mc.clear_area" && zero,
+        Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
+            && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
+                | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
+        Some("adapter") => zero,
+        _ => false,
+    }
 }
 
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
@@ -345,15 +372,11 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
             }
         }
+        // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
+        let mut unconfirmed_runs = 0;
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
-            let result = &row["outcome"]["result"];
-            let evidence = &result["evidence"];
-            let source = row["outcome"]["source"].as_str();
-            let reliable = row["outcome"]["truncated"] != true;
-            let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
-                .or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
@@ -364,17 +387,21 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
+                // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
+                // fill that still left cells unconfirmed made no progress either: stop replaying so the
+                // planner gets feedback instead of looping until the observation deadline expires.
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true
+                    && crate::receipts::receipt_done(&row) && !confirmed {
+                    unconfirmed_runs += 1;
+                    if unconfirmed_runs >= 2 {
+                        return Err(format!("fill_no_progress: {op} {args} already ran twice and still left cells unconfirmed, so replaying it again changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells, move closer or clear only the blocking cells first, then connect adjacent floors with a continuous stair route"));
+                    }
+                }
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_stalled(&row) {
+                    return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
+                }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                let removed_nothing = reliable && match source {
-                    Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
-                    // Legacy Actor totals excluded digs. Zero only proves no clear removals.
-                    Some("actor") => prior_op == "mc.clear_area" && zero,
-                    Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
-                        && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
-                            | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
-                    Some("adapter") => zero,
-                    _ => false,
-                };
+                let removed_nothing = removed_nothing(&row, prior_op, prior);
                 if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
             }
             if reopened { break; }
@@ -437,6 +464,16 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             basin = fountain::Basin::new(gx, gy, gz);
         }
     }
+    // #1217: spout pedestal proof sees the flattened, ordered steps of the whole plan.
+    let mut ordered: Vec<(&str, &Value)> = Vec::new();
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
+            }
+        } else { ordered.push((op, args)); }
+    }
+    super::fountain::validate_spouts(job, &ordered, gy)?;
     for (op, args) in calls {
         let steps = if *op == "actor.assign_program" { args["params"]["steps"].as_array() } else { None };
         if let Some(steps) = steps {
@@ -505,6 +542,117 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
         if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
             return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
         }
+    }
+    Ok(())
+}
+
+/// #1242: for a declared preservation task, judge each site clear against the latest
+/// structure query instead of the request wording: `found:false` means there is no cottage over the
+/// queried seed to extend, and `found:true` bounds mark lower stories a wholesale clear would erase.
+fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let Some(row) = job
+        .receipts
+        .iter()
+        .rev()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .find(|r| {
+            r["op"] == "mc.query"
+                && r["superseded"] != true
+                && r["outcome"]["result"]["evidence"]["what"] == "structure"
+        })
+    else {
+        return Ok(());
+    };
+    let evidence = &row["outcome"]["result"]["evidence"];
+    let seed = row["args_json"]
+        .as_str()
+        .and_then(|a| serde_json::from_str::<Value>(a).ok())
+        .map(|a| a["seed"].clone())
+        .unwrap_or(Value::Null);
+    let n = |v: &Value| v.as_i64();
+    for args in clear_boxes(calls) {
+        if args.get("blocks").is_some() {
+            continue;
+        }
+        let (Some(x), Some(x2), Some(z), Some(z2), Some(y), Some(y2)) = (
+            n(&args["x"]),
+            n(&args["x2"]),
+            n(&args["z"]),
+            n(&args["z2"]),
+            n(&args["y"]),
+            n(&args["y2"]),
+        ) else {
+            continue;
+        };
+        let (xs, zs) = ((x.min(x2), x.max(x2)), (z.min(z2), z.max(z2)));
+        let bottom = args["floor_y"]
+            .as_i64()
+            .map_or(y.min(y2), |f| y.min(y2).max(f + 1));
+        let top = y.max(y2);
+        if evidence["found"] == false {
+            if let (Some(sx), Some(sz)) = (n(&seed["x"]), n(&seed["z"])) {
+                if (xs.0..=xs.1).contains(&sx) && (zs.0..=zs.1).contains(&sz) {
+                    return Err("missing_base_clear: the latest structure query returned found:false at a seed inside this clear, so there is no cottage to extend and clearing only destroys terrain or earlier work. Re-query from a solid seed on the building (floor_y below it), build without clearing, or report the missing base with action null and disposition needs_help".into());
+                }
+            }
+        } else if evidence["found"] == true {
+            let (min, max) = (&evidence["bounds"]["min"], &evidence["bounds"]["max"]);
+            if let (Some(a), Some(b), Some(c), Some(d), Some(lo), Some(hi)) = (
+                n(&min["x"]),
+                n(&max["x"]),
+                n(&min["z"]),
+                n(&max["z"]),
+                n(&min["y"]),
+                n(&max["y"]),
+            ) {
+                if xs.0 <= a && xs.1 >= b && zs.0 <= c && zs.1 >= d && bottom <= hi && top >= lo {
+                    return Err(format!(
+                        "preserve_existing_structure: this clear spans the whole observed structure footprint x {a}..{b}, z {c}..{d} through y {bottom}..{top}, which erases its lower stories. Keep the observed floors and walls; clear only a localized stair opening or build the new stories above y {hi}"
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+/// Clear/level boxes a decision would dispatch: standalone, assigned program, or build_plan step.
+fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
+    let mut out = vec![];
+    for (op, args) in calls {
+        match *op {
+            "mc.clear_area" => out.push(args.clone()),
+            "actor.assign_program" => match args["program"].as_str() {
+                Some("clear_area" | "level_area") => out.push(args["params"].clone()),
+                Some("build_plan") => out.extend(
+                    args["params"]["steps"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|s| s["op"] == "mc.clear_area")
+                        .map(|s| s["args"].clone()),
+                ),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    out
+}
+/// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
+/// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
+/// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
+/// stairs, instead of burning the episode on a build the independent verifier will refuse.
+/// A lone first tread stays admissible (single-placement flights start with one).
+fn isolated_stairs(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
+    let stair = |op: &str, a: &Value| op == "mc.place" && a["block"].as_str().is_some_and(|b| b.ends_with("_stairs"));
+    let at = |a: &Value| -> Option<[i64; 3]> { Some([a["x"].as_i64()?, a["y"].as_i64()?, a["z"].as_i64()?]) };
+    let mut treads: Vec<[i64; 3]> = crate::status::confirmed_treads(job).unwrap_or_default().into_iter().collect();
+    for t in calls.iter().filter(|(op, a)| stair(op, a)).filter_map(|(_, a)| at(a)) {
+        if let Some(n) = treads.iter().find(|n| n[1] == t[1] && (n[0] - t[0]).abs() + (n[2] - t[2]).abs() == 1) {
+            return Err(format!("stairs_flat: stairs at ({},{},{}) sits level beside the stairs at ({},{},{}); flight treads rise one block per block along. Build each connection with one build_plan stairs step (clear_headroom true, rise equal to the floor-to-floor distance), not single stairs placements", t[0], t[1], t[2], n[0], n[1], n[2]));
+        }
+        treads.push(t);
     }
     Ok(())
 }

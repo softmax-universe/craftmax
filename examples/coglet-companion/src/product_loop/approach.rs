@@ -370,7 +370,7 @@ fn wall_adjacent_targets(op: &str, args: &Value) -> Vec<Value> {
 
 /// Interior stances beneath the centre of a single-layer `mc.fill_area` /
 /// `mc.clear_area` (a roof or ceiling), three then two cells below the layer.
-fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
+fn thin_area_interior_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
         return Vec::new();
     }
@@ -379,6 +379,10 @@ fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
         return Vec::new();
     };
     if args["y2"].as_i64().is_some_and(|y2| y2 != y) || y >= 318 {
+        return Vec::new();
+    }
+    // #911: a floor layer the helper already stands on has no room beneath it.
+    if stands_on_layer(y, feet_y) {
         return Vec::new();
     }
     let mid = |a: i64, b: Option<i64>| b.map_or(a, |v| (a + v).div_euclid(2));
@@ -393,8 +397,16 @@ fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// True when the helper's feet are at or above the cell directly over a
+/// single-layer area at `layer_y`, i.e. the layer is the floor it stands on
+/// (a cottage floor on solid ground). Stances at or below the layer are then
+/// inside terrain, so every flight there runs to its deadline (#911).
+fn stands_on_layer(layer_y: i64, feet_y: Option<f64>) -> bool {
+    feet_y.is_some_and(|feet| feet >= layer_y.saturating_add(1) as f64)
+}
+
 /// Cardinal stances around an area's bounds at its (normalized) top and middle height.
-fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
+fn area_side_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
         return Vec::new();
     }
@@ -412,7 +424,13 @@ fn area_side_targets(op: &str, args: &Value) -> Vec<Value> {
     let (mid_x, mid_z) = ((min_x + max_x).div_euclid(2), (min_z + max_z).div_euclid(2));
     let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
     let mut out = Vec::new();
-    for stance_y in [max_y, (min_y + max_y).div_euclid(2)] {
+    // #911: for a floor layer under the helper, stand on top of the layer.
+    let stances = if min_y == max_y && stands_on_layer(max_y, feet_y) {
+        vec![max_y.saturating_add(1)]
+    } else {
+        vec![max_y, (min_y + max_y).div_euclid(2)]
+    };
+    for stance_y in stances {
         for (sx, sz) in [
             (min_x.saturating_sub(2), mid_z),
             (max_x.saturating_add(2), mid_z),
@@ -536,7 +554,7 @@ async fn call_with_approach_budget(
     // interior column beneath the layer's centre first, with the same bounded
     // one-second probes used for placements.
     let thin_area_probes = if reach {
-        thin_area_interior_targets(op, args)
+        thin_area_interior_targets(op, args, self_pos.map(|p| p.1))
     } else {
         Vec::new()
     };
@@ -549,7 +567,7 @@ async fn call_with_approach_budget(
         if !candidates.contains(&target) {
             candidates.push(target);
         }
-        for target in area_side_targets(op, args) {
+        for target in area_side_targets(op, args, self_pos.map(|p| p.1)) {
             if !candidates.contains(&target) {
                 candidates.push(target);
             }

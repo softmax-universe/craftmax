@@ -51,6 +51,9 @@ impl Daemon {
             .env_remove("RCON_PORT")
             .env_remove("RCON_PASSWORD")
             .env_remove("MC_HOST")
+            .env_remove("SOFTMAX_DEVICE_ID")
+            .env_remove("SOFTMAX_FACE_BIND")
+            .env_remove("SOFTMAX_FACE_KEY_PATH")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         if let Some((url, file)) = fabric {
@@ -378,6 +381,7 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     for source in [
         include_str!("../src/daemon.rs"),
         include_str!("../src/daemon/ingress.rs"),
+        include_str!("../src/daemon/face.rs"),
         include_str!("../src/daemon/pcm.rs"),
         include_str!("../src/daemon/settings.rs"),
         include_str!("../src/rcon.rs"),

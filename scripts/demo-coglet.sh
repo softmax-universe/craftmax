@@ -28,7 +28,7 @@ for arg in "$@"; do
       'COGLET_DAEMON_PORT defaults to 25801 (loopback); a fresh resident daemon is initialized per run.' \
       'Ctrl-C stops the owned server, daemon and Deck; run evidence and world are retained.'
       printf '%s\n' '--isolated allocates free loopback ports; --smoke also allocates unpinned ports.' \
-        '--with-softmax pairs the owned Deck through SOFTMAX_DEVICE_ID and SOFTMAX_BRIDGE_BIN (interactive only).'
+        '--with-softmax pairs Softmax.app directly with the owned coglet runtime through SOFTMAX_DEVICE_ID (interactive only).'
       exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$arg" >&2; exit 2 ;;
   esac
@@ -79,17 +79,17 @@ NODE
 )" || exit $?
   eval "$port_exports"
 fi
-# softmax-pip owns its Flightdeck listener; never start a second one alongside it.
-if [[ "$smoke" == 0 && ( "$with_softmax" == 1 || ( -n "${SOFTMAX_DEVICE_ID:-}" && -n "${SOFTMAX_BRIDGE_BIN:-}" ) ) ]]; then
+# The coglet runtime owns Softmax pairing (FacePresenceHost); Flightdeck stays a read-only observer.
+if [[ "$smoke" == 0 && ( "$with_softmax" == 1 || -n "${SOFTMAX_DEVICE_ID:-}" ) ]]; then
   with_softmax=1
   if [[ ! "${SOFTMAX_DEVICE_ID:-}" =~ ^[0-9a-f]{64}$ ]]; then
     echo 'SOFTMAX_DEVICE_ID must be 64 lowercase hex characters' >&2; exit 2
   fi
-  if [[ ! -f "${SOFTMAX_BRIDGE_BIN:-}" || ! -x "${SOFTMAX_BRIDGE_BIN:-}" ]]; then
-    echo 'SOFTMAX_BRIDGE_BIN must be an executable file' >&2; exit 2
-  fi
+  if [[ "$isolated" == 1 ]]; then export SOFTMAX_FACE_BIND="127.0.0.1:0"; else export SOFTMAX_FACE_BIND="${SOFTMAX_FACE_BIND:-127.0.0.1:0}"; fi
 else
   with_softmax=0
+  # Ambient pairing settings never leak into smoke/unpaired runs.
+  unset SOFTMAX_DEVICE_ID SOFTMAX_FACE_BIND SOFTMAX_FACE_KEY_PATH
 fi
 # Before downloads, builds, credentials on disk or server processes.
 node scripts/demo-coglet-preflight.mjs
@@ -130,9 +130,6 @@ cleanup() {
   trap - EXIT INT TERM
   if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
   if [[ -n "$deck" ]]; then
-    # The paired wrapper may still be awaiting its first bridge response (before
-    # its own signal handlers exist). Its private job group owns the bridge too.
-    if [[ "$with_softmax" == 1 ]]; then kill -TERM -- "-$deck" 2>/dev/null || true; fi
     kill -TERM "$deck" 2>/dev/null || true
     wait "$deck" || true
   fi
@@ -191,25 +188,16 @@ native_mc_port="${FABRIC_MC_PORT:-$((MC_PORT + 1))}"
 if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == paper ]]; then native_mc_port="${PAPER_MC_PORT:-$((MC_PORT + 1))}"; fi
 echo "Join Minecraft at 127.0.0.1:$native_mc_port (native), test-owner proxy 127.0.0.1:$MC_PORT; then open http://127.0.0.1:$COMMAND_DECK_PORT"
 if [[ "$with_softmax" == 1 ]]; then
-  # Bash 3.2 job control gives this owned wrapper + bridge a private process
-  # group without setsid (not shipped on macOS) or changes to softmax-pip.mjs.
-  set -m
-  node scripts/softmax-pip.mjs &
-  deck=$!
-  set +m
-else
-  node examples/flightdeck/run.mjs &
-  deck=$!
+  # Runtime-owned pairing: print the daemon's face_pairing JSON for Softmax.app.
+  node scripts/softmax-pip.mjs || { echo 'Softmax pairing unavailable; see daemon.log' >&2; exit 1; }
 fi
+node examples/flightdeck/run.mjs &
+deck=$!
 # Bash 3.2 (macOS) has no wait -n. A daemon exit is always unexpected here,
 # including status 0; stop the Deck/bridge and owned server through cleanup.
 while kill -0 "$daemon" 2>/dev/null; do
   if ! kill -0 "$deck" 2>/dev/null; then
     wait "$deck"
-    if [[ "$with_softmax" == 1 ]]; then
-      echo 'Softmax presentation exited unexpectedly' >&2
-      exit 1
-    fi
     exit 0
   fi
   sleep 0.2

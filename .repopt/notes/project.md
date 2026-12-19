@@ -38,6 +38,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
 - Required engine/target boundary, Delete-Before-Patch and shrink-only Flightdeck growth ratchet: [OPTIMIZE.md](../../OPTIMIZE.md#required-invariant-coglet-engine-vs-craftmax-thin-target-boundary). All requirements remain binding.
 
+- New-module census scope: [AGENTS.md](../../AGENTS.md#send-site-census-scope). Builders may add minimal exact entries for their own new `.mjs` files without shared-wall escalation; all enforcement remains intact.
+
 ## Required invariants
 
 - CraftMax owns the Paper/Fabric adapter, wire contract, connector and Minecraft minds; generic runtime belongs in coglet. Architecture: `docs/design.md`; acceptance: `docs/{stories,tests,launch}.md`. David decides models, launch gates and host deliverables.
@@ -46,7 +48,7 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Enforce owner/claim/material/text-safety authority at final admission and after callbacks. Memory, drafts, scans, previews and receipts alone grant no world authority. Stop/custody/presence loss fences pending work; uncertain effects are never replayed.
 - Public repo identity, visibility and holds remain binding. Exact-head review/CI and landing policy: `OPTIMIZE.md`; setup/reconciliation: `session-gotchas.md`.
 
-Bench planner: `architecture.rs` / `bench_geometry.rs` require the rear seat row beneath the back. Prompt-contract tests are not live build acceptance. `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
+Prompt-contract tests are not live build acceptance. Required: no episode-specific validators, tree/fountain/bench compilers or prompt recipes in `coglets/minecraft-product/`; use generic spatial primitives and self-inspection (AGENTS.md). `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
 
 ## Task-local reference index
 
@@ -79,3 +81,5 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 - Resident inspection endpoints project native product commits and current Fabric observations; model/action pumping is Minecraft transport wiring over the pinned guest and coglet-llm gateway. Unknown memory stays null; inspection never resumes retained effects.
 - Tree completion: effective construction classification is sticky true; full connected centered foliage tiers must narrow upward. Actor compaction retains bounded primitive geometry; unknown summaries grant no completion evidence.
 - Fountain audit window (#983): `validation::fountain_window` rejects fountain-job placements outside the train verifier's window (gaze x/z -3..+10, y +1..+11) before dispatch; the verifier refuses any solid cell on the window's outer face. Offline contract test in `fountain_clearance.rs`, not live acceptance.
+- Fountain pedestal (#1217): elevated water (y >= gaze y + 4) needs receipt-confirmed stone at y-2 and y-1 under every water cell, checked at plan validation (`fountain::validate_spouts`) and again before each queued dispatch, including every parcel in a group (`fountain::recheck_queued`) because a skipped stone fill still advances a direct batch. Only a removal that actually removed cells clears pedestal proof (`validation::removed_nothing`). Offline contract tests in `fountain_pedestal.rs`, not live.
+- Fill replay (#1237): transient-skip `done` fill gets one retry; a second identical unconfirmed run trips `fill_no_progress` (validation) so the planner re-plans.

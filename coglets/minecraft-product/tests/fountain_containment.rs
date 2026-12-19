@@ -128,9 +128,11 @@ fn dug_rim_block_is_not_containment_evidence() {
 #[test]
 fn spout_beside_rim_blueprint_overwrite_and_other_stone_materials() {
     // Elevated spout (y 80) in a column adjacent to the rim spills over the rim top.
-    let mut steps=basin(); steps.push(fill(296,80,11,296,11,"minecraft:water"));
+    // #1217: elevated water also needs a two-course stone pedestal beneath it.
+    let ped=|x:i64| vec![fill(x,78,11,x,11,"minecraft:stone_bricks"),fill(x,79,11,x,11,"minecraft:stone_bricks")];
+    let mut steps=basin(); steps.extend(ped(296)); steps.push(fill(296,80,11,296,11,"minecraft:water"));
     assert!(!run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "spout beside rim");
-    let mut steps=basin(); steps.push(fill(298,80,11,298,11,"minecraft:water"));
+    let mut steps=basin(); steps.extend(ped(298)); steps.push(fill(298,80,11,298,11,"minecraft:water"));
     assert!(run(json!(steps)).actions.iter().any(|a| a.capability=="minecraft.act"), "interior spout");
     // A blueprint over the rim withdraws containment evidence.
     let mut steps=basin();
