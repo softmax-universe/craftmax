@@ -687,7 +687,7 @@ fn slice_clear_area_parcels_with_cap(
                        z2: i64|
      -> std::result::Result<(), &'static str> {
         let mut args =
-            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y});
+            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y, "include_crafted": true});
         if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
             args["blocks"] = filter.clone();
         }

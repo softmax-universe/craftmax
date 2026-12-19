@@ -24,6 +24,7 @@ pub(crate) struct Telemetry {
     panels: Value,
     sequence: u64,
     voice_attempts: std::collections::BTreeSet<String>,
+    pub habits: crate::habits::Habits,
 }
 impl Telemetry {
     pub fn open(root: &Path) -> Result<Shared> {
@@ -48,6 +49,7 @@ impl Telemetry {
             panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[],"voice.hud":[]}),
             sequence: 0,
             voice_attempts: Default::default(),
+            habits: Default::default(),
         })))
     }
     fn chat(&self, id: &str, role: &str, text: &str) -> Result<()> {
@@ -373,6 +375,15 @@ impl Telemetry {
             .map_err(|e| e.to_string())?;
         Ok(())
     }
+    /// Durable habit decision record, so `/api/trace` shows hits next to actions.
+    pub fn habit_trace(&mut self, entry: Value) -> Result<()> {
+        let mut entry = entry;
+        entry["kind"] = json!("habit");
+        self.db
+            .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
     pub fn traces(&self) -> Result<Value> {
         let mut stmt = self
             .db
@@ -388,7 +399,7 @@ impl Telemetry {
             v["seq"] = json!(seq);
             entries.push(v);
         }
-        Ok(json!({"entries":entries}))
+        Ok(json!({"entries":entries,"habits":self.habits.summary()}))
     }
     fn factory_tasks(&self) -> Value {
         let Some(path) = &self.factory_path else {
@@ -437,7 +448,8 @@ impl Telemetry {
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
             "memory":{"world":{"builds":builds}},
-            "native":{"factory":{"tasks":self.factory_tasks()}}}),
+            "native":{"factory":{"tasks":self.factory_tasks()}},
+            "habits":self.habits.summary()}),
         )
     }
 }
