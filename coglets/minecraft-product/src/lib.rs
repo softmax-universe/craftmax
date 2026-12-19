@@ -864,7 +864,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            if !flight.superseded {
+            // Supersession stops further work but cannot reverse confirmed restores.
+            let partial_undo = flight.op == "actor.assign_program"
+                && receipt["result"]["evidence"]["evict_bounds"].is_object()
+                && serde_json::from_str::<Value>(&flight.args_json).is_ok_and(|a| a["program"] == "undo_last");
+            if !flight.superseded || partial_undo {
                 world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
             }
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
