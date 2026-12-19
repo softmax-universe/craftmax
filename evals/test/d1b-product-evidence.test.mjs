@@ -132,6 +132,7 @@ const retainedSources=[
  ['pre-PR86-dec12-integration','2464a1e36089d2c00011533f8f4f7b3266918c2c','d1b-2464a1e3-product-stories.jsonl'],
  ['main-before-PR260-block-state-integration','81d3416a','d1b-81d3416a-product-stories.jsonl'],
  ['main-before-PR260-after-RCON-requalification','8ee18f31','d1b-main-8ee18f31-product-stories.jsonl'],
+ ['PR1173-before-spatial-query-integration','5b6246ae33546ed3466371e88dcb178654941c9a','d1b-pr1173-product-stories.jsonl'],
 ];
 test('D1b retained source table has unique labels and evidence files',()=>{
  for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);
