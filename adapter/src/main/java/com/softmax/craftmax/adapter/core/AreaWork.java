@@ -173,7 +173,7 @@ public final class AreaWork {
             // never hide other refusals or bypass the commit-time recheck.
             if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
             if(dig) {best=i;break;}
-            // Dense fill layers (a 3x3+ plane): take the farthest observable cell first. Nearer placements
+            // Dense fill layers (a 2x2+ plane; #1207: a 2x4 canopy layer fell under the old 3x3 cut-off): take the farthest observable cell first. Nearer placements
             // would otherwise seal in the cells behind them under an existing canopy, leaving no stance
             // with line of sight (#1176). Small layers keep the plain first-observable order.
             if(best<0) best=i;
@@ -190,7 +190,7 @@ public final class AreaWork {
             approachedCursor=-1; // Approach offsets belong to the selected cell.
         }
     }
-    private static final int FILL_SCAN = 64, DENSE_LAYER = 9;
+    private static final int FILL_SCAN = 64, DENSE_LAYER = 4;
     private int denseY=Integer.MIN_VALUE;
     private boolean farther(Cell a,Cell b) {
         Vec3 at=body.position();
