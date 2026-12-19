@@ -8,6 +8,44 @@ import os
 import subprocess
 
 
+def summarize(raw):
+    report = json.loads(raw.decode('utf-8'))
+    if (not isinstance(report, dict)
+            or type(report.get('SchemaVersion')) is not int
+            or report['SchemaVersion'] != 2):
+        raise ValueError('invalid scanner report')
+    # Trivy omits Results when no supported files are found. A schema marker is
+    # still required; an arbitrary empty object is not evidence of a clean scan.
+    results = report.get('Results', [])
+    if not isinstance(results, list):
+        raise ValueError('invalid scanner results')
+    secrets = 0
+    vulns = []
+    for result in results:
+        if not isinstance(result, dict):
+            raise ValueError('invalid scanner result')
+        for field, identity in (('Secrets', 'RuleID'),
+                                ('Vulnerabilities', 'VulnerabilityID')):
+            findings = result.get(field)
+            # Trivy's omitempty arrays may be absent or null, but not another
+            # type (even an empty object/string must never count as clean).
+            if findings is None:
+                continue
+            if not isinstance(findings, list):
+                raise ValueError('invalid scanner findings')
+            for finding in findings:
+                if (not isinstance(finding, dict)
+                        or not isinstance(finding.get(identity), str)
+                        or not finding[identity].strip()):
+                    raise ValueError('invalid scanner finding')
+            if field == 'Secrets':
+                secrets += len(findings)
+            else:
+                vulns.extend(findings)
+    return dict(secrets=secrets, vulnerabilities=len(vulns),
+                ids=sorted({v['VulnerabilityID'] for v in vulns}))
+
+
 def scan(target, *, image=False, secrets_only=False):
     command = [os.environ.get('TRIVY', 'trivy'), 'image' if image else 'fs',
                '--scanners', 'secret' if secrets_only else 'secret,vuln',
@@ -16,20 +54,10 @@ def scan(target, *, image=False, secrets_only=False):
     run = subprocess.run(command, capture_output=True, timeout=600)
     if run.returncode:
         raise ValueError('security scanner failed (diagnostics suppressed)')
-    report = json.loads(run.stdout)
-    # Missing/malformed scanner output is not a clean scan. Trivy can omit Results
-    # when it found no supported files, so callers require a typed report/version.
-    if not isinstance(report, dict) or type(report.get('SchemaVersion')) is not int:
-        raise ValueError('invalid security scanner report')
-    results = report.get('Results', [])
-    if not isinstance(results, list) or any(not isinstance(r, dict) for r in results):
-        raise ValueError('invalid security scanner results')
-    secrets = sum(len(r.get('Secrets', [])) for r in results)
-    vulns = [v for r in results for v in r.get('Vulnerabilities', [])]
-    if secrets:
+    summary = summarize(run.stdout)
+    if summary['secrets']:
         raise ValueError('credential material detected (value suppressed)')
-    return dict(target='image' if image else 'connector', secrets=secrets,
-                vulnerabilities=len(vulns), ids=sorted({v['VulnerabilityID'] for v in vulns}))
+    return dict(target='image' if image else 'connector', **summary)
 
 
 def main():
