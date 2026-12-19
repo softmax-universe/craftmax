@@ -98,6 +98,60 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
     })
     .await
     .unwrap();
+    // A bound request must retain its correlated speech and terminator.
+    write(&mut stream, &json!({"id":"request-bound","kind":"conversation_turn","turn_id":"hub-bound-turn","text":"Hello Pip","source":"voice"})).await.unwrap();
+    let speech = tokio::time::timeout(Duration::from_secs(20), read(&mut stream))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(speech["id"], "request-bound");
+    assert_eq!(speech["turn_id"], "hub-bound-turn");
+    assert_eq!(speech["kind"], "speech");
+    let done = tokio::time::timeout(Duration::from_secs(20), read(&mut stream))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(done["id"], "request-bound");
+    assert_eq!(done["turn_id"], "hub-bound-turn");
+    assert_eq!(done["kind"], "done");
+
+    // A journal without a Hub request exercises the proactive routing path.
+    let d = tokio::task::spawn_blocking(move || {
+        let reply = d.post(json!({"op":"guest","request":{
+            "op":"event","guest":"product","event":{
+                "source":format!("hub:{}", "e".repeat(64)),
+                "kind":"user.request","seq":100,"logical_time":100,
+                "correlation_id":"22222222222222222222222222222222",
+                "payload":{"intent":"hello", "admission_reply":"Proactive journal utterance."}
+            }
+        }}));
+        assert_eq!(reply["ok"], true, "{reply}");
+        // Cancellation closes the unbound journal turn without emitting speech.
+        assert_eq!(
+            d.post(json!({"op":"stop","turn":"22222222222222222222222222222222"}))["ok"],
+            true
+        );
+        d
+    })
+    .await
+    .unwrap();
+    let proactive = tokio::time::timeout(Duration::from_secs(10), read(&mut stream))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(proactive["kind"], "proactive");
+    assert_eq!(proactive["event"]["payload"]["kind"], "speech");
+    assert_eq!(
+        proactive["event"]["payload"]["text"],
+        "Proactive journal utterance."
+    );
+    assert_eq!(proactive["event"]["payload"]["final_chunk"], true);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(500), read(&mut stream))
+            .await
+            .is_err(),
+        "one proactive utterance must not produce a second frame (including done/error)"
+    );
     let d = tokio::task::spawn_blocking(move || {
         assert_eq!(
             d.post(json!({"op":"pause","turn":"11111111111111111111111111111111"}))["ok"],

@@ -40,4 +40,4 @@ export class CogletDaemon {
   }
 }
 
-export const COGLET_REVISION = '08a21917ac6f8cd60f5e8dcac404307d794f98bf';
+export const COGLET_REVISION = 'e0dc38e3670ec26558170b663f81c92ac7cdff8e';
