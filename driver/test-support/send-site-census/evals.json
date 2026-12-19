@@ -551,7 +551,7 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "99d4fa4397670383d9dd44d4e459bf28864684d247cb9414cbcc11e352e703c0",
+    "executableSignature": "cc8fea78706df3c43c54291ba5b4a792e68891c1d70ea12ca415ff56cf49afb5",
     "callsSignature": "6dfb34143e8044f4dcd6517f5160992535349cdb8896986a4f7b13f7fa6d4f25",
     "callCount": 26,
     "sendSites": [
@@ -7014,9 +7014,9 @@
   },
   "evals/stories/claims-mutation.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4db06c8e0c7cc501f6873de5f715f8c9754e405ff4358b92c1db2b914200790c",
-    "callsSignature": "1da09bcd5dd6a517f1bda0486fb54a21f3d9dcae7d6efb3e232b832b8994314a",
-    "callCount": 115,
+    "executableSignature": "fdd428959dccd90b3a8a518bc928e24758e60ed88acbac4809ffa591c5ffff46",
+    "callsSignature": "e0497c88899fdb0899e89b5cf3010f24d4c8ca5f7d2bd269c5b1dff5e297b050",
+    "callCount": 116,
     "sendSites": [],
     "imports": [
       {
@@ -9295,8 +9295,8 @@
   },
   "evals/stories/product-min03-stuck-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "647139a5350032571d5140fbeb1505856af7693d4b802f6891620e34f36a6f06",
-    "callsSignature": "342b2d45782b42855ba878d2abdd3808a183d9ab4d51ef2b63507b4cc79241b5",
+    "executableSignature": "344f2e3bbd3b91923f1b8db91c4c4e031fc5e7302c57bccbf856c6540087b3f9",
+    "callsSignature": "154449357a504a7b713f668d88301b7206822416b5be2bfc9c883d466d106fae",
     "callCount": 74,
     "sendSites": [
       {
@@ -10972,8 +10972,8 @@
   },
   "evals/stories/product-stuck-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4e0e92f399bf2429f391862e5ab3485d26029e2ce1c51e710358986b6dc6dfb6",
-    "callsSignature": "2ab000e1afd384f381e9fbdb24d918ada70dac804def21b929ab3c4aa5e5a26b",
+    "executableSignature": "8a96a2a85b62f6f2894a99d2052cf9a6c514d84093d763ed83e7d0bdf8fd0bf8",
+    "callsSignature": "1aa2a4e5b50a916c7a2085a4c1199a6da94ccb0b4a134d780a0d176864701b00",
     "callCount": 80,
     "sendSites": [],
     "imports": [

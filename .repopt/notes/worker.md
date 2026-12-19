@@ -42,15 +42,20 @@ Azalea: azalea-owner README.
 Required: [reference](../../docs/runbooks/role-note-reference/worker.md) (root-relative unless scoped), `docs/worker-fixture-notes.md`, `docs/runbooks/build-quality-recovery-notes.md`, `docs/runbooks/build-quality-note-continuity.md`. Active.
 - `product_loop/approach.rs`: unique clamped targets, bounded retries; six 1s interior probes (last below-cell), then overhead/cardinal/lower sides; west at ceiling. Rate-limit waits 1s under shared budget/authority. #1122: area overhead probe≤1s; loopback≠live. `upper_story_scenario.rs`: virtual-time floors/stairs≠live L2. Owned Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs`: geometry≠curriculum.
 - Paper/setup/transport: `AGENTS.md`, `demo/close-diagnostic.md`; native clients: `client-adapter/README.md`; text: `minds/replies/`, `minds/reply-filter/README.md`.
-- Build/craft/clear: `minds/core/build.README.md`, `minds/crafting/{README,furnace.README}.md`, `connector/area-clear.README.md`.
-- Deck/voice: READMEs above; replay/product: `evals/replay/README.md`, `evals/replies/story-map.json`.
 Pip gaze pads: point/episode-ID/default map/sync function; separate clear pads/object. `docs/skills/pip-curriculum/SKILL.md`; `node --test scripts/pip-curriculum/test/*.test.mjs`.
-Health≠admission: `OPTIMIZE.md`.
-## Face/voice
-Bound Face/startup waits; timeout retains Slow handoff. No uncertain speech retry. Stop aborts Face/pacing before guest cancel; PCM deadline releases busy lock. Offline: `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` (not Paper/live-model proof).
 ## Setup
 Driver(SDK prepare)/minds/evals: `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE24). `CRAFTMAX_GATE_BASE`: exact base SHA.
-- Hypotheses: `minds/memory/hypotheses.README.md`, offline advisory.
+Readiness: `OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics` (pinned companion; health≠admission; tests≠Paper).
+
+## Face/voice recovery
+
+Face waits (startup too) are bounded; timeout preserves original Slow handoff. Never retry uncertain speech. Stop aborts Face/pacing before guest cancel. PCM admission deadline releases hung busy lock. Active offline transport test: `node --test examples/flightdeck/test/daemon-flightdeck.test.mjs` (not Paper/live-model proof).
+
+## Suggested commands
+
+Local units first; installs/dispatch: AGENTS.md.
+
+- Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
 - `minds/core/build.README.md`: frozen RGB/membership; survival intact. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`. Dry: zero `mc.*`/scans; absent/stale stock unknown.
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/aliases. Text tests: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide Stop/reservations, pre-effect ACK/unsent retirement.
 - Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.

@@ -3,20 +3,12 @@ on:
   # The offline prompt guard is unconditional: domain policy can disappear in
   # core pins or adapters outside the curriculum directory.
   pull_request:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/pip-curriculum/**'
-      - 'examples/flightdeck/**'
-      - 'examples/coglet-companion/**'
-      - 'connector/model-stream.mjs'
-      - '.github/workflows/pip-curriculum.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   offline:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@v4

@@ -153,11 +153,18 @@ test('required workflows run under merge_group with the queue base/head, not PR-
   assert.match(demo.jobs['regression-gate'].env.CRAFTMAX_GATE_BASE,queueBase);
   assert.match(demo.jobs['regression-gate'].steps[0].with.ref,queueHead);
   assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,queueBase);
-  for(const job of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
-    const filter=demo.jobs[job].steps.find(s=>s.id==='filter');
-    assert.ok(filter,`${job}: missing pre-checkout filter`);
-    assert.match(filter.env.BASE_SHA,queueBase);assert.match(filter.env.HEAD_SHA,queueHead);
-    assert.match(filter.run,/merge_group/);
+  const filter=demo.jobs.changes.steps.find(s=>s.id==='filter');
+  assert.match(filter.env.BASE_SHA,queueBase);
+  assert.match(filter.env.HEAD_SHA,queueHead);
+  assert.match(filter.run,/merge_group/);
+  assert.ok(demo.jobs.demo.needs.includes('changes'));
+  for(const name of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
+    if (name==='connector-unit' || name==='adapter-unit') {
+      assert.equal(demo.jobs[name].needs,'changes',name);
+    } else {
+      assert.match(demo.jobs[name].if,/^github.event_name == 'workflow_dispatch' && inputs.suite == /,name);
+    }
+    assert.ok(demo.jobs.demo.needs.includes(name),name);
   }
   assert.ok(demo.jobs.demo.needs.includes('regression-gate'));
 });
