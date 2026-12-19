@@ -8,6 +8,8 @@
 Grading: `evals/graders/README.md`; UI: `evals/owner/helper-ui.README.md`.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`; Azalea: `driver/test-clients/azalea-owner/README.md`.
 
+- Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
+
 ## Required invariants
 
 - Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.

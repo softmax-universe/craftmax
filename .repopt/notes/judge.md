@@ -29,6 +29,10 @@ Linked requirements remain active; paths are repo-root-relative.
 - TaskAuthorityPaperTest: stale/revoked admission (mocked Paper).
 - Factory: exact pinned SDK/committed-model send census; pause/steer/custody/terminal mc.stop; no follow after preemption. Installation prediction != Minecraft success.
 
+- Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
+- New `.mjs` census entries: [scope](../../AGENTS.md#send-site-census-scope). Verify only the builder's newly added files have minimal exact entries; inspect classifications/AST/calls/imports, require `node --test driver/test/send-site-census.test.mjs`, reject unrelated snapshot churn or weakened enforcement. No human shared-wall approval needed for this exception.
+
+## Required invariants
 ## Custody
 
 - Client/crafting/transfer: docs/evidence/client-adapter/, client-adapter/README.md; Fabric: demo/fabric-server.md. Azalea opt-in: join/chat/walk/look/point/teardown only; supported disposable Paper RCON witnesses, stale-effect/no-send chat controls, unsupported-version refusal; not helper parity.

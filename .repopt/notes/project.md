@@ -38,6 +38,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
 - Required engine/target boundary, Delete-Before-Patch and shrink-only Flightdeck growth ratchet: [OPTIMIZE.md](../../OPTIMIZE.md#required-invariant-coglet-engine-vs-craftmax-thin-target-boundary). All requirements remain binding.
 
+- New-module census scope: [AGENTS.md](../../AGENTS.md#send-site-census-scope). Builders may add minimal exact entries for their own new `.mjs` files without shared-wall escalation; all enforcement remains intact.
+
 ## Required invariants
 
 - CraftMax owns the Paper/Fabric adapter, wire contract, connector and Minecraft minds; generic runtime belongs in coglet. Architecture: `docs/design.md`; acceptance: `docs/{stories,tests,launch}.md`. David decides models, launch gates and host deliverables.
