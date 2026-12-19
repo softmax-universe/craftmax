@@ -8,6 +8,7 @@ pub(super) struct SuspendedGoal {
     active_request: String,
     command_owner_snapshot: Option<Value>,
     construction_required: Option<bool>,
+    #[serde(default)] preserve_existing: Option<bool>,
     #[serde(default)] completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     #[serde(default)] feature_nudges: u64,
     build_plan: Option<Value>,
@@ -49,6 +50,7 @@ pub(super) fn snapshot_job(job: &Job) -> SuspendedGoal {
     receipts::compact_evidence(&mut receipts);
     SuspendedGoal { intent: job.intent.clone(), active_request: job.active_request.clone(),
         command_owner_snapshot: job.command_owner_snapshot.clone(), construction_required: job.construction_required,
+        preserve_existing: job.preserve_existing,
         completion_requirements: job.completion_requirements.clone(), feature_nudges: job.feature_nudges,
         build_plan: job.build_plan.clone(), finishing_plan: job.finishing_plan.clone(), receipts,
         before_receipt: job.before_receipt.clone(), last_done: job.last_done.clone(),
@@ -73,6 +75,7 @@ pub(super) fn pop_resume(s: &mut State, job: &mut Job) -> bool {
     let Some(p) = s.goal_stack.pop() else { return false; };
     job.intent = p.intent; job.active_request = p.active_request; job.command_owner_snapshot = p.command_owner_snapshot;
     job.construction_required = p.construction_required; job.completion_requirements = p.completion_requirements;
+    job.preserve_existing = p.preserve_existing;
     job.feature_nudges = p.feature_nudges; job.build_plan = p.build_plan; job.finishing_plan = p.finishing_plan;
     job.receipts = p.receipts; job.before_receipt = p.before_receipt; job.last_done = p.last_done;
     job.concierge_reply = p.concierge_reply; job.rounds = p.rounds; job.unbuilt_nudges = p.unbuilt_nudges;
