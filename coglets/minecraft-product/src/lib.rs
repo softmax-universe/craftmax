@@ -9,7 +9,7 @@ mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor; mod bench; mod fountain; mod tree;
+mod actor; mod bench; mod fountain; mod tree; mod spatial;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
