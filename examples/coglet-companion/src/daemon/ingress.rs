@@ -50,6 +50,7 @@ pub(super) async fn helper(
                 }
                 if let (Some(old), Some(rcon)) = (old_body, &api.rcon) {
                     rcon.clear_turn(&old, None);
+                    rcon.clear_goal(&old);
                 }
             }
             Json(json!({"ok":true,"body":selection.body})).into_response()

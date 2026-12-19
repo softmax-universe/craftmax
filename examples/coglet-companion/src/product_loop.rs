@@ -203,6 +203,15 @@ pub(crate) async fn pump(
     let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
     let mut active_survey_flight: Option<(String, String)> = None;
     while let Some(journal) = rx.recv().await {
+        if let Some(rcon) = &api.rcon {
+            let body = telemetry
+                .lock()
+                .ok()
+                .and_then(|t| t.binding["body"].as_str().map(str::to_owned));
+            if let Some(body) = body {
+                rcon.observe_journal(&body, &journal);
+            }
+        }
         // Resolve both sources before dispatching actions: one stop per body/journal.
         let survey_stop = active_survey_flight.take().and_then(|(body, id)| {
             if flight_settled(&journal, &id) {
