@@ -52,7 +52,7 @@ fn confirmation_continuation_retains_obligation_without_model_error() {
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert!(prompt["output"]["construction_required"].as_str().unwrap().contains("independently of build_brief"));
     assert!(prompt["output_example"]["construction_required"].is_null());
-    assert!(prompt["output_example_guidance"].as_str().unwrap().contains("fountain build must classify true"));
+    assert!(prompt["output_example_guidance"].as_str().unwrap().contains("build request must classify true"));
     plan(&mut h, json!({"construction_required":true,"reply":"Need more work.","disposition":"needs_help"}));
     h.event(USER, "user.request", json!({"intent":"Continue."}), &"7".repeat(32)).unwrap();
     assert_eq!(state(&h)["active"]["construction_required"], true);

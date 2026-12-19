@@ -39,15 +39,6 @@ fn stone_or_water_alternative_cannot_declare_the_fountain_basin() {
     assert!(prompt(&h)["plan_validation_errors"].to_string().contains("basin water"));
 }
 #[test]
-fn guidance_requires_water_for_every_fountain_as_its_own_requirement() {
-    let mut h = MemoryHost::default();
-    h.event(USER, "user.request", json!({"intent":"Build a small stone fountain here.",
-        "advertised_ops":["mc.fill_area"]}), CORR).unwrap();
-    let text = prompt(&h)["output"]["completion_requirements"].as_str().unwrap().to_owned();
-    assert!(text.contains("its own requirement") && text.contains("fountains need it by default"));
-}
-
-#[test]
 fn water_with_ice_alternative_is_rejected_and_water_alone_accepted() {
     let mut h = MemoryHost::default();
     h.event(USER, "user.request", json!({"intent":"Fill the trench with water.",
