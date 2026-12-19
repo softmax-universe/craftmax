@@ -130,6 +130,27 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
             }
         }}));
         assert_eq!(reply["ok"], true, "{reply}");
+        d
+    })
+    .await
+    .unwrap();
+    // Observe HTTP request bytes before Stop: the planner has passed its
+    // paused/epoch checks and is now held on this fixture's response.
+    use tokio::io::AsyncReadExt;
+    let (mut model_request, _) = tokio::time::timeout(Duration::from_secs(10), model.accept())
+        .await
+        .unwrap()
+        .unwrap();
+    let mut request_bytes = [0; 1024];
+    let received = tokio::time::timeout(
+        Duration::from_secs(10),
+        model_request.read(&mut request_bytes),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(received > 0, "planner must dispatch before cancellation");
+    let d = tokio::task::spawn_blocking(move || {
         // Cancellation closes the unbound journal turn without emitting speech.
         assert_eq!(
             d.post(json!({"op":"stop","turn":"22222222222222222222222222222222"}))["ok"],
