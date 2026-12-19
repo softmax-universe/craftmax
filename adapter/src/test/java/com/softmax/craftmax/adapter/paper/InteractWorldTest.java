@@ -194,6 +194,7 @@ class InteractWorldTest {
         Door bottom=data(Door.class,Material.OAK_DOOR,"bottom"),top=data(Door.class,Material.OAK_DOOR,"top");
         when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);when(top.getHalf()).thenReturn(Bisected.Half.TOP);install(bottom);
         Block partner=mock(Block.class);when(partner.getBlockData()).thenReturn(top);
+        var nativeWorld=block.getWorld(); when(partner.getWorld()).thenReturn(nativeWorld);
         java.util.function.Function<Action,Block> targets=a->((Number)a.args().get("y")).intValue()==64?block:partner;
         Set<Block> denied=new HashSet<>();
         var guard=InteractionAuthority.guard(a->null,targets,()->player,(p,b)->!denied.contains(b));
