@@ -9,7 +9,7 @@ mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor; mod bench; mod fountain; mod tree;
+mod actor; mod bench; mod fountain; mod tree; mod spatial;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
@@ -250,7 +250,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 }
 mod steering;
 use steering::{apply_steer, STEER_REPLACE};
-pub use geometry::skill;
+pub use geometry::{skill, skill_with_memory};
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
 }
@@ -279,6 +279,7 @@ fn request<H: Host>(
             Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
             Some("follow_owner") => job.supports("mc.follow"),
             Some("orbit_owner") => job.supports("mc.goto"),
+            Some("undo_last") => job.supports("mc.place") && job.supports("mc.dig") && job.supports("mc.goto"),
             Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint", "mc.dig"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
         });
@@ -651,7 +652,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, !s.goal_stack.is_empty());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, &s.builds, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
@@ -863,7 +864,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            if !flight.superseded {
+            // Supersession stops further work but cannot reverse confirmed restores.
+            let partial_undo = flight.op == "actor.assign_program"
+                && receipt["result"]["evidence"]["evict_bounds"].is_object()
+                && serde_json::from_str::<Value>(&flight.args_json).is_ok_and(|a| a["program"] == "undo_last");
+            if !flight.superseded || partial_undo {
                 world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
             }
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);

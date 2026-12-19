@@ -46,13 +46,16 @@ final class FabricGroundNavigation {
         return false;
     }
     boolean edge(GroundRoute.Cell from,GroundRoute.Cell to) {
+        return edge(from,to,this::clear);
+    }
+    static boolean edge(GroundRoute.Cell from,GroundRoute.Cell to,Predicate<Vec3> clear) {
         if(Math.abs(from.x()-to.x())+Math.abs(from.z()-to.z())!=1 || Math.abs(from.y()-to.y())>1)return false;
         Vec3 a=from.center(),b=to.center();double high=Math.max(a.y(),b.y());
         for(int i=0;i<=4;i++) {
             double t=i/4.;
-            if(!clear(new Vec3(a.x(),a.y()+(high-a.y())*t,a.z()))
-                || !clear(new Vec3(a.x()+(b.x()-a.x())*t,high,a.z()+(b.z()-a.z())*t))
-                || !clear(new Vec3(b.x(),high+(b.y()-high)*t,b.z())))return false;
+            if(!clear.test(new Vec3(a.x(),a.y()+(high-a.y())*t,a.z()))
+                || !clear.test(new Vec3(a.x()+(b.x()-a.x())*t,high,a.z()+(b.z()-a.z())*t))
+                || !clear.test(new Vec3(b.x(),high+(b.y()-high)*t,b.z())))return false;
         }
         return true;
     }

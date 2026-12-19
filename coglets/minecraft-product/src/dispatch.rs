@@ -34,6 +34,15 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
     job.guard_blocked = false;
     while !job.queue.is_empty() {
         let mut next = job.queue.remove(0);
+        // Lookahead was validated before the live receipt arrived. Recheck at
+        // the execution boundary: a clear-then-fill program may have completed
+        // the very fill that a staged plan was allowed to propose.
+        let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+        if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), primitive)]) {
+            job.queue.clear();
+            job.validation_errors.push(json!({"source":"validation","message":message}));
+            return Ok(false);
+        }
         if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
             || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
                 .is_ok_and(|args| args["program"] == "build_plan" && args["params"]["steps"].as_array().is_some_and(|steps|
@@ -65,6 +74,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
                 for parcel in &parcels {
+                    if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
+                        job.queue.clear();
+                        job.validation_errors.push(json!({"source":"validation","message":message}));
+                        return Ok(false);
+                    }
                     let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
                         job.guard_blocked = true;
                         job.queue.clear();
@@ -74,6 +88,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                     predictions.push(prediction);
                 }
                 args["parcels"] = json!(parcels);
+                // Retain the complete dispatched geometry in receipt history as well
+                // as on the coordinator wire. Prediction pins stay per parcel.
+                let mut historical: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+                historical["parcels"] = args["parcels"].clone();
+                next.args_json = historical.to_string();
             }
         }
         report(ctx, job, "working")?;

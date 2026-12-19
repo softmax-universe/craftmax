@@ -104,8 +104,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
-        if(action.op().equals("mc.place") && action.args().containsKey("state")) {
-            try { FabricPlacementState.apply(requested(action).defaultBlockState(), action.args().get("state")); }
+        if(action.op().equals("mc.place") && (action.args().containsKey("state") || action.args().containsKey("orient"))) {
+            try { FabricPlacementState.resolve(requested(action).defaultBlockState(), action); }
             catch (IllegalArgumentException e) { done.accept(Result.rejected("bad_args", "invalid placement state")); return; }
         }
         if(action.op().equals("mc.stop")) {
@@ -308,6 +308,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Identifier id = Identifier.tryParse((String)a.args().get("block"));
         return id == null ? Blocks.AIR : BuiltInRegistries.BLOCK.getValue(id);
     }
+    FabricAutoAttach.Placement placement(Action a) {
+        return FabricAutoAttach.resolve(this, a, FabricPlacementState.resolve(requested(a).defaultBlockState(), a));
+    }
     BlockPos support(Action a) {
         BlockPos p = at(a);
         List<Direction> directions = switch ((String)a.args().getOrDefault("face", "side")) {
@@ -316,6 +319,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             case "east" -> List.of(Direction.WEST); case "west" -> List.of(Direction.EAST);
             default -> List.of(Direction.values());
         };
+        Direction resolved = placement(a).support();
+        if (resolved != null) directions = List.of(resolved);
         BlockPos fallback = null;
         for (Direction d : directions) {
             BlockPos s = p.relative(d);
@@ -351,7 +356,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
         if (a.op().equals("mc.place")) {
-            try { FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")); }
+            String mode = String.valueOf(a.args().getOrDefault("mode", "replace_air"));
+            if (!Set.of("replace_air", "replace_natural", "overwrite").contains(mode)) return "bad_args";
+            if (!mode.equals("replace_air") && !runtime.creativeHelper) return "unsupported";
+            try { FabricPlacementState.resolve(requested(a).defaultBlockState(), a); }
             catch (IllegalArgumentException e) { return "bad_args"; }
         }
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
@@ -381,8 +389,22 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             // gate and every authorization/protection check; only exempt water
             // from entity overlap, not arbitrary non-solid or survival blocks.
             boolean water = runtime.creativeHelper && b == Blocks.WATER;
-            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
-                || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+            if (!current.isAir()) {
+                String mode = String.valueOf(a.args().getOrDefault("mode", "replace_air"));
+                if (mode.equals("replace_air")) {
+                    // Preserve standalone creative placement and source-water normalization.
+                    if (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0) return "occupied";
+                } else {
+                    if (current.getDestroySpeed(level(),p) < 0) return "protected";
+                    String guard = creativeContainerGuard(p); if (guard != null) return "protected";
+                    if (mode.equals("overwrite")) {
+                        if (current.hasBlockEntity()) return "protected";
+                    } else if (!current.canBeReplaced()) {
+                        if (!FabricNaturalResources.natural(current) || resources.check(a.id(),p,current) != null) return "protected";
+                    }
+                }
+            }
+            if (!water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
                     || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";
@@ -391,7 +413,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         if (FabricMultiPart.standalone(a)) {
             String part = a.op().equals("mc.dig") ? FabricMultiPart.checkDig(this, p, current)
-                : FabricMultiPart.checkPlace(this, p, FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state")));
+                : FabricMultiPart.checkPlace(this, p, placement(a).state());
             if (part != null) return part;
         }
         return null;
@@ -415,12 +437,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled");
         BlockPos p = at(a); BlockState before = level().getBlockState(p); ItemStack[] oldCargo = cargo.snapshot();
         boolean dig = a.op().equals("mc.dig");
-        // Door/bed second cell (standalone ops only): resolved once, re-verified after every callback.
+        FabricAutoAttach.Placement resolved = dig ? null : placement(a);
+        // Multipart second cell: resolved once, re-verified after every callback.
         BlockPos companion = null; BlockState companionBefore = null, companionAfter = Blocks.AIR.defaultBlockState();
         if (FabricMultiPart.standalone(a)) {
             if (dig) companion = FabricMultiPart.digCompanion(level(), before, p);
             else {
-                BlockState req = FabricPlacementState.apply(requested(a).defaultBlockState(), a.args().get("state"));
+                BlockState req = resolved.state();
                 companion = FabricMultiPart.placeCompanion(req, p);
                 if (companion != null) companionAfter = FabricMultiPart.placeCompanionState(req);
             }
@@ -458,12 +481,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = Blocks.AIR.defaultBlockState();
         if (!dig) {
-            BlockState base = requested(a).defaultBlockState();
+            if (!placement(a).equals(resolved)) return interrupted("world changed during callback");
+            BlockState base = resolved.state();
             BlockState connected = Block.updateFromNeighbourShapes(base, level(), p);
             // In creative single-cell work an absent door half/support may resolve
             // defaults to air. Do not parse the requested properties against air.
             if (runtime.creativeHelper && connected.isAir()) connected = base;
-            after = FabricPlacementState.apply(connected, a.args().get("state"));
+            after = FabricPlacementState.resolve(connected, a);
         }
         if (!dig && companion != null) {
             if (!FabricMultiPart.placeCompanion(after, p).equals(companion)) return interrupted("world changed during callback");
@@ -551,6 +575,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return evidence;
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (FabricSpatialQueries.supports(what)) return FabricSpatialQueries.query(this,what,args);
         if (!what.equals("structure")) return query(what);
         BlockPos feet=entity.blockPosition();
         return StructureQuery.observe(new StructureQuery.Cell(feet.getX(),feet.getY(),feet.getZ()), args,

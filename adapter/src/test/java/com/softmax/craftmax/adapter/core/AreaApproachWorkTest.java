@@ -212,4 +212,29 @@ class AreaApproachWorkTest {
         assertEquals("out_of_reach",result.note());
         assertEquals(0,w.count);
     }
+    // #1207: a 2x4 (8-cell) foliage layer under an existing canopy fell below the dense-layer
+    // threshold, so the nearest cell was placed first and sealed the cell behind it from the only
+    // stance with line of sight; the layer ended interrupted/out_of_reach every retry.
+    @Test void smallFoliageLayerFillsFarthestFirstSoNearPlacementsDoNotSealFarCells() {
+        FlyingWorld w=new FlyingWorld(){
+            { at=new Vec3(-1.5,1.1,2.5); }
+            public String observeCheckFrom(Action a,Vec3 feet){
+                var c=cell(a);
+                // The body looks east: a cell is hidden once the cell directly west of it is filled.
+                return world.containsKey(new AreaWork.Cell(c.x()-1,c.y(),c.z()))?"out_of_reach":null;
+            }
+            public String check(Action a,String old){
+                String gate=observeCheck(a);
+                return gate!=null?gate:super.check(a,old);
+            }
+            public String block(Action a){return world.getOrDefault(cell(a),"minecraft:air");}
+        };
+        w.boundary=10;
+        Map<String,Object> args=new LinkedHashMap<>(box(2,1,0,3,1,3));
+        args.put("block","minecraft:spruce_leaves");
+        w.submit(new Action("canopy","mc.fill_area","h_one",30,args));w.tick(200);
+        assertEquals("area_filled",w.results.getFirst().code(),String.valueOf(w.results.getFirst()));
+        assertEquals(8,w.count);
+        assertEquals(3,w.commits.getFirst().x());
+    }
 }
