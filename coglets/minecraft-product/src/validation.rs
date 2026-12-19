@@ -66,6 +66,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
+    isolated_stairs(job, &call)?;
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -368,6 +369,8 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
             }
         }
+        // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
+        let mut unconfirmed_runs = 0;
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
@@ -380,6 +383,16 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                }
+                // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
+                // fill that still left cells unconfirmed made no progress either: stop replaying so the
+                // planner gets feedback instead of looping until the observation deadline expires.
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true
+                    && crate::receipts::receipt_done(&row) && !confirmed {
+                    unconfirmed_runs += 1;
+                    if unconfirmed_runs >= 2 {
+                        return Err(format!("fill_no_progress: {op} {args} already ran twice and still left cells unconfirmed, so replaying it again changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells, move closer or clear only the blocking cells first, then connect adjacent floors with a continuous stair route"));
+                    }
                 }
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_stalled(&row) {
                     return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
@@ -526,6 +539,25 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
         if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
             return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
         }
+    }
+    Ok(())
+}
+
+/// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
+/// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
+/// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
+/// stairs, instead of burning the episode on a build the independent verifier will refuse.
+/// A lone first tread stays admissible (single-placement flights start with one).
+fn isolated_stairs(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
+    let stair = |op: &str, a: &Value| op == "mc.place" && a["block"].as_str().is_some_and(|b| b.ends_with("_stairs"));
+    let at = |a: &Value| -> Option<[i64; 3]> { Some([a["x"].as_i64()?, a["y"].as_i64()?, a["z"].as_i64()?]) };
+    let mut treads: Vec<[i64; 3]> = crate::status::confirmed_treads(job).unwrap_or_default().into_iter().collect();
+    for t in calls.iter().filter(|(op, a)| stair(op, a)).filter_map(|(_, a)| at(a)) {
+        if let Some(n) = treads.iter().find(|n| n[1] == t[1] && (n[0] - t[0]).abs() + (n[2] - t[2]).abs() == 1) {
+            return Err(format!("stairs_flat: stairs at ({},{},{}) sits level beside the stairs at ({},{},{}); flight treads rise one block per block along. Build each connection with one build_plan stairs step (clear_headroom true, rise equal to the floor-to-floor distance), not single stairs placements", t[0], t[1], t[2], n[0], n[1], n[2]));
+        }
+        treads.push(t);
     }
     Ok(())
 }

@@ -153,6 +153,29 @@ class AreaApproachWorkTest {
         assertFalse(w.moves.isEmpty());
         assertEquals(1,w.results.getFirst().evidence().get("completed"));
     }
+    // craftmax-train 4e1c8199934c (#1230): a walking body standing on y=78 occupies
+    // 78..79.8, so a fill at y=79 is self-occupied even though feet are a full block
+    // below the cell. The heuristic used a 0.8 lower bound, skipped the sidestep and
+    // the fill failed "occupied" until the curriculum observation expired.
+    @Test void selfOccupiedFillSidestepsWhenBodyStandsOneBlockBelowCell() {
+        FlyingWorld w=new FlyingWorld(){
+            public String block(Action a){return "minecraft:air";}
+            public String observeCheck(Action a){return null;}
+            public String observeCheckFrom(Action a,Vec3 feet){return null;}
+            public String check(Action a,String old){
+                int x=((Number)a.args().get("x")).intValue(), y=((Number)a.args().get("y")).intValue(), z=((Number)a.args().get("z")).intValue();
+                boolean inside = at.x()+.3>x && at.x()-.3<x+1 && at.y()+1.8>y && at.y()<y+1 && at.z()+.3>z && at.z()-.3<z+1;
+                return inside ? "occupied" : null;
+            }
+        };
+        w.at = new Vec3(0.5, 0.0, 0.5);
+        Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,0,1,0));
+        args.put("block","minecraft:dirt");
+        w.submit(new Action("below","mc.fill_area","h_one",10,args));w.tick(30);
+        assertEquals("area_filled",w.results.getFirst().code());
+        assertFalse(w.moves.isEmpty());
+        assertEquals(1,w.results.getFirst().evidence().get("completed"));
+    }
     @Test void fillsNarrowHallwayRoofFromOneBlockLowerSideStance() {
         // Roof at y=3, floor at y=0: only the centre of the one-wide
         // passage is free. Two-block side offsets land in the opposite wall;

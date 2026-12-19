@@ -276,3 +276,58 @@ fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
         assert!(!state["active"].is_null(), "{intent}: job stays active");
     }
 }
+
+// Live demo regression: Fast concierge lacked the goal ledger and gave an amnesiac reply
+// before Slow answered. Fast must see recorded goals and be told not to feign blindness.
+#[test]
+fn fast_concierge_prompt_carries_goal_ledger_and_contract() {
+    let mut h = MemoryHost::default();
+    fast_request_with(&mut h, "How did you remove the trees?");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let ledger = &prompt["goal_ledger"];
+    assert!(ledger["history"].is_array(), "goal_ledger must be serialized into the Fast prompt: {prompt}");
+    assert_eq!(ledger["active"][0]["intent"], "How did you remove the trees?");
+    assert_eq!(ledger["active"][0]["status"], "active");
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("goal_ledger"));
+    assert!(instruction.contains("Never ask the owner what game, mod or quest"));
+    assert!(instruction.contains("concierge_reply MUST be one brief acknowledgement sentence"));
+    assert!(instruction.contains("Let me check what happened."));
+}
+
+#[test]
+fn fast_concierge_prompt_goal_ledger_includes_prior_goal_history() {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "clear the trees");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Done."}).to_string()}), &"1".repeat(32)).unwrap();
+    h.event(USER, "user.request", json!({"intent":"what happened?", "fast_concierge":true}), &"2".repeat(32)).unwrap();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    let ledger = prompt["goal_ledger"].to_string();
+    assert!(ledger.contains("clear the trees"), "prior goal must be visible to Fast: {ledger}");
+    assert!(ledger.contains("what happened?"), "{ledger}");
+}
+
+fn fast_reply_spoken(route: &str, reply: &str) -> String {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "build me a house");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":route,"concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
+    let said: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(said.len(), 1);
+    said[0].args["text"].as_text().unwrap().to_owned()
+}
+
+#[test]
+fn verbose_plan_acknowledgement_is_condensed_before_speaking() {
+    let long = "Got it—I'll plan how to build a house right here, including what materials and clear space you'll need first.";
+    let said = fast_reply_spoken("plan", long);
+    assert!(said.len() <= 50 && said.split_whitespace().count() <= 6, "{said}");
+    assert_eq!(fast_reply_spoken("plan", "Building you a house. I will start with the foundation and then gather the materials for it."), "Building you a house.");
+    assert_eq!(fast_reply_spoken("plan", "Building you a house."), "Building you a house.");
+}
+
+#[test]
+fn answer_route_replies_remain_intact() {
+    let long = "A fountain needs a basin ring of stone, a pedestal in the middle, and a water source on top. Want me to build one?";
+    assert_eq!(fast_reply_spoken("answer", long), long);
+}

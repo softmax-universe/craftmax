@@ -45,6 +45,12 @@ test('native Softmax helper pairs with the coglet runtime and receives proactive
   const origin = `http://${listen.listen}`;
 
   const pairing = await pairSoftmax({ ...env, COGLET_DAEMON_URL: origin });
+  const hex64 = /^[0-9a-f]{64}$/;
+  for (const p of [pairing.pairing, (await fetch(`${origin}/api/overview`).then(r => r.json())).face_pairing, listen.face_pairing]) {
+    assert.equal(p.name, 'CraftMax Companion');
+    assert.match(p.hub, hex64); assert.match(p.device, hex64);
+    assert.ok(Array.isArray(p.addresses) && p.addresses.length > 0);
+  }
   send({ hub: pairing.pairing.hub, addresses: pairing.pairing.addresses });
   const connected = await read(); assert.equal(connected.state, 'connected'); assert.equal(connected.conversation_version, 2);
   const presence = () => fetch(`${origin}/api/presence`).then(r => r.json());
