@@ -72,6 +72,15 @@ test('silent dig prediction is not success and waits only to original deadline',
   assert.equal(r.status,'timed_out'); assert.equal(f.bridge.port.quarantined,false);
 });
 
+test('semantic orientation and explicit state refuse before starting client placement', async t => {
+  const f = await fixture(t);
+  for (const extra of [{orient:{face_toward:{x:4,y:64,z:0}}}, {state:'[waterlogged=false]'}]) {
+    const r = await f.session.act(request('mc.place',{...at,block:'minecraft:dirt',...extra}));
+    assert.equal(r.status,'rejected'); assert.equal(r.code,'unsupported');
+  }
+  assert.equal(f.starts,0); assert.equal(f.cells.has(key(at)),false);
+});
+
 test('placement behind glass is refused within reach by real collision raycast', async t => {
   const f = await fixture(t);
   f.cells.set('1,64,0','glass'); f.cells.set('1,65,0','glass');

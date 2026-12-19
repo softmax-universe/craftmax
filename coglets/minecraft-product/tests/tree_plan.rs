@@ -13,12 +13,14 @@ fn tree_recipe_never_overwrites_trunk_and_has_three_complete_narrowing_tiers() {
     let (op, wire) = recipe(json!({"tree":{"x":344,"y":77,"z":8}})).unwrap();
     assert_eq!(op, "actor.assign_program");
     let steps = wire["params"]["steps"].as_array().unwrap();
-    assert_eq!(steps.len(), 16);
+    assert_eq!(steps.len(), 18);
     assert_eq!(steps[0]["args"]["block"], "minecraft:spruce_log");
     assert_eq!(steps[1]["args"]["block"], "minecraft:glowstone");
     assert_eq!(steps[2]["args"]["block"], "minecraft:blue_wool");
     assert_eq!(steps[3]["args"]["block"], "minecraft:blue_wool");
-    assert!(steps[4..].iter().all(|s| s["args"]["block"] == "minecraft:spruce_leaves"));
+    assert!(steps[4..16].iter().all(|s| s["args"]["block"] == "minecraft:spruce_leaves"));
+    assert_eq!(steps[16]["args"]["block"], "minecraft:red_wool");
+    assert_eq!(steps[17]["args"]["block"], "minecraft:yellow_wool");
     let mut cells = BTreeMap::new();
     for step in steps {
         assert_eq!(step["op"], "mc.fill_area");
@@ -30,6 +32,13 @@ fn tree_recipe_never_overwrites_trunk_and_has_three_complete_narrowing_tiers() {
                 }
             }
         }
+    }
+    // #1202: ornaments must be outside, not replacements for cardinal foliage cells.
+    // Both are high enough and face-adjacent to the radius-one crown, inside the 5x5 footprint.
+    for (x, block) in [(342, "minecraft:red_wool"), (346, "minecraft:yellow_wool")] {
+        assert_eq!(cells[&(x,80,8)], block);
+        let neighbor = if x < 344 { x + 1 } else { x - 1 };
+        assert_eq!(cells[&(neighbor,80,8)], "minecraft:spruce_leaves");
     }
     for y in 77..=80 { assert_eq!(cells[&(344,y,8)], "minecraft:spruce_log"); }
     assert_eq!(cells[&(344,81,8)], "minecraft:glowstone");
