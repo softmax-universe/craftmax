@@ -1,4 +1,8 @@
 # CraftMax worker notes
+- Spatial queries (#1179): query-only collision footprints/sweeps use claimed + getChunkNow per cell, never live-level collision callbacks. Lava is unknown, not water; reach validates start and counts it toward budget. Voxel legends reserve special glyphs and stay <=64. Unit/Fabric fixtures are not live-world proof.
+- #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
+- Bench #917: `bench_plan`≠live proof.
+- App: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Grading: `evals/graders/README.md`; UI: `evals/owner/helper-ui.README.md`.
 Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`; Azalea: `driver/test-clients/azalea-owner/README.md`.
