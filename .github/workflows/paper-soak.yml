@@ -520,7 +520,7 @@ jobs:
             extra: ""
           - shard: tools
             suites: "--suite faults --suite mcp --suite examples"
-            extra: "node driver/demo/allay-demo.mjs"
+            extra: "node driver/demo/allay-demo.mjs && node --test driver/conformance/provenance.test.mjs"
           - shard: saved-jobs
             suites: ""
             extra: ""

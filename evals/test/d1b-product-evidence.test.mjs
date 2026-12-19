@@ -225,6 +225,8 @@ for(const [original,artifact,artifactRef] of [
  ['bd5d1590','d1b-product-stories.jsonl','bd5d1590'],
  // Preserve retirement qualification before optional hazard source integration.
  ['f599028b','d1b-product-stories.jsonl','f599028b'],
+ // Preserve pre-provenance capture at its original source identity.
+ ['0dc628f6','d1b-product-stories.jsonl','d26f71bf'],
  // Conflict integration retains both original manifests before fresh merged-source captures.
  ['b10ec98a','d1b-product-stories.jsonl','b10ec98a'],
  ['0dc628f6','d1b-product-stories.jsonl','0dc628f6'],
@@ -261,11 +263,21 @@ for(const [original,artifact,artifactRef] of [
  ['387992ba48754665576a929aa41f5bd29bce2773','d1b-product-stories.jsonl','387992ba48754665576a929aa41f5bd29bce2773'],
  // Preserve approved fountain qualification before clearAir batching integration.
  ['566e6b38','d1b-product-stories.jsonl','566e6b38'],
+ // Preserve both sides of the dig-provenance integration before genuine combined-source requalification.
+ ['370e261b','d1b-product-stories.jsonl','370e261b'],
+ ['42a5605e7','d1b-product-stories.jsonl','42a5605e7'],
+ ['52f5fdd7','d1b-product-stories.jsonl','52f5fdd7'],
+ // Preserve main's recording before dig-provenance integration.
+ ['c0e6ad7b','d1b-product-stories.jsonl','c0e6ad7b'],
  // Preserve #926 main capture before perception/container-memory integration.
  // Preserve the real capture made before the #908 placement-rails and StructureQuery source integration.
  ['d50f36b70','d1b-product-stories.jsonl','d50f36b70'],
  // Preserve the real capture made before #553 added the reflex-policy/kill-switch adapter sources.
  ['d843fafa','d1b-product-stories.jsonl','d843fafa'],
+ // Preserve both integrated parents before fresh combined-source qualification.
+ ['0af26b57','d1b-product-stories.jsonl','0af26b57'],
+ // Preserve the dig-provenance branch capture before the latest main integration.
+ ['7a68be608','d1b-product-stories.jsonl','7a68be608'],
  // Preserve the real capture made before PR #511 client-adapter placement schema sources (conflict integration).
  ['8673f596','d1b-product-stories.jsonl','8673f596'],
  // Preserve both pre-integration captures; only fresh combined-source executions are current.
@@ -297,38 +309,47 @@ for(const [original,artifact,artifactRef] of [
  // Preserve both exact-source capture sets before this #572 integration requalification.
  ['15406fa17','d1b-product-stories.jsonl','15406fa17'],
  ['51c5d6d1b','d1b-product-stories.jsonl','51c5d6d1b'],
+ ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
  ['a91d55505','d1b-product-stories.jsonl','a91d55505'],
+ ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
+ // Preserve main's #1068 capture and this branch's pre-integration capture before fresh combined-source executions.
+ ['01a248ccb088e3ed9382677957fd5707638a2310','d1b-product-stories.jsonl','01a248ccb088e3ed9382677957fd5707638a2310'],
+ ['04ceb1158','d1b-product-stories.jsonl','04ceb1158'],
+ ['8a1bb7da2','d1b-product-stories.jsonl','8a1bb7da2'],
+ // Preserve PR594's real capture on the previous merged sources and main's PR594 capture.
+ ['743670a0f','d1b-product-stories.jsonl','743670a0f'],
+ ['a46d9ac49','d1b-product-stories.jsonl','a46d9ac49'],
+ // Preserve this branch's capture before the PR594 server-evidence integration.
+ ['1c14f9791','d1b-product-stories.jsonl','1c14f9791'],
+ ['3861f0772','d1b-product-stories.jsonl','3861f0772'],
+ // Preserve main's later real captures and this branch's capture before the next integration.
+ ['266da22b6','d1b-product-stories.jsonl','266da22b6'],
  // Preserve the two real captures before this conflict-only source integration.
  ['3e95d822','d1b-product-stories.jsonl','3e95d822'],
  ['4b0068e','d1b-product-stories.jsonl','4b0068e'],
- ['cfe0e6d8c','d1b-product-stories.jsonl','cfe0e6d8c'],
- ['a0ef74bf9','d1b-product-stories.jsonl','a0ef74bf9'],
  // Preserve both branches' executions before the hallway/NO_PATH integration.
  ['ab001595','d1b-product-stories.jsonl','ab001595'],
  ['5b616704','d1b-product-stories.jsonl','5b616704'],
-  // Preserve main's real captures before the PR594 server-evidence sources were integrated.
-  ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
-  ['743670a0f','d1b-product-stories.jsonl','743670a0f'],
-  // Preserve PR707's run-59/exact-head capture and main's PR991/PR594 captures before the final integration recapture.
-  ['a46d9ac49','d1b-product-stories.jsonl','a46d9ac49'],
-  ['bd840f2e4','d1b-product-stories.jsonl','bd840f2e4'],
-  // Preserve both original capture sets before conflict-only integration with main after #594.
-  ['fec713698','d1b-product-stories.jsonl','fec713698'],
-  // Preserve both real captures before conflict-only integration after #991/#1133.
-  ['4b743117','d1b-product-stories.jsonl','4b743117'],
-  ['8c264340','d1b-product-stories.jsonl','b09fd36a'],
-  // Preserve both real capture sets (PR991 pre-main-merge, main PR594-merged) before the PR991/main integration recapture.
-  ['3861f0772','d1b-product-stories.jsonl','3861f0772'],
-  ['a56fd4bd9','d1b-product-stories.jsonl','a56fd4bd9'],
-  // Preserve PR707's run-63 capture before main's #1142 integration and the claims-mutation fixture repair.
-  ['1fe192c7e','d1b-product-stories.jsonl','1fe192c7e'],
-  // Preserve run-64's real executions before main's claims-mutation integration.
-  ['8a683535f','d1b-product-stories.jsonl','8a683535f'],
-  // Preserve run-65's capture before the final integration recapture.
-  ['995ae8eaa','d1b-product-stories.jsonl','995ae8eaa'],
-  // Preserve PR707's run-66 capture and main's #1152 capture before this conflict-only integration recapture.
-  ['3153e8322','d1b-product-stories.jsonl','3153e8322'],
-  ['cc20f60c','d1b-product-stories.jsonl','be4250030']
+ // Preserve main's real captures before the PR594 server-evidence sources were integrated.
+ ['01a248ccb','d1b-product-stories.jsonl','01a248ccb'],
+ // Preserve PR707's run-59/exact-head capture and main's PR991/PR594 captures before the final integration recapture.
+ ['bd840f2e4','d1b-product-stories.jsonl','bd840f2e4'],
+ // Preserve both original capture sets before conflict-only integration with main after #594.
+ ['fec713698','d1b-product-stories.jsonl','fec713698'],
+ // Preserve both real captures before conflict-only integration after #991/#1133.
+ ['4b743117','d1b-product-stories.jsonl','4b743117'],
+ ['8c264340','d1b-product-stories.jsonl','b09fd36a'],
+ // Preserve both real capture sets (PR991 pre-main-merge, main PR594-merged) before the PR991/main integration recapture.
+ ['a56fd4bd9','d1b-product-stories.jsonl','a56fd4bd9'],
+ // Preserve PR707's run-63 capture before main's #1142 integration and the claims-mutation fixture repair.
+ ['1fe192c7e','d1b-product-stories.jsonl','1fe192c7e'],
+ // Preserve run-64's real executions before main's claims-mutation integration.
+ ['8a683535f','d1b-product-stories.jsonl','8a683535f'],
+ // Preserve run-65's capture before the final integration recapture.
+ ['995ae8eaa','d1b-product-stories.jsonl','995ae8eaa'],
+ // Preserve PR707's run-66 capture and main's #1152 capture before this conflict-only integration recapture.
+ ['3153e8322','d1b-product-stories.jsonl','3153e8322'],
+ ['cc20f60c','d1b-product-stories.jsonl','be4250030']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const path=`docs/evidence/reply-filter/${artifact}`;
