@@ -115,9 +115,16 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
+        }
+        for key in ["completed_cells", "completed", "completed_steps", "completed_plan_steps", "removed_cells"] {
+            if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {
+                result["evidence"][key] = n.clone();
+            }
         }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
@@ -141,9 +148,11 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
             "confirmed_blocks":crate::requirements::confirmed_blocks(&v),
             "construction_changed":crate::status::constructed(&v),
+            "tree_invalidated":crate::status::tree_invalidated(&v),
             "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
         if v["op"] == "actor.assign_program" {
             row["tree_geometry"] = crate::status::tree_projection(&v);
+            row["fill_geometry"] = crate::validation::fill_projection(&v);
         }
         if let Some(hash) = args_hash {
             row["args_hash"] = Value::String(hash);
@@ -185,10 +194,19 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
             // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered"))),
             None => {
                 let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
                 !(composite && truncated)
             }
         }
+}
+
+/// A `done` composite fill whose only unfinished cells were skipped as `occupied`/`not_in_claim`
+/// (#1219). Replaying the identical fill skips the same cells again and returns another
+/// `area_filled` receipt without progress, so the planner loops instead of building the next story.
+pub(crate) fn receipt_stalled(row: &Value) -> bool {
+    if !receipt_done(row) || receipt_complete(row) || row["outcome"]["truncated"] == true { return false; }
+    row["outcome"]["result"]["evidence"]["skipped"].as_array().is_some_and(|list| list.iter().all(|cell|
+        matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered" | "occupied" | "not_in_claim"))))
 }

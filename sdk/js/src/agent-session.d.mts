@@ -26,17 +26,23 @@ export declare class AgentSession {
      * @param {K} op
      * @param {string | undefined} body
      * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+     * @param {{admit?: () => boolean}} [admission] Host-only final-write guard, never wire data.
      * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
      */
-    request<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number): Promise<import('./protocol.d.ts').OpResponse<K>>;
+    request<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number, admission?: {
+        admit?: () => boolean;
+    }): Promise<import('./protocol.d.ts').OpResponse<K>>;
     /**
      * @template {keyof import('./protocol.d.ts').OpArgsMap} K
      * @param {K} op
      * @param {string | undefined} body
      * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+     * @param {{admit?: () => boolean}} [admission]
      * @returns {Promise<import('./protocol.d.ts').OpResult<K>>}
      */
-    act<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number): Promise<import('./protocol.d.ts').OpResult<K>>;
+    act<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string | undefined, args: import('./protocol.d.ts').OpArgsMap[K], deadline_s?: number, admission?: {
+        admit?: () => boolean;
+    }): Promise<import('./protocol.d.ts').OpResult<K>>;
     /**
      * @template {keyof import('./protocol.d.ts').EventDataMap} [K=keyof import('./protocol.d.ts').EventDataMap]
      * @param {{cursor?: number, op?: K, wait_s?: number}} options

@@ -5,7 +5,7 @@ mod follow;
 mod level;
 mod model_route;
 mod orbit;
-mod program;
+pub(crate) mod program;
 mod survey;
 use coglet_llm::{
     Admission, Gateway, Provider, Route,
@@ -442,7 +442,10 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
         let keys = [
             // Prefer confirmed mutation evidence over redundant query/skip detail:
             // world memory learns builds from changed/placed/cleared cells.
-            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
+            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed",
+            "cleared",
+            // Spatial queries keep what/origin/suggested_pad; shed the bulky grids first.
+            "heights", "surfaces",
         ];
         while outcome.to_string().len() > MAX_RECEIPT_BYTES {
             let Some(target_key) = keys.iter().find(|&&k| {
@@ -583,6 +586,22 @@ mod tests {
         assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
         assert_eq!(compact["truncated"], true);
         assert_eq!(compact["result"]["evidence"]["truncated"], true);
+    }
+    #[test]
+    fn compact_receipt_sheds_spatial_grids_but_keeps_pad() {
+        let heights: Vec<Vec<i32>> = (0..60).map(|_| vec![-2048; 25]).collect();
+        let surfaces: Vec<String> = (0..25).map(|_| "N".repeat(25)).collect();
+        let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{
+            "what":"heightmap","origin":{"x":-12,"z":-12},"radius":12,"truncated":false,
+            "heights":heights,"surfaces":surfaces,
+            "suggested_pad":{"x":1,"y":63,"z":2,"flatness_delta":0,"water_adjacent":false}}}});
+        assert!(outcome.to_string().len() > MAX_RECEIPT_BYTES);
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        let ev = &compact["result"]["evidence"];
+        assert_eq!(ev["what"], "heightmap");
+        assert_eq!(ev["origin"]["x"], -12);
+        assert_eq!(ev["suggested_pad"]["y"], 63);
     }
     #[test]
     fn compact_fill_receipt_keeps_confirmed_changes_for_world_memory() {

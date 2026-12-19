@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Single-block approaches allow four flight starts and ten seconds from the first start, including reflex interruptions.
 - Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.
 - PR #1028 correction: Minecraft planner declares append-only `completion_requirements` from `active_request`; unknown blocks construction done. Only verified complete changed-cell `to` registry IDs satisfy them; compacted `confirmed_blocks` and continuation retain evidence. Material presence is not geometry/live verifier acceptance; no intent keyword gate or scripted fallback.
 - Fountain #1009: compact `build_plan.fountain` geometry in `src/fountain.rs` (product crate) uses explicit raised rim strips, not a second solid platform; offline cell regression ≠ live flow/model proof.
@@ -37,6 +38,8 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Required: [active preamble](../../docs/runbooks/pr86-successor-project-preamble.md).
 - Required engine/target boundary, Delete-Before-Patch and shrink-only Flightdeck growth ratchet: [OPTIMIZE.md](../../OPTIMIZE.md#required-invariant-coglet-engine-vs-craftmax-thin-target-boundary). All requirements remain binding.
 
+- New-module census scope: [AGENTS.md](../../AGENTS.md#send-site-census-scope). Builders may add minimal exact entries for their own new `.mjs` files without shared-wall escalation; all enforcement remains intact.
+
 ## Required invariants
 
 - CraftMax owns the Paper/Fabric adapter, wire contract, connector and Minecraft minds; generic runtime belongs in coglet. Architecture: `docs/design.md`; acceptance: `docs/{stories,tests,launch}.md`. David decides models, launch gates and host deliverables.
@@ -58,7 +61,7 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 ## Suggested commands
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Core and manual CI scope is in AGENTS.md. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
 ## Runtime, recovery and product contracts
 
 - Slow confirmations keep the original goal; new goal/Stop retires it.
@@ -73,7 +76,9 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 - Flightdeck owner/world shares Concierge, profile/requests, timeline, world registry and native Coworld/Factory/Face. Per-body WALs/FSF leases isolate work. A verified retained body can provision missing owner services and merge legacy advisory history once. Fresh Decks require `CRAFTMAX_INIT=1`; bundled product revisions retain the fresh-root rule.
 - NUCR part 2: 506 frozen negatives include 75 shipped instruction/replan projection and 12 offline Java DemoModerator probes. Local javac/java (or JAVA_HOME/bin) required; no Gradle/download/server. Target: `node --test evals/test/nucr-lock.test.mjs`. Authoring appends only and validates the current pin first; retain the original 419-row byte hash.
+- Host `TaskAuthority` revisions fence `TaskRunner` effects. Claim writes, sessions and reload invalidate identical values; live PDC-owner/config/claim fingerprints detect edits. Changed PDC cannot authorize final Body owners; adoption creates a fresh revision.
 - Factory is target-configured upstream; CraftMax owns only Minecraft profile/state, metadata registration and adapter binding. Code stays host-side; guest metadata carries digest/schema. Keep native TryPrediction installation promotion and legacy static recipes.
 - Resident inspection endpoints project native product commits and current Fabric observations; model/action pumping is Minecraft transport wiring over the pinned guest and coglet-llm gateway. Unknown memory stays null; inspection never resumes retained effects.
 - Tree completion: effective construction classification is sticky true; full connected centered foliage tiers must narrow upward. Actor compaction retains bounded primitive geometry; unknown summaries grant no completion evidence.
 - Fountain audit window (#983): `validation::fountain_window` rejects fountain-job placements outside the train verifier's window (gaze x/z -3..+10, y +1..+11) before dispatch; the verifier refuses any solid cell on the window's outer face. Offline contract test in `fountain_clearance.rs`, not live acceptance.
+- Fountain pedestal (#1217): elevated water (y >= gaze y + 4) needs receipt-confirmed stone at y-2 and y-1 under every water cell, checked at plan validation (`fountain::validate_spouts`) and again before each queued dispatch, including every parcel in a group (`fountain::recheck_queued`) because a skipped stone fill still advances a direct batch. Only a removal that actually removed cells clears pedestal proof (`validation::removed_nothing`). Offline contract tests in `fountain_pedestal.rs`, not live.

@@ -9,7 +9,7 @@ mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor; mod bench; mod fountain;
+mod actor; mod bench; mod fountain; mod tree; mod spatial;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
@@ -220,6 +220,7 @@ pub enum Disposition {
 #[serde(deny_unknown_fields)]
 pub struct Step {
     pub skill: String,
+    #[serde(deserialize_with = "validation::deserialize_args_json")]
     pub args_json: String,
 }
 /// Owner turns kept in `recent_user_requests`.
@@ -249,7 +250,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 }
 mod steering;
 use steering::{apply_steer, STEER_REPLACE};
-pub use geometry::skill;
+pub use geometry::{skill, skill_with_memory};
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
 }
@@ -278,6 +279,7 @@ fn request<H: Host>(
             Some("level_area") => job.supports("mc.clear_area") && job.supports("mc.fill_area"),
             Some("follow_owner") => job.supports("mc.follow"),
             Some("orbit_owner") => job.supports("mc.goto"),
+            Some("undo_last") => job.supports("mc.place") && job.supports("mc.dig") && job.supports("mc.goto"),
             Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint", "mc.dig"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
         });
@@ -352,20 +354,20 @@ fn request<H: Host>(
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. If concierge_acked is true, suppress duplicate preambles; keep completion replies, real questions and blockers. Otherwise acknowledge on Round 1. Use null for intermediate steps.",
-            "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json alone must be a string containing an encoded JSON object, not a nested object.",
+            "action": "A JSON object with skill and args_json fields, or null when the request is satisfied. Do not encode the action object as a string. args_json holds the skill arguments as a plain JSON object (preferred, no escaping, also for build_plan steps) or as a string containing an encoded JSON object.",
             "disposition": "done or needs_help", "resume_suspended": "true only to answer a question without changing the suspended goal, then resume priority 2. For an imperative edit/replacement use false. You may query read-only facts before answering; never resume after a cancel or edit.",
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
-            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. For a fountain with a water basin, declare a separate water requirement with any_of:[\"minecraft:water\"] as well as the requested stone features; stone placements alone cannot satisfy the water feature. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
+            "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. For a fountain with a water basin, declare a separate water requirement with any_of:[\"minecraft:water\"] as well as the requested stone features; stone placements alone cannot satisfy the water feature. Water must be its own requirement, never one any_of alternative alongside solid blocks, and fountains need it by default even when the owner does not say basin, unless the owner explicitly asks for a dry fountain. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "suspended_goals":goal_stack::prompt_context(stack),
         "output_example": {
             "resume_suspended": null, "thought": null, "goal_title": "Find the named target", "reply": null,
-            "action": {"skill": "query", "args_json": "{\"what\":\"entities\"}"},
+            "action": {"skill": "query", "args_json": {"what": "entities"}},
             "actions": null, "build_brief": null, "construction_required": null, "completion_requirements": [], "disposition": "needs_help"
         },
-        "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. Return only the Decision object, not these guidance fields.",
+        "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a fountain build must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. args_json may be a plain JSON object as shown (no double-escaping) or a JSON string such as \"{\\\"what\\\":\\\"entities\\\"}\". Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -650,7 +652,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, !s.goal_stack.is_empty());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, &s.builds, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
@@ -862,7 +864,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Ok(());
                 }
             }
-            if !flight.superseded {
+            // Supersession stops further work but cannot reverse confirmed restores.
+            let partial_undo = flight.op == "actor.assign_program"
+                && receipt["result"]["evidence"]["evict_bounds"].is_object()
+                && serde_json::from_str::<Value>(&flight.args_json).is_ok_and(|a| a["program"] == "undo_last");
+            if !flight.superseded || partial_undo {
                 world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
             }
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);

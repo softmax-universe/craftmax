@@ -307,3 +307,90 @@ fn confirmed_dig_of_a_trunk_log_is_not_a_four_log_trunk() {
     done(&mut h, true);
     assert_eq!(last_report(&h).as_deref(), Some("answered"));
 }
+// #1147: a fill that overwrites a trunk log can commit cells and still end timed_out/failed or `done`
+// with skipped cells. Such a receipt is not construction evidence, but its changed cells are real and
+// must retire earlier trunk evidence. Driven through the normal receipt writer (no state seeding).
+fn partial_fill(h: &mut MemoryHost, block: &str, at: [i64; 3], status: &str, skipped: bool) {
+    plan(h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"fill_area","args_json":json!({
+        "x":at[0],"y":at[1],"z":at[2],"x2":at[0]+1,"y2":at[1],"z2":at[2],"block":block}).to_string()}}));
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let mut evidence = json!({"changed":[{"pos":{"x":at[0],"y":at[1],"z":at[2]}}]});
+    if skipped { evidence["skipped"] = json!([{"pos":{"x":at[0]+1,"y":at[1],"z":at[2]},"code":"occupied"}]); }
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":status,"code":"area_partial","evidence":evidence}}).to_string()}), CORR).unwrap();
+}
+#[test]
+fn partial_overwrite_of_a_trunk_log_is_not_a_contiguous_trunk() {
+    for (status, skipped) in [("done", true), ("timed_out", false), ("failed", false), ("cancelled", false)] {
+        let mut h = start("Build a Christmas tree.");
+        full_tree(&mut h);
+        partial_fill(&mut h, "minecraft:red_wool", [344, 79, 8], status, skipped);
+        // Push the mutation out of the full-receipt window so compaction must preserve it.
+        for x in 350..354 { fill(&mut h, "minecraft:red_wool", [x, 77, 8], [x, 77, 8]); }
+        done(&mut h, true);
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "{status}/{skipped}: overwritten trunk log");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(state["active"]["validation_errors"].to_string().contains("trunk is not contiguous"),
+            "{status}/{skipped}: {}", state["active"]["validation_errors"]);
+    }
+}
+
+// #1147 review: companion compaction truncates `changed` to a prefix, so a timed-out clear whose
+// retained prefix omits the trunk log must fail closed rather than leave the trunk looking contiguous.
+#[test]
+fn truncated_partial_clear_fails_closed_for_tree_completion() {
+    for op_status in ["timed_out", "failed"] {
+        let mut h = start("Build a Christmas tree.");
+        full_tree(&mut h);
+        plan(&mut h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"fill_area","args_json":
+            json!({"x":340,"y":77,"z":6,"x2":345,"y2":80,"z2":9,"block":"minecraft:red_wool"}).to_string()}}));
+        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","truncated":true,"result":{
+            "status":op_status,"code":"deadline","evidence":{"truncated":true,"changed":[{"pos":{"x":300,"y":70,"z":0}}]}}}).to_string()}), CORR).unwrap();
+        done(&mut h, true);
+        assert_ne!(last_report(&h).as_deref(), Some("answered"), "{op_status}");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(state["active"]["validation_errors"].to_string().contains("exceeds bounded evidence budget"),
+            "{op_status}: {}", state["active"]["validation_errors"]);
+    }
+}
+
+#[test]
+fn equal_radius_tiers_feedback_reports_radii_and_how_to_taper() {
+    // #1172: live run rebuilt the top tier at radius 2 (same as the base) and the verifier refused
+    // "tree foliage must taper"; the rejection must tell the planner exactly how to repair it.
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    for y in 78..=80 { leaf_tier(&mut h, y, 2); }
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("tree_incomplete"), "{reason}");
+    assert!(reason.contains("[2, 2, 2]") && reason.contains("shrink the top tier") && reason.contains("mc.clear_area"), "{reason}");
+    // Repair per the feedback: clear the outer ring of the top tier (four disjoint strips), leaving radius 1.
+    for (lo, hi) in [([342, 80, 6], [346, 80, 6]), ([342, 80, 10], [346, 80, 10]), ([342, 80, 7], [342, 80, 9]), ([346, 80, 7], [346, 80, 9])] {
+        let step = json!({"skill":"clear_area","args_json":json!({"x":lo[0],"y":lo[1],"z":lo[2],"x2":hi[0],"y2":hi[1],"z2":hi[2],"floor_y":79}).to_string()});
+        plan(&mut h, json!({"construction_required":true,"action":step}));
+        let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{
+            "status":"done","evidence":{"changed":[{"pos":{"x":lo[0],"y":lo[1],"z":lo[2]}}]}}}).to_string()}), CORR).unwrap();
+    }
+    done(&mut h, true);
+    assert_eq!(last_report(&h).as_deref(), Some("answered"));
+}
+
+#[test]
+fn lopsided_tier_feedback_names_the_exact_cell_to_repair() {
+    let mut h = start("Build a Christmas tree.");
+    fill(&mut h, "minecraft:spruce_log", [344, 77, 8], [344, 80, 8]);
+    leaf_tier(&mut h, 78, 2);
+    leaf_tier(&mut h, 79, 2);
+    leaf_tier(&mut h, 80, 1);
+    fill(&mut h, "minecraft:spruce_leaves", [346, 80, 8], [346, 80, 8]);
+    done(&mut h, true);
+    assert_ne!(last_report(&h).as_deref(), Some("answered"));
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let reason = state["active"]["validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("tree_incomplete") && reason.contains("lopsided rows at y=80") && reason.contains(" at x="), "{reason}");
+}

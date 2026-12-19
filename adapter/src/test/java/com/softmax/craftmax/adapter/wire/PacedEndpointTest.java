@@ -1,6 +1,7 @@
 package com.softmax.craftmax.adapter.wire;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import com.softmax.craftmax.adapter.core.*;
@@ -10,6 +11,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
+@Tag("slow")
 class PacedEndpointTest {
     @Test @Timeout(240) void actualConnectorSendsTenThousandActionsAcrossOneHundredBodies() throws Exception {
         int port; try(var s=new ServerSocket(0)) {port=s.getLocalPort();}

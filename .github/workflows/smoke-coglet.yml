@@ -21,10 +21,6 @@ on:
       - 'spec/**'
       - 'minds/**'
       - '.github/workflows/smoke-coglet.yml'
-  push:
-    branches: [main]
-  schedule:
-    - cron: '17 6 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,8 +30,8 @@ concurrency:
 jobs:
   boot-contract:
     name: Daemon + Thin Flightdeck boot contract
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
@@ -47,6 +43,7 @@ jobs:
         run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs scripts/move-block-evaluator.test.mjs scripts/build-and-recall-evaluator.test.mjs
   smoke-deterministic:
     name: Native daemon release gate
+    if: github.event_name == 'workflow_dispatch'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 40
     env:

@@ -113,6 +113,10 @@
                 "vanilla"
               ]
             },
+            "auto_approach_block": {
+              "description": "True when the adapter itself approaches a single out-of-reach mc.dig/mc.place block, so minds should not retry candidate stances.",
+              "type": "boolean"
+            },
             "moves": {
               "type": "string",
               "enum": [

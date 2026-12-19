@@ -3,6 +3,8 @@ use super::*;
 use crate::telemetry::Telemetry;
 use futures_util::{SinkExt, StreamExt};
 
+#[path = "approach/tests/auto_approach.rs"]
+mod auto_approach_tests;
 #[path = "approach/tests/dig.rs"]
 mod dig_tests;
 #[path = "approach/tests/upper_story_scenario.rs"]
@@ -12,6 +14,17 @@ mod upper_story_tests;
 
 fn rej(code: &str) -> Value {
     json!({"status": "rejected", "code": code, "note": "block rule refused", "evidence": {}})
+}
+
+fn response_sequence(responses: Vec<Value>) -> impl FnMut(&Value) -> Value + Send + 'static {
+    let mut responses = responses.into_iter().peekable();
+    move |_| {
+        let response = responses.peek().cloned().unwrap();
+        if responses.len() > 1 {
+            responses.next();
+        }
+        response
+    }
 }
 
 fn run_creative_place_case(pos: Value, args: Value, responses: Vec<Value>) -> (Value, Vec<Value>) {
@@ -31,19 +44,10 @@ fn run_creative_place_case_with_budget(
     budget: std::time::Duration,
     movement_delay: std::time::Duration,
 ) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_creative_place_responder_with_budget(
         pos,
         args,
-        move |_| {
-            let result = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            result
-        },
+        response_sequence(responses),
         budget,
         movement_delay,
     )
@@ -92,7 +96,7 @@ fn run_creative_place_controlled(
     )
 }
 
-fn run_creative_op_responder_with_budget(
+pub(super) fn run_creative_op_responder_with_budget(
     op: &'static str,
     pos: Value,
     args: Value,
@@ -226,7 +230,7 @@ fn run_op_controlled(
             let mut t = telemetry.lock().unwrap();
             t.connected = true;
             t.session = json!("sess_1");
-            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative}}}]);
+            t.bodies = json!([{"body": "h_1", "data": {"capabilities": {"creative": creative, "auto_approach_block": auto_approach_tests::AUTO.get()}}}]);
             t.state = json!({"body": "h_1", "data": {"pos": pos, "owner": {"online": true, "player": "p1", "stop_epoch": 1, "presence_epoch": 1, "delegation_epoch": "d1"}}});
             t.binding = json!({"turn": "corr_1", "body": "h_1", "session": "sess_1", "owner": owner});
             t.product = json!({"active": {"correlation": "corr_1", "intent": "Build", "flight": {"id": "act_1", "superseded": false}}});
@@ -432,10 +436,10 @@ fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach(
         );
         assert_eq!(
             pair[0]["params"]["deadline_s"],
-            if pair[0]["params"]["args"]["y"] == 79 || pair[0]["params"]["args"]["y"] == 76 {
-                1
-            } else {
-                15
+            match pair[0]["params"]["args"]["y"].as_i64() {
+                Some(79 | 76) => 1,
+                Some(80) => 15, // overhead; later sides bounded (#1143)
+                _ => 3,
             }
         );
         assert_eq!(pair[1]["method"], "mc.place");
@@ -617,20 +621,11 @@ fn partial_clear_reach_failure(changed: usize) -> Value {
 }
 
 fn run_clear_case(responses: Vec<Value>) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_creative_op_responder_with_budget(
         "mc.clear_area",
         Value::Null,
         json!({"x": -61, "y": 79, "z": -3, "x2": -12, "y2": 109, "z2": 46, "floor_y": 79}),
-        move |_| {
-            let r = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            r
-        },
+        response_sequence(responses),
         std::time::Duration::from_secs(15),
         std::time::Duration::ZERO,
     )
@@ -820,21 +815,12 @@ fn fill_args() -> Value {
 }
 
 fn run_fill_case(responses: Vec<Value>, prior: BTreeSet<Cell>) -> (Value, Vec<Value>) {
-    let mut idx = 0usize;
     run_op_responder_with_prior(
         "mc.fill_area",
         true,
         Value::Null,
         fill_args(),
-        move |_| {
-            let r = responses
-                .get(idx)
-                .or_else(|| responses.last())
-                .cloned()
-                .unwrap();
-            idx += 1;
-            r
-        },
+        response_sequence(responses),
         std::time::Duration::from_secs(15),
         std::time::Duration::ZERO,
         prior,

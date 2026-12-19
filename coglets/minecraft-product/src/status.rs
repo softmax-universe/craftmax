@@ -1,6 +1,6 @@
 //! Mission status vocabulary and planner-claim completion judgement.
 use crate::{Disposition, Job};
-use crate::receipts::receipt_complete;
+use crate::receipts::{receipt_complete, receipt_done};
 use serde_json::Value;
 
 /// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
@@ -138,11 +138,41 @@ fn tree_block(args: &Value) -> bool {
     matches!(args["block"].as_str(), Some("spruce_log" | "minecraft:spruce_log" | "spruce_leaves" | "minecraft:spruce_leaves"))
 }
 
+/// Partial mutations cannot add construction evidence, but committed cells must retire
+/// old tree evidence. Preserve only coordinates, not the full adapter payload, on compaction.
+pub(crate) fn tree_invalidated(row: &Value) -> Value {
+    // Adapter-reported changed cells are real even when the fast-policy `verified` flag is false
+    // (every non-`done` status is unverified in production), so `verified` must not gate invalidation.
+    if row["superseded"] == true
+        || !matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor"))
+        || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig" | "actor.assign_program")) {
+        return Value::Array(Vec::new());
+    }
+    if let Some(saved) = row.get("tree_invalidated") { return saved.clone(); }
+    if receipt_complete(row) { return Value::Array(Vec::new()); }
+    // Companion compaction keeps only a prefix of `changed`; a truncated non-done mutation may have
+    // committed omitted tree cells, so fail closed instead of trusting the retained prefix.
+    if row["outcome"]["truncated"] == true && !receipt_done(row) { return Value::Bool(false); }
+    let cells: Vec<Value> = row["outcome"]["result"]["evidence"]["changed"].as_array()
+        .into_iter().flatten().filter_map(|cell| {
+            Some(serde_json::json!([cell["pos"]["x"].as_i64()?, cell["pos"]["y"].as_i64()?, cell["pos"]["z"].as_i64()?]))
+        }).take(MAX_TREE_CELLS + 1).collect();
+    if cells.len() > MAX_TREE_CELLS { return Value::Bool(false); }
+    Value::Array(cells)
+}
+
 pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<String> {
     let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
     if construction == Some(false) || !(intent.contains("christmas tree") || intent.contains("xmas tree")) { return None; }
     let (mut logs, mut leaves) = (Cells::new(), Cells::new());
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        let invalidated = tree_invalidated(&row);
+        let Some(cells) = invalidated.as_array() else { return Some("tree invalidation exceeds bounded evidence budget".into()); };
+        for cell in cells {
+            if let (Some(x), Some(y), Some(z)) = (cell[0].as_i64(), cell[1].as_i64(), cell[2].as_i64()) {
+                logs.remove(&[x,y,z]); leaves.remove(&[x,y,z]);
+            }
+        }
         // A confirmed dig or standalone clear is not construction, but it removes trunk/foliage blocks the
         // verifier would no longer see (#1089); it can only invalidate earlier evidence, never satisfy it.
         let dug = row["op"] == "mc.dig" && row["superseded"] != true
@@ -205,8 +235,12 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
             for sign in [-1, 1] {
                 for dx in -r..=r {
                     if dx == 0 && dz == 0 { continue; }
-                    if layer.contains(&(dx,sign*dz)) != (dx.abs() <= width) {
-                        return Some(format!("foliage holes or disconnected cells at y={y}"));
+                    let present = layer.contains(&(dx,sign*dz));
+                    if present != (dx.abs() <= width) {
+                        // Name the exact cell so the repair is one targeted action, not another blind refill.
+                        let (cx, cz) = (x + dx, z + sign*dz);
+                        let fix = if present { "remove (mc.clear_area) the extra leaf" } else { "place the missing spruce_leaves" };
+                        return Some(format!("foliage holes or lopsided rows at y={y}; {fix} at x={cx} y={y} z={cz} so the tier is symmetric around the trunk"));
                     }
                 }
             }
@@ -215,7 +249,7 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
         radii.push(r);
     }
     if radii.len() < 3 || radii.windows(2).any(|w| w[1] > w[0]) || radii.last() >= radii.first() {
-        return Some("need three full connected foliage tiers with a narrowing upper silhouette".into());
+        return Some(format!("need three full connected foliage tiers with a narrowing upper silhouette; tier radii bottom-to-top are {radii:?}: the independent verifier requires the top tier radius to be smaller than the lowest tier's, so shrink the top tier by clearing its outer ring (mc.clear_area, never the trunk column) instead of refilling"));
     }
     None
 }
@@ -291,6 +325,14 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
 }
 
 fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>) -> bool {
+    collect_cells(op, args, cells, bench_block)
+}
+
+fn stairs_block(args: &Value) -> bool {
+    args["block"].as_str().is_some_and(|b| b.ends_with("_stairs"))
+}
+
+fn collect_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>, keep: fn(&Value) -> bool) -> bool {
     if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
@@ -309,7 +351,7 @@ fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTr
     // Apply replacements chronologically, including non-bench blocks. Keep the material so
     // selective clears do not erase a surviving support of another wood species.
     cells.retain(|c, _| !covered(c));
-    if !bench_block(args) { return true; }
+    if !keep(args) { return true; }
     let block = args["block"].as_str().unwrap_or("").trim_start_matches("minecraft:");
     for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
         let cell = [cx, cy, cz];
@@ -400,6 +442,32 @@ mod tests {
     }
 
     #[test]
+    fn partial_tree_mutations_survive_compaction_without_authorizing_construction() {
+        for status in ["done", "failed", "timed_out", "cancelled"] {
+            let row = json!({"op":"mc.clear_area","verified":status == "done","args_json":"{}",
+                "outcome":{"source":"adapter","result":{"status":status,"evidence":{
+                    "changed":[{"pos":{"x":344,"y":79,"z":8}}, {"pos":{"x":345}}],
+                    "skipped":[{"code":"not_in_claim"}]}}}});
+            let expected = json!([[344,79,8]]);
+            assert_eq!(tree_invalidated(&row), expected);
+            let mut receipts = vec![row.to_string(); crate::FULL_RECEIPTS + 1];
+            for _ in 0..3 {
+                crate::receipts::compact_evidence(&mut receipts);
+                let compact: Value = serde_json::from_str(&receipts[0]).unwrap();
+                assert_eq!(tree_invalidated(&compact), expected);
+                assert!(!constructed(&compact));
+                let mut retired = compact.clone();
+                retired["superseded"] = json!(true);
+                assert_eq!(tree_invalidated(&retired), json!([]));
+            }
+        }
+        let overflow = json!({"op":"mc.clear_area","verified":true,
+            "outcome":{"source":"adapter","result":{"status":"failed","evidence":{
+                "changed":vec![json!({"pos":{"x":0,"y":0,"z":0}}); MAX_TREE_CELLS + 1]}}}});
+        assert_eq!(tree_invalidated(&overflow), json!(false));
+    }
+
+    #[test]
     fn actor_tree_projection_is_bounded_and_idempotent() {
         let mut args = json!({"params":{"steps":vec![json!({"op":"mc.fill_area","args":{
             "block":"minecraft:spruce_leaves","x":0,"y":78,"z":0,"x2":4,"y2":78,"z2":4,
@@ -460,4 +528,51 @@ mod tests {
             }
         }
     }
+}
+
+/// Independent-verifier multi-story contract (#1224): "two fresh upper stories and traversable stairs"
+/// needs continuous stair flights (consecutive treads one block up and one block along, not isolated
+/// stairs at one height) reaching each of two upper floors. Judged from confirmed changed-cell
+/// geometry, never `placed` receipt counts. Unknown geometry grants no verdict, so it never blocks.
+pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let words: Vec<&str> = intent.split(|c: char| !c.is_alphanumeric()).collect();
+    let story = words.iter().any(|w| matches!(*w, "stories" | "storeys"));
+    if construction == Some(false) || !story || !words.iter().any(|w| matches!(*w, "upper" | "fresh" | "stairs" | "stair")) { return None; }
+    let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        if !constructed(&row) && !(matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig")) && row["verified"] == true && receipt_complete(&row)) { continue; }
+        let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+        let steps: Vec<(String, Value)> = match row["op"].as_str() {
+            Some("actor.assign_program") => {
+                let projection = tree_projection(&row);
+                let Some(list) = projection.as_array() else { return None; };
+                list.iter().map(|s| (s["op"].as_str().unwrap_or("").to_owned(), s["args"].clone())).collect()
+            }
+            Some("mc.blueprint") => return None,
+            Some(op) => vec![(op.to_owned(), args)],
+            None => continue,
+        };
+        for (op, args) in steps { if !collect_cells(&op, &args, &mut cells, stairs_block) { return None; } }
+    }
+    // A flight is a maximal chain of treads, each one block up and one block along the same horizontal axis.
+    let treads: std::collections::BTreeSet<[i64; 3]> = cells.keys().copied().collect();
+    let mut flights: Vec<(i64, i64)> = Vec::new();
+    for t in &treads {
+        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let before = [t[0] - dx, t[1] - 1, t[2] - dz];
+            if treads.contains(&before) { continue; }
+            let mut top = *t;
+            let mut len = 1;
+            while let Some(next) = treads.get(&[top[0] + dx, top[1] + 1, top[2] + dz]) { top = *next; len += 1; }
+            if len >= 2 { flights.push((t[1], top[1])); }
+        }
+    }
+    // Two stories need two flights, the second one starting at or above where the first ends.
+    flights.sort();
+    let first_top = flights.first().map(|f| f.1);
+    let two = first_top.is_some_and(|top| flights.iter().any(|f| f.0 >= top));
+    if two { return None; }
+    let isolated = treads.len().saturating_sub(flights.iter().map(|f| (f.1 - f.0 + 1) as usize).sum::<usize>());
+    Some(format!("{} confirmed continuous stair flight(s) of 2+ treads, need one per upper story ({} stair block(s) are isolated)", flights.len(), isolated))
 }

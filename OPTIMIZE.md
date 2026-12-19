@@ -8,17 +8,14 @@ This file defines the standard contract for autonomous workers, reviewers, and h
 - **What to build next:** [docs/roadmap.md](docs/roadmap.md) lists every work item by milestone with its dependencies; [docs/stories.md](docs/stories.md) and [docs/tests.md](docs/tests.md) are the acceptance layer. Pick the earliest unclaimed item whose dependencies are shipped.
 - **Loop manifest & specs:** Machine-readable subsystem boundaries (`core_design`, `partner_proposal`, `ideas_and_specs`, `spec`, `adapter`, `driver`, `connector`, `client_adapter`, `minds`, `packs`, `evals`, `stories`, `ops`), role tiers, concurrency caps, and probes live in [`.repopt/repo-loop.yaml`](.repopt/repo-loop.yaml). Unbuilt 1-page design candidates live in [`docs/ideas/`](docs/ideas/README.md) paired with GitHub Issues labeled `idea` (`gh issue list -R softmax-universe/craftmax --label idea`). Multi-slice executable specs live in `docs/specs/{proposed,active,implemented}/` (see [`.repopt/SPEC_GUIDE.md`](.repopt/SPEC_GUIDE.md)).
 - **Telemetry & burndown:** Run `repopt doctor . --run-probes --quiz` to validate loop hygiene, partner-boundary probes, and pop-quiz rubrics; run `repopt loops --view craftmax --unified` or `repopt viz --serve` (or `--out tracker.html`) to view burnup/burndown, transitive `rootBlockers`, critical-path DAG, and `rolesAndRoi` telemetry.
-- **Landing path:** Open a PR against `main`, verify `repopt doctor . --run-probes --quiz` plus affected subsystem `fast_check`s, obtain an independent unsteered cold review on the exact final HEAD SHA (`pipeline.review`), wait for required CI (`regression-gate`, `regression-gate-physical`, `demo`, `repopt-hygiene`, `villager-pack`, `require-job-timeouts`), and enqueue (`gh pr merge <PR> --merge --match-head-commit <reviewed-HEAD>`). GitHub's `main-merge-queue` ruleset controls the squash strategy and merge-group checks; park queued PRs on structured `merge_queue` waits with a >=3h backstop (§4), not on post-merge `main` push workflows.
+- **Landing path:** Open a PR against `main`, verify `repopt doctor . --run-probes --quiz` plus affected subsystem `fast_check`s, obtain an independent unsteered cold review on the exact final HEAD SHA (`pipeline.review`), wait for required sub-minute CI (`regression-gate`, `demo`, `repopt-hygiene`, `villager-pack`, `require-job-timeouts`), and enqueue (`gh pr merge <PR> --merge --match-head-commit <reviewed-HEAD>`). GitHub's `main-merge-queue` ruleset controls the squash strategy and merge-group checks; park queued PRs on structured `merge_queue` waits with a >=3h backstop (§4), not on optional qualification (`paper-soak.yml`).
 
 The always-on `regression-gate` job runs `bash scripts/check.sh fast` against the
 exact PR base baseline, including docs-only PRs. It names dropped metrics and
-requires same-PR improvement ratchets. `regression-gate-physical` measures the full
-recorded tier on fresh owned Paper before merge for all non-prose/unknown diffs;
-known prose-only changes report a cheap pass (offline scores still run). Main
-protection requires both gates and `demo`; the aggregate rejects missing, skipped
-or cancelled physical gates. PRs explicitly select `--story-scope pr-smoke`, which
-reports executable D2 MIN01..05/GOL01..02 stories as unmeasured, never passed;
-main/schedule/dispatch and local full runs retain every metric. D2 landing also
+requires same-PR improvement ratchets. For full physical scores, run
+`paper-soak.yml` on demand against the target revision. PR and queue checks
+do not certify physical coverage. See [local checks and core CI](AGENTS.md#local-first-testing-and-core-ci).
+D2 landing also
 requires its separate full35/both-class readiness gate. See
 [scope and commands](evals/gate/README.md).
 
@@ -97,6 +94,7 @@ Whenever an agent discovers a worthwhile improvement, architectural gap, or out-
 1. **Claim via GitHub Issues or Kanban (not git status edits):** Pick an open `idea` issue (or active Kanban card), comment/assign to claim it, and read its linked `docs/ideas/<slug>.md`.
 2. **Protect the hard part:** Name in one sentence what makes the problem hard before editing. Do not simplify away the core mechanism just to finish quickly.
 3. **Stay inside one subsystem when possible:** Check `.repopt/repo-loop.yaml` `subsystems` (`core_design`, `partner_proposal`, `ideas_and_specs`, `spec`, `adapter`, `driver`, `connector`, `client_adapter`, `minds`, `packs`, `evals`, `stories`, `ops`) so orthogonal PRs land cleanly without conflicts.
+   - **New-module census exception:** A builder adding `.mjs` files may add only its own new files' minimal exact entries in `driver/test-support/send-site-census/*.json`, notwithstanding generic shared-registry prohibitions in card templates; no `shared_wall` human escalation is needed. Include these entries in the card touch-set. Independent cold review + `node --test driver/test/send-site-census.test.mjs` remain required; no unrelated entries or enforcement changes. See [scope and procedure](AGENTS.md#send-site-census-scope).
 4. **Blind-first verification:** When a second agent reviews or judges a PR, run the acceptance checks (`repopt review-bundle`) and inspect boundary/partner rules **before** reading the author's summary, and approve the exact final HEAD SHA after any fixes or base integration.
 5. **Close the loop cleanly:**
    - **Shipped:** Fold finalized decisions into [docs/design.md](docs/design.md), mark `status: shipped` (and stamp `actuals:` via `repopt propose closeout` on multi-slice specs), update `docs/ideas/README.md`, and include `Closes #<issue>` in the PR body.

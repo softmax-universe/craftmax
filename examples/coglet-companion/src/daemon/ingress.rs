@@ -38,7 +38,9 @@ pub(super) async fn helper(
         .map_err(|_| "inspection poisoned".to_string())
         .and_then(|mut telemetry| {
             old_body = telemetry.selected.as_str().map(str::to_owned);
-            telemetry.select(&selection.body)
+            telemetry.select(&selection.body)?;
+            telemetry.publish_undo(&api.events);
+            Ok(())
         });
     match result {
         Ok(()) => {
@@ -528,6 +530,35 @@ pub(super) async fn chat(
                 .into_response()
         }
         Ok(_) => super::response(Err("owner did not commit admission; not retried".into())),
+        Err(e) => super::response(Err(e)),
+    }
+}
+
+pub(super) async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.overview())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => super::response(Err(e)),
+    }
+}
+pub(super) async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.traces())
+    {
+        Ok(v) => Json(v).into_response(),
         Err(e) => super::response(Err(e)),
     }
 }

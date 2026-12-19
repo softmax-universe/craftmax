@@ -108,6 +108,12 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
         assert_eq!(outcome["result"]["status"], "done");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 5);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 11);
+        let ev = &outcome["result"]["evidence"];
+        assert_eq!(ev["removed_cells"], 3);
+        assert_eq!(ev["removals"][0], json!({"step":2,"op":"mc.dig",
+            "args":{"x":2,"y":77,"z":1},"removed_cells":1}));
+        assert_eq!(ev["removals"][2]["removed_cells"], 0);
+        assert!(outcome.to_string().len() < 1024);
         let changed = outcome["result"]["evidence"]["changed"].as_array().unwrap();
         assert_eq!(changed.len(), 2, "digging must never count as construction");
         assert_eq!(changed[0]["to"], "minecraft:oak_log");
@@ -185,6 +191,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["status"], "timed_out");
         assert_eq!(outcome["result"]["code"], "deadline");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
+        assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
@@ -675,4 +682,66 @@ fn place_self_overlap_is_benign_only_inside_prior_cells() {
         &json!({"code": "interrupted", "note": "occupied"}),
         &prior
     ));
+}
+
+fn change(i: i64, to: &str) -> Value {
+    json!({"pos": {"x": i, "y": 70, "z": 0}, "to": to})
+}
+
+#[test]
+fn changed_keeps_one_entry_per_distinct_material_before_filling() {
+    let mut entries: Vec<Value> = (0..20).map(|i| change(i, "minecraft:stone")).collect();
+    entries.push(change(20, "minecraft:oak_planks"));
+    entries.push(change(21, "minecraft:glass"));
+    let inner = json!({"evidence": {"changed": entries}});
+    let mut changed = Vec::new();
+    merge_changed(&mut changed, &inner);
+    assert_eq!(changed.len(), 12);
+    let tos: BTreeSet<_> = changed
+        .iter()
+        .map(|c| c["to"].as_str().unwrap().to_string())
+        .collect();
+    assert!(tos.contains("minecraft:oak_planks") && tos.contains("minecraft:glass"));
+    // A later step's new material displaces an earlier duplicate, never a unique one.
+    merge_changed(
+        &mut changed,
+        &json!({"evidence": {"changed": [change(99, "minecraft:dirt")]}}),
+    );
+    assert_eq!(changed.len(), 12);
+    assert!(changed.iter().any(|c| c["to"] == "minecraft:dirt"));
+    assert!(changed.iter().any(|c| c["to"] == "minecraft:glass"));
+}
+
+#[test]
+fn bound_actor_outcome_evicts_duplicates_and_note_before_unique_materials() {
+    let mut changed: Vec<Value> = (0..8).map(|i| change(i, "minecraft:stone")).collect();
+    changed.push(change(9, "minecraft:glass"));
+    changed.push(change(10, &format!("minecraft:{}", "m".repeat(120))));
+    let mut outcome = json!({"source": "actor", "result": {"status": "failed", "evidence": {
+        "last_note": "n".repeat(200), "changed": changed, "pad": "p".repeat(560)}}});
+    bound_actor_outcome(&mut outcome);
+    assert!(outcome.to_string().len() < 1024);
+    let kept = outcome["result"]["evidence"]["changed"].as_array().unwrap();
+    for to in ["minecraft:stone", "minecraft:glass"] {
+        assert_eq!(kept.iter().filter(|c| c["to"] == to).count(), 1, "{to}");
+    }
+}
+
+#[test]
+fn oversized_removal_evidence_is_evicted_as_a_unit() {
+    let parcel = json!({"step":0,"op":"mc.clear_area","args":{"x":0,"x2":95,
+        "y":81,"y2":81,"z":0,"z2":0,"floor_y":80},"removed_cells":1});
+    let outcome = actor_outcome(
+        "timed_out",
+        Some("deadline"),
+        json!({
+            "completed_plan_steps":1,"removed_cells":12,"removals":vec![parcel; 12]
+        }),
+    );
+    assert!(outcome.to_string().len() < 1024);
+    assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
+    assert_eq!(
+        outcome["result"]["evidence"].get("removals"),
+        Some(&Value::Null)
+    );
 }

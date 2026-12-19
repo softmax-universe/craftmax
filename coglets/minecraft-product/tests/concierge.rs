@@ -117,8 +117,8 @@ fn silent_fast_plan_for_fresh_physical_request_leaves_slow_to_acknowledge() {
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner", "{intent}");
         let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-        assert_eq!(prompt["concierge_acked"], false, "{intent}: Slow must acknowledge on Round 1");
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: Fast stays silent");
+        assert_eq!(prompt["concierge_acked"], true, "{intent}: fallback ack already spoke");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: one fallback ack");
     }
 }
 
@@ -132,19 +132,50 @@ fn silent_fast_follow_handoff_leaves_slow_ack_enabled_before_standing_action() {
     h.event(PLANNER, "model.result", json!({"request_id":fast,
         "decision_json":r#"{"route":"plan","concierge_reply":null}"#}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], false);
-    assert!(prompt["instruction"].as_str().unwrap().contains("Otherwise on Round 1 include a brief immediate acknowledgement"));
+    assert_eq!(prompt["concierge_acked"], true, "fresh request gets the fallback ack (#1126)");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
     let slow = h.models.last().unwrap().id.clone();
     let payload = json!({"request_id":slow,"decision_json":json!({"reply":"Following you.",
         "action":{"skill":"follow_owner","args_json":"{\"dist\":2}"}}).to_string()});
     h.event(PLANNER, "model.result", payload.clone(), &corr).unwrap();
     let speech = h.actions.iter().position(|a| a.capability == "face.say").unwrap();
+    assert_eq!(h.actions[speech].args["text"].as_text(), Some("On it."));
     let follow = h.actions.iter().position(|a| a.capability == "actor.assign_program").unwrap();
     assert!(speech < follow, "acknowledgement must not await standing follow completion");
     h.event(PLANNER, "model.result", payload, &corr).unwrap();
     h.event(USER, "host.cancel", json!({}), &corr).unwrap();
-    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 2, "fallback ack + planner reply, no replay");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 1, "no action replay");
+}
+
+/// Prompt contract + authored handoff, not live-model latency proof (#1116).
+#[test]
+fn fresh_come_here_requires_fast_ack_before_slow_and_body() {
+    let mut h = MemoryHost::default();
+    let corr = "7".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"come here", "fast_concierge":true,
+        "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    let fast = h.models.last().unwrap();
+    let prompt: Value = serde_json::from_str(fast.input["prompt"].as_text().unwrap()).unwrap();
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("For a fresh plan request, give a brief nonempty acknowledgement now"));
+    assert!(instruction.contains("do not leave the first reply to the Slow planner or action completion"));
+    assert!(instruction.contains("'come here' -> plan with 'Coming over.'"));
+    assert!(instruction.contains("Skip the acknowledgement (null) only for quick follow-ups/confirmations"));
+    let id = fast.id.clone();
+    let response = json!({"request_id":id,"decision_json":
+        r#"{"route":"plan","concierge_reply":"Coming over."}"#});
+    h.event(PLANNER, "model.result", response.clone(), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let slow: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(slow["concierge_acked"], true);
+    assert_eq!(slow["concierge_reply"], "Coming over.");
+    // Duplicate Fast delivery cannot repeat speech or launch another Slow request.
+    h.event(PLANNER, "model.result", response, &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1);
 }
 
 #[test]
@@ -216,7 +247,8 @@ fn fast_silence_on_fresh_request_still_gets_slow_acknowledgement() {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":Value::Null}).to_string()}), &"1".repeat(32)).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert_eq!(prompt["concierge_acked"], false, "nobody spoke, so Slow must acknowledge on round 1");
+    assert_eq!(prompt["concierge_acked"], true, "Fast was silent, so the host speaks the fallback ack before Slow (#1126)");
+    assert_eq!(prompt["concierge_reply"], "On it.");
 }
 
 #[test]
@@ -239,8 +271,39 @@ fn physical_request_prompt_teaches_plan_not_acknowledgement_as_answer() {
         h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"plan","concierge_reply":null}).to_string()}), &corr).unwrap();
         assert_eq!(h.models.len(), 2, "{intent}: Slow planner must be requested");
         assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
-        assert!(!h.actions.iter().any(|a| a.capability == "face.say"), "{intent}: no spoken claim");
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 1, "{intent}: only the intent-only fallback ack");
         let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert!(!state["active"].is_null(), "{intent}: job stays active");
     }
+}
+
+// Live demo regression: Fast concierge lacked the goal ledger and gave an amnesiac reply
+// before Slow answered. Fast must see recorded goals and be told not to feign blindness.
+#[test]
+fn fast_concierge_prompt_carries_goal_ledger_and_contract() {
+    let mut h = MemoryHost::default();
+    fast_request_with(&mut h, "How did you remove the trees?");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let ledger = &prompt["goal_ledger"];
+    assert!(ledger["history"].is_array(), "goal_ledger must be serialized into the Fast prompt: {prompt}");
+    assert_eq!(ledger["active"][0]["intent"], "How did you remove the trees?");
+    assert_eq!(ledger["active"][0]["status"], "active");
+    let instruction = prompt["instruction"].as_str().unwrap();
+    assert!(instruction.contains("goal_ledger"));
+    assert!(instruction.contains("Never ask the owner what game, mod or quest"));
+    assert!(instruction.contains("concierge_reply MUST be one brief acknowledgement sentence"));
+    assert!(instruction.contains("Let me check what happened."));
+}
+
+#[test]
+fn fast_concierge_prompt_goal_ledger_includes_prior_goal_history() {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "clear the trees");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":"answer","concierge_reply":"Done."}).to_string()}), &"1".repeat(32)).unwrap();
+    h.event(USER, "user.request", json!({"intent":"what happened?", "fast_concierge":true}), &"2".repeat(32)).unwrap();
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    let ledger = prompt["goal_ledger"].to_string();
+    assert!(ledger.contains("clear the trees"), "prior goal must be visible to Fast: {ledger}");
+    assert!(ledger.contains("what happened?"), "{ledger}");
 }

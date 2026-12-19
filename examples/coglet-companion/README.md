@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`. It does not launch `cogletd`, widen its
+`85a5cd40da47b56f834bdf6723f4f402579db7b2`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -363,7 +363,7 @@ trial. No Minecraft actions are executed during rehearsal.
 Unobserved/unavailable data is null. Factory tasks are read from the existing
 native database; an empty list means that database was successfully queried.
 `GET /api/trace` returns `entries` with durable contiguous `seq`, `kind: action`,
-`phase: dispatch-attempt|result`, wire `id`, `op`, `status`, `source`, and `receipt`.
+`phase: dispatch-attempt|result`, wire `id`, `op`, `body` and `args` (call target/arguments, args omitted above 4 KiB), `status`, `source`, and `receipt`.
 Dispatch attempts sync before adapter I/O. Missing results remain uncertain.
 
 `POST /api/chat` accepts `{ "text": "…", "steering": false }` (4096-byte text

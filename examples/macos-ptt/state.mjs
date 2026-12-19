@@ -6,7 +6,7 @@ export class Session {
   constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={}}) {
     Object.assign(this,{client,play,stopPlayback,log,tts});
     this.active=false;this.ready=!tts;this.closed=false;this.recording=null;this.lastId=0;
-    this.epoch=0;this.gate=0;this.seen=new Set();this.queue=[];this.speaking=false;
+    this.epoch=0;this.gate=0;this.facePresent=false;this.seen=new Set();this.queue=[];this.speaking=false;
     const hud=createVoiceHud({...hudOptions,send:value=>client.hud?.({...value,t_ptt_press:this.timing?.t_ptt_press})});
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
@@ -86,7 +86,7 @@ export class Session {
       if(!this.active || this.closed || epoch!==this.epoch)return;
       const bodies=(roster.bodies??[]).filter(b=>typeof b.body==='string' && b.live!==false);
       if(!bodies.length)throw Error('No live helpers');
-      const index=bodies.findIndex(b=>b.body===roster.status?.body);
+      const index=bodies.findIndex(b=>b.body===(roster.selected_body??roster.status?.body));
       const next=bodies[(index+1)%bodies.length];
       this.log(`cycle_helper POST /api/helper: ${displayText(next.body)}`);
       const response=await this.client.selectHelper(next.body,controller.signal);
@@ -104,13 +104,20 @@ export class Session {
   event(type,value) {
     if(this.closed)return;
     if(type==='snapshot') {
-      this.silence();for(const m of value.chat??[])this.remember(m.id);this.ready=true;return;
+      this.silence();this.facePresent=Boolean(value.presence?.face_present);
+      for(const entry of value.panels?.chat??[])if(entry?.data?.capability==='face.say')this.remember(entry?.data?.id);
+      for(const m of value.chat??[])this.remember(m.id);this.ready=true;return;
     }
-    if(type!=='chat.message')return;
-    const m=value.data;
+    if(type==='presence.changed'){this.facePresent=Boolean(value.data?.face_present);if(this.facePresent)this.silence();return;}
+    let m;
+    if(type==='action' && value.data?.capability==='face.say'){
+      m={id:value.data.id,role:'cogent',text:value.data.args?.text};
+    } else if(type==='chat.message')m=value.data;
+    else return;
     if(!m || typeof m.id!=='string' || this.seen.has(m.id))return;
     this.remember(m.id);
-    if(!this.tts || !this.ready || !this.active || this.recording!==null || this.upload ||
+    // An active Face owns speech output; standalone TTS would double-speak.
+    if(this.facePresent || !this.tts || !this.ready || !this.active || this.recording!==null || this.upload ||
       !['cogent','assistant'].includes(m.role) || typeof m.text!=='string' || !m.text.trim() || m.text.length>4096)return;
     if(this.queue.length<5)this.queue.push(m.id);void this.pump();
   }

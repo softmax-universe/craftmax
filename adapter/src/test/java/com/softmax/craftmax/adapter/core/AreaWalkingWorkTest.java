@@ -42,13 +42,13 @@ class AreaWalkingWorkTest {
         Walker w=new Walker(){
             public String check(Action a,String old){
                 String gate=super.check(a,old);if(gate!=null)return gate;
-                return Math.abs(at.x()-.5)<=1?"occupied":null;
+                return Math.abs(at.x()-.5)<1?"occupied":null;
             }
         };
         w.at=new Vec3(.5,1,.5);
         var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));args.put("block","minecraft:dirt");
         w.submit(new Action("sidestep","mc.fill_area","h_one",60,args));w.tick(100);
-        assertEquals("area_filled",w.results.getFirst().code());assertEquals(1,w.count);assertTrue(w.navigations>0);
+        assertEquals("area_filled",w.results.getFirst().code(),w.results.getFirst().note());assertEquals(1,w.count);assertTrue(w.navigations>0);
     }
     @Test void cancellationAndClaimLossStopGroundApproach(){
         for(boolean cancel:List.of(true,false)) {
