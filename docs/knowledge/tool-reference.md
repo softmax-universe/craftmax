@@ -1193,7 +1193,7 @@ Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
 
 ### mc.fill_area
 
-Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded flying or walking auto-approach, with replace_air (default), creative-only replace_natural or overwrite replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
@@ -1218,7 +1218,29 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
               "$ref": "../defs.json#/$defs/held_or_null"
             },
             "skipped": {
-              "$ref": "../defs.json#/$defs/skipped"
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "not_in_claim",
+                      "already_placed",
+                      "occupied",
+                      "protected"
+                    ]
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/pos"
+                  }
+                },
+                "required": [
+                  "pos",
+                  "code"
+                ],
+                "type": "object"
+              },
+              "maxItems": 2000,
+              "type": "array"
             }
           },
           "required": [
@@ -1243,7 +1265,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.fill_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, with replace_air (default), creative-only replace_natural or overwrite replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1254,6 +1276,14 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
         "hollow": {
           "default": false,
           "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "replace_air",
+            "replace_natural",
+            "overwrite"
+          ],
+          "type": "string"
         },
         "x": {
           "maximum": 30000000,
@@ -7454,6 +7484,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             },
             {
               "$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"
+            },
+            {
+              "$ref": "ops/mc.fill_area.json#/$defs/done/properties/evidence/properties/skipped"
             }
           ]
         },
