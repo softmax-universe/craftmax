@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const COGLET_REVISION = 'f91bf295ada3e4b2dcb470e4bbfc6e5c36c16ec6';
+export const COGLET_REVISION = 'e9fbe775dc9074e49368ddd35bf316fd77ccd00c';
 
 export const COGLET_REQUEST_BYTES = 32768;
 const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
