@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.to_surface",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "to_surface",
+    "result": {
+      "status": "done",
+      "code": "surfaced",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 78,
+          "z": 1
+        },
+        "broken": 1
+      }
+    }
+  }
+}

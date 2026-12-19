@@ -10,7 +10,7 @@ public final class SurvivalWork {
     /** Further host-ticked body acts: the port's commit is called every tick until it returns a result. */
     public static final Set<String> ACTS = Set.of("mc.attack", "mc.interact", "mc.ignite");
     public static final Set<String> HAZARDS = Set.of("mc.seal_liquid", "mc.escape_liquid", "mc.dig_down");
-    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op) || HAZARDS.contains(op); }
+    public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op) || HAZARDS.contains(op) || EscapeWork.OPS.contains(op); }
     public interface Port {
         /** Must check active before reads/effects and again after every protection callback.
          * Null means not finished: the same action is committed again on the next tick. */
@@ -21,6 +21,8 @@ public final class SurvivalWork {
         boolean found(Action action, BooleanSupplier active);
         default Map<String,Object> evidence(Action action) { return Map.of(); }
         default HazardWork.Port hazards() { return null; }
+        default boolean enabled(String op) { return !EscapeWork.OPS.contains(op); }
+        default EscapeWork.Port escapes() { return null; }
     }
     private final BodyPort body;
     private final Action action;
@@ -28,6 +30,7 @@ public final class SurvivalWork {
     private final long until;
     private FlightStepper flight;
     private HazardWork hazard;
+    private EscapeWork escape;
     public SurvivalWork(BodyPort body, Action action, long now) {
         this.body = body; this.action = action;
         origin = body.position();
@@ -43,6 +46,11 @@ public final class SurvivalWork {
     }
     public Result tick(long now, BooleanSupplier active) {
         if(!active.getAsBoolean()) return null;
+        if(EscapeWork.OPS.contains(action.op())) {
+            if(!body.survival().enabled(action.op()) || body.survival().escapes()==null) return Result.rejected("unsupported","escape operation disabled");
+            if(escape==null) escape=new EscapeWork(body,body.survival().escapes(),action);
+            return escape.tick(now,active);
+        }
         if(HAZARDS.contains(action.op())) {
             if(body.survival().hazards()==null) return Result.rejected("unsupported","hazard port unavailable");
             if(hazard==null) hazard=new HazardWork(body,action);
@@ -73,7 +81,7 @@ public final class SurvivalWork {
         body.stopNavigation();
         return new Result("done","explored","",Map.of("pos",TaskRunner.pos(body.position()),"found",found));
     }
-    public Map<String,Object> evidence() { return hazard==null ? body.survival().evidence(action) : hazard.evidence(); }
+    public Map<String,Object> evidence() { return escape!=null ? escape.evidence() : hazard==null ? body.survival().evidence(action) : hazard.evidence(); }
     public void resume() { flight = null; }
-    public void cancel() { if(hazard!=null) hazard.cancel(); body.survival().cancel(action); body.stopNavigation(); }
+    public void cancel() { if(escape!=null) escape.cancel(); if(hazard!=null) hazard.cancel(); body.survival().cancel(action); body.stopNavigation(); }
 }

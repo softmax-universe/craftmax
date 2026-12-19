@@ -54,6 +54,11 @@ break-time-multiplier: 1.0
 survival-breaking: false
 # Optional bounded composites; restart to apply. Disabled means unsupported, not implicit fallback.
 optional-acts:
+  seal_liquid: false
+  escape_liquid: false
+  dig_down: false
+  to_surface: false
+  flee: false
   # Bounded switch/openable/note/diode interactions and creative observer pulses.
   interact: false
   clear_area: false

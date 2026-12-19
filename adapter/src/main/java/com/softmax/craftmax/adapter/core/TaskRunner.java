@@ -66,6 +66,9 @@ public final class TaskRunner {
             return;
         }
         long generation = body.authorityGeneration();
+        if(EscapeWork.OPS.contains(a.op()) && (body.survival()==null || !body.survival().enabled(a.op()) || body.survival().escapes()==null)) {
+            done.accept(Result.rejected("unsupported", "hazard capability disabled")); return;
+        }
         String policy = body.workRefusal();
         if (policy != null) { done.accept(Result.rejected(policy, "host work policy refused")); return; }
         if (a.op().equals("mc.query") && "owner".equals(a.args().get("what"))) {

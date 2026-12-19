@@ -98,7 +98,7 @@ test('builder works from tracked source without generated SDK assets',t=>{
   assert.equal(built.status,0,built.stderr);
   assert.equal(spawnSync('tar',['-xzf',join(dir,'out/craftmax-conformance-0.1.0.tar.gz'),'-C',dir]).status,0);
   const client=join(dir,'craftmax-conformance-0.1.0/driver/vendor/client');
-  assert.deepEqual(readFileSync(join(client,'spec/v0.1/index.json')),readFileSync(join(root,'spec/v0.1/index.json')));
+  assert.deepEqual(readFileSync(join(client,'spec/v0.1/index.json')),readFileSync(join(source,'spec/v0.1/index.json')));
   assert.deepEqual(readFileSync(join(client,'LICENSE')),readFileSync(join(root,'LICENSE')));
 });
 

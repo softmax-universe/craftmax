@@ -1,0 +1,14 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hazard-refusal",
+    "result": {
+      "status": "rejected",
+      "code": "no_blocks",
+      "note": "hazard precondition refused",
+      "evidence": {}
+    }
+  }
+}

@@ -61,6 +61,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         interactions=new HelperInteractions(entity,inventory,owner,claimed,
             b->entity.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))<=reach()*reach() && survivalVisible(b,reach()));
     }
+    public boolean enabled(String op) { return !EscapeWork.OPS.contains(op) || plugin.getConfig().getBoolean("optional-acts."+op.substring(3),false); }
+    public EscapeWork.Port escapes() { return new HazardWorld(plugin,entity,inventory,owner,claimed,this); }
     private final HelperCombat combat;
     private final HelperInteractions interactions;
     private Block at(Action a) {
@@ -185,6 +187,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Location target=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
         if(!claimed.test(target)) return "not_in_claim";
+        if(!entity.getWorld().isChunkLoaded(target.getBlockX()>>4,target.getBlockZ()>>4)) return "out_of_reach";
         Location center=target.clone().add(.5,.5,.5);
         if(pose.distanceSquared(center)>reach()*reach()) return "out_of_reach";
         Block b=at(a);
@@ -524,7 +527,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
            !claimed.test(new Location(w,x,y,z)) || !active.getAsBoolean() || !w.isChunkLoaded(x>>4,z>>4)) return null;
         return w.getBlockAt(x,y,z);
     }
-    private boolean survivalVisible(Block b,double radius) {
+    boolean survivalVisible(Block b,double radius) {
         return b!=null && visible(b.getLocation().add(.5,.5,.5),b,radius);
     }
     private List<Block> survivalNearby(BooleanSupplier active) {
@@ -550,7 +553,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             case POTATOES -> Material.POTATO; case BEETROOTS -> Material.BEETROOT_SEEDS; default -> null; };
     }
     /** Standard protection events see the proposed block, then exact snapshots are rechecked. */
-    private String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
+    String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
                                   ItemStack[] before, ItemStack[] after, boolean dig, BooleanSupplier active) {
         if(!active.getAsBoolean()) return "interrupted";
         Block current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);

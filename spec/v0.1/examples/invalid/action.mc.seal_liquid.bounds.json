@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Optional hazard arguments cannot widen conservative bounds or grant another effect.",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "bad-seal_liquid",
+    "method": "mc.seal_liquid",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 10,
+      "args": {
+        "liquid": "lava",
+        "radius": 5,
+        "block": "minecraft:dirt"
+      }
+    }
+  }
+}
