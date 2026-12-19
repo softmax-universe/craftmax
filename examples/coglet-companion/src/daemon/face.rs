@@ -277,6 +277,7 @@ pub(super) async fn start(
             binding: Default::default(),
             admission: Default::default(),
             domain: Default::default(),
+            domain_overflow: Default::default(),
             hub_mode: false,
             hub_present: Default::default(),
             domain_request: Default::default(),
