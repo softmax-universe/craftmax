@@ -66,7 +66,10 @@ fn fountain_placements_inside_the_audit_window_still_dispatch() {
     let mut h = MemoryHost::default();
     let req = fountain_job(&mut h);
     decide(&mut h, &req, json!([fill(295, 77, 7, 301, 77, 13, "minecraft:stone_bricks"),
-        fill(293, 77, 5, 304, 77, 5, "minecraft:stone_bricks"),
+        fill(295, 78, 7, 301, 78, 7, "minecraft:stone_bricks"),
+        fill(295, 78, 13, 301, 78, 13, "minecraft:stone_bricks"),
+        fill(295, 78, 8, 295, 78, 12, "minecraft:stone_bricks"),
+        fill(301, 78, 8, 301, 78, 12, "minecraft:stone_bricks"),
         json!({"skill":"place","args_json":json!({"x":298,"y":79,"z":10,"block":"minecraft:water"}).to_string()})]));
     let acts: Vec<_> = h.actions.iter().map(|a| a.capability.clone()).collect();
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
@@ -162,6 +165,9 @@ fn fountain_basin_water_after_the_rim_in_the_same_plan_still_dispatches() {
     let req = fountain_job(&mut h);
     decide(&mut h, &req, json!([fill(296, 77, 8, 302, 77, 14, "minecraft:stone_bricks"),
         fill(296, 78, 8, 302, 78, 8, "minecraft:stone_bricks"),
+        fill(296, 78, 14, 302, 78, 14, "minecraft:stone_bricks"),
+        fill(296, 78, 9, 296, 78, 13, "minecraft:stone_bricks"),
+        fill(302, 78, 9, 302, 78, 13, "minecraft:stone_bricks"),
         fill(300, 78, 11, 301, 78, 11, "minecraft:water")]));
     assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "rim then water must dispatch");
 }

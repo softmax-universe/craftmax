@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.fill_area.json",
   "title": "mc.fill_area params",
-  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, with replace_air (default), creative-only replace_natural or overwrite replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -66,6 +66,14 @@
         "hollow": {
           "type": "boolean",
           "default": false
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "replace_air",
+            "replace_natural",
+            "overwrite"
+          ]
         }
       }
     },
@@ -101,7 +109,29 @@
               "$ref": "../defs.json#/$defs/changed"
             },
             "skipped": {
-              "$ref": "../defs.json#/$defs/skipped"
+              "type": "array",
+              "maxItems": 2000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "pos",
+                  "code"
+                ],
+                "properties": {
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/pos"
+                  },
+                  "code": {
+                    "enum": [
+                      "not_in_claim",
+                      "already_placed",
+                      "occupied",
+                      "protected"
+                    ]
+                  }
+                }
+              }
             },
             "completed": {
               "$ref": "../defs.json#/$defs/completed"

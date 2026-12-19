@@ -134,12 +134,18 @@ test('real offline CLI: baseline PASS, real 95% category mutant FAIL with metric
   }finally{await rm(temporary,{recursive:true,force:true});}
 });
 test('malformed CLI after success invalidates all old scorecard artifacts',async()=>{
-  const sha=baselineCommit(baseline);
-  for(const args of [['--tier','bogus'],['--unknown-option'],['--tier']]) {
-    const good=cli(['--base-ref',sha]);assert.equal(good.status,0,good.stderr);
+  const good = cli(['--base-ref', baselineCommit(baseline)]);
+  assert.equal(good.status, 0, good.stderr);
+  const outputs = ['scorecard.json', 'scorecard-jobs.json', 'scorecard-stories.json']
+    .map(name => new URL('../out/' + name, import.meta.url));
+  const passing = await readFile(outputs[0]);
+  assert.equal(JSON.parse(passing).passed, true);
+  for (const args of [['--tier', 'bogus'], ['--unknown-option'], ['--tier']]) {
+    // Seed every output so a stale card from any tier would fail this case.
+    for (const file of outputs) await writeFile(file, passing);
     const bad=cli(args);assert.equal(bad.status,1);assert.match(bad.stderr,/T-EVAL-gate FAIL gate.arguments:/);
-    for(const name of ['scorecard.json','scorecard-jobs.json','scorecard-stories.json']) {
-      const card=JSON.parse(await readFile(new URL('../out/'+name,import.meta.url),'utf8'));
+    for (const file of outputs) {
+      const card = JSON.parse(await readFile(file, 'utf8'));
       assert.equal(card.passed,false);assert.equal(card.tier,'invalid');assert.deepEqual(card.measuredTiers,[]);
     }
   }
@@ -153,11 +159,18 @@ test('required workflows run under merge_group with the queue base/head, not PR-
   assert.match(demo.jobs['regression-gate'].env.CRAFTMAX_GATE_BASE,queueBase);
   assert.match(demo.jobs['regression-gate'].steps[0].with.ref,queueHead);
   assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,queueBase);
-  for(const job of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
-    const filter=demo.jobs[job].steps.find(s=>s.id==='filter');
-    assert.ok(filter,`${job}: missing pre-checkout filter`);
-    assert.match(filter.env.BASE_SHA,queueBase);assert.match(filter.env.HEAD_SHA,queueHead);
-    assert.match(filter.run,/merge_group/);
+  const filter=demo.jobs.changes.steps.find(s=>s.id==='filter');
+  assert.match(filter.env.BASE_SHA,queueBase);
+  assert.match(filter.env.HEAD_SHA,queueHead);
+  assert.match(filter.run,/merge_group/);
+  assert.ok(demo.jobs.demo.needs.includes('changes'));
+  for(const name of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
+    if (name==='connector-unit' || name==='adapter-unit') {
+      assert.equal(demo.jobs[name].needs,'changes',name);
+    } else {
+      assert.match(demo.jobs[name].if,/^github.event_name == 'workflow_dispatch' && inputs.suite == /,name);
+    }
+    assert.ok(demo.jobs.demo.needs.includes(name),name);
   }
   assert.ok(demo.jobs.demo.needs.includes('regression-gate'));
 });

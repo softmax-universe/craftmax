@@ -57,11 +57,14 @@ pub(super) async fn run(
     crate::creative_restore::run(
         fabric,
         &api.telemetry,
-        &api.events,
         job_id,
         task_id,
         part_id.as_deref(),
-        expected,
+        crate::creative_restore::Auth::FlightDeck {
+            expected,
+            paused: &api.paused,
+            events: &api.events,
+        },
     )
     .await
 }

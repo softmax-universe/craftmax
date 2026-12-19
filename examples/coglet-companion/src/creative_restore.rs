@@ -27,21 +27,92 @@ fn args(row: &Value) -> Option<(&'static str, Value)> {
         Some(("mc.place", a))
     }
 }
+pub enum Auth<'a> {
+    FlightDeck {
+        expected: Value,
+        paused: &'a std::sync::atomic::AtomicBool,
+        events: &'a tokio::sync::broadcast::Sender<Value>,
+    },
+    Product {
+        action_id: Value,
+        paused: &'a std::sync::atomic::AtomicBool,
+        body: Value,
+        events: Option<&'a tokio::sync::broadcast::Sender<Value>>,
+    },
+}
+impl Auth<'_> {
+    fn events(&self) -> Option<&tokio::sync::broadcast::Sender<Value>> {
+        match self {
+            Self::FlightDeck { events, .. } => Some(events),
+            Self::Product { events, .. } => *events,
+        }
+    }
+    fn scope_locked(&self, t: &crate::telemetry::Telemetry) -> Result<Value, String> {
+        let body = match self {
+            Self::FlightDeck {
+                expected, paused, ..
+            } => {
+                if !paused.load(std::sync::atomic::Ordering::SeqCst) || !fenced(t, expected) {
+                    return Err("restore fenced".into());
+                }
+                &t.selected
+            }
+            Self::Product {
+                action_id,
+                paused,
+                body,
+                ..
+            } => {
+                if crate::product_loop::program::authorized_body_locked(t, paused, action_id, None)
+                    .as_ref()
+                    != Some(body)
+                    || !crate::creative_undo::creative(t, body)
+                {
+                    return Err("restore fenced".into());
+                }
+                body
+            }
+        };
+        Ok(scope(t, body))
+    }
+
+    // Keep authorization and the corresponding ledger or event update under one lock.
+    fn authorized<'a>(
+        &self,
+        telemetry: &'a Shared,
+        scope: &Value,
+    ) -> Option<std::sync::MutexGuard<'a, crate::telemetry::Telemetry>> {
+        let t = telemetry.lock().ok()?;
+        (self.scope_locked(&t).ok()? == *scope).then_some(t)
+    }
+    fn params(&self, mut params: Value) -> Value {
+        match self {
+            Self::FlightDeck { expected, .. } => params["_restore_fence"] = expected.clone(),
+            Self::Product { action_id, .. } => {
+                params["_product_action"] = action_id.clone();
+                params["_no_undo_capture"] = json!(true);
+            }
+        }
+        params
+    }
+    fn fence(&self) -> Value {
+        match self {
+            Self::FlightDeck { expected, .. } => expected.clone(),
+            Self::Product { .. } => Value::Null,
+        }
+    }
+}
 pub async fn run(
     fabric: &Fabric,
     telemetry: &Shared,
-    events: &tokio::sync::broadcast::Sender<Value>,
     job: &str,
     task: &str,
     part: Option<&str>,
-    expected: Value,
+    auth: Auth<'_>,
 ) -> Result<Value, String> {
     let (scope, mut plan) = {
         let t = telemetry.lock().map_err(|_| "inspection poisoned")?;
-        if !fenced(&t, &expected) {
-            return Err("restore fenced".into());
-        }
-        let scope = scope(&t, &t.selected);
+        let scope = auth.scope_locked(&t)?;
         let plan = t.undo.plan(&scope, job, task, part);
         (scope, plan)
     };
@@ -50,6 +121,7 @@ pub async fn run(
     let mut restored = 0;
     let mut skipped = 0;
     let mut receipts = Vec::new();
+    let mut confirmed = Vec::new();
     for row in plan {
         if row["conflict"] == true || row["attempted"] == true {
             skipped += 1;
@@ -59,34 +131,47 @@ pub async fn run(
             skipped += 1;
             continue;
         };
-        {
-            let t = telemetry.lock().map_err(|_| "inspection poisoned")?;
-            if !fenced(&t, &expected) {
+        if auth.authorized(telemetry, &scope).is_none() {
+            if matches!(auth, Auth::FlightDeck { .. }) {
                 return Err("restore fenced".into());
             }
+            break;
         }
         let p = &row["pos"];
-        let moved=fabric.call("mc.goto".into(),json!({"body":scope["body"],
+        let moved = match fabric.call("mc.goto".into(), auth.params(json!({"body":scope["body"],
             "args":{"x":p["x"],"y":p["y"].as_i64().unwrap_or(0).saturating_add(2).min(319),"z":p["z"],"r":1},
-            "deadline_s":15,"_restore_fence":expected})).await?;
+            "deadline_s":15}))).await {
+            Ok(receipt) => receipt,
+            Err(_) if matches!(auth, Auth::Product { .. }) => break,
+            Err(error) => return Err(error),
+        };
         if !done(&moved) {
             receipts.push(moved);
             break;
         }
         {
-            let mut t = telemetry.lock().map_err(|_| "inspection poisoned")?;
-            if !fenced(&t, &expected) {
-                return Err("restore fenced".into());
-            }
+            let Some(mut t) = auth.authorized(telemetry, &scope) else {
+                if matches!(auth, Auth::FlightDeck { .. }) {
+                    return Err("restore fenced".into());
+                }
+                break;
+            };
             t.undo.attempt(&scope, &row);
-            t.publish_undo(events);
+            if let Some(events) = auth.events() {
+                t.publish_undo(events);
+            }
         }
-        let receipt = fabric
+        let receipt = match fabric
             .call(
                 method.into(),
-                json!({"body":scope["body"],"args":a,"deadline_s":10,"_restore_fence":expected}),
+                auth.params(json!({"body":scope["body"],"args":a,"deadline_s":10})),
             )
-            .await?;
+            .await
+        {
+            Ok(receipt) => receipt,
+            Err(_) if matches!(auth, Auth::Product { .. }) => break,
+            Err(error) => return Err(error),
+        };
         let change = inner(&receipt)["evidence"]["changed"]
             .as_array()
             .and_then(|rs| {
@@ -94,24 +179,29 @@ pub async fn run(
                     .find(|r| r["pos"] == row["pos"] && r["to"] == row["prior_block"])
             });
         let ok = done(&receipt) && change.is_some();
-        {
-            let mut t = telemetry.lock().map_err(|_| "inspection poisoned")?;
-            if ok && crate::creative_undo::scope(&t, &t.selected) == scope {
+        if ok {
+            confirmed.push(change.unwrap().clone());
+        }
+        // Preserve confirmed evidence even when authority changes after a write.
+        let still_authorized = auth.authorized(telemetry, &scope).is_some_and(|mut t| {
+            if let (true, Some(events)) = (ok, auth.events()) {
                 let _ = events.send(t.retain(
                     "build-plan",
-                    json!({
-                        "source":"adapter","restore":change,"job":job,"task":task,"part":part
-                    }),
+                    json!({"source":"adapter","restore":change,"job":job,"task":task,"part":part}),
                 ));
             }
-            if !fenced(&t, &expected) {
-                return Err("restore fenced".into());
-            }
-        }
+            true
+        });
         let result = inner(&receipt);
         let stale = (result["status"] == "rejected" && result["code"] == "target_changed")
             || (result["code"] == "interrupted" && result["note"] == "target_changed");
         receipts.push(receipt);
+        if !still_authorized {
+            if matches!(auth, Auth::FlightDeck { .. }) {
+                return Err("restore fenced".into());
+            }
+            break;
+        }
         if stale {
             skipped += 1;
             continue;
@@ -122,7 +212,7 @@ pub async fn run(
         restored += 1;
     }
     Ok(
-        json!({"source":"adapter","total":total,"restored":restored,"skipped":skipped,"complete":restored+skipped==total,"receipts":receipts,"fence":expected}),
+        json!({"source":"adapter","total":total,"restored":restored,"skipped":skipped,"complete":restored+skipped==total,"receipts":receipts,"changed":confirmed,"fence":auth.fence()}),
     )
 }
 #[cfg(test)]

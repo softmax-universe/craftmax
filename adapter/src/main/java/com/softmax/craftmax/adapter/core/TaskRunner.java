@@ -3,11 +3,13 @@ package com.softmax.craftmax.adapter.core;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /** One movement task per body. Clock is monotonic milliseconds, supplied by the host/tests. */
 public final class TaskRunner {
+    private static final Set<String> SPATIAL = Set.of("heightmap", "can_reach", "voxel_projection");
     public interface Events { void stuck(String task, Map<String, Object> pos); }
     private final BodyPort body;
     private final LongSupplier clock;
@@ -81,7 +83,15 @@ public final class TaskRunner {
                     args.put("seed", StructureQuery.cell(target).wire());
                 }
             }
-            done.accept(new Result("done", "queried", "", body.blocks().query((String)args.get("what"), args))); return;
+            String what = (String)args.get("what");
+            if (body.blocks().unsupportedQuery(what)) { done.accept(Result.rejected("unsupported", "query not available on this host")); return; }
+            try {
+                done.accept(new Result("done", "queried", "", body.blocks().query(what, args)));
+            } catch (IllegalArgumentException e) {
+                if (!SPATIAL.contains(what)) throw e;
+                done.accept(Result.rejected("bad_args", String.valueOf(e.getMessage())));
+            }
+            return;
         }
         boolean blockAction = a.op().equals("mc.dig") || a.op().equals("mc.place");
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
@@ -105,6 +115,10 @@ public final class TaskRunner {
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
         }
         if (areaAction) {
+            if (a.op().equals("mc.fill_area") && !"replace_air".equals(a.args().getOrDefault("mode", "replace_air"))
+                && !body.blocks().creativeAreaPlace()) {
+                done.accept(Result.rejected("unsupported", "replacement requires creative area placement")); return;
+            }
             AreaWork area;
             try { area = new AreaWork(body, a); }
             catch (IllegalArgumentException e) { done.accept(Result.rejected("invalid_region", e.getMessage())); return; }
@@ -217,7 +231,7 @@ public final class TaskRunner {
             if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
             reflex = hit;
             if (task != null && task.paused + Math.max(0, now - Math.max(suspendedAt, task.created)) >= 12000) {
-                finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
+                finish("failed", "interrupted", "reflex_suspension:" + hit); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
             body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null && owner == token);
@@ -427,7 +441,9 @@ public final class TaskRunner {
         if (task != null) finish("cancelled", code);
         else if (wasReflex) body.stopNavigation();
     }
-    private void finish(String status, String code) {
+    private void finish(String status, String code) { finish(status, code, ""); }
+    /** The note names the cause so identical wire codes stay distinguishable in receipts. */
+    private void finish(String status, String code, String note) {
         Task t = task; task = null; owner++;
         body.stopNavigation();
         if (t.blocks != null) t.blocks.cancel();
@@ -435,6 +451,6 @@ public final class TaskRunner {
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
         if (t.recipe != null) t.recipe.cancel();
-        t.done.accept(new Result(status, code, "", t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+        t.done.accept(new Result(status, code, note, t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
     }
 }

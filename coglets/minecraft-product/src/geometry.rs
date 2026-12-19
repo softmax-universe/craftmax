@@ -3,13 +3,16 @@ use super::{HostError, Map, Value, bad, Step, architecture, factory, geometry, a
 
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
-pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
+pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> { skill_with_memory(step, &[]) }
+
+/// Like `skill`, resolving named build anchors against remembered `builds`.
+pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str, Value), HostError> {
     if step.args_json.len() > super::max_args_bytes(&step.skill) {
         return Err(bad());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
-    if let Some(program) = actor::skill(step, &args)? { return Ok(("actor.assign_program", program)); }
+    if let Some(program) = actor::skill(step, &args, builds)? { return Ok(("actor.assign_program", program)); }
     if architecture::is_planning(&step.skill) {
         return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }
@@ -17,12 +20,12 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
-        "query" => ("mc.query", &["what", "seed", "floor_y"]),
+        "query" => ("mc.query", &["what", "seed", "floor_y", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted", "from", "to", "mode", "max_steps", "min", "max"]),
         "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
-        "place" => ("mc.place", &["x", "y", "z", "block", "face", "state"]),
+        "place" => ("mc.place", &["x", "y", "z", "block", "face", "state", "orient"]),
         "fill_area" => (
             "mc.fill_area",
-            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
+            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow", "mode"],
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
@@ -104,6 +107,9 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
                 "ground",
                 "owner",
                 "structure",
+                "heightmap",
+                "can_reach",
+                "voxel_projection",
             ]
             .contains(&m.get("what").and_then(Value::as_str).unwrap_or("")))
         || (matches!(step.skill.as_str(), "take" | "store")
@@ -148,6 +154,57 @@ impl Facing {
     }
 }
 
+#[cfg(test)]
+mod fill_mode_tests {
+    use super::*;
+    #[test]
+    fn modes_validate_for_standalone_and_plan() {
+        for mode in [
+            serde_json::json!("replace_air"),
+            serde_json::json!("replace_natural"),
+            serde_json::json!("overwrite"),
+            Value::Null,
+            serde_json::json!("force"),
+        ] {
+            let a = serde_json::json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":0,"block":"minecraft:stone","mode":mode});
+            let step = Step {
+                skill: "fill_area".into(),
+                args_json: a.to_string(),
+            };
+            assert_eq!(skill(&step).is_ok(), mode.is_string() && mode != "force");
+            let plan = Step {
+                skill: "build_plan".into(),
+                args_json: serde_json::json!({"steps":[{"skill":"fill_area","args_json":a}]})
+                    .to_string(),
+            };
+            assert_eq!(skill(&plan).is_ok(), mode.is_string() && mode != "force");
+        }
+        let step = Step {
+            skill: "undo_last".into(),
+            args_json: "{}".into(),
+        };
+        let (op, args) = skill(&step).unwrap();
+        assert_eq!(op, "actor.assign_program");
+        assert_eq!(args["program"], "undo_last");
+        assert_eq!(args["params"], serde_json::json!({}));
+        assert!(
+            skill(&Step {
+                skill: "undo_last".into(),
+                args_json: "{\"force\":true}".into()
+            })
+            .is_err()
+        );
+    }
+}
+pub(super) fn fill_mode(v: Option<&Value>) -> bool {
+    v.is_none_or(|v| {
+        matches!(
+            v.as_str(),
+            Some("replace_air" | "replace_natural" | "overwrite")
+        )
+    })
+}
+
 pub(super) const AIR_FILL_HINT: &str = "mc.fill_area cannot place air; use clear_area to remove blocks (add `blocks` to clear only specific crafted blocks)";
 
 pub(super) fn is_air(v: Option<&Value>) -> bool {
@@ -181,22 +238,29 @@ pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostErro
     match skill {
         "take" | "store" if !resource(m.get("item")) => return Err(bad()),
         "place" => {
+            if let Some(value) = m.get("orient") {
+                let orient = value.as_object().filter(|o| o.len() == 1).ok_or_else(bad)?;
+                if m.get("state").and_then(Value::as_str).is_some_and(|s| s.contains("facing=")) {
+                    return Err(bad());
+                }
+                if let Some(dir) = orient.get("ascend") {
+                    if !["north", "south", "east", "west"].contains(&dir.as_str().unwrap_or(""))
+                        || !m.get("block").and_then(Value::as_str).is_some_and(|s| s.ends_with("_stairs")) {
+                        return Err(bad());
+                    }
+                } else {
+                    let pos = orient.get("face_toward").or_else(|| orient.get("face_away_from"))
+                        .and_then(Value::as_object).filter(|p| p.len() == 3).ok_or_else(bad)?;
+                    for (key, low, high) in AXES { integer(pos, key, low, high)?; }
+                    if pos.get("x") == m.get("x") && pos.get("z") == m.get("z") { return Err(bad()); }
+                }
+            }
             if m.get("state").is_some_and(|v| !v.as_str().is_some_and(|s|
                 !s.is_empty() && s.len() <= 512 && !s.chars().any(char::is_control))) {
                 return Err(bad());
             }
         }
-        "query" => {
-            if m.get("what").and_then(Value::as_str) != Some("structure") {
-                if m.contains_key("seed") || m.contains_key("floor_y") { return Err(bad()); }
-            } else {
-                if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
-                if let Some(seed) = m.get("seed") {
-                    let seed = seed.as_object().filter(|s| s.len() == 3).ok_or_else(bad)?;
-                    for (key, low, high) in AXES { integer(seed, key, low, high)?; }
-                }
-            }
-        }
+        "query" => query_args(m)?,
         _ => {}
     }
     Ok(())
@@ -257,7 +321,9 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     }
     let valid = match skill {
         "fill_area" => {
-            placeable(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
+            placeable(args.get("block"))
+                && args.get("hollow").is_none_or(Value::is_boolean)
+                && fill_mode(args.get("mode"))
         }
         "clear_area" => {
             integer(args, "floor_y", -2048, 2047)?;
@@ -284,4 +350,81 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
         _ => false,
     };
     valid.then_some(()).ok_or_else(bad)
+}
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn expand(name: &str, args: &Value) -> Result<(&'static str, Value), HostError> {
+        skill(&Step { skill: name.into(), args_json: args.to_string() })
+    }
+
+    #[test]
+    fn semantic_orient_is_forwarded_and_strictly_validated() {
+        for orient in [json!({"ascend":"north"}), json!({"face_toward":{"x":2,"y":64,"z":0}}),
+            json!({"face_away_from":{"x":-2,"y":64,"z":0}})] {
+            let args = json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":orient});
+            let (_, forwarded) = expand("place", &args).unwrap();
+            assert_eq!(forwarded.get("orient"), args.get("orient"));
+        }
+        for orient in [json!({}), json!(null), json!({"ascend":"up"}),
+            json!({"ascend":"east","extra":true}), json!({"face_toward":{"x":1,"y":100,"z":0}}),
+            json!({"face_toward":{"x":1.5,"y":64,"z":0}}), json!({"face_toward":{"x":2,"z":0}}),
+            json!({"face_away_from":{"x":30000001,"y":64,"z":0}})] {
+            assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":orient})).is_err());
+        }
+        assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:stone","orient":{"ascend":"east"}})).is_err());
+        assert!(expand("place", &json!({"x":1,"y":64,"z":0,"block":"minecraft:oak_stairs","orient":{"ascend":"east"},"state":"[facing=north]"})).is_err());
+    }
+}
+
+/// Per-`what` strict field sets for `mc.query`; fields from other queries are rejected.
+fn query_args(m: &Map<String, Value>) -> Result<(), HostError> {
+    let what = m.get("what").and_then(Value::as_str).unwrap_or("");
+    let allowed: &[&str] = match what {
+        "structure" => &["what", "seed", "floor_y"],
+        "heightmap" => &["what", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted"],
+        "can_reach" => &["what", "from", "to", "mode", "max_steps"],
+        "voxel_projection" => &["what", "min", "max"],
+        _ => &["what"],
+    };
+    if m.keys().any(|k| !allowed.contains(&k.as_str())) { return Err(bad()); }
+    let point = |v: &Value, y: bool| -> Result<(), HostError> {
+        let o = v.as_object().filter(|o| o.len() == if y { 3 } else { 2 }).ok_or_else(bad)?;
+        for (key, low, high) in AXES { if y || key != "y" { integer(o, key, low, high)?; } }
+        Ok(())
+    };
+    match what {
+        "structure" => {
+            if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
+            if let Some(seed) = m.get("seed") { point(seed, true)?; }
+        }
+        "heightmap" => {
+            if let Some(c) = m.get("center") { point(c, false)?; }
+            if m.contains_key("radius") { integer(m, "radius", 1, 12)?; }
+            for k in ["pad_width", "pad_depth"] { if m.contains_key(k) { integer(m, k, 1, 16)?; } }
+            if m.get("prefer").is_some_and(|v| !matches!(v.as_str(), Some("dry" | "near_water"))) { return Err(bad()); }
+            if m.get("avoid_crafted").is_some_and(|v| !v.is_boolean()) { return Err(bad()); }
+        }
+        "can_reach" => {
+            point(m.get("to").ok_or_else(bad)?, true)?;
+            if let Some(f) = m.get("from") { point(f, true)?; }
+            if m.get("mode").is_some_and(|v| !matches!(v.as_str(), Some("body" | "walk"))) { return Err(bad()); }
+            if m.contains_key("max_steps") { integer(m, "max_steps", 16, 512)?; }
+        }
+        "voxel_projection" => {
+            let (lo, hi) = (m.get("min").ok_or_else(bad)?, m.get("max").ok_or_else(bad)?);
+            point(lo, true)?; point(hi, true)?;
+            let (mut volume, mut ok) = (1i64, true);
+            for k in ["x", "y", "z"] {
+                let span = hi[k].as_i64().unwrap_or(0) - lo[k].as_i64().unwrap_or(0) + 1;
+                ok &= (1..=24).contains(&span);
+                volume = volume.saturating_mul(span.max(1));
+            }
+            if !ok || volume > 8192 { return Err(bad()); }
+        }
+        _ => {}
+    }
+    Ok(())
 }

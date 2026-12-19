@@ -23,13 +23,29 @@ where D: serde::Deserializer<'de> {
     }
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
+/// Accepts `args_json` as an encoded JSON string (legacy) or a plain JSON object (re-serialized).
+pub(crate) fn deserialize_args_json<'de, D>(deserializer: D) -> Result<String, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Value::deserialize(deserializer)? {
+        Value::String(s) => Ok(s),
+        Value::Object(m) => Ok(Value::Object(m).to_string()),
+        _ => Err(D::Error::custom("Step.args_json: expected a JSON object or a string containing an encoded JSON object")),
+    }
+}
+
+/// Ops that can remove or replace blocks, so an earlier `occupied` refusal may no longer hold.
+fn clears_cells(op: &str) -> bool {
+    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
+}
+
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
         let action = &value["action"];
-        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string()) {
-            "; put actions at the Decision root (action:null); top-level action.args_json must be a JSON-encoded string, not an object"
+        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string() && !v.is_object()) {
+            "; put actions at the Decision root (action:null); action.args_json must be a JSON object or a JSON-encoded string"
         } else { "" };
         format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
     })?;
@@ -46,7 +62,8 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_su
     if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
-    let call = calls(job, &decision, learned)?;
+    let call = calls(job, &decision, learned, builds)?;
+    completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
     dance_waypoints(job, &call)?;
@@ -78,6 +95,7 @@ fn calls(
     job: &Job,
     decision: &Decision,
     learned: &[learned::Recipe],
+    builds: &[Value],
 ) -> Result<Vec<(&'static str, Value)>, String> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
         (Some(_), Some(batch)) if !batch.is_empty() => return Err("Decision: use action or actions, not both".into()),
@@ -123,18 +141,41 @@ fn calls(
     }
     // A live world flight is intervening work for look-ahead planning.
     if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
+    // Placements the adapter already refused as `occupied`. Replaying the identical cell cannot
+    // succeed, so the planner must report the obstruction or choose another target instead.
+    // Any later world-changing work may have cleared the cell, so it forgets the refusals.
+    let mut occupied: Vec<Value> = Vec::new();
+    // Placements the adapter aborted as `interrupted` (#1190). The Fast Loop bans an identical
+    // action after one surprise and answers a replay with an opaque `SetAside`, so the planner
+    // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
+    // replay up front with actionable feedback instead.
+    let mut interrupted: Vec<Value> = Vec::new();
+    for raw in &job.receipts {
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
+        let (op, result) = (receipt["op"].as_str().unwrap_or(""), &receipt["outcome"]["result"]);
+        if receipt["superseded"] == true { continue; }
+        if op == "mc.place" && result["status"] == "rejected" && result["code"] == "occupied" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                occupied.push(args);
+            }
+        } else if op == "mc.place" && result["status"] == "failed" && result["code"] == "interrupted" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                interrupted.push(args);
+            }
+        } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
+    }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
             if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
                 return Ok(("learned.script", script.call(&step.args_json)?));
             }
-            let mut call = skill(step).map_err(|error| {
+            let mut call = geometry::skill_with_memory(step, builds).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
                     else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
-                        .and_then(|args| actor::diagnose_build_plan(&args)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
+                        .and_then(|args| actor::diagnose_build_plan(&args, builds)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
@@ -142,6 +183,13 @@ fn calls(
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
+            if call.0 == "mc.place" && occupied.contains(&call.1) {
+                return Err("repeated_occupied_place: the adapter already rejected this exact placement as occupied; do not resend it. Query clearance and place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if call.0 == "mc.place" && interrupted.contains(&call.1) {
+                return Err("repeated_interrupted_place: the adapter interrupted this exact placement and the fast policy will not replay it. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
             if call.0 == "mc.query" {
                 if fresh_queries.contains(&call.1) {
@@ -168,6 +216,171 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// Inclusive occupied bounds, normalized independently of endpoint order.
+fn mutation_bounds(op: &str, args: &Value) -> Option<[(i64, i64); 3]> {
+    if !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.dig" | "mc.blueprint") { return None; }
+    let mut bounds = [(0, 0); 3];
+    for (i, (axis, far)) in [("x", "x2"), ("y", "y2"), ("z", "z2")].iter().enumerate() {
+        let a = args[*axis].as_i64()?;
+        let b = if op == "mc.blueprint" { a + args["size"][*axis].as_i64()? - 1 }
+            else { args[*far].as_i64().unwrap_or(a) };
+        bounds[i] = (a.min(b), a.max(b));
+    }
+    // clear_area preserves floor_y and everything below it.
+    if op == "mc.clear_area" { bounds[1].0 = bounds[1].0.max(args["floor_y"].as_i64()?.saturating_add(1)); }
+    Some(bounds)
+}
+
+fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a Value)>) {
+    if op == "actor.assign_program" {
+        if args["program"] == "clear_area" || args["program"] == "level_area" {
+            out.push(("mc.clear_area", &args["params"]));
+        }
+        if let Some(steps) = args["params"]["steps"].as_array() {
+            for step in steps {
+                if let Some(op) = step["op"].as_str() { primitive_calls(op, &step["args"], out); }
+            }
+        }
+    } else {
+        out.push((op, args));
+        if let Some(parcels) = args["parcels"].as_array() {
+            for parcel in parcels { out.push((op, parcel)); }
+        }
+    }
+}
+
+/// Preserve only mutation geometry through receipt compaction, not verbose Actor args.
+pub(crate) fn fill_projection(row: &Value) -> Value {
+    if let Some(saved) = row.get("fill_geometry") { return saved.clone(); }
+    let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
+    let op = row["op"].as_str().unwrap_or("");
+    let complete = crate::receipts::receipt_complete(row);
+    let evidence = &row["outcome"]["result"]["evidence"];
+    let steps = args["params"]["steps"].as_array();
+    let actor = op == "actor.assign_program" && row["outcome"]["source"] == "actor";
+    let prefix = evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64());
+    let mut primitives = Vec::new();
+    if let Some(steps) = steps.filter(|_| actor) {
+        for (i, step) in steps.iter().enumerate() {
+            if !complete && prefix.is_some_and(|n| i as u64 > n) { break; }
+            let confirmed = complete || (row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
+            if let Some(op) = step["op"].as_str() {
+                primitives.push((i, op, &step["args"], confirmed));
+            }
+        }
+    } else {
+        let mut found = Vec::new();
+        primitive_calls(op, &args, &mut found);
+        primitives.extend(found.into_iter().map(|(o, a)| (0, o, a, complete)));
+    }
+    let mut projected = Vec::new();
+    for (i, op, a, confirmed) in primitives {
+        if mutation_bounds(op, a).is_none() { continue; }
+        if actor && matches!(op, "mc.clear_area" | "mc.dig") && row["outcome"]["truncated"] != true {
+            // Substitute only the dispatched parcels at this original step's position.
+            // Missing evidence leaves the requested bounds as a possible mutation.
+            let parcels: Vec<_> = evidence["removals"].as_array().into_iter().flatten()
+                .filter(|p| p["step"] == i && p["op"] == op).collect();
+            if !parcels.is_empty() && parcels.iter().all(|p| mutation_bounds(op, &p["args"]).is_some()) {
+                projected.extend(parcels.into_iter().cloned());
+                continue;
+            }
+            if evidence.get("removals").is_some() {
+                // An evicted list cannot establish a zero count for this step.
+                projected.push(json!({"op":op,"args":a,"removed_cells":null}));
+                continue;
+            }
+        }
+        let mut geometry = serde_json::Map::new();
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
+            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
+        }
+        projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
+    }
+    Value::Array(projected)
+}
+
+/// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
+/// inspect compiled build-plan steps in execution order. Only an overlapping mutation
+/// after a completed receipt (or earlier in this batch) reopens its cells.
+pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
+    let mut primitives = Vec::new();
+    for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
+    for (i, (op, args)) in primitives.iter().enumerate() {
+        if *op != "mc.fill_area" { continue; }
+        let Some(target) = mutation_bounds(op, args) else { continue; };
+        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b| {
+            let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
+            let inside_hollow = ((op == "mc.fill_area" && a["hollow"] == true)
+                || (op == "mc.blueprint" && a["shape"] == "hut"))
+                && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
+            let inside_target_hollow = args["hollow"] == true
+                && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
+            let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
+                .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
+            // Additive operations skip occupied cells; only removal can reopen a completed fill.
+            let additive = matches!(op, "mc.fill_area" | "mc.blueprint");
+            intersects && !inside_hollow && !inside_target_hollow && !excludes_material && !additive
+        });
+        let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
+            && a["block"] == args["block"]
+            && (target.iter().any(|(lo, hi)| hi - lo < 2)
+                || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
+        let mut reopened = false;
+        for (prior_op, a) in primitives[..i].iter().rev() {
+            if *prior_op == "mc.fill_area" && same_fill(a) {
+                return Err("fill_already_complete: duplicate fill in the same plan; build the next missing part instead".into());
+            }
+            if overlaps(prior_op, a) { reopened = true; break; }
+        }
+        if reopened { continue; }
+        // Lookahead plans are staged behind the live flight. A removal there
+        // may reopen these cells before the staged fill is dispatched.
+        if let Some(flight) = job.flight.as_ref().filter(|f| !f.survey) {
+            if let Ok(a) = serde_json::from_str::<Value>(&flight.args_json) {
+                let mut pending = Vec::new();
+                primitive_calls(&flight.op, &a, &mut pending);
+                if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
+            }
+        }
+        for raw in job.receipts.iter().rev() {
+            let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+            let geometry = fill_projection(&row);
+            let result = &row["outcome"]["result"];
+            let evidence = &result["evidence"];
+            let source = row["outcome"]["source"].as_str();
+            let reliable = row["outcome"]["truncated"] != true;
+            let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
+                .or(evidence["completed"].as_u64()) == Some(0);
+            let mut reopened = false;
+            // A completed program confirms its primitives; inspect backwards so a
+            // trailing clear reopens a fill, but clear-then-fill still confirms it.
+            for prior in geometry.as_array().into_iter().flatten().rev() {
+                let Some(prior_op) = prior["op"].as_str() else { continue; };
+                let prior_args = &prior["args"];
+                let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
+                    return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                }
+                // Failed/superseded mutations may still have changed overlapping cells.
+                let removed_nothing = reliable && match source {
+                    Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
+                    // Legacy Actor totals excluded digs. Zero only proves no clear removals.
+                    Some("actor") => prior_op == "mc.clear_area" && zero,
+                    Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
+                        && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
+                            | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
+                    Some("adapter") => zero,
+                    _ => false,
+                };
+                if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
+            }
+            if reopened { break; }
+        }
+    }
+    Ok(())
 }
 
 /// The independent small-build audit refuses any solid cell on the outer face of
@@ -213,52 +426,33 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
             ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
     };
-    // #1156: basin water (basin floor + 1 = gaze_y + 2) must never be placed before a
-    // solid rim at that layer is confirmed, or it spreads over the floor edge, floods
-    // outward and reaches the audit window's outer face. A rim step earlier in the same
-    // ordered plan counts (Actor receipt barriers sequence it); otherwise a done receipt
-    // for a rim placement is required.
-    let mut rim = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(|row| receipts::receipt_done(row))
-        .any(|row| {
-            let args: Value = row["args_json"].as_str().and_then(|a| serde_json::from_str(a).ok()).unwrap_or(Value::Null);
-            match row["op"].as_str() {
-                Some("actor.assign_program") => args["params"]["steps"].as_array().into_iter().flatten()
-                    .any(|st| fountain_rim_step(st["op"].as_str().unwrap_or(""), &st["args"], gy)),
-                Some(op) => fountain_rim_step(op, &args, gy),
-                None => false,
-            }
-        });
-    let mut ordered: Vec<(&str, &Value)> = Vec::new();
-    for (op, args) in calls {
-        if *op == "actor.assign_program" {
-            for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
-            }
-        } else { ordered.push((op, args)); }
+    // Track actual basin geometry, not a boolean that one pedestal/strip can satisfy.
+    let mut basin = fountain::Basin::new(gx, gy, gz);
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        let args = row["args_json"].as_str().and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or(Value::Null);
+        if receipts::receipt_complete(&row) {
+            basin.record(row["op"].as_str().unwrap_or(""), &args);
+        } else if matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig" | "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
+            // Unknown/partial effects cannot preserve containment evidence.
+            basin = fountain::Basin::new(gx, gy, gz);
+        }
     }
-    for (op, args) in ordered {
-        check(op, args)?;
-        if fountain_rim_step(op, args, gy) { rim = true; }
-        let water = args["block"].as_str() == Some("minecraft:water");
-        if water && matches!(op, "mc.place" | "mc.fill_area") && !rim {
-            let (ay, by) = (args["y"].as_i64().unwrap_or(gy + 2), args["y2"].as_i64().or(args["y"].as_i64()).unwrap_or(gy + 2));
-            if ay.min(by) <= gy + 2 {
-                return Err(format!("fountain_water_before_sealed_rim: {op} places basin water at y {} before any receipt-confirmed solid rim at y {} (looking_at.y {gy} + 2); \
-                    unsealed water spills over the basin edge and floods out to the audit window's outer face (\"build exceeds audit clearance\"). Build and receipt-confirm the closed stone rim first, then fill the water",
-                    ay.min(by), gy + 2));
+    for (op, args) in calls {
+        let steps = if *op == "actor.assign_program" { args["params"]["steps"].as_array() } else { None };
+        if let Some(steps) = steps {
+            for step in steps {
+                let op = step["op"].as_str().unwrap_or("");
+                check(op, &step["args"])?;
+                basin.validate(op, &step["args"])?;
+                basin.record(op, &step["args"]);
             }
+        } else {
+            check(op, args)?;
+            basin.validate(op, args)?;
+            basin.record(op, args);
         }
     }
     Ok(())
-}
-/// A solid, non-water placement whose volume covers the rim layer (basin floor + 1).
-fn fountain_rim_step(op: &str, a: &Value, gy: i64) -> bool {
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") { return false; }
-    if matches!(a["block"].as_str(), None | Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air" | "minecraft:water")) { return false; }
-    let Some(ay) = a["y"].as_i64() else { return false; };
-    let by = if op == "mc.blueprint" { ay + a["size"]["y"].as_i64().unwrap_or(1) - 1 } else { a["y2"].as_i64().unwrap_or(ay) };
-    ay.min(by) <= gy + 2 && ay.max(by) >= gy + 2
 }
 fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
