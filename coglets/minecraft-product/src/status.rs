@@ -235,8 +235,12 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
             for sign in [-1, 1] {
                 for dx in -r..=r {
                     if dx == 0 && dz == 0 { continue; }
-                    if layer.contains(&(dx,sign*dz)) != (dx.abs() <= width) {
-                        return Some(format!("foliage holes or disconnected cells at y={y}"));
+                    let present = layer.contains(&(dx,sign*dz));
+                    if present != (dx.abs() <= width) {
+                        // Name the exact cell so the repair is one targeted action, not another blind refill.
+                        let (cx, cz) = (x + dx, z + sign*dz);
+                        let fix = if present { "remove (mc.clear_area) the extra leaf" } else { "place the missing spruce_leaves" };
+                        return Some(format!("foliage holes or lopsided rows at y={y}; {fix} at x={cx} y={y} z={cz} so the tier is symmetric around the trunk"));
                     }
                 }
             }
@@ -245,7 +249,7 @@ pub(crate) fn tree_foliage_gap(job: &Job, construction: Option<bool>) -> Option<
         radii.push(r);
     }
     if radii.len() < 3 || radii.windows(2).any(|w| w[1] > w[0]) || radii.last() >= radii.first() {
-        return Some("need three full connected foliage tiers with a narrowing upper silhouette".into());
+        return Some(format!("need three full connected foliage tiers with a narrowing upper silhouette; tier radii bottom-to-top are {radii:?}: the independent verifier requires the top tier radius to be smaller than the lowest tier's, so shrink the top tier by clearing its outer ring (mc.clear_area, never the trunk column) instead of refilling"));
     }
     None
 }
