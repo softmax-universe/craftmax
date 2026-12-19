@@ -619,3 +619,36 @@ fn evicted_removals_keep_overlapping_clear_retryable() {
     check_floor_retry(steps, json!({"status":"timed_out","evidence":{"completed_steps":0,
         "completed_plan_steps":0,"removed_cells":0,"removals":null}}), true);
 }
+
+const WALL: &str = r#"{"block":"minecraft:spruce_planks","x":390,"x2":397,"y":83,"y2":84,"z":7,"z2":7}"#;
+
+// #1219: a fill that finished `done` but skipped occupied cells was replayed verbatim forever
+// (area_filled each time), so the second story and its stairs were never built.
+#[test]
+fn fill_with_occupied_skips_is_not_replayed_verbatim() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    start(&mut h, &corr);
+    plan(&mut h, &corr, WALL);
+    receipt(&mut h, &corr, json!({"status":"done","code":"area_filled","evidence":{"skipped":[
+        {"x":393,"y":83,"z":7,"code":"occupied"},{"x":394,"y":83,"z":7,"code":"already_placed"}]}}));
+    let (acted, asked) = (acts(&h), h.models.len());
+    plan(&mut h, &corr, WALL);
+    assert_eq!(acts(&h), acted, "identical no-progress fill must not be dispatched again");
+    assert_eq!(h.models.len(), asked + 1, "planner must be re-asked with feedback");
+    // The next story at a higher y is still accepted.
+    plan(&mut h, &corr, &WALL.replace("\"y\":83,\"y2\":84", "\"y\":86,\"y2\":87"));
+    assert_eq!(acts(&h), acted + 1);
+}
+
+// Transient skips (e.g. out of reach) stay retryable.
+#[test]
+fn fill_with_transient_skips_may_be_retried() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    start(&mut h, &corr);
+    plan(&mut h, &corr, WALL);
+    receipt(&mut h, &corr, json!({"status":"done","code":"area_filled","evidence":{"skipped":[
+        {"x":393,"y":83,"z":7,"code":"out_of_reach"}]}}));
+    let acted = acts(&h);
+    plan(&mut h, &corr, WALL);
+    assert_eq!(acts(&h), acted + 1);
+}
