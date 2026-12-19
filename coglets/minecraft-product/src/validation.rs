@@ -39,7 +39,7 @@ fn clears_cells(op: &str) -> bool {
     matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], has_suspended: bool)
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], _has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
@@ -64,37 +64,27 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     }
     let call = calls(job, &decision, learned, builds)?;
     completed_fill(job, &call)?;
-    fountain_window(job, &call)?;
     floor_targets(job, &call)?;
-    isolated_stairs(job, &call)?;
+    if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
+        return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
+    }
     if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
         missing_base_clear(job, &call)?;
     }
-    dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
         return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
     }
-    // A claim with no placement attempt is bounced by the construction nudge first (#1010).
-    if !(has_suspended && decision.resume_suspended == Some(true)) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
-        && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
-        let construction = if job.construction_required == Some(true) { Some(true) }
-            else { decision.construction_required.or(job.construction_required) };
-        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
-        // construction_missing (#1010) and settles needs_help once nudges are spent.
-        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
-            .any(|row| crate::status::constructed(&row));
-        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
-            return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
-        }
-        if let Some(gap) = built.then(|| crate::status::stories_gap(job, construction)).flatten() {
-            return Err(format!("stairs_incomplete: the upper stories are not complete ({gap}); build each upper story as its own fresh hollow_box and connect every pair of floors with a build_plan stairs flight (clear_headroom true, treads one up and one along) before claiming done"));
-        }
-        if let Some(gap) = crate::status::bench_gap(job, construction) {
-            return Err(format!("bench_incomplete: a bench is not complete ({gap}); place the missing blocks (four corner log supports, a plank seat over the whole footprint including the row beneath the back, a plank back above it) and re-inspect before claiming done"));
-        }
-    }
     Ok((decision, call))
+}
+
+/// Consecutive query-only planner rounds allowed before the planner must act or reply.
+/// Identical queries are already refused (`duplicate_fresh_query`); this bounds distinct ones.
+pub(crate) const MAX_QUERY_ROUNDS: u64 = 6;
+
+/// A non-empty batch made only of `mc.query` calls.
+pub(crate) fn query_only(calls: &[(&'static str, Value)]) -> bool {
+    !calls.is_empty() && calls.iter().all(|(op, _)| *op == "mc.query")
 }
 
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
@@ -410,87 +400,6 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     Ok(())
 }
 
-/// The independent small-build audit refuses any solid cell on the outer face of
-/// its window around the grounded gaze: x/z from gaze-4 to gaze+11, and y at
-/// gaze+12. A fountain that touches that face fails verification no matter how
-/// good the basin is, so reject such placements before dispatch (#983).
-fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
-    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
-    let coord = |k: &str| gaze[k].as_i64();
-    let (Some(gx), Some(gy), Some(gz)) = (coord("x"), coord("y"), coord("z")) else { return Ok(()); };
-    if !text.contains("fountain") { return Ok(()); }
-    let (x, y, z) = ((gx - 3, gx + 10), (gy + 1, gy + 11), (gz - 3, gz + 10));
-    let solid = |a: &Value| !matches!(a["block"].as_str(), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"));
-    let check = |op: &str, a: &Value| -> Result<(), String> {
-        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
-        let n = |k: &str| a[k].as_i64();
-        let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
-        // Blueprints encode inclusive far corners as origin + size - 1,
-        // unlike fills, which supply x2/y2/z2 directly. Check the volume,
-        // not just the anchor, including compiled Actor build-plan steps.
-        let end = |axis: &str, key: &str, start: i64| {
-            if op == "mc.blueprint" { start + a["size"][axis].as_i64().unwrap_or(1) - 1 }
-            else { n(key).unwrap_or(start) }
-        };
-        let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
-        // #1056: a floor lifted above the first build layer, or water set on the
-        // ground layer, leaves air beneath/around the basin. Water then spills
-        // down and floods the ground out to the audit window's outer face, which
-        // fails "build exceeds audit clearance" however good the basin is.
-        let water = a["block"].as_str() == Some("minecraft:water");
-        if water && ay.min(by) <= gy + 1 {
-            return Err(format!("fountain_water_on_ground: {op} places water at y {} but the basin floor is the first layer above looking_at.y {gy} (y {}), so basin water must be at y {} or higher inside a sealed rim; water on the ground floods outside the audit window",
-                ay.min(by), gy + 1, gy + 2));
-        }
-        if !water && op == "mc.fill_area" && ay == by && (bx - ax).abs() >= 2 && (bz - az).abs() >= 2 && ay != gy + 1 {
-            return Err(format!("fountain_floor_not_on_ground: solid platform fill at y {ay} but the single sealed basin floor must be the first layer above looking_at.y {gy} (y {}); never lift or stack a second solid floor (rim and pedestal go above it as one-cell strips), or basin water spills to the ground and fails the audit clearance",
-                gy + 1));
-        }
-        let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
-        if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
-        Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
-            (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
-            ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
-    };
-    // Track actual basin geometry, not a boolean that one pedestal/strip can satisfy.
-    let mut basin = fountain::Basin::new(gx, gy, gz);
-    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
-        let args = row["args_json"].as_str().and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or(Value::Null);
-        if receipts::receipt_complete(&row) {
-            basin.record(row["op"].as_str().unwrap_or(""), &args);
-        } else if matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig" | "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
-            // Unknown/partial effects cannot preserve containment evidence.
-            basin = fountain::Basin::new(gx, gy, gz);
-        }
-    }
-    // #1217: spout pedestal proof sees the flattened, ordered steps of the whole plan.
-    let mut ordered: Vec<(&str, &Value)> = Vec::new();
-    for (op, args) in calls {
-        if *op == "actor.assign_program" {
-            for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
-            }
-        } else { ordered.push((op, args)); }
-    }
-    super::fountain::validate_spouts(job, &ordered, gy)?;
-    for (op, args) in calls {
-        let steps = if *op == "actor.assign_program" { args["params"]["steps"].as_array() } else { None };
-        if let Some(steps) = steps {
-            for step in steps {
-                let op = step["op"].as_str().unwrap_or("");
-                check(op, &step["args"])?;
-                basin.validate(op, &step["args"])?;
-                basin.record(op, &step["args"]);
-            }
-        } else {
-            check(op, args)?;
-            basin.validate(op, args)?;
-            basin.record(op, args);
-        }
-    }
-    Ok(())
-}
 fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
     let block = gaze["block"].as_str().or(gaze["id"].as_str()).unwrap_or("");
@@ -520,27 +429,6 @@ fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
                     if step["op"] == "mc.clear_area" { check_clear_floor_target(job,&step["args"])?; }
                 }
             }
-        }
-    }
-    Ok(())
-}
-
-/// The independent dance rubric samples the helper against its admission origin: some
-/// excursion >= 0.5, none > 4, and a finish within 1. With goto's r:1 arrival tolerance
-/// that only holds for side waypoints 1.5..=3.5 blocks out and a return within 0.75 of the
-/// origin (goto coordinates are integers, the origin is block-centred), so reject anything else before dispatch (#1079).
-fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
-    if !text.contains("dance") || ["fly", "away", "bounce", "come", "follow", "build", "jump"].iter().any(|w| text.contains(w)) {
-        return Ok(());
-    }
-    let Some(origin) = job.start_pos.as_ref().filter(|p| ["x", "y", "z"].iter().all(|k| p[*k].is_number())) else { return Ok(()); };
-    let at = |v: &Value, k: &str| v[k].as_f64().unwrap_or(f64::NAN);
-    for (op, args) in calls.iter().filter(|(op, _)| *op == "mc.goto") {
-        if !["x", "y", "z"].iter().all(|k| args[*k].is_number()) { continue; }
-        let d = ((at(args, "x") - at(origin, "x")).powi(2) + (at(args, "y") - at(origin, "y")).powi(2) + (at(args, "z") - at(origin, "z")).powi(2)).sqrt();
-        if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
-            return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
         }
     }
     Ok(())
@@ -637,22 +525,4 @@ fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
         }
     }
     out
-}
-/// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
-/// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
-/// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
-/// stairs, instead of burning the episode on a build the independent verifier will refuse.
-/// A lone first tread stays admissible (single-placement flights start with one).
-fn isolated_stairs(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
-    let stair = |op: &str, a: &Value| op == "mc.place" && a["block"].as_str().is_some_and(|b| b.ends_with("_stairs"));
-    let at = |a: &Value| -> Option<[i64; 3]> { Some([a["x"].as_i64()?, a["y"].as_i64()?, a["z"].as_i64()?]) };
-    let mut treads: Vec<[i64; 3]> = crate::status::confirmed_treads(job).unwrap_or_default().into_iter().collect();
-    for t in calls.iter().filter(|(op, a)| stair(op, a)).filter_map(|(_, a)| at(a)) {
-        if let Some(n) = treads.iter().find(|n| n[1] == t[1] && (n[0] - t[0]).abs() + (n[2] - t[2]).abs() == 1) {
-            return Err(format!("stairs_flat: stairs at ({},{},{}) sits level beside the stairs at ({},{},{}); flight treads rise one block per block along. Build each connection with one build_plan stairs step (clear_headroom true, rise equal to the floor-to-floor distance), not single stairs placements", t[0], t[1], t[2], n[0], n[1], n[2]));
-        }
-        treads.push(t);
-    }
-    Ok(())
 }

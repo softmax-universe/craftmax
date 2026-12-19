@@ -9,7 +9,7 @@ mod requirements;
 pub use requirements::BlockRequirement;
 pub use status::intent_status;
 use status::completion_status;
-mod actor; mod bench; mod fountain; mod tree; mod spatial;
+mod actor; mod spatial;
 mod fast_policy;
 use dispatch::dispatch_next;
 use coglet_guest_rust::{Context, Event, Host, HostError, LlmRequest, coglet};
@@ -118,6 +118,9 @@ struct Job {
     #[serde(default)]
     parcel_workers: bool,
     rounds: u64,
+    /// Consecutive planner rounds whose whole action batch was `mc.query` only.
+    #[serde(default)]
+    query_rounds: u64,
     #[serde(default)]
     model_errors: u64,
     #[serde(default)]
@@ -254,7 +257,7 @@ fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
 mod steering;
-use steering::{apply_steer, STEER_REPLACE};
+use steering::apply_steer;
 pub use geometry::{skill, skill_with_memory};
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
@@ -585,6 +588,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 advertised_ops,
                 parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
+                query_rounds: 0,
                 model_errors: 0,
                 validation_errors: vec![],
                 model: None,
@@ -673,14 +677,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                         return Ok(());
                     }
                     goal_stack::clear(s, false);
-                    let tree = reason.starts_with("tree_incomplete");
-                    let (status, speech) = if tree { ("needs_help", "The tree is still incomplete and I could not finish it.") }
-                        else { ("refused", "I couldn't use that plan. No further actions were sent.") };
+                    let (status, speech) = ("refused", "I couldn't use that plan. No further actions were sent.");
                     if concurrent::terminal(ctx, &mut job, status, speech)? { s.active = Some(job); }
-                    else if tree { s.settled = Some(job); }
                     return Ok(());
                 }
             };
+            if validation::query_only(&call) { job.query_rounds += 1; } else { job.query_rounds = 0; }
             let resume_answer = !s.goal_stack.is_empty() && decision.resume_suspended == Some(true) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done));
             let readonly_lookup_for_resume = !s.goal_stack.is_empty() && !call.is_empty() && call.iter().all(|(op, _)| *op == "mc.query" || op.starts_with("kb."));
             if resume_answer { return goal_stack::finish_resume_answer(ctx, s, job, &decision); }
