@@ -24,6 +24,13 @@ export const NON_BLACKSMITH_ALLOWLIST = new Set([
   'pip-e2e.yml:live',
 ]);
 
+// Switchable runner form: `${{ vars.CI_RUNNER_<N>VCPU || 'ubuntu-24.04' }}`. Default (variable unset) is GitHub-hosted
+// ubuntu-24.04; setting the repo variable to blacksmith-<N>vcpu-ubuntu-2404 flips the job back to Blacksmith.
+export function isSwitchableRunsOn(runsOn) {
+  return typeof runsOn === 'string'
+    && /^\$\{\{\s*vars\.CI_RUNNER_\d+VCPU\s*\|\|\s*'(ubuntu-24\.04|blacksmith-\d+vcpu-ubuntu-2404)'\s*\}\}$/.test(runsOn);
+}
+
 const PR_EVENTS = new Set(['pull_request', 'pull_request_target', 'merge_group']);
 
 function extractTriggers(onField) {
@@ -134,8 +141,8 @@ export function checkWorkflows(workflowsDir) {
       // Runner policy across ALL workflows.
       if (!NON_BLACKSMITH_ALLOWLIST.has(key)) {
         const runsOn = job['runs-on'];
-        if (runsOn !== 'ubuntu-24.04' && (typeof runsOn !== 'string' || !/^blacksmith-[a-z0-9-]+$/.test(runsOn))) {
-          errors.push(`${key}: runs-on must be ubuntu-24.04 or a literal Blacksmith runner (got ${JSON.stringify(runsOn)})`);
+        if (runsOn !== 'ubuntu-24.04' && !isSwitchableRunsOn(runsOn) && (typeof runsOn !== 'string' || !/^blacksmith-[a-z0-9-]+$/.test(runsOn))) {
+          errors.push(`${key}: runs-on must be ubuntu-24.04, a literal Blacksmith runner, or \${{ vars.CI_RUNNER_<N>VCPU || 'ubuntu-24.04' }} (got ${JSON.stringify(runsOn)})`);
         }
       }
 
