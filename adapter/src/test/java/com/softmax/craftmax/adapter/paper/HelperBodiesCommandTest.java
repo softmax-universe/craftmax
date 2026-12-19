@@ -934,8 +934,7 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
 
     @Test void gotoHudSuppressesBubbleForAnyTarget() {
         assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
-        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));assertEquals("",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
         assertEquals("Working",HelperHud.describeAction(new Action("g","mc.place","h_1",5,Map.of("block","minecraft:stone"))));
     }
 
