@@ -1,0 +1,19 @@
+name: Colympics deep-dive offline floor
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  deep-dive-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Trusted-layout floor regressions (not Paper qualification)
+        run: node --test evals/colympics/deep-dive-score.test.mjs
