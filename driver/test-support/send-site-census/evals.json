@@ -11600,6 +11600,14 @@
       }
     ]
   },
+  "evals/village-challenges/tally.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "1e6cc2517e6c081042af9b453c5ee911a5d54c57a305737ab218114e105e94ff",
+    "callsSignature": "348982cc1501663f8f245490210cc2b95727274abe53011391e837537ebcc1bf",
+    "callCount": 59,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/villager/build-mind-recordings.mjs": {
     "classification": "fixture-only",
     "executableSignature": "04b2334fde8f3e90a2639e602d54edb685b5317bc606e804ffb499b8d4fed6cc",
