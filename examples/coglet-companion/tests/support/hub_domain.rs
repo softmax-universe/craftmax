@@ -50,7 +50,9 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
         }
         let body = json!({"choices":[{"message":{"role":"assistant","content":
             json!({"route":"answer","concierge_reply":"Hello from Pip."}).to_string()
-        },"finish_reason":"stop"}]})
+        },"finish_reason":"stop"}],
+            "usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}
+        })
         .to_string();
         request.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
         model
