@@ -22,6 +22,8 @@ class ProvenanceGuardTest {
     private BlockWorld world(ProvenanceLedger ledger, Block target, boolean ownerOnline) {
         World w = mock(World.class); Mob mob = mock(Mob.class);
         when(mob.getWorld()).thenReturn(w);
+        when(mob.isValid()).thenReturn(true);
+        when(w.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(mob.getLocation()).thenReturn(new Location(w, 0, 64, 0));
         when(mob.getEyeLocation()).thenReturn(new Location(w, 0.5, 64.5, 0.5));
         when(w.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);

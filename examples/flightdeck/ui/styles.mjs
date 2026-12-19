@@ -76,12 +76,8 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #input { width:100%; min-width:80px; background:var(--base); padding:5px 8px }
 .primary { background:#286052; border-color:#45766a; color:#f2fbf8; font-weight:500; padding:4px 10px }
 .primary:hover { background:#307261; border-color:var(--accent) }
-.voice-bar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:12px }
-.voice-bar button { font-size:12px; padding:2px 8px }
-#voice-subtitle { font-size:12px; color:#87d8ed; min-height:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-#voice-subtitle:empty { display:none }
 .composer-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:11px; color:var(--muted) }
-#admission:empty,#voice-status:empty { display:none }
+#admission:empty { display:none }
 #instrument-rack { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:var(--panel) }
 #current-work { flex:none; padding:8px 12px; display:grid; gap:4px; border-bottom:1px solid var(--line); background:var(--panel) }
 #current-work .work-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
@@ -136,6 +132,10 @@ canvas { display:block; border-radius:6px; background:#0b1219; border:1px solid 
 .repeat-pill { flex:none; font-size:11px; padding:0 6px; border-radius:999px; background:var(--raised); color:var(--accent); border:1px solid #2b5955 }
 .kb-grid { display:grid; gap:6px; margin-top:4px }
 .kb-card { padding:7px 9px; border-radius:6px; background:var(--base); border:1px solid var(--line); display:grid; gap:2px }
+#settings-form { display:grid; gap:14px; margin-top:14px }
+.setting-row { display:grid; gap:6px; min-width:0 }
+.setting-row input, .setting-row select { width:100%; min-width:0; box-sizing:border-box }
+#settings-status { min-height:1.5em }
 details summary { cursor:pointer; color:var(--muted); font-size:12px; font-weight:500 }
 details[open] summary { margin-bottom:6px; color:var(--text) }
 `;

@@ -22,6 +22,8 @@ class BlockWorldTest {
     @Test void candidateObservationUsesHypotheticalEyeAndBothReachGatesWithoutMoving() {
         World world=mock(World.class);Mob mob=mock(Mob.class);
         when(mob.getWorld()).thenReturn(world);
+        when(mob.isValid()).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(mob.getLocation()).thenReturn(new Location(world,20,64,0));
         when(mob.getEyeHeight()).thenReturn(.4);
         when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
@@ -63,6 +65,8 @@ class BlockWorldTest {
     @Test void candidateClaimAndHeightRefusalsPrecedeAnyTargetWorldRead() {
         World world=mock(World.class);Mob mob=mock(Mob.class);
         when(mob.getWorld()).thenReturn(world);
+        when(mob.isValid()).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
         var port=new BlockWorld(null,mob,null,()->null,loc->false,UUID::toString,id->"adult",null,null,null);
         for(int y:List.of(64,400)) {

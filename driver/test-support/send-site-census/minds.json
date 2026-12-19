@@ -1602,6 +1602,58 @@
       }
     ]
   },
+  "minds/memory/episodic-audit.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "cda88139e78b6a73744c39e6c060c21bf753577632f44f85dcf291a97113acfa",
+    "callsSignature": "361c1bb982fae8eed33b24eb90a83cfc984e9d079edd4ed08d7408fbdf0ea70f",
+    "callCount": 92,
+    "sendSites": [
+      {
+        "context": "<module>/runAuditCLI",
+        "callee": "process.stdout.write",
+        "type": "CallExpression",
+        "signature": "0655ea85f8fa6432198a99990a303834deb3549fa9d6ad1527b25b6e3fea8e39"
+      },
+      {
+        "context": "<module>/runAuditCLI",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "d31c4e6cc9eff0168a57880c863df7bf28c38d4103377b635d36dc68334235d2"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/memory/index.js",
+        "signature": "31a63f45db67160e386e7d20687660b8a6a2298e75972a64a1b50ae696a40b77"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./privacy.js",
+        "target": "minds/memory/privacy.js",
+        "signature": "eb8de91871a9e98a1254abc5ad85e907b874398646b808801c4e59e309f9243d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./reflections.js",
+        "target": "minds/memory/reflections.js",
+        "signature": "a8ed898b112837557ea5f5ab8bc38e489196f2d58e4a6e1717c5f9bd9dbab58b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "a4cb6543ea498ae218b410d1c790d23c317549f10f75eee89f434cdddc4f8e57"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "minds/memory/hypotheses.js": {
     "classification": "reviewed-runtime",
     "executableSignature": "d022fd55aaae19185b9c828424cc2fe6491184d0f2f360fd437c839f591e6735",

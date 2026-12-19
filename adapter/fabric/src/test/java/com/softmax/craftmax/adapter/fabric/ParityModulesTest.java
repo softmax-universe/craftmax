@@ -411,6 +411,72 @@ class ParityModulesTest {
         return w;
     }
     Action survival(String op,Map<String,Object> args){return new Action("surv",op,b.helper.id(),30,args);}
+    @Test void sealLiquidUsesProtectionAndConsumesExactlyOneCarriedBlock(){
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.WATER.defaultBlockState());
+        f.hand.set(new ItemStack(Items.DIRT,2));f.allowed(false);
+        var port=new FabricSurvival(b).hazards();var cell=new HazardWork.Cell(1,64,0);
+        assertEquals("protected",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertTrue(w.get(at).is(Blocks.WATER));assertEquals(2,f.hand.get().getCount());
+        f.allowed(true);
+        assertEquals("sealed",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertTrue(w.get(at).is(Blocks.DIRT));assertEquals(1,f.hand.get().getCount());
+        assertEquals("target_changed",port.seal(cell,"minecraft:water","minecraft:dirt",()->true).code());
+        assertEquals(1,f.hand.get().getCount());verify(f.level,times(1)).setBlock(any(),any(),anyInt());
+    }
+    @Test void sealLiquidRechecksCancellationAfterProtectionCallback(){
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.LAVA.defaultBlockState());
+        f.hand.set(new ItemStack(Items.DIRT,2));var active=new AtomicBoolean(true);
+        doAnswer(i->{active.set(false);return true;}).when(b).useAllowed(any(),any());
+        var result=new FabricSurvival(b).hazards().seal(new HazardWork.Cell(1,64,0),"minecraft:lava","minecraft:dirt",active::get);
+        assertEquals("interrupted",result.code());assertTrue(w.get(at).is(Blocks.LAVA));
+        assertEquals(2,f.hand.get().getCount());verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void escapeLiquidRequiresDrySupportedHeadroomAndLoadedDestination(){
+        var w=world();var feet=new BlockPos(1,64,0);var cell=new HazardWork.Cell(1,64,0);
+        var port=new FabricSurvival(b).hazards();w.put(feet.below(),Blocks.STONE.defaultBlockState());
+        assertTrue(port.dryStand(cell,()->true));
+        w.put(feet,Blocks.WATER.defaultBlockState());assertFalse(port.dryStand(cell,()->true));
+        w.remove(feet);w.put(feet.above(),Blocks.STONE.defaultBlockState());assertFalse(port.dryStand(cell,()->true));
+        w.remove(feet.above());w.remove(feet.below());assertFalse(port.dryStand(cell,()->true));
+        w.put(feet.below(),Blocks.STONE.defaultBlockState());assertFalse(port.dryStand(cell,()->false));
+        when(f.level.hasChunkAt(feet)).thenReturn(false);clearInvocations(f.level);
+        assertFalse(port.dryStand(cell,()->true));assertNull(port.observe(cell,()->true));
+        verify(f.level,never()).getBlockState(feet);
+    }
+    @Test void veinActionUsesTimedNativeDigsAndStopsAtCount() {
+        var w=world();var first=new BlockPos(1,64,0);var next=new BlockPos(2,65,1);
+        w.put(first,Blocks.DIRT.defaultBlockState());w.put(next,Blocks.DIRT.defaultBlockState());
+        var action=survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0,"max",1));
+        var work=new FabricVeinWork(b,action);
+        assertNull(work.tick(0,()->true));assertTrue(w.get(first).is(Blocks.DIRT));
+        var done=work.tick(10000,()->true);
+        assertEquals("vein_mined",done.code());assertTrue(w.get(first).isAir());assertTrue(w.get(next).is(Blocks.DIRT));
+        assertEquals(1,((List<?>)done.evidence().get("changed")).size());
+    }
+    @Test void veinActionExpandsDiagonallyButNeverOutsideRadius() {
+        var w=world();var first=new BlockPos(1,64,0);var diagonal=new BlockPos(2,65,1);var far=new BlockPos(3,66,2);
+        for(var at:List.of(first,diagonal,far))w.put(at,Blocks.DIRT.defaultBlockState());
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0,"radius",1)));
+        Result done=null;for(int i=0;i<10 && done==null;i++)done=work.tick(i*10000,()->true);
+        assertNotNull(done);assertEquals("vein_mined",done.code());assertTrue(w.get(first).isAir());assertTrue(w.get(diagonal).isAir());assertTrue(w.get(far).is(Blocks.DIRT));
+    }
+    @Test void veinActionNeverReadsUnloadedOrUnclaimedTargets() {
+        var at=new BlockPos(1,64,0);when(f.level.hasChunkAt(at)).thenReturn(false);
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        clearInvocations(f.level);assertEquals("failed",work.tick(0,()->true).status());
+        verify(f.level,never()).getBlockState(at);verify(f.level,never()).setBlock(any(),any(),anyInt());
+        when(f.level.hasChunkAt(at)).thenReturn(true);doReturn(false).when(b).claimed(at);
+        work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        clearInvocations(f.level);assertEquals("failed",work.tick(0,()->true).status());
+        verify(f.level,never()).getBlockState(at);verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void veinActionCancellationClearsCracksAndNeverCommits() {
+        var w=world();var at=new BlockPos(1,64,0);w.put(at,Blocks.DIRT.defaultBlockState());
+        var work=new FabricVeinWork(b,survival("mc.vein_mine",Map.of("x",1,"y",64,"z",0)));
+        assertNull(work.tick(0,()->true));work.cancel();assertNull(work.tick(10000,()->true));
+        assertTrue(w.get(at).is(Blocks.DIRT));verify(f.level,never()).setBlock(any(),any(),anyInt());
+        verify(f.level,atLeastOnce()).destroyBlockProgress(anyInt(),eq(at),eq(-1));
+    }
     @Test void veinBfsIsBoundedByRadiusAndCountAndConnectivity(){
         var ore=new HashSet<BlockPos>();
         for(int i=0;i<20;i++)ore.add(new BlockPos(i,64,0));          // a line leaving the radius
@@ -456,6 +522,20 @@ class ParityModulesTest {
         assertNull(done==null?null:done.status().equals("done")?null:done.code(),String.valueOf(done));
         assertTrue(w.get(ripe).isAir());assertEquals(3,w.get(young).getValue(CropBlock.AGE));
         assertEquals(1,done.evidence().get("harvested"));assertEquals(0,done.evidence().get("replanted"));
+    }
+    @Test void doorwayFallbackNeverReadsUnloadedOrUnclaimedCells(){
+        var ahead=new BlockPos(1,64,0);
+        when(f.level.noCollision(any(),any(AABB.class))).thenReturn(false);
+        for(boolean unloaded:List.of(true,false)) {
+            when(f.level.hasChunkAt(ahead)).thenReturn(!unloaded);
+            var opened=new AtomicInteger();
+            var nav=new FabricGroundNavigation(f.entity,v->unloaded || v.x()<1,at->{opened.incrementAndGet();return true;});
+            clearInvocations(f.level,f.entity);
+            nav.tick(new Vec3(3.5,64,.5),.1,0,()->true);
+            verify(f.level,never()).getBlockState(ahead);
+            verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+            assertEquals(0,opened.get());
+        }
     }
     @Test void navigationOpensClosedDoorwayThenWalksThrough(){
         var w=world();var door=new BlockPos(1,64,0);

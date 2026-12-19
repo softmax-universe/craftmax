@@ -113,3 +113,10 @@ export function result(response,status,code) {
   assert.equal(response.result.code,code);
   return response.result.evidence;
 }
+// Adapters that advertise auto_approach_block walk a single out-of-reach mc.place/mc.dig into
+// reach themselves, so the first call returns placed instead of out_of_reach (reach/LOS guards intact).
+export const autoApproach = f => f.data?.capabilities?.auto_approach_block === true;
+export function assertOnlyChange(result, p, block) {
+  assert.equal(result.code, 'placed', JSON.stringify(result));
+  assert.deepEqual(result.evidence?.changed?.map(c => ({ pos: c.pos, to: c.to })), [{ pos: { x: p.x, y: p.y, z: p.z }, to: block }], JSON.stringify(result));
+}

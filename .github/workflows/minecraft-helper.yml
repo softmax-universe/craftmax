@@ -1,16 +1,26 @@
 name: minecraft-helper
 on:
-  pull_request:
   push:
     branches: [main]
+    paths:
+      - 'coglets/minecraft-helper/**'
+      - 'driver/**'
+      - 'connector/**'
+      - 'minds/**'
+      - 'spec/**'
+      - '.github/workflows/minecraft-helper.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   minecraft-helper-offline:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a
+        with:
+          workspaces: coglets/minecraft-helper
       - uses: actions/setup-node@v4
         with:
           node-version: 22

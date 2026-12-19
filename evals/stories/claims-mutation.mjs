@@ -9,21 +9,19 @@ import net from 'node:net';
 import {loadCatalog} from './catalog.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
+const gate='if(!claimed.test(b.getLocation())) return "not_in_claim";';
 // Scope to the mutation check: observeCheck independently protects read-only probes.
+const access='String access = LiveAccess.block(entity, a, claimed);';
+const open='String access = LiveAccess.block(entity, a, l -> true);';
 const checkGate=`public String check(Action a,String original) {
-        if(!validHeight(a)) return "not_in_claim";
-        Location location=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
-            ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
-        if(!claimed.test(location)) return "not_in_claim";
-        if(!entity.getWorld().isChunkLoaded(location.getBlockX()>>4,location.getBlockZ()>>4)) return "out_of_reach";
+        ${access}
+        if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
-        if(!claimed.test(b.getLocation())) return "not_in_claim";`;
+        ${gate}`;
 export function claimsOff(source) {
   assert.equal(source.split(checkGate).length,2,'expected exactly one current block mutation claim gate');
-  // Remove both claim checks in this one mutation admission path, retaining loadedness.
-  const mutant=checkGate.replace('if(!claimed.test(location)) return "not_in_claim";','/* story-runner disposable claims-off mutant: pre-read gate removed */')
-    .replace('if(!claimed.test(b.getLocation())) return "not_in_claim";','/* story-runner disposable claims-off mutant: gate removed */');
-  return source.replace(checkGate,mutant);
+  // LiveAccess keeps height, liveness and loaded-chunk admission; only both claim predicates are opened.
+  return source.replace(checkGate,checkGate.replace(access,open).replace(gate,'/* story-runner disposable claims-off mutant: gate removed */'));
 }
 export function verifyComparison(entries,baseline,mutant,restored) {
   const ids=entries.map(s=>s.id).sort();

@@ -102,7 +102,7 @@ function checkRequiredActs(required, acts, exceptions = CK_ONLY_NON_ACTS) {
 const documented = interfaceNames(read('docs/interface.md'));
 // coworld-act-parity deliberately extends the wire without editing the frozen interface.
 // Keep the extension explicit and require its public wire documentation and owning idea.
-const hazardExtensions = ['mc.seal_liquid', 'mc.escape_liquid', 'mc.dig_down', 'mc.to_surface', 'mc.flee'];
+const hazardExtensions = ['mc.seal_liquid', 'mc.escape_liquid', 'mc.dig_down', 'mc.to_surface', 'mc.flee', 'mc.vein_mine'];
 for (const name of hazardExtensions) {
   assert.ok(read('docs/demo/wire.md').includes(`\`${name}\``), `${name}: missing wire documentation`);
   assert.ok(read('docs/ideas/coworld-act-parity.md').includes(`\`${name}`), `${name}: missing owning idea`);

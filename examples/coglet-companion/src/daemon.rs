@@ -17,9 +17,15 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
+mod face;
+mod habit;
 mod ingress;
 mod obs_sync;
 mod pcm;
+pub(crate) mod settings;
+
+#[path = "restore_control.rs"]
+mod restore_control;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -71,6 +77,12 @@ enum Command {
     },
     #[serde(skip)]
     Health,
+    CreativeRestore {
+        turn: String,
+        job_id: String,
+        task_id: String,
+        part_id: Option<String>,
+    },
     /// Existing typed JSONL envelope, same source/kind/commit validation.
     Guest {
         request: Value,
@@ -92,17 +104,19 @@ struct Work {
 }
 #[derive(Clone)]
 pub(crate) struct Api {
-    telemetry: crate::telemetry::Shared,
+    pub(crate) settings: settings::SettingsStore,
+    pub(super) telemetry: crate::telemetry::Shared,
     tx: crate::mailbox::OwnerTx<Work>,
-    events: broadcast::Sender<Value>,
+    pub(super) events: broadcast::Sender<Value>,
     fabric: Option<Fabric>,
     rcon: Option<crate::rcon::RconHud>,
     last_hud_partial: std::sync::Arc<
         std::sync::Mutex<Option<(String, Option<String>, String, std::time::Instant)>>,
     >,
     authority: String,
-    paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub(super) paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
     control: std::sync::Arc<tokio::sync::Mutex<()>>,
+    face: face::Face,
 }
 impl Api {
     pub(crate) async fn product_event(
@@ -157,7 +171,7 @@ impl Api {
             .map_err(|_| "daemon owner exited; effects uncertain")?
     }
 
-    async fn submit(&self, command: Command) -> Result<Value> {
+    pub(super) async fn submit(&self, command: Command) -> Result<Value> {
         let (reply, rx) = oneshot::channel();
         let is_control = matches!(
             &command,
@@ -285,7 +299,15 @@ async fn command(
         }
         return response(result);
     }
-    let result = if let Command::FabricAction {
+    let result = if let Command::CreativeRestore {
+        turn,
+        job_id,
+        task_id,
+        part_id,
+    } = &command
+    {
+        restore_control::run(&api, turn, job_id, task_id, part_id).await
+    } else if let Command::FabricAction {
         method,
         body,
         args,
@@ -317,34 +339,6 @@ async fn command(
         api.submit(command).await
     };
     response(result)
-}
-async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    match api
-        .telemetry
-        .lock()
-        .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.overview())
-    {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => response(Err(e)),
-    }
-}
-async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    match api
-        .telemetry
-        .lock()
-        .map_err(|_| "inspection poisoned".to_string())
-        .and_then(|t| t.traces())
-    {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => response(Err(e)),
-    }
 }
 async fn health(State(api): State<Api>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &api) {
@@ -570,6 +564,7 @@ impl Owner {
                 Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
+            Command::CreativeRestore { .. } => Err("restore must use the control endpoint".into()),
             Command::Guest { request } => {
                 let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
                 if matches!(
@@ -587,10 +582,20 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
+                        // Custom endpoints may not serve the default Fast model.
+                        // Opt them in only with an explicit Fast model override.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
                         (
                             turn,
                             "user.request",
-                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                            json!({"intent":text,"fast_concierge":fast}),
                         )
                     }
                     Command::Steer { turn, text } => {
@@ -813,6 +818,7 @@ fn publish(
                 }
                 emit(kind, projection);
             }
+            projection.publish_undo_if_report(events, journal);
         }
     }
 }
@@ -946,15 +952,22 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let (face,face_host)=face::start(&pump_root,&telemetry,&events).await?;
+        let face_pairing=telemetry.lock().map(|t|t.face_pairing.clone()).unwrap_or_default();
+        let api=Api { face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        if let Some((host,inbound))=face_host { face::spawn(api.clone(),host,inbound); }
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
+            .route("/api/settings",get(settings::get_settings).post(settings::post_settings).layer(DefaultBodyLimit::max(8192)))
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
-        println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
+            .route("/api/habit",post(habit::habit))
+            .route("/api/presence",get(face::presence)).route("/api/presence/probe",post(face::probe)).route("/api/voice/tts",post(face::tts)).route("/api/overview",get(ingress::overview)).route("/api/trace",get(ingress::trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+        let mut ready=json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION});
+        if !face_pairing.is_null() { ready["face_pairing"]=face_pairing; }
+        println!("{ready}");
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;
         axum::serve(listener,app).await.map_err(|e| e.to_string())

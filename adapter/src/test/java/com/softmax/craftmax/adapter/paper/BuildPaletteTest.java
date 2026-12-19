@@ -45,6 +45,8 @@ class BuildPaletteTest {
         Block target = mock(Block.class), support = mock(Block.class);
         var location = new Location(world, 0.5, 78.5, 0.5);
         when(mob.getWorld()).thenReturn(world);
+        when(mob.isValid()).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(mob.getLocation()).thenReturn(location);
         when(mob.getEyeLocation()).thenReturn(location);
         var equipment = mock(EntityEquipment.class);

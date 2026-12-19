@@ -38,7 +38,9 @@ pub(super) async fn helper(
         .map_err(|_| "inspection poisoned".to_string())
         .and_then(|mut telemetry| {
             old_body = telemetry.selected.as_str().map(str::to_owned);
-            telemetry.select(&selection.body)
+            telemetry.select(&selection.body)?;
+            telemetry.publish_undo(&api.events);
+            Ok(())
         });
     match result {
         Ok(()) => {
@@ -149,7 +151,7 @@ pub(super) async fn hud(
     }
 }
 
-pub(super) fn transcribe(wav: Bytes) -> Result<String> {
+pub(super) fn transcribe(wav: Bytes, model: String) -> Result<String> {
     let endpoint = if let Some(endpoint) = non_empty_env("CRAFTMAX_MODEL_URL") {
         let base = endpoint
             .strip_suffix("/chat/completions")
@@ -166,7 +168,7 @@ pub(super) fn transcribe(wav: Bytes) -> Result<String> {
     let mut transport = WavTranscriber::new(
         WavTranscriberConfig {
             endpoint,
-            model: "whisper-1".into(),
+            model,
             secret_name: "craftmax-model".into(),
             max_wav_bytes: 24_000_000,
             timeout: Duration::from_secs(50),
@@ -355,7 +357,8 @@ pub(super) async fn stt(State(api): State<Api>, headers: HeaderMap, wav: Bytes) 
     {
         return refusal(StatusCode::CONFLICT, error);
     }
-    let text = match tokio::task::spawn_blocking(move || transcribe(wav)).await {
+    let model = api.settings.active().wav_stt_model;
+    let text = match tokio::task::spawn_blocking(move || transcribe(wav, model)).await {
         Ok(Ok(text)) => text,
         Ok(Err(error)) => return refusal(StatusCode::SERVICE_UNAVAILABLE, error),
         Err(_) => {
@@ -527,6 +530,35 @@ pub(super) async fn chat(
                 .into_response()
         }
         Ok(_) => super::response(Err("owner did not commit admission; not retried".into())),
+        Err(e) => super::response(Err(e)),
+    }
+}
+
+pub(super) async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.overview())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => super::response(Err(e)),
+    }
+}
+pub(super) async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.traces())
+    {
+        Ok(v) => Json(v).into_response(),
         Err(e) => super::response(Err(e)),
     }
 }

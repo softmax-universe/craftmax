@@ -337,9 +337,9 @@
   },
   "driver/conformance/blocks-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "79416400130d88ed749535bb5cc38db70ca104df1bd21c282ce095038663b76a",
-    "callsSignature": "e4a41721c7aee28f9a4e65b2d16e18a789094fca15e8ac24f2a747e3a2f884cf",
-    "callCount": 84,
+    "executableSignature": "63685fff5fa009cc201dd1526a5e507e68a5f98434edebccfd7ca4b142672612",
+    "callsSignature": "90424ad3ffe998e68717da5d04419239aee8d6af2c0a2cf3e2afbe7daf7fdab1",
+    "callCount": 89,
     "sendSites": [
       {
         "context": "<module>/inventory/response",
@@ -407,9 +407,9 @@
   },
   "driver/conformance/claim-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "701a70088639a18d82ba0a202f4b9627114aa8e6279b9b53060b70fba1916716",
-    "callsSignature": "3e422238bd1a40ef5b9c24473670f4e387e28541ccc47a55b0269d2eabe40786",
-    "callCount": 11,
+    "executableSignature": "91529204b24abc5648fb4f10acb09b04953b5bc86718560d1b78bddb8dbdb69c",
+    "callsSignature": "214adbaef37f50c2a7ff8f88edf2199c9dbf5e1440a8f5268d4b37792a1eecef",
+    "callCount": 15,
     "sendSites": [],
     "imports": [
       {
@@ -4136,15 +4136,15 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b7103878ea54a43a82a64f68e73d2a2a75070458559c1227ac5bc903c9227f2b",
-    "callsSignature": "639ca45b4a7efcd7702229402222c2ed94cb91dec9e60036f0b80d35e2c63c5b",
-    "callCount": 353,
+    "executableSignature": "d2ed077ba7bb606c6671ccbd7e4f7531e875cd667698cf615906f534323903a3",
+    "callsSignature": "4142c6c1f1ea8b69a95ab38ed7f14203e32cbe6a75fbf5ac3fa7c01d56d80b46",
+    "callCount": 355,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
         "callee": "super.request",
         "type": "CallExpression",
-        "signature": "43cdd1961ac51c6470ed0154620bc7b481ed6b682cf3fb91fdcbbaa932ee31af"
+        "signature": "0a4732b2326ef4b9c10b2b1a4573f7f121b29ebf017ead35dfab53fae5f3e9ec"
       },
       {
         "context": "<module>/AgentSession/mcpFence/r",

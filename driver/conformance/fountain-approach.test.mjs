@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fixture, serverPos } from './fixture.mjs';
-import { blockViews } from './blocks-fixture.mjs';
+import { blockViews, autoApproach, assertOnlyChange } from './blocks-fixture.mjs';
 
 test('fountain pedestal remains reachable below a completed upper bowl', async t => {
   const f = await fixture(t);
@@ -12,9 +12,18 @@ test('fountain pedestal remains reachable below a completed upper bowl', async t
   for (const p of [{ x: 3, y: 82, z: 0 }, { x: 5, y: 82, z: 0 },
     { x: 1, y: 82, z: 0 }, { x: 3, y: 82, z: 2 }, { x: 3, y: 82, z: -2 }]) {
     await f.r.run(`tp ${f.e.uuid} ${p.x} ${p.y} ${p.z}`);
+    if (autoApproach(f)) {
+      // The adapter approaches by itself and must still not break the completed upper tier.
+      await f.r.run('setblock 3 80 0 air');
+      const result = await act('mc.place', args);
+      assertOnlyChange(result, args, args.block);
+      assert.match(await f.r.run('execute if block 3 81 0 stone_bricks'), /Test passed/);
+      continue;
+    }
     const result = await act('mc.place', args);
     assert.equal(result.code, 'out_of_reach', JSON.stringify({ p, result }));
   }
+  if (autoApproach(f)) { await blockViews(f, args, args.block); return; }
   await f.r.run(`tp ${f.e.uuid} 8 80 0`);
   const moved = await act('mc.goto', { x: 5, y: 79, z: 0, r: 1 });
   assert.equal(moved.code, 'arrived', JSON.stringify(moved));

@@ -4,22 +4,27 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { daemonHTML } from '../coglet-router.mjs';
 
-function browser({ dom = false } = {}) {
-  const nodes = new Map(), spoken = [], requests = [];
+function browser({ dom = false, response, savedTab } = {}) {
+  const nodes = new Map(), requests = [];
   const node = id => {
     if (!nodes.has(id)) {
       const calls = [], handlers = {};
       const context = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]), set: () => true });
-      nodes.set(id, { ...(dom ? element() : {}), textContent: '', value: '', width: 900, height: 420, calls, handlers,
+      nodes.set(id, { ...(dom ? element() : plain()), textContent: '', value: '', width: 900, height: 420, calls, handlers,
         getContext: () => context, setPointerCapture() {},
         addEventListener(type, callback) { handlers[type] = callback; } });
     }
     const result = nodes.get(id);
-    if (dom && !Object.getOwnPropertyDescriptor(result, 'textContent').get) {
-      Object.defineProperty(result, 'textContent', Object.getOwnPropertyDescriptor(element(), 'textContent'));
+    if (!Object.getOwnPropertyDescriptor(result, 'textContent').get) {
+      Object.defineProperty(result, 'textContent', Object.getOwnPropertyDescriptor(dom ? element() : plain(), 'textContent'));
     }
     return result;
   };
+  const plain = () => ({
+    children: [], append(child) { this.children.push(child); },
+    get textContent() { return this.text ?? ''; },
+    set textContent(value) { this.text = value; this.children.length = 0; }
+  });
   const element = () => ({
     children: [], style: { setProperty() {} }, attributes: {}, addEventListener() {},
     setAttribute(key, value) { this.attributes[key] = value; },
@@ -35,11 +40,12 @@ function browser({ dom = false } = {}) {
     emit(type, value) { this.listeners[type]?.({ data: JSON.stringify(value) }); }
     close() {}
   }
-  const html = daemonHTML(() => ({ start() {}, stop() {}, cancel() {}, reply(value) { spoken.push(value); } }));
+  const html = daemonHTML();
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
   const deck = vm.runInNewContext(script, {
-    spoken, window: { EventSource, crypto: { randomUUID }, addEventListener() {} },
-    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : {}) }, fetch: (...args) => { requests.push(args); throw Error('No telemetry requests allowed'); }
+    window: { EventSource, crypto: { randomUUID }, addEventListener() {},
+      localStorage: { getItem: key => key === 'craftmax.deck.tab' ? savedTab : null, setItem() {} } },
+    document: { getElementById: node, ...(dom ? { createElement: element, createTextNode: text => ({ textContent: text }) } : { createElement: () => node(randomUUID()) }) }, fetch: (...args) => { requests.push(args); if (response) return response(...args); throw Error('No telemetry requests allowed'); }
   });
   const event = (type, data, sequence) => stream.emit('event', { type, data, sequence });
   const snapshot = (sequence, panels = {}, pid = 10) => stream.emit('snapshot', {
@@ -47,7 +53,7 @@ function browser({ dom = false } = {}) {
     panels: { memory: [], 'build-plan': [], spend: [], chat: [], ...panels },
     retention: { per_panel: 128, scope: 'daemon_process' }
   });
-  return { node, stream, event, snapshot, spoken, requests, deck };
+  return { node, stream, event, snapshot, requests, deck, html };
 }
 
 for (const type of ['action', 'build-plan']) {
@@ -114,7 +120,6 @@ test('full snapshot recovers all panels, fences sequences, resets process scope 
   assert.match(ui.node('memory-detail').textContent, /recovered/);
   assert.equal(ui.node('chat').textContent, '<b>retained</b>');
   assert.match(ui.node('spend-total').textContent, /unknown/);
-  assert.equal(ui.spoken.length, 0);
   ui.event('memory', { fact: 'duplicate' }, 5);
   ui.event('memory', { fact: 'new' }, 6);
   ui.event('memory', { fact: 'duplicate' }, 6);
@@ -124,7 +129,7 @@ test('full snapshot recovers all panels, fences sequences, resets process scope 
   assert.doesNotMatch(ui.node('memory').textContent, /stale/);
   ui.event('action', { capability: 'face.say', args: { text: 'once' } }, 7);
   ui.event('action', { capability: 'face.say', args: { text: 'once' } }, 7);
-  assert.equal(ui.spoken.length, 1);
+  assert.equal(ui.node('chat').textContent.split('once').length - 1, 1);
   ui.event('memory', { fact: 'gap' }, 9);
   assert.match(ui.node('connection').textContent, /incomplete/);
   ui.snapshot(9, { memory: ['repaired gap'] });
@@ -243,43 +248,31 @@ test('large native solid and hollow fills expand only a bounded spatial projecti
   }
 });
 
-test('daemon voice HUD displays a scoped subtitle without speech or commands', () => {
+test('served UI is a voice-free observer with a read-only Face presence pill', () => {
   const ui = browser();
-  ui.event('voice.hud', { text: 'Build a tower', state: 'partial', body: 'h_pip', scope: 'daemon_ui' }, 1);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tower');
-  ui.event('voice.hud', { text: 'Build a tall tower', state: 'final', body: 'h_pip', scope: 'daemon_ui' }, 2);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
-  ui.event('voice.hud', { text: 'foreign', scope: 'other' }, 3);
-  assert.equal(ui.node('voice-subtitle').textContent, 'Build a tall tower');
-  assert.equal(ui.spoken.length, 0);
+  assert.doesNotMatch(ui.html, /SpeechRecognition|speechSynthesis|voice-bar|id="ptt"|id="duplex"|voice-subtitle|\/api\/voice/);
+  assert.equal(ui.node('presence-pill').textContent, '');
+  ui.snapshot(1, {}, 10);
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
+  ui.stream.emit('snapshot', { revision: 'fixture', pid: 10, mode: 'resident', sequence: 2, presence: { face_present: true },
+    panels: { memory: [], 'build-plan': [], spend: [], chat: [] }, retention: { per_panel: 128, scope: 'daemon_process' } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: present');
+  ui.stream.emit('presence.changed', { data: { face_present: false } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
   assert.equal(ui.requests.length, 0);
-  ui.snapshot(4);
-  assert.equal(ui.node('voice-subtitle').textContent, '');
 });
 
-test('retained HUD restores after reconnect without speech, commands or cross-process leakage', () => {
+test('presence.changed SSE telemetry updates the pill and voice.hud is passive telemetry only', () => {
   const ui = browser();
-  const hud = text => ({ type: 'voice.hud', data: { text, state: 'final', body: 'h_pip', scope: 'daemon_ui' } });
-  ui.event('voice.hud', hud('before disconnect').data, 1);
-  ui.stream.emit('error');
-  ui.snapshot(3, { 'voice.hud': [hud('retained transcript')] });
-  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
-  assert.match(ui.node('connection').textContent, /recovered/);
-  ui.event('voice.hud', hud('duplicate').data, 3);
-  assert.equal(ui.node('voice-subtitle').textContent, 'retained transcript');
-  ui.event('voice.hud', hud('live update').data, 4);
-  assert.equal(ui.node('voice-subtitle').textContent, 'live update');
-  ui.snapshot(5, { 'voice.hud': [hud('older'), hud('')] });
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  ui.snapshot(6, { 'voice.hud': [{ text: 'foreign', scope: 'other' }] });
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  ui.snapshot(7, { 'voice.hud': [hud('bounded')] });
-  ui.snapshot(8, { 'voice.hud': Array(129).fill(hud('oversized')) });
-  assert.equal(ui.node('voice-subtitle').textContent, 'bounded');
-  assert.match(ui.node('connection').textContent, /incomplete/);
+  ui.snapshot(1);
+  ui.stream.emit('presence.changed', { type: 'presence.changed', data: { face_present: true } });
+  assert.equal(ui.node('presence-pill').textContent, 'Face: present');
+  ui.event('voice.hud', { text: 'Build a tower', state: 'partial', body: 'h_pip', scope: 'daemon_ui' }, 2);
+  ui.event('action', { capability: 'face.say', args: { text: 'On it now.' } }, 3);
+  assert.match(ui.node('chat').textContent, /On it now/);
+  assert.equal(ui.requests.length, 0);
   ui.snapshot(0, {}, 11);
-  assert.equal(ui.node('voice-subtitle').textContent, '');
-  assert.equal(ui.spoken.length, 0);
+  assert.equal(ui.node('presence-pill').textContent, 'Face: absent');
   assert.equal(ui.requests.length, 0);
 });
 
@@ -312,4 +305,191 @@ test('snapshot batches 128 build-plan and memory items into one flush and compac
   assert.match(ui.node('events').textContent, /"scan_count":400/);
   assert.match(ui.node('events').textContent, /"type":"event"/);
   assert.equal(ui.requests.length, 0);
+});
+
+test('Creative undo controls consume only daemon ledger snapshots and never infer authority', () => {
+  const ui = browser(), box = ui.node('creative-undo');
+  ui.snapshot(1);
+  assert.equal(box.hidden, true);
+  ui.stream.emit('snapshot', { pid: 10, sequence: 2, panels: {}, creative_undo: {
+    cells: 2, limit: 4096, overflow: true, parts: [{ key: { job: 'j', task: 't', part: 'roof' }, terminal: true, cells: 2, unknown: 1, attempted: 0 }]
+  }});
+  assert.equal(box.hidden, false);
+  assert.match(box.children[0].textContent, /unknown cells skipped.*cap reached/);
+  const buttons = [...box.children[1].children, ...ui.node('undo-tasks').children[0].children];
+  assert.deepEqual(buttons.map(b => b.textContent), ['Revert Part', 'Undo Task']);
+  assert.ok(buttons.every(b => !b.disabled));
+  assert.equal(ui.requests.length, 0);
+  ui.snapshot(3);
+  assert.equal(box.hidden, true);
+});
+
+test('overlapping parts can be blocked while the whole task remains restorable', () => {
+  const ui = browser();
+  const parts = ['A', 'B'].map(part => ({
+    key: { job: 'j', task: 't', part }, terminal: true, cells: 1,
+    restorable: 0, task_restorable: 1, unknown: 0, attempted: 0
+  }));
+  ui.snapshot(1);
+  ui.event('creative.undo', { creative_undo: { body: 'h_pip', cells: 3, limit: 4096, parts } });
+  const lines = ui.node('creative-undo').children;
+  assert.equal(lines[1].children[0].disabled, true);
+  assert.equal(lines[2].children[0].disabled, true);
+  assert.equal(ui.node('undo-tasks').children[0].children[0].disabled, false);
+});
+
+test('live Creative work, part request, confirmed voxel patch, task eligibility and capability loss', async () => {
+  const ui = browser({ response: () => ({ ok: true, json: async () => ({ ok: true, result: { restored: 1 } }) }) });
+  const box = ui.node('creative-undo');
+  const pos = { x: 1, y: 67, z: 3 };
+  const parts = ['Roof', 'Walls'].map(part => ({
+    key: { job: 'j', task: 't', part }, cells: 1, attempted: 0, unknown: 0, terminal: false
+  }));
+  const update = () => ui.event('creative.undo', { creative_undo: { body: 'h_pip', cells: 2, limit: 4096, parts } });
+  ui.snapshot(1);
+  ui.event('build-plan', { voxels: [pos, { ...pos, y: 65 }] });
+  update();
+  assert.equal(box.hidden, false);
+  assert.deepEqual(box.children[1].children.map(b => b.textContent), ['Revert Part']);
+  await box.children[1].children[0].handlers.click();
+  assert.equal(ui.requests.length, 1);
+  const [url, options] = ui.requests[0];
+  assert.equal(url, '/api/command');
+  const { turn, ...command } = JSON.parse(options.body);
+  assert.match(turn, /^[a-f0-9]{32}$/);
+  assert.deepEqual(command, { op: 'creative_restore', job_id: 'j', task_id: 't', part_id: 'Roof' });
+  assert.equal(ui.node('input').value, 'Re-steer Roof…');
+  assert.match(ui.node('build-summary').textContent, /2\/2/);
+  const restore = { pos, from: 'minecraft:oak_planks', to: 'minecraft:air' };
+  ui.event('build-plan', { source: 'actor', restore });
+  assert.match(ui.node('build-summary').textContent, /2\/2/);
+  ui.event('build-plan', { source: 'adapter', restore });
+  assert.match(ui.node('build-summary').textContent, /confirmed restores.*1\/1/);
+  ui.event('build-plan', { source: 'adapter', restore: { pos, to: 'minecraft:stone' } });
+  assert.match(ui.node('build-summary').textContent, /confirmed restores.*2\/2/);
+  parts.forEach(p => { p.terminal = true; });
+  parts[0].attempted = 1;
+  update();
+  const tasks = ui.node('undo-tasks').children.flatMap(row => row.children).filter(b => b.textContent === 'Undo Task');
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].disabled, false);
+  await tasks[0].handlers.click();
+  assert.equal(JSON.parse(ui.requests[1][1].body).part_id, null);
+  ui.event('creative.undo', { creative_undo: null });
+  assert.equal(box.hidden, true);
+  update();
+  ui.event('fabric.event', { method: 'body.appeared', params: { body: 'h_pip', data: { capabilities: {} } } });
+  assert.equal(box.hidden, true);
+  assert.equal(ui.node('undo-tasks').hidden, true);
+  update();
+  ui.event('fabric.disconnected', {});
+  assert.equal(box.hidden, true);
+  assert.equal(box.children.length, 0);
+});
+
+const settingsEnvelope = () => ({
+  ok: true,
+  active: { planner_model: 'planner-default', realtime_stt_model: 'realtime-custom', wav_stt_model: 'wav-default' },
+  defaults: { planner_model: 'planner-default', realtime_stt_model: 'realtime-default', wav_stt_model: 'wav-default' },
+  overrides: { planner_model: null, realtime_stt_model: 'realtime-custom', wav_stt_model: null },
+  providers: { openai: true, deepgram: false },
+  presets: { planner_model: [{ id: 'planner-default', available: true }, { id: 'unavailable', available: false }],
+    realtime_stt_model: [], wav_stt_model: [] }
+});
+
+test('settings loads only on explicit tab selection, renders presets and saves/resets all fields', async () => {
+  const envelope = settingsEnvelope();
+  const ui = browser({ dom: true, savedTab: 'settings', response: async () => ({ ok: true, status: 200,
+    text: async () => JSON.stringify(envelope) }) });
+  assert.equal(ui.requests.length, 0);
+  assert.equal(ui.node('tab-build').attributes['aria-selected'], 'true');
+  assert.equal(ui.node('settings-save').disabled, true);
+  await ui.node('tab-settings').handlers.click();
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.requests[0][0], '/api/settings');
+  assert.equal(ui.node('panel-settings').hidden, false);
+  assert.match(ui.node('settings-providers').textContent, /openai: available.*deepgram: unavailable/);
+  assert.match(ui.node('setting-planner-model-badge').textContent, /Default.*Active: planner-default/);
+  assert.match(ui.node('setting-realtime-stt-model-badge').textContent, /Override.*realtime-custom/);
+  assert.equal(ui.node('setting-planner-model').value, '');
+  const select = ui.node('setting-planner-model-preset');
+  assert.equal(select.children.find(option => option.value === 'unavailable').disabled, true);
+  select.value = 'planner-default'; select.handlers.change();
+  assert.equal(ui.node('setting-planner-model').value, 'planner-default');
+  select.value = '__custom__'; select.handlers.change();
+  ui.node('setting-planner-model').value = ' custom-planner ';
+  ui.node('setting-planner-model').handlers.input();
+  assert.equal(select.value, '__custom__');
+  ui.node('setting-realtime-stt-model').value = '';
+  ui.node('setting-wav-stt-model').value = 'custom-wav';
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.requests[1][1].method, 'POST');
+  assert.equal(ui.requests[1][1].headers['content-type'], 'application/json');
+  assert.deepEqual(JSON.parse(ui.requests[1][1].body), {
+    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'custom-wav'
+  });
+  assert.equal(ui.node('settings-status').textContent, 'Settings saved');
+  await ui.node('settings-reset').handlers.click();
+  assert.deepEqual(JSON.parse(ui.requests[2][1].body), {
+    planner_model: null, realtime_stt_model: null, wav_stt_model: null
+  });
+  assert.equal(ui.node('settings-status').textContent, 'Defaults restored');
+  await ui.node('tab-build').handlers.click(); await ui.node('tab-settings').handlers.click();
+  assert.equal(ui.requests.length, 3, 'cached settings never add startup or repeated fetches');
+});
+
+for (const text of ['', 'Not Found', '<html>Not Found</html>']) {
+  test(`older daemon settings 404 renders cleanly (${JSON.stringify(text)})`, async () => {
+    const ui = browser({ response: async () => ({ ok: false, status: 404, text: async () => text,
+      json: async () => { throw new SyntaxError('not JSON'); } }) });
+    assert.equal(ui.requests.length, 0);
+    await ui.node('tab-diagnostics').handlers.keydown({ key: 'ArrowRight', preventDefault() {} });
+    assert.equal(ui.requests.length, 1);
+    assert.equal(ui.node('settings-status').textContent, 'Settings unavailable on this daemon version');
+    assert.equal(ui.node('settings-save').disabled, true);
+    assert.equal(ui.node('settings-reset').disabled, true);
+  });
+}
+
+test('settings query supports json-only mocks and surfaces daemon validation errors without losing drafts', async () => {
+  const ui = browser({ response: async (_path, opts) => opts.method === 'GET'
+    ? { ok: true, status: 200, json: async () => settingsEnvelope() }
+    : { ok: false, status: 400, text: async () => JSON.stringify({ error: 'model unavailable' }) } });
+  await ui.node('tab-build').handlers.keydown({ key: 'End', preventDefault() {} });
+  ui.node('setting-planner-model').value = 'draft';
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.node('setting-planner-model').value, 'draft');
+  assert.equal(ui.node('settings-status').textContent, 'Settings error: model unavailable');
+  assert.equal(ui.node('settings-save').disabled, false);
+});
+test('daemon replacement invalidates cached settings and fences late settings responses', async () => {
+  let resolveOld;
+  const ui = browser({ response: () => new Promise(resolve => { resolveOld = resolve; }) });
+  ui.snapshot(1, {}, 10);
+  const oldLoad = ui.node('tab-settings').handlers.click();
+  ui.snapshot(1, {}, 11);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldLoad;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  const reload = ui.node('tab-settings').handlers.click();
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await reload;
+  assert.equal(ui.requests.length, 2);
+  assert.equal(ui.node('settings-save').disabled, false);
+  const oldSave = ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  ui.snapshot(1, {}, 12);
+  resolveOld({ ok: true, text: async () => JSON.stringify(settingsEnvelope()) });
+  await oldSave;
+  assert.equal(ui.node('settings-save').disabled, true);
+  assert.match(ui.node('settings-status').textContent, /Daemon changed/);
+  await ui.node('settings-form').handlers.submit({ preventDefault() {} });
+  assert.equal(ui.requests.length, 3, 'stale form cannot write without a fresh explicit load');
+});
+
+test('successful malformed JSON remains an error instead of looking like empty diagnostics', async () => {
+  const ui = browser({ response: async () => ({ ok: true, status: 200, text: async () => 'not-json' }) });
+  await ui.node('load-diagnostics').handlers.click();
+  assert.match(ui.node('trace-summary').textContent, /error|Unexpected|JSON/i);
+  assert.doesNotMatch(ui.node('trace-summary').textContent, /No trace entries returned/);
 });

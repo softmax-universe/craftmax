@@ -51,6 +51,9 @@ impl Daemon {
             .env_remove("RCON_PORT")
             .env_remove("RCON_PASSWORD")
             .env_remove("MC_HOST")
+            .env_remove("SOFTMAX_DEVICE_ID")
+            .env_remove("SOFTMAX_FACE_BIND")
+            .env_remove("SOFTMAX_FACE_KEY_PATH")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         if let Some((url, file)) = fabric {
@@ -378,7 +381,9 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
     for source in [
         include_str!("../src/daemon.rs"),
         include_str!("../src/daemon/ingress.rs"),
+        include_str!("../src/daemon/face.rs"),
         include_str!("../src/daemon/pcm.rs"),
+        include_str!("../src/daemon/settings.rs"),
         include_str!("../src/rcon.rs"),
         include_str!("../src/fabric.rs"),
         include_str!("../src/guest_engine.rs"),
@@ -386,7 +391,9 @@ fn resident_native_owner_streams_and_preserves_flight_state() {
         include_str!("../src/product_loop/approach.rs"),
         include_str!("../src/product_loop/follow.rs"),
         include_str!("../src/product_loop/level.rs"),
+        include_str!("../src/product_loop/orbit.rs"),
         include_str!("../src/product_loop/program.rs"),
+        include_str!("../src/product_loop/survey.rs"),
         include_str!("../src/telemetry.rs"),
     ] {
         assert!(!source.contains("process::Command"));
@@ -884,7 +891,8 @@ fn per_body_play_profile_empty_roster_pause_and_outcome_priority_under_obs_burst
             std::thread::sleep(Duration::from_millis(20));
         }
     };
-    wait_settled(3);
+    // User row + terminal unavailable reply; no synthetic admission placeholder.
+    wait_settled(2);
 
     // 2) Adult + creative-helper -> creative-sandbox; body.gone removes body cleanly.
     phase_tx
@@ -921,7 +929,7 @@ fn per_body_play_profile_empty_roster_pause_and_outcome_priority_under_obs_burst
         r2["result"]["committed"]["journal"]["events"][0]["payload"]["play_profile"],
         "creative-sandbox"
     );
-    wait_settled(6);
+    wait_settled(4);
 
     let _ = phase_tx.send(Value::Null);
     rt.block_on(task).unwrap();

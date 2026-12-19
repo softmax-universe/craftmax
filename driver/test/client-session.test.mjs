@@ -19,7 +19,7 @@ function fixture(options = {}) {
   let observation = frame(), hook;
   const calls = [], events = [];
   const bridge = { observe() { hook?.(); return structuredClone(observation); },
-    inspectBlock(args) { observation.sequence++; return { pos: { ...point }, block: observation.near[0]?.name, sessionId: observation.sessionId, sequence: observation.sequence, visible: true, distance: 2 }; },
+    inspectBlock(args) { observation.sequence++; return { pos: { ...point }, block: observation.near[0]?.name, sessionId: observation.sessionId, sequence: observation.sequence, visible: true, distance: 2, eyeDistance: 2 }; },
     port: { quarantined: false,
       async run(...args) { calls.push(args); observation.sequence++; observation.own.pos = { ...point }; return { status: 'done', completion: 'settled', cleanup: 'released' }; },
       async stop() {},

@@ -146,6 +146,8 @@ class SurvivalBreakTest {
         when(world.getBlockAt(0, 64, 0)).thenReturn(block);
         when(block.getLocation()).thenAnswer(call -> new Location(world, 0, 64, 0));
         when(mob.getWorld()).thenReturn(world);
+        when(mob.isValid()).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(mob.getLocation()).thenAnswer(call -> new Location(world, 1.5, 64, .5));
         when(mob.getEyeLocation()).thenAnswer(call -> new Location(world, 1.5, 64.5, .5));
         EntityEquipment equipment = mock(EntityEquipment.class);

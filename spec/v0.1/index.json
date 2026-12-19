@@ -130,6 +130,11 @@
       "kind": "task",
       "done_code": "lit"
     },
+    "mc.vein_mine": {
+      "file": "ops/mc.vein_mine.json",
+      "kind": "task",
+      "done_code": "vein_mined"
+    },
     "mc.harvest": {
       "file": "ops/mc.harvest.json",
       "kind": "task",

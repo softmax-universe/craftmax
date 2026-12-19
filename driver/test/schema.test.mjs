@@ -94,7 +94,7 @@ test('every action and event in wire.md has a schema, and nothing else does', ()
   const events = tableUnder('## Events').map((r) => ticks(r[0])[0]).sort();
   assert.deepEqual(opNames(), ops);
   assert.deepEqual(eventNames(), events);
-  assert.equal(ops.length, 42);
+  assert.equal(ops.length, 43);
   assert.equal(events.length, 12);
   for (const op of ops) assert.ok(actionSchema(op)?.properties?.args, `${op} has args`);
   for (const ev of events) assert.ok(eventSchema(ev)?.properties?.[ev === 'server.health' ? 'mspt' : 'data'], `${ev} has payload`);
@@ -116,7 +116,7 @@ test('index.json matches the files', () => {
 test('tasks and instant actions follow wire.md', () => {
   const tasks = opNames().filter((op) => opKind(op) === 'task');
   const instant = opNames().filter((op) => opKind(op) === 'instant');
-  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.dig_down', 'mc.eat', 'mc.escape_liquid', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.flee', 'mc.follow', 'mc.give', 'mc.goto', 'mc.harvest', 'mc.ignite', 'mc.interact', 'mc.pickup', 'mc.place', 'mc.seal_liquid', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.to_surface', 'mc.torch', 'mc.trade', 'mc.view_container', 'villager.move']);
+  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.dig_down', 'mc.eat', 'mc.escape_liquid', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.flee', 'mc.follow', 'mc.give', 'mc.goto', 'mc.harvest', 'mc.ignite', 'mc.interact', 'mc.pickup', 'mc.place', 'mc.seal_liquid', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.to_surface', 'mc.torch', 'mc.trade', 'mc.vein_mine', 'mc.view_container', 'villager.move']);
   assert.deepEqual(instant, ['mc.preview', 'mc.query', 'mc.reply', 'mc.spawn_entity', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
 });
 
@@ -124,7 +124,7 @@ test('arg ranges and defaults follow wire.md', () => {
   const arg = (op, a) => actionSchema(op).properties.args.properties[a];
   assert.deepEqual([arg('mc.goto', 'r').minimum, arg('mc.goto', 'r').maximum, arg('mc.goto', 'r').default], [1, 8, 1]);
   assert.deepEqual([arg('mc.follow', 'dist').minimum, arg('mc.follow', 'dist').maximum, arg('mc.follow', 'dist').default], [2, 8, 3]);
-  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path', 'ground', 'owner', 'structure']);
+  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path', 'ground', 'owner', 'structure', 'heightmap', 'can_reach', 'voxel_projection']);
   assert.deepEqual(Object.keys(actionSchema('mc.stop').properties.args.properties), ['owner_stop_epoch']);
   assert.equal(arg('mc.stop', 'owner_stop_epoch').type, 'string');
   assert.deepEqual(actionSchema('mc.stop').properties.args.required, undefined);
@@ -199,6 +199,14 @@ test('validateResult checks a done result against its op', () => {
   assert.equal(validateResult('mc.nope', r).ok, false);
   // Non-done evidence is not held to the op's done shape.
   assert.equal(validateResult('mc.place', { status: 'rejected', code: 'busy', note: '', evidence: {} }).ok, true);
+});
+
+test('mc.place accepts an optional expected block only as a resource ID', () => {
+  const message = structuredClone(valid.find(ex => ex.file === 'action.mc.place.json').message);
+  message.params.args.expectedBlock = 'minecraft:air';
+  assert.equal(validateMessage('to_adapter', message).ok, true);
+  message.params.args.expectedBlock = 42;
+  assert.equal(validateMessage('to_adapter', message).ok, false);
 });
 
 test('validateMessage rejects an unknown direction', () => {
