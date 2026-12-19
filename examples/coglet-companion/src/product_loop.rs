@@ -442,7 +442,8 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
         let keys = [
             // Prefer confirmed mutation evidence over redundant query/skip detail:
             // world memory learns builds from changed/placed/cleared cells.
-            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed", "cleared",
+            "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed",
+            "cleared",
             // Spatial queries keep what/origin/suggested_pad; shed the bulky grids first.
             "heights", "surfaces",
         ];
@@ -590,7 +591,7 @@ mod tests {
     fn compact_receipt_sheds_spatial_grids_but_keeps_pad() {
         let heights: Vec<Vec<i32>> = (0..60).map(|_| vec![-2048; 25]).collect();
         let surfaces: Vec<String> = (0..25).map(|_| "N".repeat(25)).collect();
-                let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{
+        let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{
             "what":"heightmap","origin":{"x":-12,"z":-12},"radius":12,"truncated":false,
             "heights":heights,"surfaces":surfaces,
             "suggested_pad":{"x":1,"y":63,"z":2,"flatness_delta":0,"water_adjacent":false}}}});

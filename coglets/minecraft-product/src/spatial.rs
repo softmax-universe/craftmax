@@ -2,6 +2,10 @@
 use super::{HostError, Map, Value, bad, integer, json};
 use super::geometry::{AXES, placeable};
 
+mod anchor; mod form; mod interior; mod terrain;
+pub(crate) use anchor::valid_name;
+pub(super) use anchor::{anchorable, resolve_origin};
+
 type Ops = Vec<(&'static str, Value)>;
 
 fn fields(m: &Map<String, Value>, allowed: &[&str]) -> Result<(), HostError> {
@@ -32,9 +36,27 @@ fn region(a: [i64; 3], b: [i64; 3], cap: i64) -> Result<Value, HostError> {
     Ok(json!({"x":a[0],"y":a[1],"z":a[2],"x2":b[0],"y2":b[1],"z2":b[2]}))
 }
 fn fill(ops: &mut Ops, a: [i64; 3], b: [i64; 3], block: &Value) -> Result<(), HostError> {
+    fill_as(ops, a, b, block, None)
+}
+fn fill_as(ops: &mut Ops, a: [i64; 3], b: [i64; 3], block: &Value, mode: Option<&str>) -> Result<(), HostError> {
     let mut args = region(a, b, 262_144)?;
     args["block"] = block.clone();
+    if let Some(mode) = mode { args["mode"] = json!(mode); }
     ops.push(("mc.fill_area", args));
+    Ok(())
+}
+fn state_arg(m: &Map<String, Value>) -> Result<Option<&Value>, HostError> {
+    match m.get("state") {
+        None => Ok(None),
+        Some(v) if v.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 512 && !s.chars().any(char::is_control)) => Ok(Some(v)),
+        _ => Err(bad()),
+    }
+}
+fn put(ops: &mut Ops, p: [i64; 3], block: &Value, state: Option<&Value>) -> Result<(), HostError> {
+    point(p)?;
+    let mut args = json!({"x":p[0],"y":p[1],"z":p[2],"block":block});
+    if let Some(state) = state { args["state"] = state.clone(); }
+    ops.push(("mc.place", args));
     Ok(())
 }
 fn clear(ops: &mut Ops, a: [i64; 3], b: [i64; 3], floor: i64, crafted: bool, cap: i64) -> Result<(), HostError> {
@@ -46,7 +68,13 @@ fn clear(ops: &mut Ops, a: [i64; 3], b: [i64; 3], floor: i64, crafted: bool, cap
     Ok(())
 }
 
-pub(super) fn compile(name: &str, m: &Map<String, Value>) -> Result<Ops, HostError> {
+pub(super) fn compile(name: &str, m: &Map<String, Value>, builds: &[Value]) -> Result<Ops, HostError> {
+    match name {
+        "path" | "span" => return terrain::compile(name, m, builds),
+        "pitched_roof" | "cylinder" | "repeat_line" | "perimeter_pattern" => return form::compile(name, m, builds),
+        "furnish_wall" | "step_back" => return interior::compile(name, m, builds),
+        _ => {}
+    }
     let mut ops = Vec::new();
     let [x, y, z] = origin(m)?;
     match name {

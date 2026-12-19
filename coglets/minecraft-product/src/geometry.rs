@@ -3,13 +3,16 @@ use super::{HostError, Map, Value, bad, Step, architecture, factory, geometry, a
 
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
-pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
+pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> { skill_with_memory(step, &[]) }
+
+/// Like `skill`, resolving named build anchors against remembered `builds`.
+pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str, Value), HostError> {
     if step.args_json.len() > super::max_args_bytes(&step.skill) {
         return Err(bad());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
-    if let Some(program) = actor::skill(step, &args)? { return Ok(("actor.assign_program", program)); }
+    if let Some(program) = actor::skill(step, &args, builds)? { return Ok(("actor.assign_program", program)); }
     if architecture::is_planning(&step.skill) {
         return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }

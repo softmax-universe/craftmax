@@ -731,10 +731,17 @@ fn bound_actor_outcome_evicts_duplicates_and_note_before_unique_materials() {
 fn oversized_removal_evidence_is_evicted_as_a_unit() {
     let parcel = json!({"step":0,"op":"mc.clear_area","args":{"x":0,"x2":95,
         "y":81,"y2":81,"z":0,"z2":0,"floor_y":80},"removed_cells":1});
-    let outcome = actor_outcome("timed_out", Some("deadline"), json!({
-        "completed_plan_steps":1,"removed_cells":12,"removals":vec![parcel; 12]
-    }));
+    let outcome = actor_outcome(
+        "timed_out",
+        Some("deadline"),
+        json!({
+            "completed_plan_steps":1,"removed_cells":12,"removals":vec![parcel; 12]
+        }),
+    );
     assert!(outcome.to_string().len() < 1024);
     assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
-    assert_eq!(outcome["result"]["evidence"].get("removals"), Some(&Value::Null));
+    assert_eq!(
+        outcome["result"]["evidence"].get("removals"),
+        Some(&Value::Null)
+    );
 }
