@@ -160,6 +160,7 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(c.wire());
             if(!dig) args.put("block",action.args().get("block"));
             args.put("areaPrimitive",true);
+            placementMode(args);
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             if(dig && body.blocks().clearAir(probe)) {best=i;break;}
             String observation=body.blocks().observeCheck(probe);
@@ -172,7 +173,7 @@ public final class AreaWork {
             // never hide other refusals or bypass the commit-time recheck.
             if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
             if(dig) {best=i;break;}
-            // Dense fill layers (a 3x3+ plane): take the farthest observable cell first. Nearer placements
+            // Dense fill layers (a 2x2+ plane; #1207: a 2x4 canopy layer fell under the old 3x3 cut-off): take the farthest observable cell first. Nearer placements
             // would otherwise seal in the cells behind them under an existing canopy, leaving no stance
             // with line of sight (#1176). Small layers keep the plain first-observable order.
             if(best<0) best=i;
@@ -189,7 +190,7 @@ public final class AreaWork {
             approachedCursor=-1; // Approach offsets belong to the selected cell.
         }
     }
-    private static final int FILL_SCAN = 64, DENSE_LAYER = 9;
+    private static final int FILL_SCAN = 64, DENSE_LAYER = 4;
     private int denseY=Integer.MIN_VALUE;
     private boolean farther(Cell a,Cell b) {
         Vec3 at=body.position();
@@ -198,6 +199,13 @@ public final class AreaWork {
     private static double d2(Vec3 at,Cell c) {
         double dx=c.x()+.5-at.x(),dy=c.y()+.5-at.y(),dz=c.z()+.5-at.z();
         return dx*dx+dy*dy+dz*dz;
+    }
+    private boolean replacing() {
+        return action.op().equals("mc.fill_area")
+            && Set.of("replace_natural", "overwrite").contains(action.args().getOrDefault("mode", "replace_air"));
+    }
+    private void placementMode(Map<String,Object> args) {
+        if (action.op().equals("mc.fill_area")) args.put("mode", action.args().getOrDefault("mode", "replace_air"));
     }
     private boolean selfOverlaps(Cell cell) {
         return BlockApproach.overlapsCell(body.position(), cell);
@@ -254,6 +262,7 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             // Area cells are single-cell primitives: never expand door/bed companions here.
             args.put("areaPrimitive",true);
+            placementMode(args);
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             // Air is a native no-op, not a block-identity observation. Probe only
             // through the loaded/authorized platform guard, including mid-flight
@@ -309,7 +318,7 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if(!dig && !air && !sourceWater) {
+            if(!dig && !air && !sourceWater && !replacing()) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -326,6 +335,11 @@ public final class AreaWork {
             if (!dig && "no_support".equals(gate)) {
                 Result retry = deferSupport(cell);
                 if (retry != null) return retry;
+                fastSkips++; continue;
+            }
+            if (replacing() && ("protected".equals(gate) || "occupied".equals(gate) && !selfOverlaps(cell))) {
+                Result r = skip(cell, gate, active);
+                if (r != null) return r;
                 fastSkips++; continue;
             }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());

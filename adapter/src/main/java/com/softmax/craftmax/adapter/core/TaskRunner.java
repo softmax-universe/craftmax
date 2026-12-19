@@ -115,6 +115,10 @@ public final class TaskRunner {
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
         }
         if (areaAction) {
+            if (a.op().equals("mc.fill_area") && !"replace_air".equals(a.args().getOrDefault("mode", "replace_air"))
+                && !body.blocks().creativeAreaPlace()) {
+                done.accept(Result.rejected("unsupported", "replacement requires creative area placement")); return;
+            }
             AreaWork area;
             try { area = new AreaWork(body, a); }
             catch (IllegalArgumentException e) { done.accept(Result.rejected("invalid_region", e.getMessage())); return; }

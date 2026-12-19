@@ -9,6 +9,7 @@ pub(super) fn supports(job: &Job, args: &Value) -> bool {
         Some("level_area") => &["mc.clear_area", "mc.fill_area"],
         Some("follow_owner") => &["mc.follow"],
         Some("orbit_owner") => &["mc.goto"],
+        Some("undo_last") => &["mc.place", "mc.dig", "mc.goto"],
         Some("build_plan") => return args["params"]["steps"].as_array().is_some_and(|steps|
             steps.iter().all(|step| step["op"].as_str().is_some_and(|op| job.supports(op)))),
         _ => return false,
@@ -54,18 +55,18 @@ fn validate_clear_area(m: &Map<String, Value>) -> Result<(), HostError> {
 }
 
 fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
-    let fields = ["x", "y", "z", "x2", "y2", "z2", "block", "hollow"];
+    let fields = ["x", "y", "z", "x2", "y2", "z2", "block", "hollow", "mode"];
     if m.keys().any(|k| !fields.contains(&k.as_str())) {
         return Err(bad());
     }
     validate_box_volume(m)?;
-    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
+    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) || !super::geometry::fill_mode(m.get("mode")) {
         return Err(bad());
     }
     Ok(())
 }
 
-fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
+fn compile_build_step(step: &Step) -> Result<Vec<(&'static str, Value)>, HostError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(bad());
     }
@@ -74,13 +75,14 @@ fn compile_build_step(step: &Step) -> Result<(&'static str, Value), HostError> {
     match step.skill.as_str() {
         "clear_area" => {
             validate_clear_area(m)?;
-            Ok(("mc.clear_area", args))
+            Ok(vec![("mc.clear_area", args)])
         }
         "fill_area" => {
             validate_fill_area_in_plan(m)?;
-            Ok(("mc.fill_area", args))
+            Ok(vec![("mc.fill_area", args)])
         }
-        "place" | "blueprint" | "goto" | "dig" => super::skill(step),
+        "hollow_box" | "cut_opening" | "stairs" => spatial::compile(&step.skill, m),
+        "place" | "blueprint" | "goto" | "dig" => super::skill(step).map(|op| vec![op]),
         _ => Err(bad()),
     }
 }
@@ -98,14 +100,25 @@ fn nested_step(item: &Value) -> Result<Step, HostError> {
     } })
 }
 pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
-    for (i, item) in args["steps"].as_array()?.iter().enumerate() {
-        let reason = match nested_step(item) {
+    let steps = args["steps"].as_array()?;
+    if !(1..=256).contains(&steps.len()) { return Some("build_plan requires 1..256 input steps".into()); }
+    let mut total = 0;
+    for (i, item) in steps.iter().enumerate() {
+        let mut primitive = item.clone();
+        primitive.as_object_mut()?.remove("part_id");
+        let reason = match nested_step(&primitive) {
             Err(_) => Some("expected {skill, args_json: JSON string or object}".to_owned()),
-            Ok(step) => compile_build_step(&step).err().map(|_| {
+            Ok(step) => match compile_build_step(&step) {
+                Ok(ops) => {
+                    total += ops.len();
+                    if total > 512 { Some("build_plan exceeds 512 compiled adapter steps".into()) } else { None }
+                }
+                Err(_) => Some({
                 if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| is_air(a.get("block"))) { AIR_FILL_HINT.into() }
                 else if step.skill == "clear_area" { "invalid clear_area: floor_y must be below max(y,y2); check coordinates and blocks filter".into() }
-                else { format!("invalid arguments for {}; supported steps: clear_area, dig, place, fill_area, blueprint, goto", step.skill) }
-            }),
+                else { format!("invalid arguments for {}; supported steps: hollow_box, cut_opening, stairs, clear_area, dig, place, fill_area, blueprint, goto", step.skill) }
+                }),
+            },
         };
         if let Some(reason) = reason { return Some(format!("steps[{i}] ({}): {reason}", item["skill"].as_str().unwrap_or("?"))); }
     }
@@ -114,9 +127,14 @@ pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
 
 pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostError> {
     let name = step.skill.as_str();
-    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner") { return Ok(None); }
+    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner" | "undo_last") { return Ok(None); }
     let m = args.as_object().ok_or_else(bad)?;
     match name {
+        "undo_last" => {
+            if !m.is_empty() {
+                return Err(bad());
+            }
+        }
         "clear_area" => validate_clear_area(m)?,
         "level_area" => {
             let fields = ["x", "y", "z", "x2", "y2", "z2", "floor_y", "fill_block"];
@@ -164,22 +182,26 @@ pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostErro
         "build_plan" => {
             if m.keys().any(|k| k != "steps") { return Err(bad()); }
             let steps = m["steps"].as_array().filter(|s| (1..=256).contains(&s.len())).ok_or_else(bad)?;
-            let compiled: Result<Vec<Value>, HostError> = steps.iter().map(|item| {
+            let mut compiled = Vec::new();
+            for item in steps {
                 let mut primitive = item.clone();
                 let part = primitive.as_object_mut().ok_or_else(bad)?.remove("part_id");
                 let step = nested_step(&primitive)?;
-                let (op, step_args) = compile_build_step(&step)?;
-                let mut compiled = json!({"op": op, "args": step_args});
-                if let Some(id) = part {
+                let ops = compile_build_step(&step)?;
+                if compiled.len() + ops.len() > 512 { return Err(bad()); }
+                if let Some(id) = &part {
                     let name = id.as_str().ok_or_else(bad)?;
                     if name.trim().is_empty() || name.len() > 64 || name.chars().any(char::is_control) {
                         return Err(bad());
                     }
-                    compiled["part_id"] = json!(name.trim());
                 }
-                Ok(compiled)
-            }).collect();
-            return Ok(Some(json!({"program": name, "params": {"steps": compiled?}})));
+                for (op, step_args) in ops {
+                    let mut child = json!({"op": op, "args": step_args});
+                    if let Some(id) = &part { child["part_id"] = json!(id.as_str().unwrap().trim()); }
+                    compiled.push(child);
+                }
+            }
+            return Ok(Some(json!({"program": name, "params": {"steps": compiled}})));
         }
         _ => unreachable!(),
     }
