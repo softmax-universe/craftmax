@@ -48,7 +48,7 @@ Flightdeck active `run.mjs` is daemon-only (`COGLET_DAEMON_URL` required); SSE p
 - Enforce owner/claim/material/text-safety authority at final admission and after callbacks. Memory, drafts, scans, previews and receipts alone grant no world authority. Stop/custody/presence loss fences pending work; uncertain effects are never replayed.
 - Public repo identity, visibility and holds remain binding. Exact-head review/CI and landing policy: `OPTIMIZE.md`; setup/reconciliation: `session-gotchas.md`.
 
-Prompt-contract tests are not live build acceptance. Curriculum overfitting is banned: no episode-specific Rust validators, bespoke `tree`/`fountain`/`bench` compilers or per-episode prompt recipes in `coglets/minecraft-product/`; improve building through generic spatial primitives, self-inspection (`query(voxel_projection|can_reach|heightmap)`) or execution reliability, keeping safety/authorization/protocol validation in code (see AGENTS.md). `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
+Prompt-contract tests are not live build acceptance. Required: no episode-specific validators, tree/fountain/bench compilers or prompt recipes in `coglets/minecraft-product/`; use generic spatial primitives and self-inspection (AGENTS.md). `scripts/check_bench_acquisition.py` audits archived dense scans/events against the compact Rust fixture; `--train-repo` reruns the pinned independent verifier, not fresh inference.
 
 ## Task-local reference index
 
