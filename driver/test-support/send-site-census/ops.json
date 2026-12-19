@@ -355,6 +355,33 @@
       }
     ]
   },
+  "ops/load/soak-trend.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "02c545af93543235da67eced39d696618b9b6ec2967af673b222dbf0e47c3b34",
+    "callsSignature": "a39929526421aa2e84e4e91b732c14852b3aa56dc6f419a2b68e3cea48a086d5",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "4652eac794057f2219feabd2dc250cabbd5ee579d0d29825981aac05adf2f7f7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "ops/metrics/metrics.mjs": {
     "classification": "fixture-only",
     "executableSignature": "b1f27e6f8e82a9986325877f3c21362e7241afcf3ade8b70960a0105d21a1c45",

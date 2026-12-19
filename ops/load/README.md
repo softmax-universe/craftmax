@@ -61,6 +61,14 @@ revision, dirty-path disclosure and runner/dependency source hashes in a manifes
 A source hash is authoritative for uncommitted first captures; do not relabel the
 base commit as their exact source revision. A failed capture is not discarded.
 
+## Offline trend audit (no soak clearance)
+
+[soak-trend.mjs](soak-trend.README.md) separately audits timestamped point samples
+against explicit caller warmup, duration, coverage, gap and slope thresholds.
+`fleet.mjs` remains a point collector, not a growth qualification tool; it does
+not collect log bytes. An audit exit 0 never qualifies T-SOAK-24h, physical work,
+helper survival or continuous observation. Short captures cannot qualify a day.
+
 ## Remaining #80 work (no launch gate waived)
 
 - T-LOAD-fleet: real reference adapter up to demonstrated rig capacity, several
