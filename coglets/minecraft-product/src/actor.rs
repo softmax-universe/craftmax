@@ -9,6 +9,7 @@ pub(super) fn supports(job: &Job, args: &Value) -> bool {
         Some("level_area") => &["mc.clear_area", "mc.fill_area"],
         Some("follow_owner") => &["mc.follow"],
         Some("orbit_owner") => &["mc.goto"],
+        Some("undo_last") => &["mc.place", "mc.dig", "mc.goto"],
         Some("build_plan") => return args["params"]["steps"].as_array().is_some_and(|steps|
             steps.iter().all(|step| step["op"].as_str().is_some_and(|op| job.supports(op)))),
         _ => return false,
@@ -54,12 +55,12 @@ fn validate_clear_area(m: &Map<String, Value>) -> Result<(), HostError> {
 }
 
 fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), HostError> {
-    let fields = ["x", "y", "z", "x2", "y2", "z2", "block", "hollow"];
+    let fields = ["x", "y", "z", "x2", "y2", "z2", "block", "hollow", "mode"];
     if m.keys().any(|k| !fields.contains(&k.as_str())) {
         return Err(bad());
     }
     validate_box_volume(m)?;
-    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) {
+    if !resource(m.get("block")) || is_air(m.get("block")) || !m.get("hollow").is_none_or(Value::is_boolean) || !super::geometry::fill_mode(m.get("mode")) {
         return Err(bad());
     }
     Ok(())
@@ -126,9 +127,14 @@ pub(super) fn diagnose_build_plan(args: &Value) -> Option<String> {
 
 pub(super) fn skill(step: &Step, args: &Value) -> Result<Option<Value>, HostError> {
     let name = step.skill.as_str();
-    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner") { return Ok(None); }
+    if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner" | "undo_last") { return Ok(None); }
     let m = args.as_object().ok_or_else(bad)?;
     match name {
+        "undo_last" => {
+            if !m.is_empty() {
+                return Err(bad());
+            }
+        }
         "clear_area" => validate_clear_area(m)?,
         "level_area" => {
             let fields = ["x", "y", "z", "x2", "y2", "z2", "floor_y", "fill_block"];

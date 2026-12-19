@@ -160,6 +160,7 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(c.wire());
             if(!dig) args.put("block",action.args().get("block"));
             args.put("areaPrimitive",true);
+            placementMode(args);
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             if(dig && body.blocks().clearAir(probe)) {best=i;break;}
             String observation=body.blocks().observeCheck(probe);
@@ -198,6 +199,13 @@ public final class AreaWork {
     private static double d2(Vec3 at,Cell c) {
         double dx=c.x()+.5-at.x(),dy=c.y()+.5-at.y(),dz=c.z()+.5-at.z();
         return dx*dx+dy*dy+dz*dz;
+    }
+    private boolean replacing() {
+        return action.op().equals("mc.fill_area")
+            && Set.of("replace_natural", "overwrite").contains(action.args().getOrDefault("mode", "replace_air"));
+    }
+    private void placementMode(Map<String,Object> args) {
+        if (action.op().equals("mc.fill_area")) args.put("mode", action.args().getOrDefault("mode", "replace_air"));
     }
     private boolean selfOverlaps(Cell cell) {
         return BlockApproach.overlapsCell(body.position(), cell);
@@ -254,6 +262,7 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             // Area cells are single-cell primitives: never expand door/bed companions here.
             args.put("areaPrimitive",true);
+            placementMode(args);
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             // Air is a native no-op, not a block-identity observation. Probe only
             // through the loaded/authorized platform guard, including mid-flight
@@ -309,7 +318,7 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if(!dig && !air && !sourceWater) {
+            if(!dig && !air && !sourceWater && !replacing()) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -326,6 +335,11 @@ public final class AreaWork {
             if (!dig && "no_support".equals(gate)) {
                 Result retry = deferSupport(cell);
                 if (retry != null) return retry;
+                fastSkips++; continue;
+            }
+            if (replacing() && ("protected".equals(gate) || "occupied".equals(gate) && !selfOverlaps(cell))) {
+                Result r = skip(cell, gate, active);
+                if (r != null) return r;
                 fastSkips++; continue;
             }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());

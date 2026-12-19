@@ -87,6 +87,13 @@ pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correl
                 }
                 return;
             }
+        } else if program == "undo_last" {
+            if receipt["result"]["status"] == "done"
+                || receipt["result"]["evidence"]["evict_bounds"].is_object()
+            {
+                evict_undo(builds, evicted, receipt);
+            }
+            return;
         } else if matches!(program, "clear_area" | "level_area") {
             evict_cleared(builds, evicted, "mc.clear_area", &args["params"], receipt);
             return;
@@ -159,6 +166,55 @@ pub(crate) fn evict_cleared(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, o
             if evicted.len()>=12 { evicted.remove(0); } evicted.push(tomb(b)); false
         } else { build["cleared_xz"] = json!(rects.into_iter().rev().take(128).collect::<Vec<_>>()); true }
     });
+}
+/// Undo restored these cells: drop overlapping builds and tombstone them so `merge` never resurrects them.
+pub(crate) fn evict_undo(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, receipt: &Value) {
+    let eb = &receipt["result"]["evidence"]["evict_bounds"];
+    let (Some(lo), Some(hi)) = (pos3(&eb["min"]), pos3(&eb["max"])) else {
+        return;
+    };
+    let undone = (lo, hi);
+    builds.retain(|build| {
+        let Some(b) = bounds(build) else {
+            return true;
+        };
+        if !overlaps(undone, b) {
+            return true;
+        }
+        if evicted.len() >= 12 {
+            evicted.remove(0);
+        }
+        evicted.push(tomb(b));
+        false
+    });
+}
+fn pos3(v: &Value) -> Option<[i64; 3]> {
+    Some([v["x"].as_i64()?, v["y"].as_i64()?, v["z"].as_i64()?])
+}
+#[cfg(test)]
+mod undo_tests {
+    use super::*;
+    #[test]
+    fn undo_tombstones_prevent_memory_resurrection() {
+        let a = json!({"bounds":{"min":{"x":0,"y":1,"z":0},"max":{"x":3,"y":4,"z":3}}});
+        let b = json!({"bounds":{"min":{"x":20,"y":1,"z":0},"max":{"x":21,"y":2,"z":1}}});
+        let mut builds = vec![a.clone(), b.clone()];
+        let mut evicted = vec![];
+        let mut memory = Some(json!({"world":{"builds":builds}}));
+        let r = json!({"result":{"evidence":{"evict_bounds":{"min":{"x":1,"y":2,"z":1},"max":{"x":1,"y":2,"z":1}}}}});
+        evict_undo(&mut builds, &mut evicted, &r);
+        assert_eq!(builds, vec![b.clone()]);
+        merge(&mut memory, &builds, &evicted);
+        assert_eq!(memory.unwrap()["world"]["builds"], json!([b]));
+        assert!(evicted.contains(&tomb(bounds(&a).unwrap())));
+        for i in 0..20 {
+            let x = 100 + i * 10;
+            builds.push(json!({"bounds":{"min":{"x":x,"y":1,"z":0},"max":{"x":x,"y":1,"z":0}}}));
+            let r = json!({"result":{"evidence":{"evict_bounds":{"min":{"x":x,"y":1,"z":0},"max":{"x":x,"y":1,"z":0}}}}});
+            evict_undo(&mut builds, &mut evicted, &r);
+        }
+        assert_eq!(evicted.len(), 12);
+    }
 }
 pub(crate) fn merge(memory: &mut Option<Value>, builds: &[Value], evicted: &[Value]) {
     if builds.is_empty() && memory.is_none() { return; }

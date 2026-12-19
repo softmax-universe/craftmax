@@ -22,7 +22,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "place" => ("mc.place", &["x", "y", "z", "block", "face", "state"]),
         "fill_area" => (
             "mc.fill_area",
-            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow"],
+            &["x", "y", "z", "x2", "y2", "z2", "block", "hollow", "mode"],
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
         "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
@@ -151,6 +151,57 @@ impl Facing {
     }
 }
 
+#[cfg(test)]
+mod fill_mode_tests {
+    use super::*;
+    #[test]
+    fn modes_validate_for_standalone_and_plan() {
+        for mode in [
+            serde_json::json!("replace_air"),
+            serde_json::json!("replace_natural"),
+            serde_json::json!("overwrite"),
+            Value::Null,
+            serde_json::json!("force"),
+        ] {
+            let a = serde_json::json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":0,"block":"minecraft:stone","mode":mode});
+            let step = Step {
+                skill: "fill_area".into(),
+                args_json: a.to_string(),
+            };
+            assert_eq!(skill(&step).is_ok(), mode.is_string() && mode != "force");
+            let plan = Step {
+                skill: "build_plan".into(),
+                args_json: serde_json::json!({"steps":[{"skill":"fill_area","args_json":a}]})
+                    .to_string(),
+            };
+            assert_eq!(skill(&plan).is_ok(), mode.is_string() && mode != "force");
+        }
+        let step = Step {
+            skill: "undo_last".into(),
+            args_json: "{}".into(),
+        };
+        let (op, args) = skill(&step).unwrap();
+        assert_eq!(op, "actor.assign_program");
+        assert_eq!(args["program"], "undo_last");
+        assert_eq!(args["params"], serde_json::json!({}));
+        assert!(
+            skill(&Step {
+                skill: "undo_last".into(),
+                args_json: "{\"force\":true}".into()
+            })
+            .is_err()
+        );
+    }
+}
+pub(super) fn fill_mode(v: Option<&Value>) -> bool {
+    v.is_none_or(|v| {
+        matches!(
+            v.as_str(),
+            Some("replace_air" | "replace_natural" | "overwrite")
+        )
+    })
+}
+
 pub(super) const AIR_FILL_HINT: &str = "mc.fill_area cannot place air; use clear_area to remove blocks (add `blocks` to clear only specific crafted blocks)";
 
 pub(super) fn is_air(v: Option<&Value>) -> bool {
@@ -250,7 +301,9 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     }
     let valid = match skill {
         "fill_area" => {
-            placeable(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
+            placeable(args.get("block"))
+                && args.get("hollow").is_none_or(Value::is_boolean)
+                && fill_mode(args.get("mode"))
         }
         "clear_area" => {
             integer(args, "floor_y", -2048, 2047)?;
