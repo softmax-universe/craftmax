@@ -258,33 +258,47 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
     let complete = crate::receipts::receipt_complete(row);
     let evidence = &row["outcome"]["result"]["evidence"];
     let steps = args["params"]["steps"].as_array();
-    // An incomplete Actor program ran its completed prefix and at most the one
-    // failed step; later steps were never dispatched, so they neither confirm a
-    // fill nor can they have removed anything.
-    let ran = match (op, steps, evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64())) {
-        ("actor.assign_program", Some(steps), Some(n)) if !complete && row["outcome"]["source"] == "actor" =>
-            Some((steps, n as usize)),
-        _ => None,
-    };
-    let mut primitives: Vec<(&str, &Value, bool)> = Vec::new();
-    if let Some((steps, prefix)) = ran {
-        for (i, step) in steps.iter().enumerate().take(prefix + 1) {
-            let mut found = Vec::new();
-            if let Some(sop) = step["op"].as_str() { primitive_calls(sop, &step["args"], &mut found); }
-            primitives.extend(found.into_iter().map(|(o, a)| (o, a, row["verified"] != false && i < prefix)));
+    let actor = op == "actor.assign_program" && row["outcome"]["source"] == "actor";
+    let prefix = evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64());
+    let mut primitives = Vec::new();
+    if let Some(steps) = steps.filter(|_| actor) {
+        for (i, step) in steps.iter().enumerate() {
+            if !complete && prefix.is_some_and(|n| i as u64 > n) { break; }
+            let confirmed = complete || (row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
+            if let Some(op) = step["op"].as_str() {
+                primitives.push((i, op, &step["args"], confirmed));
+            }
         }
     } else {
         let mut found = Vec::new();
         primitive_calls(op, &args, &mut found);
-        primitives.extend(found.into_iter().map(|(o, a)| (o, a, complete)));
+        primitives.extend(found.into_iter().map(|(o, a)| (0, o, a, complete)));
     }
-    Value::Array(primitives.into_iter().filter(|(op, a, _)| mutation_bounds(op, a).is_some()).map(|(op, a, confirmed)| {
+    let mut projected = Vec::new();
+    for (i, op, a, confirmed) in primitives {
+        if mutation_bounds(op, a).is_none() { continue; }
+        if actor && matches!(op, "mc.clear_area" | "mc.dig") && row["outcome"]["truncated"] != true {
+            // Substitute only the dispatched parcels at this original step's position.
+            // Missing evidence leaves the requested bounds as a possible mutation.
+            let parcels: Vec<_> = evidence["removals"].as_array().into_iter().flatten()
+                .filter(|p| p["step"] == i && p["op"] == op).collect();
+            if !parcels.is_empty() && parcels.iter().all(|p| mutation_bounds(op, &p["args"]).is_some()) {
+                projected.extend(parcels.into_iter().cloned());
+                continue;
+            }
+            if evidence.get("removals").is_some() {
+                // An evicted list cannot establish a zero count for this step.
+                projected.push(json!({"op":op,"args":a,"removed_cells":null}));
+                continue;
+            }
+        }
         let mut geometry = serde_json::Map::new();
         for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape"] {
             if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
-        serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed})
-    }).collect())
+        projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
+    }
+    Value::Array(projected)
 }
 
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
@@ -333,19 +347,33 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
-            let previous: Vec<_> = geometry.as_array().into_iter().flatten()
-                .filter_map(|p| p["op"].as_str().map(|op| (op, &p["args"], p["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row))))).collect();
-            let evidence = &row["outcome"]["result"]["evidence"];
-            let removed_nothing = matches!(row["outcome"]["source"].as_str(), Some("actor" | "adapter")) && row["outcome"]["truncated"] != true
-                && evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64()).or(evidence["completed"].as_u64()) == Some(0);
+            let result = &row["outcome"]["result"];
+            let evidence = &result["evidence"];
+            let source = row["outcome"]["source"].as_str();
+            let reliable = row["outcome"]["truncated"] != true;
+            let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
+                .or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
-            for (prior_op, prior_args, confirmed) in previous.into_iter().rev() {
+            for prior in geometry.as_array().into_iter().flatten().rev() {
+                let Some(prior_op) = prior["op"].as_str() else { continue; };
+                let prior_args = &prior["args"];
+                let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
+                let removed_nothing = reliable && match source {
+                    Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
+                    // Legacy Actor totals excluded digs. Zero only proves no clear removals.
+                    Some("actor") => prior_op == "mc.clear_area" && zero,
+                    Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
+                        && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
+                            | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
+                    Some("adapter") => zero,
+                    _ => false,
+                };
                 if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
             }
             if reopened { break; }

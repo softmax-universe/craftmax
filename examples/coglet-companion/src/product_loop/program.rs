@@ -53,6 +53,11 @@ pub(super) fn actor_outcome(status: &str, code: Option<&str>, evidence: Value) -
 fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
+        // A partial parcel list could hide a removal. Evict it atomically.
+        if outcome["result"]["evidence"]["removals"].is_array() {
+            outcome["result"]["evidence"]["removals"] = Value::Null;
+            continue;
+        }
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
             outcome["result"]["evidence"]
                 .as_object_mut()
@@ -332,6 +337,7 @@ pub(super) async fn dispatch_checked_step(
 
 async fn run_steps(
     steps: Vec<(String, Value)>,
+    plan_ends: &[usize],
     done_code: &str,
     action: &Value,
     telemetry: &Shared,
@@ -348,12 +354,12 @@ async fn run_steps(
     };
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
-    // Cells removed by clear steps only; placements must not count as removal evidence.
+    let mut removals = Some(Vec::new());
     let mut removed_cells = 0u64;
     let mut changed = Vec::new();
     let mut prior_placed_cells = BTreeSet::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
-        match dispatch_checked_step(
+        let result = dispatch_checked_step(
             &op,
             &args,
             idx,
@@ -367,14 +373,46 @@ async fn run_steps(
             paused,
             fabric,
         )
-        .await
-        {
+        .await;
+        if matches!(op.as_str(), "mc.clear_area" | "mc.dig") {
+            let (total_cells, reported) = match &result {
+                Ok((inner, n)) => (*n, inner["evidence"]["completed"].as_u64()),
+                Err(out) => {
+                    let ev = &out["result"]["evidence"];
+                    (ev["completed_cells"].as_u64().unwrap_or(cells_changed), ev["last_completed"].as_u64())
+                }
+            };
+            let delta = total_cells.saturating_sub(cells_changed);
+            let count = if delta > 0 {
+                Some(delta)
+            } else if op == "mc.dig" && result.is_ok() {
+                // A single successful dig may have no area counters.
+                reported.or(Some(1))
+            } else if op == "mc.dig" && result.as_ref().is_err_and(|out| {
+                out["result"]["status"] == "rejected"
+                    && matches!(out["result"]["code"].as_str(), Some("target_changed" | "occupied" | "already_air"))
+            }) {
+                Some(0)
+            } else {
+                reported
+            };
+            removed_cells = removed_cells.saturating_add(count.unwrap_or(0));
+            if let Some(entries) = &mut removals {
+                let step = plan_ends.partition_point(|end| *end <= idx);
+                entries.push(json!({"step":step,"op":op,"args":args,"removed_cells":count}));
+                // Bound accumulation even for plans with thousands of parcels.
+                if entries.len() > 12 {
+                    removals = None;
+                }
+            }
+        }
+        match result {
             Ok((inner, next_cells)) => {
                 match op.as_str() {
                     "mc.place" | "mc.fill_area" | "mc.blueprint" => {
                         prior_placed_cells.extend(changed_cells(&inner));
                     }
-                    "mc.clear_area" => {
+                    "mc.clear_area" | "mc.dig" => {
                         for cell in changed_cells(&inner) {
                             prior_placed_cells.remove(&cell);
                         }
@@ -384,9 +422,6 @@ async fn run_steps(
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     merge_changed(&mut changed, &inner);
                 }
-                if op == "mc.clear_area" {
-                    removed_cells = removed_cells.saturating_add(next_cells.saturating_sub(cells_changed));
-                }
                 cells_changed = next_cells;
                 completed += 1;
             }
@@ -394,10 +429,7 @@ async fn run_steps(
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
                     merge_changed(&mut changed, &outcome["result"]);
                 }
-                if op == "mc.clear_area" {
-                    let total = outcome["result"]["evidence"]["completed_cells"].as_u64().unwrap_or(cells_changed);
-                    removed_cells = removed_cells.saturating_add(total.saturating_sub(cells_changed));
-                }
+                outcome["result"]["evidence"]["removals"] = json!(removals);
                 outcome["result"]["evidence"]["removed_cells"] = json!(removed_cells);
                 outcome["result"]["evidence"]["changed"] = json!(changed);
                 bound_actor_outcome(&mut outcome);
@@ -408,7 +440,7 @@ async fn run_steps(
     actor_outcome(
         "done",
         Some(done_code),
-        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "changed": changed}),
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed}),
     )
 }
 
@@ -829,6 +861,7 @@ pub(crate) async fn run(
             }
             let mut outcome = run_steps(
                 steps,
+                &plan_ends,
                 "build_plan_completed",
                 action,
                 telemetry,
@@ -842,6 +875,7 @@ pub(crate) async fn run(
                 let plan_done = plan_ends.iter().take_while(|end| **end as u64 <= done).count();
                 outcome["result"]["evidence"]["completed_plan_steps"] = json!(plan_done);
             }
+            bound_actor_outcome(&mut outcome);
             outcome
         }
         "clear_area" => match slice_clear_area_parcels(&program["params"]) {
@@ -850,7 +884,7 @@ pub(crate) async fn run(
                 Some("area_cleared"),
                 json!({"completed_steps": 0, "total_steps": 0, "completed_cells": 0}),
             ),
-            Ok(steps) => run_steps(steps, "area_cleared", action, telemetry, paused, fabric).await,
+            Ok(steps) => run_steps(steps, &[], "area_cleared", action, telemetry, paused, fabric).await,
             Err(code) => actor_outcome("rejected", Some(code), json!({"completed_steps": 0})),
         },
         "level_area" => {

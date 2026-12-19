@@ -545,3 +545,77 @@ fn unrelated_actor_changes_and_failed_sliced_clear_do_not_reopen_floor() {
         }
     }
 }
+
+fn check_floor_retry(steps: Value, result: Value, retry: bool) {
+    for age in [false, true] {
+        let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+        h.event(USER, "user.request", json!({"intent":"Rebuild floor",
+            "advertised_ops":["mc.fill_area","mc.dig","mc.clear_area","mc.goto"]}), &corr).unwrap();
+        plan(&mut h, &corr, FILL);
+        receipt(&mut h, &corr, json!({"status":"done","evidence":{"skipped":[]}}));
+        if steps.is_array() {
+            decision(&mut h, &corr, json!([{"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}]));
+            let action = h.actions.last().unwrap();
+            assert_eq!(action.capability, "actor.assign_program");
+            let outcome = json!({"source":"actor","result":result});
+            h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":outcome.to_string()}), &corr).unwrap();
+        } else {
+            decision(&mut h, &corr, json!([steps]));
+            assert_eq!(acts(&h), 2);
+            receipt(&mut h, &corr, result.clone());
+        }
+        if age { age_receipts(&mut h, &corr); }
+        let acted = acts(&h);
+        plan(&mut h, &corr, FILL);
+        assert_eq!(acts(&h), acted + usize::from(retry), "age={age}, result={result}");
+    }
+}
+
+#[test]
+fn successful_actor_dig_reopens_floor_even_with_legacy_zero_total() {
+    let args = json!({"x":393,"y":81,"z":9});
+    let steps = json!([{"skill":"dig","args_json":args.to_string()}]);
+    check_floor_retry(steps.clone(), json!({"status":"done","evidence":{"completed_plan_steps":1,
+        "removed_cells":1,"removals":[{"step":0,"op":"mc.dig","args":args,"removed_cells":1}]}}), true);
+    check_floor_retry(steps, json!({"status":"done","evidence":{"removed_cells":0}}), true);
+}
+
+fn clear_strip(x: i32, x2: i32) -> Value {
+    json!({"x":x,"x2":x2,"y":81,"y2":81,"z":9,"z2":9,"floor_y":80})
+}
+
+#[test]
+fn unrelated_removal_cannot_turn_zero_cell_clear_into_floor_removal() {
+    let other = clear_strip(100, 101);
+    let floor = clear_strip(393, 396);
+    let steps = json!([{"skill":"clear_area","args_json":other.to_string()},
+                       {"skill":"clear_area","args_json":floor.to_string()}]);
+    check_floor_retry(steps, json!({"status":"timed_out","evidence":{"completed_steps":1,
+        "completed_plan_steps":1,"removed_cells":1,"removals":[
+            {"step":0,"op":"mc.clear_area","args":other,"removed_cells":1},
+            {"step":1,"op":"mc.clear_area","args":floor,"removed_cells":0}]}}), false);
+}
+
+#[test]
+fn sliced_clear_stops_before_floor() {
+    let steps = json!([{"skill":"clear_area","args_json":clear_strip(200,396).to_string()}]);
+    check_floor_retry(steps, json!({"status":"timed_out","evidence":{"completed_steps":1,
+        "completed_plan_steps":0,"removed_cells":1,"removals":[
+            {"step":0,"op":"mc.clear_area","args":clear_strip(200,295),"removed_cells":1},
+            {"step":0,"op":"mc.clear_area","args":clear_strip(296,391),"removed_cells":0}]}}), false);
+}
+
+#[test]
+fn rejected_direct_dig_preserves_floor() {
+    for code in ["target_changed", "occupied"] {
+        check_floor_retry(json!({"skill":"dig","args_json":json!({"x":393,"y":81,"z":9,
+            "expectedBlock":"minecraft:stone"}).to_string()}), json!({"status":"rejected","code":code}), false);
+    }
+}
+
+#[test]
+fn evicted_removals_keep_overlapping_clear_retryable() {
+    let steps = json!([{"skill":"clear_area","args_json":clear_strip(393,396).to_string()}]);
+    check_floor_retry(steps, json!({"status":"timed_out","evidence":{"completed_steps":0,
+        "completed_plan_steps":0,"removed_cells":0,"removals":null}}), true);
+}
