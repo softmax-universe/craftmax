@@ -395,3 +395,66 @@ fn christmas_tree_first_response_is_minimal_so_first_action_meets_latency_budget
     let brief = p["output"]["build_brief"].as_str().unwrap();
     assert!(brief.contains("under 240 bytes") && brief.contains("counts model output time"), "{brief}");
 }
+fn receipt_with(h: &mut MemoryHost, corr: &str, result: Value) {
+    let id = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,
+        "outcome_json":json!({"source":"adapter","result":result}).to_string()}), corr).unwrap();
+}
+fn tree_place(x: i64, y: i64, block: &str) -> Value {
+    json!({"skill":"place","args_json":json!({"x":x,"y":y,"z":8,"block":format!("minecraft:{block}")}).to_string()})
+}
+fn last_prompt(h: &MemoryHost) -> Value {
+    serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap()
+}
+#[test]
+fn christmas_tree_never_resends_a_placement_the_adapter_rejected_as_occupied() {
+    let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert_eq!(acts(&h), 1);
+    receipt_with(&mut h, &corr, json!({"status":"rejected","code":"occupied"}));
+    // The identical cell is refused locally: no adapter action, planner told why.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert_eq!(acts(&h), 1, "an occupied placement must not be replayed");
+    assert!(last_prompt(&h)["plan_validation_errors"].to_string().contains("repeated_occupied_place"));
+    // A different cell (or block at a different location) is still allowed.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 78, "spruce_log")}));
+    assert_eq!(acts(&h), 2);
+    // The refusal survives receipt compaction (older receipts keep op/args/code only).
+    for y in 79..84 {
+        receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
+        decide(&mut h, &corr, json!({"action":tree_place(344, y, "spruce_leaves")}));
+    }
+    // Clearing world work between attempts allows a legitimate retry of the cell.
+    receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
+    decide(&mut h, &corr, json!({"action":{"skill":"dig","args_json":json!({"x":344,"y":77,"z":8}).to_string()}}));
+    let before = acts(&h);
+    receipt_with(&mut h, &corr, json!({"status":"done","code":"dug"}));
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert_eq!(acts(&h), before + 1, "a cell cleared by later world work may be retried: {}", last_prompt(&h)["plan_validation_errors"]);
+}
+#[test]
+fn repeated_occupied_placements_end_in_a_terminal_report_not_an_endless_loop() {
+    let (mut h, corr) = start("Build a Christmas tree here.");
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    receipt_with(&mut h, &corr, json!({"status":"rejected","code":"occupied"}));
+    for _ in 0..3 { decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")})); }
+    assert_eq!(acts(&h), 1);
+    assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
+}
+
+// #1190: L1 christmas-tree replayed the identical interrupted spruce_log placement until the
+// observation deadline expired ("Observation timed out; action not retried").
+#[test]
+fn christmas_tree_stops_replaying_a_placement_the_adapter_interrupted_twice() {
+    let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let mut trace = Vec::new();
+    decide(&mut h, &corr, json!({"action":tree_place(344, 78, "spruce_log")}));
+    receipt_with(&mut h, &corr, json!({"status":"failed","code":"occupied"}));
+    trace.push(format!("{} {}", acts(&h), h.models.len()));
+    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
+    trace.push(format!("{} {} {}", acts(&h), h.models.len(), last_prompt(&h)["plan_validation_errors"]));
+    receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
+    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
+    trace.push(format!("{} {} {}", acts(&h), h.models.len(), last_prompt(&h)["plan_validation_errors"]));
+    panic!("{trace:?}");
+}
