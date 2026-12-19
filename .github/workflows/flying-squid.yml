@@ -6,7 +6,6 @@ on:
       - 'driver/flying-squid/**'
       - '.github/workflows/flying-squid.yml'
       - 'docs/ideas/alternate-test-clients.md'
-  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -14,7 +13,7 @@ permissions:
 
 jobs:
   flying-squid-path-only:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     # Advisory only: never a Paper/fidelity or regression-gate score source.
     continue-on-error: true
