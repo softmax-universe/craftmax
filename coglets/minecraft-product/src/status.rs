@@ -325,6 +325,14 @@ pub(crate) fn bench_gap(job: &Job, construction: Option<bool>) -> Option<String>
 }
 
 fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>) -> bool {
+    collect_cells(op, args, cells, bench_block)
+}
+
+fn stairs_block(args: &Value) -> bool {
+    args["block"].as_str().is_some_and(|b| b.ends_with("_stairs"))
+}
+
+fn collect_cells(op: &str, args: &Value, cells: &mut std::collections::BTreeMap<[i64; 3], String>, keep: fn(&Value) -> bool) -> bool {
     if !matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.dig") { return true; }
     let int = |k: &str| args[k].as_i64();
     let (Some(x), Some(y), Some(z)) = (int("x"), int("y"), int("z")) else { return true; };
@@ -343,7 +351,7 @@ fn collect_bench_cells(op: &str, args: &Value, cells: &mut std::collections::BTr
     // Apply replacements chronologically, including non-bench blocks. Keep the material so
     // selective clears do not erase a surviving support of another wood species.
     cells.retain(|c, _| !covered(c));
-    if !bench_block(args) { return true; }
+    if !keep(args) { return true; }
     let block = args["block"].as_str().unwrap_or("").trim_start_matches("minecraft:");
     for cx in lo[0]..=hi[0] { for cy in lo[1]..=hi[1] { for cz in lo[2]..=hi[2] {
         let cell = [cx, cy, cz];
@@ -520,4 +528,51 @@ mod tests {
             }
         }
     }
+}
+
+/// Independent-verifier multi-story contract (#1224): "two fresh upper stories and traversable stairs"
+/// needs continuous stair flights (consecutive treads one block up and one block along, not isolated
+/// stairs at one height) reaching each of two upper floors. Judged from confirmed changed-cell
+/// geometry, never `placed` receipt counts. Unknown geometry grants no verdict, so it never blocks.
+pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let words: Vec<&str> = intent.split(|c: char| !c.is_alphanumeric()).collect();
+    let story = words.iter().any(|w| matches!(*w, "stories" | "storeys"));
+    if construction == Some(false) || !story || !words.iter().any(|w| matches!(*w, "upper" | "fresh" | "stairs" | "stair")) { return None; }
+    let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        if !constructed(&row) && !(matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig")) && row["verified"] == true && receipt_complete(&row)) { continue; }
+        let args: Value = row["args_json"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+        let steps: Vec<(String, Value)> = match row["op"].as_str() {
+            Some("actor.assign_program") => {
+                let projection = tree_projection(&row);
+                let Some(list) = projection.as_array() else { return None; };
+                list.iter().map(|s| (s["op"].as_str().unwrap_or("").to_owned(), s["args"].clone())).collect()
+            }
+            Some("mc.blueprint") => return None,
+            Some(op) => vec![(op.to_owned(), args)],
+            None => continue,
+        };
+        for (op, args) in steps { if !collect_cells(&op, &args, &mut cells, stairs_block) { return None; } }
+    }
+    // A flight is a maximal chain of treads, each one block up and one block along the same horizontal axis.
+    let treads: std::collections::BTreeSet<[i64; 3]> = cells.keys().copied().collect();
+    let mut flights: Vec<(i64, i64)> = Vec::new();
+    for t in &treads {
+        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let before = [t[0] - dx, t[1] - 1, t[2] - dz];
+            if treads.contains(&before) { continue; }
+            let mut top = *t;
+            let mut len = 1;
+            while let Some(next) = treads.get(&[top[0] + dx, top[1] + 1, top[2] + dz]) { top = *next; len += 1; }
+            if len >= 2 { flights.push((t[1], top[1])); }
+        }
+    }
+    // Two stories need two flights, the second one starting at or above where the first ends.
+    flights.sort();
+    let first_top = flights.first().map(|f| f.1);
+    let two = first_top.is_some_and(|top| flights.iter().any(|f| f.0 >= top));
+    if two { return None; }
+    let isolated = treads.len().saturating_sub(flights.iter().map(|f| (f.1 - f.0 + 1) as usize).sum::<usize>());
+    Some(format!("{} confirmed continuous stair flight(s) of 2+ treads, need one per upper story ({} stair block(s) are isolated)", flights.len(), isolated))
 }
