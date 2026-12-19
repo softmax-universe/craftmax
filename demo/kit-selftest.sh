@@ -14,7 +14,7 @@ IMAGE="craftmax-kit-selftest:$(date +%s)-$$"
 CONTAINER=''
 cleanup() {
   if [ -n "$CONTAINER" ]; then
-    docker exec "$CONTAINER" find /reports -mindepth 1 -exec chmod a+rX '{}' + >/dev/null 2>&1 || true
+    docker exec "$CONTAINER" find /reports -mindepth 1 -path /reports/security -prune -o -exec chmod a+rX '{}' + >/dev/null 2>&1 || true
     docker rm -f "$CONTAINER" >/dev/null
   fi
   docker image rm --no-prune "$IMAGE" >/dev/null 2>&1 || true
@@ -36,12 +36,17 @@ for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile ki
   cp "$ROOT/demo/$file" "$STAGE/demo/$file"
 done
 docker build -t "$IMAGE" -f "$STAGE/demo/kit-selftest.Dockerfile" "$STAGE"
-if [ "${CRAFTMAX_SCAN_IMAGE:-0}" = 1 ]; then
-  docker save "$IMAGE" -o "$STAGE/image.tar"
-  python3 "$ROOT/connector/security/image_secrets.py" "$STAGE/image.tar"
-  python3 "$ROOT/connector/security/scan.py" --image "$STAGE/image.tar"
-  rm "$STAGE/image.tar"
-fi
+# Qualification always gates the exact saved image; no environment opt-out.
+# Keep the archive and sanitized provenance even on failure, private to the owner.
+mkdir -m 700 "$OUT/security" "$OUT.private-security"
+# Never place raw image layers in the Actions report-upload tree: a failed
+# all-layer secret scan may mean the archive contains credential material.
+(umask 077; docker save "$IMAGE" -o "$OUT.private-security/image.tar")
+python3 -m unittest discover -s "$ROOT/scripts" -p test_qualification_budget.py
+python3 "$ROOT/connector/security/image_secrets.py" "$OUT.private-security/image.tar"
+python3 "$ROOT/connector/security/scan.py" --image "$OUT.private-security/image.tar" \
+  --qualification-out "$OUT/security/budget-evidence.json" --cache-dir "$STAGE/trivy-cache"
+
 # Reports are host-backed from the first suite onward, including on cancellation.
 CONTAINER="$(docker create --init --network none --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,source=$OUT,target=/reports" \

@@ -1,5 +1,6 @@
 # Internal qualification fixture only; never included in the conformance archive.
-FROM node:22-bookworm AS build
+# Official multi-platform index verified from registry-1.docker.io, 2026-12-14.
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
 WORKDIR /source
 COPY adapter adapter
@@ -23,8 +24,15 @@ RUN ADAPTER_JAR=/jars/craftmax-adapter.jar demo/server.sh up && demo/server.sh d
 RUN ADAPTER_JAR=/jars/craftmax-adapter.jar CRAFTMAX_STATE=/warm-mesh demo/server.sh up --mesh && \
     CRAFTMAX_STATE=/warm-mesh demo/server.sh down --mesh && rm -rf /warm-mesh
 
-FROM node:22-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl iproute2 && rm -rf /var/lib/apt/lists/*
+# Official multi-platform index verified from registry-1.docker.io, 2026-12-14.
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+LABEL org.craftmax.qualification.base="sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070"
+# Runtime has --network none and copied JDK/Paper/Velocity caches; curl is build-only.
+# Apply available distro security fixes inherited from the pinned base too.
+# Installing fixture packages alone leaves already-installed libc/util-linux stale.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends python3 ca-certificates iproute2 && \
+    rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.cache/craftmax /root/.cache/craftmax
 COPY --from=build /jars /fixture/jars
 COPY --from=build /jars/craftmax-protection-fixture.jar /fixture/adapter/build/libs/craftmax-protection-fixture.jar
@@ -33,6 +41,9 @@ COPY demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py /fixture/demo
 COPY demo/kit-selftest-run.sh demo/kit-isolation.py demo/kit-selftest-verify.mjs demo/kit-shards.mjs /fixture/
 COPY dist/craftmax-conformance-0.1.0.tar.gz /tmp/kit.tar.gz
 RUN mkdir /kit && tar -xzf /tmp/kit.tar.gz --strip-components=1 -C /kit && rm /tmp/kit.tar.gz && \
-    npm --prefix /kit/driver ci --ignore-scripts --no-audit --no-fund
+    npm --prefix /kit/driver ci --omit=dev --ignore-scripts --no-audit --no-fund && \
+    rm -rf /usr/local/lib/node_modules/npm && rm -f /usr/local/bin/npm /usr/local/bin/npx
+# The extracted kit executes JavaScript directly; no compiler or package installer
+# runs during offline qualification. Keep all locked production dependencies.
 WORKDIR /kit
 ENTRYPOINT ["bash", "/fixture/kit-selftest-run.sh"]
