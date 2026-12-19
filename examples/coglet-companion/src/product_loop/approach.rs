@@ -457,14 +457,20 @@ pub(super) async fn while_authorized<T>(
 ) -> Result<T> {
     tokio::pin!(future);
     let mut check = tokio::time::interval(std::time::Duration::from_millis(50));
+    if authorized_body(telemetry, paused, action_id, None).is_none() {
+        return Err("product dispatch superseded".into());
+    }
     loop {
-        if authorized_body(telemetry, paused, action_id, None).is_none() {
-            return Err("product dispatch superseded".into());
-        }
         tokio::select! {
             biased;
-            _ = check.tick() => {},
+            // Consume an already-ready receipt before cancellation so confirmed
+            // changes are retained. Inner dispatch gates still fence every retry.
             result = &mut future => return result,
+            _ = check.tick() => {
+                if authorized_body(telemetry, paused, action_id, None).is_none() {
+                    return Err("product dispatch superseded".into());
+                }
+            },
         }
     }
 }
