@@ -129,6 +129,20 @@ impl Ledger {
                 .iter()
                 .any(Self::restorable)
     }
+    /// Latest task in `scope` with at least one restorable cell, terminal or not.
+    pub fn latest_restorable(&self, scope: &Value) -> Option<(String, String)> {
+        self.cells
+            .iter()
+            .rev()
+            .filter(|c| c.scope == *scope)
+            .find_map(|c| {
+                let (job, task) = (c.key["job"].as_str()?, c.key["task"].as_str()?);
+                self.plan(scope, job, task, None)
+                    .iter()
+                    .any(Self::restorable)
+                    .then(|| (job.to_string(), task.to_string()))
+            })
+    }
     fn restorable(row: &Value) -> bool {
         row["conflict"] != true && row["attempted"] != true && row["prior_block"] != "unknown"
     }
@@ -256,6 +270,25 @@ mod tests {
         assert_eq!(all[0]["prior_block"], "minecraft:air");
         assert_eq!(all[0]["expected_block"], "minecraft:glass");
         assert!(!ledger.available(&scope, "j", "t", Some("B")));
+    }
+    #[test]
+    fn latest_restorable_includes_nonterminal_and_never_crosses_scope() {
+        let mut ledger = Ledger::default();
+        let scope = json!("scope-a");
+        let scan = json!([{"pos":point((0,0,0)),"block":"minecraft:air"}]);
+        ledger.record(
+            Capture::new(scope.clone(), key("p"), &scan),
+            &receipt(0, "minecraft:stone"),
+        );
+        assert!(!ledger.available(&scope, "j", "t", None));
+        assert_eq!(
+            ledger.latest_restorable(&scope),
+            Some(("j".into(), "t".into()))
+        );
+        assert_eq!(ledger.latest_restorable(&json!("scope-b")), None);
+        let row = ledger.plan(&scope, "j", "t", None).remove(0);
+        ledger.attempt(&scope, &row);
+        assert_eq!(ledger.latest_restorable(&scope), None);
     }
     #[test]
     fn cap_overlap_and_consumption() {
