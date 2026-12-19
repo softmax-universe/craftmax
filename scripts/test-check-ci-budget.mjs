@@ -131,3 +131,28 @@ jobs:
   assert.ok(errors.some(e => e.includes('demo.yml:adapter-unit: cache-build allowlisted job must enforce a <=45s step-level timeout')));
   assert.ok(!errors.some(e => e.includes('macos-ptt.yml')));
 });
+
+test('switchable runs-on form is accepted only with the CI_RUNNER_<N>VCPU variable', () => {
+  const ok = withWorkflows({
+    'ok.yml': `on:
+  pull_request:
+jobs:
+  a:
+    runs-on: \${{ vars.CI_RUNNER_4VCPU || 'ubuntu-24.04' }}
+    timeout-minutes: 1
+    steps: [{ run: echo a }]
+`,
+  }, checkWorkflows);
+  assert.deepEqual(ok, []);
+  const bad = withWorkflows({
+    'bad.yml': `on:
+  pull_request:
+jobs:
+  a:
+    runs-on: \${{ vars.OTHER || 'ubuntu-latest' }}
+    timeout-minutes: 1
+    steps: [{ run: echo a }]
+`,
+  }, checkWorkflows);
+  assert.ok(bad.some(e => e.includes('bad.yml:a: runs-on')));
+});

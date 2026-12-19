@@ -4,16 +4,11 @@ on:
     paths:
       - 'evals/colympics/blueprint-score*'
       - '.github/workflows/colympics-blueprint.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'evals/colympics/blueprint-score*'
-      - '.github/workflows/colympics-blueprint.yml'
 permissions:
   contents: read
 jobs:
   blueprint-offline:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@v4
