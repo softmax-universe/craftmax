@@ -1,11 +1,23 @@
 """Summarize scanner output without publishing source snippets or matched secrets.
 
 TRIVY must be an installed/pinned executable. Network/database failures fail closed.
+Qualification-image vulnerability scans also apply the fail-closed classified budget
+(vulnerability_policy.py); source and secrets-only scans are unchanged.
 """
 import argparse
 import json
 import os
 import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vulnerability_policy import evaluate, load_policy, scanner_provenance  # noqa: E402
+
+
+class BudgetRejected(ValueError):
+    def __init__(self, summary):
+        super().__init__('qualification vulnerability budget rejected')
+        self.summary = summary
 
 
 def scan(target, *, image=False, secrets_only=False):
@@ -28,6 +40,13 @@ def scan(target, *, image=False, secrets_only=False):
     vulns = [v for r in results for v in r.get('Vulnerabilities', [])]
     if secrets:
         raise ValueError('credential material detected (value suppressed)')
+    if image and not secrets_only:
+        trivy = os.environ.get('TRIVY', 'trivy')
+        summary = evaluate(report, load_policy(), scanner_provenance(trivy))
+        summary = dict(target='image', **summary)
+        if not summary['accepted']:
+            raise BudgetRejected(summary)
+        return summary
     return dict(target='image' if image else 'connector', secrets=secrets,
                 vulnerabilities=len(vulns), ids=sorted({v['VulnerabilityID'] for v in vulns}))
 
@@ -38,6 +57,9 @@ def main():
     args = parser.parse_args()
     try:
         print(json.dumps(scan(args.image or 'connector', image=bool(args.image))))
+    except BudgetRejected as rejected:
+        print(json.dumps(rejected.summary))  # sanitized provenance and counts only
+        parser.exit(1, 'qualification vulnerability budget rejected\n')
     except Exception:
         parser.exit(1, 'security scanner failed (diagnostics suppressed to avoid credential reflection)\n')
     # All secret findings block. Image OS/fixture vulnerability inventory remains

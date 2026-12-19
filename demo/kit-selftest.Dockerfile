@@ -1,5 +1,5 @@
 # Internal qualification fixture only; never included in the conformance archive.
-FROM node:22-bookworm AS build
+FROM node:22-bookworm@sha256:d3f9b422a9bdb6b3fd243ea1965f668f136163d2df6c37ae2821302825c94e41 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
 WORKDIR /source
 COPY adapter adapter
@@ -23,7 +23,7 @@ RUN ADAPTER_JAR=/jars/craftmax-adapter.jar demo/server.sh up && demo/server.sh d
 RUN ADAPTER_JAR=/jars/craftmax-adapter.jar CRAFTMAX_STATE=/warm-mesh demo/server.sh up --mesh && \
     CRAFTMAX_STATE=/warm-mesh demo/server.sh down --mesh && rm -rf /warm-mesh
 
-FROM node:22-bookworm
+FROM node:22-bookworm@sha256:d3f9b422a9bdb6b3fd243ea1965f668f136163d2df6c37ae2821302825c94e41
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl iproute2 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.cache/craftmax /root/.cache/craftmax
 COPY --from=build /jars /fixture/jars
