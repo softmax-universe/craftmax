@@ -40,16 +40,31 @@ export async function until(fn, { signal, timeoutMs = 180000, progress, maxMs = 
     await new Promise(r => setTimeout(r, Math.min(100, remaining)));
   }
 }
-export function httpDeck(origin, signal) {
+// Reads are idempotent, so a transient request timeout is retried (never past an abort of `signal`).
+// POSTs are never replayed; the Stop command gets a longer budget because a helper that is
+// mid-build commits its journal before acknowledging (#1231: cleanup Stop aborted at 10s).
+export const DECK_READ_TIMEOUT_MS = 10000;
+export const DECK_COMMAND_TIMEOUT_MS = 60000;
+export const DECK_READ_ATTEMPTS = 3;
+export function httpDeck(origin, signal, { readTimeoutMs = DECK_READ_TIMEOUT_MS, commandTimeoutMs = DECK_COMMAND_TIMEOUT_MS, readAttempts = DECK_READ_ATTEMPTS } = {}) {
   const url = new URL(origin);
   if (!['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname) || url.protocol !== 'http:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
     throw Error('Flightdeck origin must be a loopback HTTP origin');
   origin = url.origin;
   const request = async (path, value) => {
-    const response = await fetch(origin + path, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-      ...(value === undefined ? {} : { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(value) }) });
-    if (!response.ok) throw Error(`Flightdeck ${path}: HTTP ${response.status}`);
-    return response.json();
+    const isRead = value === undefined;
+    const timeout = isRead ? readTimeoutMs : path === '/api/command' ? commandTimeoutMs : readTimeoutMs;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch(origin + path, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+          ...(isRead ? {} : { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(value) }) });
+        if (!response.ok) throw Error(`Flightdeck ${path}: HTTP ${response.status}`);
+        return await response.json();
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!isRead || attempt >= readAttempts || (error?.name !== 'TimeoutError' && error?.code !== 'ETIMEDOUT')) throw error;
+      }
+    }
   };
   return { get: path => request(path), post: (path, value) => request(path, value), overview: () => request('/api/overview') };
 }
