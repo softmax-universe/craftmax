@@ -280,6 +280,12 @@ public final class AreaWork {
             // with the same reach, protection and commit-time checks as air.
             boolean sourceWater = creativePlace && "minecraft:water".equals(action.args().get("block"))
                 && "minecraft:water".equals(current);
+            // Idempotent resume: the requested block is already there (checked after sourceWater).
+            if(!dig && !air && !sourceWater && Objects.equals(current,action.args().get("block"))) {
+                Result r = skip(cell,"already_placed",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(!dig && !air && !sourceWater) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;

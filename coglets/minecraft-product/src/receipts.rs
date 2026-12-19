@@ -188,7 +188,7 @@ pub(crate) fn receipt_complete(row: &Value) -> bool {
             // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
             Some(list) if truncated => list.is_empty(),
             // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
-            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered"))),
             None => {
                 let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
                 !(composite && truncated)
