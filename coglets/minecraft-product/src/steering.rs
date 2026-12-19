@@ -116,6 +116,7 @@ pub(super) fn apply_steer<H: Host>(
             if is_cancellable_op(&flight.op) { flight.superseded = true; superseded_cancellable_flight = true; }
         }
         job.rounds = 0;
+        job.query_rounds = 0;
         job.validation_errors.clear();
         job.last_done = None;
         job.build_plan = None;
@@ -142,6 +143,7 @@ pub(super) fn apply_steer<H: Host>(
                 }
             }
             job.rounds = 0;
+            job.query_rounds = 0;
             job.validation_errors.clear();
             job.last_done = None;
             job.build_plan = None;

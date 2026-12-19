@@ -197,6 +197,19 @@ fn incomplete_nudges_preserve_replacement_goal_and_wake_after_inflight_actor() {
     assert!(!p["adapter_receipts_json"].to_string().contains("superseded\":true"));
 }
 #[test]
+fn replacement_goal_gets_a_fresh_query_budget() {
+    for explicit in [false, true] {
+        let mut h = MemoryHost::default(); h.request();
+        let probe = |i: i64| json!({"skill":"query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string()});
+        for i in 0..6 { plan(&mut h, json!({"action":probe(i)})); receipt(&mut h, "done"); }
+        h.event(USER, "user.steer", json!({"text":"Instead inspect the new location", "supersede":explicit}), CORR).unwrap();
+        plan(&mut h, json!({"action":probe(10)}));
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 7, "replacement may inspect, supersede={explicit}");
+        receipt(&mut h, "done");
+        assert!(!prompt(&h)["plan_validation_errors"].to_string().contains("query_loop"));
+    }
+}
+#[test]
 fn consecutive_distinct_query_only_rounds_are_bounded() {
     let mut h = MemoryHost::default(); h.request();
     let probe = |i: i64| json!({"skill":"query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string()});
