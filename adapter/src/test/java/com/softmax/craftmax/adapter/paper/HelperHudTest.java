@@ -14,16 +14,28 @@ class HelperHudTest {
         return new Action("hud", op, "h_1", 5, args);
     }
 
-    @Test void coordinateGotoHasStableHumanLabel() {
-        assertEquals("Moving", HelperHud.describeAction(action("mc.goto", Map.of("x", 1, "y", 80, "z", 2))));
-        assertEquals("Moving", HelperHud.describeAction(action("mc.goto", Map.of("x", 9, "y", 81, "z", 4))));
+    @Test void movementOpsSuppressOverheadBubble() {
+        assertEquals("", HelperHud.describeAction(action("mc.goto", Map.of("x", 1, "y", 80, "z", 2))));
+        assertEquals("", HelperHud.describeAction(action("mc.goto", Map.of())));
+        assertEquals("", HelperHud.describeAction(action("mc.goto", Map.of("player", "p_owner"))));
+        assertEquals("", HelperHud.describeAction(action("mc.follow", Map.of("entity", "e_dot"))));
+        assertEquals("", HelperHud.describeAction(action("mc.follow", Map.of())));
+        assertEquals("", HelperHud.bubbleText(HelperHud.status(true, HelperHud.describeAction(action("mc.goto", Map.of())), "")));
     }
 
-    @Test void ownerGotoKeepsHumanLabel() {
-        assertEquals("Coming to you", HelperHud.describeAction(action("mc.goto", Map.of())));
-        assertEquals("Moving", HelperHud.describeAction(action("mc.goto", Map.of("player", "p_owner"))));
-        assertEquals("Following target", HelperHud.describeAction(action("mc.follow", Map.of("entity", "e_dot"))));
-        assertEquals("Following you", HelperHud.describeAction(action("mc.follow", Map.of())));
+    @Test void activeWorkOpsShowOnlyWorking() {
+        for (String op : java.util.List.of("mc.dig", "mc.place", "mc.fill_area", "mc.clear_area", "mc.blueprint",
+                "mc.collect", "mc.take", "mc.store", "mc.pickup", "mc.view_container"))
+            assertEquals("Working", HelperHud.describeAction(action(op, Map.of("block", "minecraft:oak_planks", "shape", "tower"))), op);
+        assertEquals("", HelperHud.describeAction(action("mc.query", Map.of())));
+        assertEquals("Working", HelperHud.status(true, "Working", ""));
+    }
+
+    @Test void explicitHighLevelStatesRenderUnchanged() {
+        for (String state : java.util.List.of("Listening", "Thinking", "Planning", "Revising", "Paused", "Working"))
+            assertEquals(state, HelperHud.bubbleText(HelperHud.status(true, "", state)));
+        assertEquals(com.softmax.craftmax.adapter.core.HelperMood.THINKING, com.softmax.craftmax.adapter.core.HelperMood.infer("Planning"));
+        assertEquals(com.softmax.craftmax.adapter.core.HelperMood.SNAG, com.softmax.craftmax.adapter.core.HelperMood.infer("Paused"));
     }
 
     @Test void presenceKeepsPrivateBubblesWithoutWritingOverSubtitles() {

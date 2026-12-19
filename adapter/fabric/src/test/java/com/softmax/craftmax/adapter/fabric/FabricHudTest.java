@@ -41,12 +41,20 @@ class FabricHudTest {
         when(owner.getUUID()).thenReturn(body.helper.owner());
     }
     @AfterEach void cleanup() throws Exception {original.shutdown();}
+    /** Submit an accepted follow task, then label it as the active build work the HUD should summarize. */
+    void work(String id) {
+        body.submit(new Action(id,"mc.follow",body.helper.id(),10,Map.of("distance",2)),r->{});
+        body.hud.action(new Action(id,"mc.dig",body.helper.id(),10,Map.of()));
+    }
     void hud(String mood,String text) {body.hud.set(new FabricHud.Request(body.helper.id(),mood,text));}
     @Test void parserPreservesFullTextAndAcceptsExplicitOrInferredMoods() {
         var r=FabricHud.parse("h_example --mood thinking Measuring the entire wall before building");
         assertEquals("thinking",r.mood());assertEquals("Measuring the entire wall before building",r.text());
         assertEquals("",FabricHud.parse("h_example Listening…").mood());
         assertEquals("listening",FabricHud.inferMood("Listening…"));
+        assertEquals("thinking",FabricHud.inferMood("Planning the wall"));
+        assertEquals("snag",FabricHud.inferMood("Paused"));
+        assertEquals("working",FabricHud.inferMood("Working"));
         assertEquals("",FabricHud.parse("h_example clear").text());
         for(String mood:FabricHud.MOODS)assertEquals(mood,FabricHud.parse("h_example --mood "+mood+" hello").mood());
         for(String bad:List.of("h_example","h_example --mood","h_example --mood wrong text","h_example --mood thinking"))assertThrows(IllegalArgumentException.class,()->FabricHud.parse(bad));
@@ -86,22 +94,47 @@ class FabricHudTest {
     @Test void externalWinsOverActionAndQueryDoesNotReplaceAcceptedTaskText() {
         var action=new Action("follow","mc.follow",body.helper.id(),10,Map.of("distance",2));
         body.submit(action,r->{});assertEquals("follow",body.runner.activeId());body.hud.action(action);
-        assertEquals("Following you",body.hud.status());
+        assertEquals("",body.hud.status());
         var queried=new ArrayList<Result>();runtime.handle(new Action("query","mc.query",body.helper.id(),10,Map.of("what","inventory")),queried::add);
-        assertEquals("done",queried.getFirst().status());assertEquals("Following you",body.hud.status());
+        assertEquals("done",queried.getFirst().status());assertEquals("",body.hud.status());
         hud("revising","Revising the route");assertEquals("Revising the route",body.hud.status());
-        hud("idle","");assertEquals("Following you",body.hud.status());
+        hud("idle","");assertEquals("",body.hud.status());
         body.runner.cancel("stopped");assertEquals(FabricHud.IDLE,body.hud.status());
     }
+    @Test void describeHidesMovementAndShowsWorkingForActiveWork() {
+        for(String op:List.of("mc.goto","mc.follow"))
+            for(Map<String,Object> args:List.of(Map.<String,Object>of(),Map.<String,Object>of("player","p_owner"),Map.<String,Object>of("x",1,"y",80,"z",2)))
+                assertEquals("",FabricHud.describe(new Action("a",op,body.helper.id(),10,args)),op);
+        for(String op:List.of("mc.dig","mc.place","mc.fill_area","mc.clear_area","mc.blueprint","mc.collect","mc.take","mc.store","mc.pickup","mc.view_container"))
+            assertEquals("Working",FabricHud.describe(new Action("a",op,body.helper.id(),10,Map.of("block","minecraft:stone","shape","tower"))),op);
+    }
+    @Test void movementShowsNoBubbleAndDropsStaleWorkGraceBubble() {
+        work("dig");body.hud.tick(1);assertSame(display,body.hud.bubble);
+        assertEquals("Working",body.hud.status());
+        body.runner.cancel("finished");
+        var go=new Action("go","mc.goto",body.helper.id(),10,Map.of("x",1,"y",80,"z",2));
+        body.submit(go,r->{});body.hud.action(go);assertEquals("go",body.runner.activeId());
+        assertEquals("",body.hud.status());body.hud.tick(2);
+        assertNull(body.hud.bubble);assertTrue(runtime.retiredBubbles.contains(display));
+        body.hud.tick(3);assertNull(body.hud.bubble);
+    }
+    @Test void explicitHighLevelStatesStillRenderWhileMoving() {
+        var go=new Action("go","mc.goto",body.helper.id(),10,Map.of());
+        body.submit(go,r->{});body.hud.action(go);
+        for(String state:List.of("Thinking","Planning","Revising","Paused","Working")) {
+            hud(FabricHud.inferMood(state),state);assertEquals(state,body.hud.status());
+            body.hud.tick(1);assertSame(display,body.hud.bubble);
+            verify((TextDisplayAccess)display,atLeastOnce()).craftmax$text(argThat(c->c.getString().equals(state)));
+            hud("idle","");
+        }
+    }
     @Test void backToBackActionsReuseBubbleAcrossShortIdleGapThenExpire() {
-        var first=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
-        body.submit(first,r->{});body.hud.action(first);body.hud.tick(1);
+        work("first");body.hud.tick(1);
         assertSame(display,body.hud.bubble);
         body.runner.cancel("finished");
         body.hud.tick(2);body.hud.tick(10);
         assertSame(display,body.hud.bubble);assertFalse(runtime.retiredBubbles.contains(display));
-        var second=new Action("second","mc.follow",body.helper.id(),10,Map.of("distance",2));
-        body.submit(second,r->{});body.hud.action(second);body.hud.tick(11);
+        work("second");body.hud.tick(11);
         assertSame(display,body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
         body.runner.cancel("finished");body.hud.tick(30);
         assertSame(display,body.hud.bubble);
@@ -109,18 +142,16 @@ class FabricHudTest {
         assertTrue(runtime.retiredBubbles.contains(display));verify(display,never()).discard();
     }
     @Test void explicitClearAndRemovedDisplaysDoNotResurrectGraceBubble() {
-        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
-        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        work("first");body.hud.tick(1);
         body.runner.cancel("finished");body.hud.tick(2);
         hud("idle","");body.hud.tick(3);assertNull(body.hud.bubble);
-        body.submit(action,r->{});body.hud.action(action);body.hud.tick(4);
+        work("first");body.hud.tick(4);
         body.runner.cancel("finished");when(display.isRemoved()).thenReturn(true);
         body.hud.tick(5);assertNull(body.hud.bubble);
         verify(f.level,times(2)).addFreshEntity(display);
     }
     @Test void stopDuringActionBubbleGraceRetiresImmediately() {
-        var action=new Action("first","mc.follow",body.helper.id(),10,Map.of("distance",2));
-        body.submit(action,r->{});body.hud.action(action);body.hud.tick(1);
+        work("first");body.hud.tick(1);
         body.runner.cancel("finished");body.hud.tick(2);assertSame(display,body.hud.bubble);
         body.cancel("stopped");assertNull(body.hud.bubble);body.hud.tick(3);
         assertNull(body.hud.bubble);verify(f.level,times(1)).addFreshEntity(display);
