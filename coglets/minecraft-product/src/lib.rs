@@ -135,6 +135,9 @@ struct Job {
     build_plan: Option<Value>,
     #[serde(default)]
     construction_required: Option<bool>,
+    /// Planner-declared preservation requirement; sticky for the active task.
+    #[serde(default)]
+    preserve_existing: Option<bool>,
     /// Planner claims of completion rejected locally for lack of construction evidence (#1010).
     #[serde(default)]
     unbuilt_nudges: u64,
@@ -202,6 +205,8 @@ pub struct Decision {
     /// Minecraft completion requirement, independent of advisory design metadata.
     #[serde(default)]
     pub construction_required: Option<bool>,
+    #[serde(default)]
+    pub preserve_existing: Option<bool>,
     #[serde(default)]
     pub completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     pub action: Option<Step>,
@@ -336,6 +341,7 @@ fn request<H: Host>(
         "concierge_reply": job.concierge_reply,
         "build_plan": job.build_plan,
         "construction_required": job.construction_required,
+        "preserve_existing": job.preserve_existing,
         "completion_requirements": job.completion_requirements,
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent,
@@ -360,6 +366,7 @@ fn request<H: Host>(
             "construction_required": "Classify from active_request on the first decision, independently of build_brief: true for construction, placement, building or repairs; false for questions, inspection or movement. Unknown/null blocks done. Once true, cannot downgrade within this task. Declaration is not receipt evidence.",
             "completion_requirements": "On the first construction decision, ground ALL requested building features from active_request as [{name, any_of: [exact minecraft:block IDs]}]. Include roof, door, windows and requested furniture for a furnished cottage; respect exclusions and interpret language yourself. For a fountain with a water basin, declare a separate water requirement with any_of:[\"minecraft:water\"] as well as the requested stone features; stone placements alone cannot satisfy the water feature. Water must be its own requirement, never one any_of alternative alongside solid blocks, and fountains need it by default even when the owner does not say basin, unless the owner explicitly asks for a dry fountain. Use [] only when no separate feature requirements apply. Missing/null is unknown and blocks construction completion. Retained requirements cannot be removed or redefined; add new requirements for additive requests. Requirements need verified changed-cell receipt evidence with exact to registry IDs, not action arguments, notes, queries or claims. This is a necessary material-presence check, NOT proof of geometry, quantity, usability or independent verifier acceptance; inspect the whole build before done.",
             "build_brief": "Optional concise advisory design summary (at most 2048 bytes): silhouette, palette roles, dimensions, openings, roof and requested details. May accompany the first grounded actions batch (for a multi-layer single-object build keep it under 240 bytes or omit it on the first response; the latency budget counts model output time); not authority or completion evidence.",
+            "preserve_existing": "Classify from active_request on the first decision: true for extending/adding stories to an existing building while retaining it; false for authorized demolition, replacement or new-site construction. Once true, cannot downgrade within this task. When true, query the base before editing; found:false is not a base to extend, and never clear its entire footprint through existing floors. Localized stair openings and above-roof work remain allowed. This declaration is not evidence of physical preservation or completion.",
             "actions": "optional array of up to 32 such steps run sequentially; null when using action"
         },
         "suspended_goals":goal_stack::prompt_context(stack),
@@ -587,6 +594,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 build_plan: None,
                 construction_required: None,
+                preserve_existing: None,
                 completion_requirements: None,
                 feature_nudges: 0,
                 unbuilt_nudges: 0,
@@ -597,6 +605,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if continuing {
                 job.construction_required = settled.as_ref().and_then(|job| job.construction_required);
+                job.preserve_existing = settled.as_ref().and_then(|job| job.preserve_existing);
                 job.completion_requirements = settled.as_ref().and_then(|job| job.completion_requirements.clone());
                 if let Some(previous) = settled.filter(|job| is_confirmation(intent) && job.model_errors > 0) {
                     job.intent = previous.intent;
@@ -678,6 +687,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if !readonly_lookup_for_resume { goal_stack::clear(s, false); }
             if job.construction_required != Some(true) {
                 job.construction_required = decision.construction_required.or(job.construction_required);
+            }
+            if job.preserve_existing != Some(true) {
+                job.preserve_existing = decision.preserve_existing.or(job.preserve_existing);
             }
             requirements::retain(&mut job, decision.completion_requirements);
             if let Some(brief) = &decision.build_brief {

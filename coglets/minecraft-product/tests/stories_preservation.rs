@@ -4,7 +4,7 @@
 mod common;
 use common::MemoryHost;
 use craftmax_minecraft_product::{BODY, PLANNER, USER};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[test]
 fn extension_prompt_requires_observed_base_and_localized_clearing() {
@@ -17,6 +17,11 @@ fn extension_prompt_requires_observed_base_and_localized_clearing() {
     }), &"a".repeat(32)).unwrap();
     let prompt: Value =
         serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert!(
+        prompt["output"]["preserve_existing"]
+            .as_str()
+            .is_some_and(|s| s.contains("true for extending"))
+    );
     let guidance = prompt["architecture_guidance"].as_str().unwrap();
     for rule in [
         "Observe the existing building before extending it",
@@ -41,23 +46,52 @@ fn extension_prompt_requires_observed_base_and_localized_clearing() {
 const CORR: &str = "25252525252525252525252525252525";
 fn plan(h: &mut MemoryHost, decision: Value) {
     let id = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({"request_id":id,"decision_json":decision.to_string()}),
+        CORR,
+    )
+    .unwrap();
 }
 fn query_structure(h: &mut MemoryHost, found: bool) {
-    plan(h, json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
-        "args_json":json!({"what":"structure","seed":{"x":392,"y":76,"z":8}}).to_string()}}));
-    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    plan(
+        h,
+        json!({"preserve_existing":true,"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
+        "args_json":json!({"what":"structure","seed":{"x":392,"y":76,"z":8}}).to_string()}}),
+    );
+    let id = h
+        .actions
+        .iter()
+        .rfind(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     let evidence = if found {
         json!({"found":true,"block_count":300,"bounds":{"min":{"x":392,"y":77,"z":8},"max":{"x":397,"y":80,"z":12}},
             "materials":["minecraft:oak_planks"],"roof_y":80,"truncated":false,"what":"structure"})
     } else {
         json!({"found":false,"block_count":0,"bounds":null,"materials":[],"roof_y":null,"truncated":false,"what":"structure"})
     };
-    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
-        "status":"done","code":"queried","evidence":evidence}}).to_string()}), CORR).unwrap();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":"done","code":"queried","evidence":evidence}}).to_string()}),
+        CORR,
+    )
+    .unwrap();
 }
 fn world_acts(h: &MemoryHost) -> usize {
-    h.actions.iter().filter(|a| matches!(a.capability.as_str(), "minecraft.act" | "actor.assign_program")).count()
+    h.actions
+        .iter()
+        .filter(|a| {
+            matches!(
+                a.capability.as_str(),
+                "minecraft.act" | "actor.assign_program"
+            )
+        })
+        .count()
 }
 fn clear_box(x: i64, z: i64, x2: i64, z2: i64, y: i64, y2: i64, floor: i64) -> Value {
     json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({
@@ -144,16 +178,39 @@ fn stories_clear_preserves_observed_cottage_1242() {
 /// Identical geometry is protected regardless of the user's phrasing.
 #[test]
 fn structure_preservation_is_not_keyword_routed_1242() {
-    for intent in ["Add another floor to that cottage", "Extend this building", "Put two upper stories on that cottage with stairs connecting all 3 floors."] {
+    for intent in [
+        "Add another floor to that cottage",
+        "Extend this building",
+        "Put two upper stories on that cottage with stairs connecting all 3 floors.",
+    ] {
         for found in [false, true] {
             let mut h = MemoryHost::default();
-            h.event(USER, "user.request", json!({"intent":intent,
-                "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+            h.event(
+                USER,
+                "user.request",
+                json!({"intent":intent,
+                "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}),
+                CORR,
+            )
+            .unwrap();
             query_structure(&mut h, found);
             let acts = world_acts(&h);
             plan(&mut h, clear_decision());
-            assert_eq!(world_acts(&h), acts, "{intent}, found={found}: {}", refusal(&h));
-            assert!(refusal(&h).contains(if found { "preserve_existing_structure" } else { "missing_base_clear" }), "{intent}: {}", refusal(&h));
+            assert_eq!(
+                world_acts(&h),
+                acts,
+                "{intent}, found={found}: {}",
+                refusal(&h)
+            );
+            assert!(
+                refusal(&h).contains(if found {
+                    "preserve_existing_structure"
+                } else {
+                    "missing_base_clear"
+                }),
+                "{intent}: {}",
+                refusal(&h)
+            );
         }
     }
 }
@@ -177,4 +234,48 @@ fn new_construction_site_clear_unaffected_1242() {
         "new-site clear must dispatch: {}",
         refusal(&h)
     );
+}
+
+/// The guard is scoped to a planner-declared preservation task: authorized demolition or a new
+/// site after a terrain/structure query still clears.
+#[test]
+fn undeclared_or_demolition_clear_unaffected_1242() {
+    for declared in [None, Some(false)] {
+        for found in [false, true] {
+            let mut h = extension_host();
+            let mut q = json!({"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
+                "args_json":json!({"what":"structure","seed":{"x":392,"y":76,"z":8}}).to_string()}});
+            if let Some(d) = declared {
+                q["preserve_existing"] = json!(d);
+            }
+            plan(&mut h, q);
+            let id = h
+                .actions
+                .iter()
+                .rfind(|a| a.capability == "minecraft.act")
+                .unwrap()
+                .id
+                .clone();
+            let evidence = if found {
+                json!({"found":true,"block_count":300,"bounds":{"min":{"x":392,"y":77,"z":8},"max":{"x":397,"y":80,"z":12}},"what":"structure"})
+            } else {
+                json!({"found":false,"block_count":0,"bounds":null,"what":"structure"})
+            };
+            h.event(
+                BODY,
+                "body.receipt",
+                json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+                "status":"done","code":"queried","evidence":evidence}}).to_string()}),
+                CORR,
+            )
+            .unwrap();
+            let acts = world_acts(&h);
+            plan(&mut h, clear_decision());
+            assert!(
+                world_acts(&h) > acts,
+                "declared={declared:?} found={found}: {}",
+                refusal(&h)
+            );
+        }
+    }
 }

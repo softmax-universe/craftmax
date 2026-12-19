@@ -67,7 +67,9 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
     isolated_stairs(job, &call)?;
-    missing_base_clear(job, &call)?;
+    if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
+        missing_base_clear(job, &call)?;
+    }
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -544,7 +546,7 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
     Ok(())
 }
 
-/// #1242: a stories request extends an observed building. Judge each site clear against the latest
+/// #1242: for a declared preservation task, judge each site clear against the latest
 /// structure query instead of the request wording: `found:false` means there is no cottage over the
 /// queried seed to extend, and `found:true` bounds mark lower stories a wholesale clear would erase.
 fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
