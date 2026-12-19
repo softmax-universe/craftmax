@@ -6,7 +6,6 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CogletDaemon } from './coglet-host.mjs';
 import { daemonHandler, daemonHTML } from './coglet-router.mjs';
-import { mountDaemonVoice } from './duplex-ui.mjs';
 
 export async function launch(env = process.env) {
   if (!env.COGLET_DAEMON_URL) throw Error('COGLET_DAEMON_URL required (start the resident Coglet daemon separately)');
@@ -17,7 +16,7 @@ export async function launch(env = process.env) {
   const server = createServer((req, res) => { void handler(req, res); });
   await once(server.listen(port, '127.0.0.1'), 'listening');
   const origin = `http://127.0.0.1:${server.address().port}`;
-  handler = daemonHandler(client, { origin, html: daemonHTML(mountDaemonVoice) });
+  handler = daemonHandler(client, { origin, html: daemonHTML() });
   let closing;
   const close = () => closing ??= (async () => {
     server.closeAllConnections();

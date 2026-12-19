@@ -76,12 +76,8 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #input { width:100%; min-width:80px; background:var(--base); padding:5px 8px }
 .primary { background:#286052; border-color:#45766a; color:#f2fbf8; font-weight:500; padding:4px 10px }
 .primary:hover { background:#307261; border-color:var(--accent) }
-.voice-bar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:12px }
-.voice-bar button { font-size:12px; padding:2px 8px }
-#voice-subtitle { font-size:12px; color:#87d8ed; min-height:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-#voice-subtitle:empty { display:none }
 .composer-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:11px; color:var(--muted) }
-#admission:empty,#voice-status:empty { display:none }
+#admission:empty { display:none }
 #instrument-rack { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:var(--panel) }
 #current-work { flex:none; padding:8px 12px; display:grid; gap:4px; border-bottom:1px solid var(--line); background:var(--panel) }
 #current-work .work-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
