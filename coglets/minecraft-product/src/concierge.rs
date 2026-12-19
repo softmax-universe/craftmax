@@ -4,6 +4,37 @@ use super::*;
 
 /// Intent-only acknowledgement used when Fast routes a fresh request to Slow without speaking.
 const FALLBACK_ACK: &str = "On it.";
+/// A `plan` acknowledgement longer than this (bytes) or spanning several sentences is condensed.
+const ACK_MAX_LEN: usize = 60;
+/// A condensed clause must fit this many bytes to be spoken; otherwise the neutral fallback is used.
+const ACK_CLAUSE_MAX_LEN: usize = 50;
+
+/// Index just past the first sentence terminator (`.`, `!`, `?`) that ends a sentence.
+fn sentence_end(text: &str) -> Option<usize> {
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if matches!(c, '.' | '!' | '?' | '…') && chars.peek().map_or(true, |(_, n)| n.is_whitespace()) {
+            return Some(i + c.len_utf8());
+        }
+    }
+    None
+}
+
+/// Deterministic clamp for `route == "plan"` acknowledgements: Pip speaks 2-6 words, never a plan.
+/// Short single-sentence acknowledgements pass through unchanged; verbose ones are reduced to
+/// their first sentence/clause when that fits, else the neutral fallback.
+pub(super) fn condense_plan_ack(reply: &str) -> String {
+    let text = reply.split_whitespace().collect::<Vec<_>>().join(" ");
+    let first = match sentence_end(&text) { Some(end) => &text[..end], None => text.as_str() };
+    if text.is_empty() { return FALLBACK_ACK.into(); }
+    let single_sentence = first.len() == text.len();
+    if single_sentence && text.len() <= ACK_MAX_LEN { return text; }
+    let fits = |s: &str| !s.is_empty() && s.len() <= ACK_CLAUSE_MAX_LEN;
+    if fits(first) && first.len() < text.len() { return first.to_owned(); }
+    let clause = first.split(|c| matches!(c, '—' | '–' | ';' | ':' | ',')).next().unwrap_or("")
+        .trim().trim_end_matches(|c: char| !c.is_alphanumeric()).trim();
+    if fits(clause) && clause.chars().any(char::is_alphanumeric) { format!("{clause}.") } else { FALLBACK_ACK.into() }
+}
 
 pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observation: &Option<String>, goals: &[goal_memory::GoalRecord]) -> Result<(), HostError> {
     let id = ctx.next_id()?;
@@ -19,6 +50,9 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observat
             "Do not invent live world facts, progress, or action results. If fresh observation, Minecraft action, ",
             "inspection, planning, continuation or execution is needed, choose plan. Never claim an action happened. ",
             "For a fresh plan request, give a brief nonempty acknowledgement now; ",
+            "it MUST be an ultra-short acknowledgement of 2-6 words and at most 48 characters, such as ",
+            "'On it.', 'Building you a house.', 'Clearing those trees.' or 'Coming over.'. In a plan acknowledgement never ",
+            "explain your plan, list materials or steps, or ask follow-up questions. ",
             "do not leave the first reply to the Slow planner or action completion. ",
             "Acknowledge intent, not success: 'come here' -> plan with 'Coming over.' ",
             "Use natural context-aware wording, not 'I'm checking that now.' ",
@@ -90,6 +124,8 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         _ => return Ok(false),
     };
     if route == Some("answer") && reply.is_none() { return Ok(false); }
+    // Plan acknowledgements are clamped in code; answers to real questions stay intact.
+    let reply = reply.map(|r| if route == Some("plan") { condense_plan_ack(&r) } else { r });
     if let Some(reply) = reply {
         say(ctx, &reply, &job.correlation)?;
         job.concierge_reply = Some(reply.clone());
@@ -110,4 +146,26 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
         job.last_reply = Some(FALLBACK_ACK.into());
     }
     Ok(route == Some("answer"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::condense_plan_ack;
+
+    #[test]
+    fn short_acknowledgements_pass_through() {
+        for ack in ["On it.", "Building you a house.", "Clearing those trees.", "Coming over.", "I'll come over."] {
+            assert_eq!(condense_plan_ack(ack), ack);
+        }
+    }
+
+    #[test]
+    fn verbose_acknowledgements_are_condensed() {
+        let long = "Got it—I'll plan how to build a house right here, including what materials and clear space you'll need first.";
+        let out = condense_plan_ack(long);
+        assert!(out.len() <= 50 && out.split_whitespace().count() <= 6, "{out}");
+        assert_eq!(condense_plan_ack("Building you a house. First I will gather oak logs, cobblestone and glass for the walls."), "Building you a house.");
+        assert_eq!(condense_plan_ack("I will now carefully plan and then construct everything you could possibly want there"), "On it.");
+        assert_eq!(condense_plan_ack("  \n "), "On it.");
+    }
 }

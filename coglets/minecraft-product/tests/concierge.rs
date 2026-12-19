@@ -307,3 +307,27 @@ fn fast_concierge_prompt_goal_ledger_includes_prior_goal_history() {
     assert!(ledger.contains("clear the trees"), "prior goal must be visible to Fast: {ledger}");
     assert!(ledger.contains("what happened?"), "{ledger}");
 }
+
+fn fast_reply_spoken(route: &str, reply: &str) -> String {
+    let mut h = MemoryHost::default();
+    let id = fast_request_with(&mut h, "build me a house");
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"route":route,"concierge_reply":reply}).to_string()}), &"1".repeat(32)).unwrap();
+    let said: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(said.len(), 1);
+    said[0].args["text"].as_text().unwrap().to_owned()
+}
+
+#[test]
+fn verbose_plan_acknowledgement_is_condensed_before_speaking() {
+    let long = "Got it—I'll plan how to build a house right here, including what materials and clear space you'll need first.";
+    let said = fast_reply_spoken("plan", long);
+    assert!(said.len() <= 50 && said.split_whitespace().count() <= 6, "{said}");
+    assert_eq!(fast_reply_spoken("plan", "Building you a house. I will start with the foundation and then gather the materials for it."), "Building you a house.");
+    assert_eq!(fast_reply_spoken("plan", "Building you a house."), "Building you a house.");
+}
+
+#[test]
+fn answer_route_replies_remain_intact() {
+    let long = "A fountain needs a basin ring of stone, a pedestal in the middle, and a water source on top. Want me to build one?";
+    assert_eq!(fast_reply_spoken("answer", long), long);
+}
