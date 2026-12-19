@@ -17,7 +17,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
-        "query" => ("mc.query", &["what", "seed", "floor_y"]),
+        "query" => ("mc.query", &["what", "seed", "floor_y", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted", "from", "to", "mode", "max_steps", "min", "max"]),
         "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
         "place" => ("mc.place", &["x", "y", "z", "block", "face", "state"]),
         "fill_area" => (
@@ -104,6 +104,9 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
                 "ground",
                 "owner",
                 "structure",
+                "heightmap",
+                "can_reach",
+                "voxel_projection",
             ]
             .contains(&m.get("what").and_then(Value::as_str).unwrap_or("")))
         || (matches!(step.skill.as_str(), "take" | "store")
@@ -111,7 +114,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
                 .get("count")
                 .and_then(Value::as_u64)
                 .is_some_and(|n| (1..=64).contains(&n)))
-        || (step.skill == "place" && !resource(m.get("block")))
+        || (step.skill == "place" && !placeable(m.get("block")))
         || (m.contains_key("expectedBlock") && !resource(m.get("expectedBlock")))
         || m.get("face").is_some_and(|v| {
             !["top", "bottom", "north", "south", "east", "west", "side"]
@@ -148,6 +151,17 @@ impl Facing {
     }
 }
 
+pub(super) const AIR_FILL_HINT: &str = "mc.fill_area cannot place air; use clear_area to remove blocks (add `blocks` to clear only specific crafted blocks)";
+
+pub(super) fn is_air(v: Option<&Value>) -> bool {
+    matches!(v.and_then(Value::as_str), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"))
+}
+
+// Placement never means deletion. Keep air available to observation/dig filters.
+pub(super) fn placeable(v: Option<&Value>) -> bool {
+    resource(v) && !is_air(v)
+}
+
 pub(super) fn resource(v: Option<&Value>) -> bool {
     v.and_then(Value::as_str).is_some_and(|s| {
         let mut parts = s.split(':');
@@ -175,17 +189,7 @@ pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostErro
                 return Err(bad());
             }
         }
-        "query" => {
-            if m.get("what").and_then(Value::as_str) != Some("structure") {
-                if m.contains_key("seed") || m.contains_key("floor_y") { return Err(bad()); }
-            } else {
-                if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
-                if let Some(seed) = m.get("seed") {
-                    let seed = seed.as_object().filter(|s| s.len() == 3).ok_or_else(bad)?;
-                    for (key, low, high) in AXES { integer(seed, key, low, high)?; }
-                }
-            }
-        }
+        "query" => query_args(m)?,
         _ => {}
     }
     Ok(())
@@ -246,7 +250,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
     }
     let valid = match skill {
         "fill_area" => {
-            resource(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
+            placeable(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
         }
         "clear_area" => {
             integer(args, "floor_y", -2048, 2047)?;
@@ -261,7 +265,7 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
             })
         }
         "blueprint" => {
-            resource(args.get("block"))
+            placeable(args.get("block"))
                 && match args.get("shape").and_then(Value::as_str) {
                     Some("floor") => extents[1] == 1,
                     Some("wall") => extents[0] == 1 || extents[2] == 1,
@@ -273,4 +277,54 @@ pub(super) fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostErr
         _ => false,
     };
     valid.then_some(()).ok_or_else(bad)
+}
+
+/// Per-`what` strict field sets for `mc.query`; fields from other queries are rejected.
+fn query_args(m: &Map<String, Value>) -> Result<(), HostError> {
+    let what = m.get("what").and_then(Value::as_str).unwrap_or("");
+    let allowed: &[&str] = match what {
+        "structure" => &["what", "seed", "floor_y"],
+        "heightmap" => &["what", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted"],
+        "can_reach" => &["what", "from", "to", "mode", "max_steps"],
+        "voxel_projection" => &["what", "min", "max"],
+        _ => &["what"],
+    };
+    if m.keys().any(|k| !allowed.contains(&k.as_str())) { return Err(bad()); }
+    let point = |v: &Value, y: bool| -> Result<(), HostError> {
+        let o = v.as_object().filter(|o| o.len() == if y { 3 } else { 2 }).ok_or_else(bad)?;
+        for (key, low, high) in AXES { if y || key != "y" { integer(o, key, low, high)?; } }
+        Ok(())
+    };
+    match what {
+        "structure" => {
+            if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
+            if let Some(seed) = m.get("seed") { point(seed, true)?; }
+        }
+        "heightmap" => {
+            if let Some(c) = m.get("center") { point(c, false)?; }
+            if m.contains_key("radius") { integer(m, "radius", 1, 12)?; }
+            for k in ["pad_width", "pad_depth"] { if m.contains_key(k) { integer(m, k, 1, 16)?; } }
+            if m.get("prefer").is_some_and(|v| !matches!(v.as_str(), Some("dry" | "near_water"))) { return Err(bad()); }
+            if m.get("avoid_crafted").is_some_and(|v| !v.is_boolean()) { return Err(bad()); }
+        }
+        "can_reach" => {
+            point(m.get("to").ok_or_else(bad)?, true)?;
+            if let Some(f) = m.get("from") { point(f, true)?; }
+            if m.get("mode").is_some_and(|v| !matches!(v.as_str(), Some("body" | "walk"))) { return Err(bad()); }
+            if m.contains_key("max_steps") { integer(m, "max_steps", 16, 512)?; }
+        }
+        "voxel_projection" => {
+            let (lo, hi) = (m.get("min").ok_or_else(bad)?, m.get("max").ok_or_else(bad)?);
+            point(lo, true)?; point(hi, true)?;
+            let (mut volume, mut ok) = (1i64, true);
+            for k in ["x", "y", "z"] {
+                let span = hi[k].as_i64().unwrap_or(0) - lo[k].as_i64().unwrap_or(0) + 1;
+                ok &= (1..=24).contains(&span);
+                volume = volume.saturating_mul(span.max(1));
+            }
+            if !ok || volume > 8192 { return Err(bad()); }
+        }
+        _ => {}
+    }
+    Ok(())
 }

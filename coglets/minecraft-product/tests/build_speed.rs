@@ -345,6 +345,40 @@ fn christmas_tree_prompt_guidance_bounds_first_batch_model_output_for_latency_bu
     }
 }
 
+// #996: L1 stone-fountain admitted the prompt, then dispatched no action before
+// the 20s first-action gate (four retained runs, gate failed 22-26s after the
+// prompt). The guidance asked for a "complete" build_plan before the first
+// dispatch, so the whole fountain was serialized as model output first. Like
+// #960/#988/#999, bound the first response. Prompt-contract coverage only; not
+// live inference or Fabric latency proof.
+#[test]
+fn fountain_first_response_is_bounded_so_first_action_meets_latency_budget() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["A fountain is multi-layer too (#996)", "at most 2 steps dispatched directly with no ground query round",
+        "build_brief omitted or under 240 bytes", "follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing fountain first-response latency guidance: {rule}");
+    }
+    assert!(!guidance.contains("in the complete build_plan, with water last"), "stale whole-fountain-before-first-dispatch instruction");
+}
+
+// #1042: after #1005 the L1 stone-fountain still missed the 20s first-action
+// gate (no action dispatched; only mc.stop at teardown). With a grounded gaze the
+// first response must skip the ground-query round trip and carry only the site
+// clear and sealed floor. Prompt-contract coverage only, not live latency proof.
+#[test]
+fn grounded_fountain_first_response_skips_query_round_and_stays_two_steps() {
+    let (h, _) = start("Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top.");
+    let p: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let guidance = p["architecture_guidance"].as_str().unwrap();
+    for rule in ["when command_owner_snapshot.looking_at grounds the site (#1042)", "at most 2 steps dispatched directly with no ground query round",
+        "the site clear and the sealed stone basin floor", "the first rim course, remaining rim, pedestal, spout and water follow in later batches after receipts"] {
+        assert!(guidance.contains(rule), "missing grounded fountain first-action guidance: {rule}");
+    }
+    assert!(!guidance.contains("at most 4 steps covering only the site clear, the sealed stone basin floor and the first rim course"), "stale 4-step fountain first batch");
+}
+
 // #999: with an 8-step first batch plus a full inline brief the live first action
 // still took 21,201ms (> 20,000ms). Output-token volume before the first dispatch
 // must be bounded in both guidance and the output schema.
@@ -360,4 +394,73 @@ fn christmas_tree_first_response_is_minimal_so_first_action_meets_latency_budget
     assert!(!guidance.contains("at most 8 steps covering only the site clear, trunk or base"), "stale 8-step tree first batch bound");
     let brief = p["output"]["build_brief"].as_str().unwrap();
     assert!(brief.contains("under 240 bytes") && brief.contains("counts model output time"), "{brief}");
+}
+fn receipt_with(h: &mut MemoryHost, corr: &str, result: Value) {
+    let id = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,
+        "outcome_json":json!({"source":"adapter","result":result}).to_string()}), corr).unwrap();
+}
+fn tree_place(x: i64, y: i64, block: &str) -> Value {
+    json!({"skill":"place","args_json":json!({"x":x,"y":y,"z":8,"block":format!("minecraft:{block}")}).to_string()})
+}
+fn last_prompt(h: &MemoryHost) -> Value {
+    serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap()
+}
+#[test]
+fn christmas_tree_never_resends_a_placement_the_adapter_rejected_as_occupied() {
+    let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert_eq!(acts(&h), 1);
+    receipt_with(&mut h, &corr, json!({"status":"rejected","code":"occupied"}));
+    // The identical cell is refused locally: no adapter action, planner told why.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert_eq!(acts(&h), 1, "an occupied placement must not be replayed");
+    assert!(last_prompt(&h)["plan_validation_errors"].to_string().contains("repeated_occupied_place"));
+    // A different cell (or block at a different location) is still allowed.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 78, "spruce_log")}));
+    assert_eq!(acts(&h), 2);
+    // The refusal survives receipt compaction (older receipts keep op/args/code only).
+    for y in 79..84 {
+        receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
+        decide(&mut h, &corr, json!({"action":tree_place(344, y, "spruce_leaves")}));
+    }
+    // Clearing world work between attempts forgets the local occupied refusal. The SDK fast
+    // policy still set the failed identical action aside, so the retry is routed to the planner
+    // (never replayed blindly) instead of being refused as a repeated occupied placement.
+    receipt_with(&mut h, &corr, json!({"status":"done","code":"placed"}));
+    decide(&mut h, &corr, json!({"action":{"skill":"dig","args_json":json!({"x":344,"y":77,"z":8}).to_string()}}));
+    receipt_with(&mut h, &corr, json!({"status":"done","code":"dug"}));
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    assert!(!last_prompt(&h)["plan_validation_errors"].to_string().contains("repeated_occupied_place"),
+        "a cleared cell must not be refused as occupied: {}", last_prompt(&h)["plan_validation_errors"]);
+}
+#[test]
+fn repeated_occupied_placements_end_in_a_terminal_report_not_an_endless_loop() {
+    let (mut h, corr) = start("Build a Christmas tree here.");
+    decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")}));
+    receipt_with(&mut h, &corr, json!({"status":"rejected","code":"occupied"}));
+    for _ in 0..3 { decide(&mut h, &corr, json!({"action":tree_place(344, 77, "spruce_log")})); }
+    assert_eq!(acts(&h), 1);
+    assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
+}
+
+// #1190: L1 christmas-tree replayed the identical interrupted spruce_log placement until the
+// observation deadline expired ("Observation timed out; action not retried").
+#[test]
+fn christmas_tree_gets_actionable_feedback_when_an_interrupted_placement_is_replayed() {
+    let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
+    let cell = || json!({"action":tree_place(344, 78, "spruce_log")});
+    decide(&mut h, &corr, cell());
+    assert_eq!(acts(&h), 1);
+    receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
+    // Replaying the identical interrupted placement must not dispatch, and the planner must be
+    // told why (not just an opaque fast-policy SetAside).
+    decide(&mut h, &corr, cell());
+    assert_eq!(acts(&h), 1, "an interrupted placement must not be replayed");
+    let errors = last_prompt(&h)["plan_validation_errors"].to_string();
+    assert!(errors.contains("repeated_interrupted_place"), "{errors}");
+    assert!(!errors.contains("SetAside"), "{errors}");
+    // A different cell is still accepted.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
+    assert_eq!(acts(&h), 2);
 }

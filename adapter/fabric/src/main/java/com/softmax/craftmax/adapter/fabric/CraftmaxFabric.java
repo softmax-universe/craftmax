@@ -19,7 +19,14 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
     public static boolean routeWhisper(net.minecraft.commands.CommandSourceStack source,String command) {
         return FabricCommands.whisper(source,command,()->runtime);
     }
+    /** Server-thread hook from BlockItemMixin and the break event. */
+    public static void playerEdit(net.minecraft.world.entity.player.Player player,net.minecraft.world.level.Level level,net.minecraft.core.BlockPos pos,
+                                  net.minecraft.world.level.block.state.BlockState from,net.minecraft.world.level.block.state.BlockState to) {
+        if(runtime!=null) runtime.playerEdit(player,level,pos,from,to);
+    }
     @Override public void onInitializeServer() {
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((level,player,pos,state,entity)->
+            playerEdit(player,level,pos,state,level.getBlockState(pos)));
         FabricCargo.register();
         FabricChunkRetention.register();
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE,

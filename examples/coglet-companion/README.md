@@ -111,6 +111,18 @@ It refuses non-loopback binding, mismatched Host/Origin and bodies over 32 KiB.
 Use the printed numeric listen address as the HTTP authority (port 0 selects a
 free port). This is a trusted-local API, not a remote authentication service.
 
+GET/POST `/api/settings` reads or patches daemon-local `planner_model`,
+`realtime_stt_model`, and `wav_stt_model` overrides (8 KiB request limit).
+The response contains `active`, environment-derived `defaults`, nullable
+`overrides`, boolean-only `providers` readiness and `{id, available}` `presets`.
+Unknown fields and invalid/unavailable model selections return 400; omitted
+fields remain unchanged, while null or whitespace-only values restore defaults.
+The daemon persists only model IDs in `model-settings.json` using an atomic
+private-file replacement. Missing/corrupt settings fall back to defaults.
+Updates affect the next planner/transcription request; an in-flight request or
+PCM stream keeps its captured selection. Credentials/endpoints stay in the
+process environment and never appear in the settings response or file.
+
 GET `/health` returns owner health, PID, revision and paused state. POST
 `/api/command` accepts a tagged, unknown-field-rejecting JSON command:
 
@@ -351,7 +363,7 @@ trial. No Minecraft actions are executed during rehearsal.
 Unobserved/unavailable data is null. Factory tasks are read from the existing
 native database; an empty list means that database was successfully queried.
 `GET /api/trace` returns `entries` with durable contiguous `seq`, `kind: action`,
-`phase: dispatch-attempt|result`, wire `id`, `op`, `status`, `source`, and `receipt`.
+`phase: dispatch-attempt|result`, wire `id`, `op`, `body` and `args` (call target/arguments, args omitted above 4 KiB), `status`, `source`, and `receipt`.
 Dispatch attempts sync before adapter I/O. Missing results remain uncertain.
 
 `POST /api/chat` accepts `{ "text": "…", "steering": false }` (4096-byte text

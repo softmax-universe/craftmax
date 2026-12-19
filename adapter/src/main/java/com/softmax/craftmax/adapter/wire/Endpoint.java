@@ -264,6 +264,7 @@ public final class Endpoint extends WebSocketServer {
 			sendHello(c, h.id());
 			return;
 		}
+		c.session.policyRevision(h.policyRevision());
 		c.greeted = true;
 		c.ownerSnapshot = h.ownerSnapshot();
         c.serverHealth = serverHealth && h.serverHealth();

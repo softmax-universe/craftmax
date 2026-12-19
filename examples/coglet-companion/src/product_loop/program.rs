@@ -1,6 +1,7 @@
 //! Native actor program runners (`build_plan`, `clear_area`, `level_area`) and bounded Fabric step execution.
-use super::approach::call_with_approach;
+use super::approach::{Cell, call_with_approach_with_prior, cell_key};
 use super::*;
+use std::collections::BTreeSet;
 
 pub(super) fn deadline_s(op: &str) -> u64 {
     match op {
@@ -53,30 +54,93 @@ fn bound_actor_outcome(outcome: &mut Value) {
     // Preserve the existing outcome budget; samples are optional historical evidence.
     while outcome.to_string().len() >= 1024 {
         let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
-            break;
-        };
-        if changed.pop().is_none() {
-            // A character-bounded note can still exceed the byte budget (UTF-8
-            // or JSON escaping). Drop optional diagnostics, not progress.
             outcome["result"]["evidence"]
                 .as_object_mut()
                 .map(|evidence| evidence.remove("last_note"));
+            break;
+        };
+        // Evict redundant samples first: a later entry whose `to` already appeared.
+        if let Some(dup) = duplicate_to_index(changed) {
+            changed.remove(dup);
+            continue;
+        }
+        // A character-bounded note can still exceed the byte budget (UTF-8
+        // or JSON escaping). Drop optional diagnostics before unique materials.
+        let note = outcome["result"]["evidence"]
+            .as_object_mut()
+            .and_then(|evidence| evidence.remove("last_note"));
+        if note.is_some() {
+            continue;
+        }
+        if outcome["result"]["evidence"]["changed"]
+            .as_array_mut()
+            .is_none_or(|c| c.pop().is_none())
+        {
             break;
         }
     }
 }
 
-fn incomplete_done_code(receipt: &Value, inner: &Value, benign_skips: &[&str]) -> Option<String> {
+/// Index of the last entry whose `to` block id already occurred earlier.
+fn duplicate_to_index(changed: &[Value]) -> Option<usize> {
+    (1..changed.len())
+        .rev()
+        .find(|&i| changed[..i].iter().any(|c| c["to"] == changed[i]["to"]))
+}
+
+fn incomplete_done_code(
+    op: &str,
+    receipt: &Value,
+    inner: &Value,
+    benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> Option<String> {
     if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
         return Some("truncated".into());
     }
+    // A fill/blueprint overlapping cells this program already placed is a
+    // self-overlap; `occupied` on any other cell is a real obstruction.
+    let self_overlap = |cell: &Value| {
+        matches!(op, "mc.fill_area" | "mc.blueprint")
+            && cell["code"].as_str() == Some("occupied")
+            && cell_key(&cell["pos"]).is_some_and(|k| prior_placed_cells.contains(&k))
+    };
     inner["evidence"]["skipped"].as_array().and_then(|skipped| {
         skipped
             .iter()
+            .filter(|cell| !self_overlap(cell))
             .filter_map(|cell| cell["code"].as_str())
             .find(|code| !benign_skips.contains(code))
             .map(str::to_owned)
     })
+}
+
+/// A `mc.place` onto a cell this program already placed is benign self-overlap.
+fn is_self_overlap_place(
+    op: &str,
+    args: &Value,
+    status: Option<&str>,
+    inner: &Value,
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> bool {
+    let occupied = match status {
+        Some("rejected") => inner["code"].as_str() == Some("occupied"),
+        Some("failed") => {
+            inner["code"].as_str() == Some("occupied")
+                || (inner["code"].as_str() == Some("interrupted")
+                    && inner["note"].as_str() == Some("occupied"))
+        }
+        _ => false,
+    };
+    occupied && op == "mc.place" && cell_key(args).is_some_and(|k| prior_placed_cells.contains(&k))
+}
+
+fn changed_cells(inner: &Value) -> impl Iterator<Item = Cell> + '_ {
+    inner["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| cell_key(&c["pos"]))
 }
 
 fn step_failure_evidence(
@@ -108,14 +172,52 @@ fn step_failure_evidence(
 
 // Only receipt-backed block transitions; never infer built geometry from requested args.
 fn change_sample(inner: &Value) -> Vec<Value> {
+    select_changed(valid_changes(inner))
+}
+
+fn valid_changes(inner: &Value) -> Vec<Value> {
     inner["evidence"]["changed"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|c| c["pos"].is_object() && c["to"].as_str().is_some_and(|s| s.len() <= 128))
-        .take(12)
         .map(|c| json!({"pos":c["pos"],"to":c["to"]}))
         .collect()
+}
+
+const MAX_CHANGED: usize = 12;
+
+/// Keep one representative per distinct `to` block id first, then fill to 12 in order.
+fn select_changed(entries: Vec<Value>) -> Vec<Value> {
+    let mut keep = vec![false; entries.len()];
+    let mut seen: Vec<&Value> = Vec::new();
+    let mut kept = 0;
+    for (i, e) in entries.iter().enumerate() {
+        if kept < MAX_CHANGED && !seen.contains(&&e["to"]) {
+            seen.push(&e["to"]);
+            keep[i] = true;
+            kept += 1;
+        }
+    }
+    for flag in keep.iter_mut().filter(|f| !**f) {
+        if kept >= MAX_CHANGED {
+            break;
+        }
+        *flag = true;
+        kept += 1;
+    }
+    entries
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(e, k)| k.then_some(e))
+        .collect()
+}
+
+/// Fold a completed step's receipt-backed changes into the program-wide sample.
+fn merge_changed(changed: &mut Vec<Value>, inner: &Value) {
+    let mut all = std::mem::take(changed);
+    all.extend(valid_changes(inner));
+    *changed = select_changed(all);
 }
 
 pub(super) async fn dispatch_checked_step(
@@ -126,12 +228,14 @@ pub(super) async fn dispatch_checked_step(
     total_steps: usize,
     cells_changed: u64,
     benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
     action: &Value,
     telemetry: &Shared,
     paused: &AtomicBool,
     fabric: &Fabric,
 ) -> std::result::Result<(Value, u64), Value> {
     let mut attempt = 0u8;
+    let mut cells_changed = cells_changed;
     let receipt = loop {
         let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
             return Err(actor_outcome(
@@ -140,8 +244,19 @@ pub(super) async fn dispatch_checked_step(
                 json!({"completed_steps": completed, "total_steps": total_steps, "completed_cells": cells_changed}),
             ));
         };
-        let result =
-            call_with_approach(fabric, op, &body, args, &action["id"], telemetry, paused).await;
+        let (result, confirmed_cells) = call_with_approach_with_prior(
+            fabric,
+            op,
+            &body,
+            args,
+            &action["id"],
+            telemetry,
+            paused,
+            prior_placed_cells,
+        )
+        .await;
+        cells_changed = cells_changed.saturating_add(confirmed_cells);
+
         let receipt = match result {
             Ok(v) => v,
             Err(ref err) if super::is_superseded_dispatch(err) => {
@@ -175,10 +290,22 @@ pub(super) async fn dispatch_checked_step(
         break receipt;
     };
     let inner = receipt_result(&receipt);
-    let next_cells = cells_changed + inner["evidence"]["completed"].as_u64().unwrap_or(0);
+    let next_cells = cells_changed;
+    if is_self_overlap_place(
+        op,
+        args,
+        receipt_status(&receipt),
+        &inner,
+        prior_placed_cells,
+    ) {
+        return Ok((inner, cells_changed));
+    }
+
     match receipt_status(&receipt) {
         Some("done") => {
-            if let Some(skip_code) = incomplete_done_code(&receipt, &inner, benign_skips) {
+            if let Some(skip_code) =
+                incomplete_done_code(op, &receipt, &inner, benign_skips, prior_placed_cells)
+            {
                 return Err(actor_outcome(
                     "needs_help",
                     Some(&skip_code),
@@ -222,6 +349,7 @@ async fn run_steps(
     let mut completed = 0usize;
     let mut cells_changed = 0u64;
     let mut changed = Vec::new();
+    let mut prior_placed_cells = BTreeSet::new();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         match dispatch_checked_step(
             &op,
@@ -230,7 +358,8 @@ async fn run_steps(
             completed,
             total,
             cells_changed,
-            &["already_air", "filtered"],
+            &["already_air", "already_placed", "filtered"],
+            &prior_placed_cells,
             action,
             telemetry,
             paused,
@@ -239,19 +368,26 @@ async fn run_steps(
         .await
         {
             Ok((inner, next_cells)) => {
+                match op.as_str() {
+                    "mc.place" | "mc.fill_area" | "mc.blueprint" => {
+                        prior_placed_cells.extend(changed_cells(&inner));
+                    }
+                    "mc.clear_area" => {
+                        for cell in changed_cells(&inner) {
+                            prior_placed_cells.remove(&cell);
+                        }
+                    }
+                    _ => {}
+                }
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
-                    changed.extend(change_sample(&inner).into_iter().take(12 - changed.len()));
+                    merge_changed(&mut changed, &inner);
                 }
                 cells_changed = next_cells;
                 completed += 1;
             }
             Err(mut outcome) => {
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
-                    changed.extend(
-                        change_sample(&outcome["result"])
-                            .into_iter()
-                            .take(12 - changed.len()),
-                    );
+                    merge_changed(&mut changed, &outcome["result"]);
                 }
                 outcome["result"]["evidence"]["changed"] = json!(changed);
                 bound_actor_outcome(&mut outcome);
@@ -541,7 +677,7 @@ fn slice_clear_area_parcels_with_cap(
                        z2: i64|
      -> std::result::Result<(), &'static str> {
         let mut args =
-            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y});
+            json!({"x": x1, "y": y1, "z": z1, "x2": x2, "y2": y2, "z2": z2, "floor_y": floor_y, "include_crafted": true});
         if let Some(filter) = blocks.as_ref().filter(|v| v.is_array()) {
             args["blocks"] = filter.clone();
         }
@@ -588,7 +724,8 @@ fn slice_clear_area_parcels_with_cap(
             }
             row += 1;
             for (cz, ez) in z_tiles {
-                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1))).clamp(1, 6);
+                let slice_h = (parcel_cap / ((ex - cx + 1) * (ez - cz + 1)))
+                    .clamp(1, if parcel_cap > MAX_PARCEL_CELLS { 32 } else { 6 });
                 let mut top_y = max_y;
                 while top_y >= min_y {
                     let bot_y = top_y.saturating_sub(slice_h - 1).max(min_y);
@@ -602,7 +739,7 @@ fn slice_clear_area_parcels_with_cap(
     Ok(parcels)
 }
 
-pub(super) async fn run(
+pub(crate) async fn run(
     program_name: &str,
     action: &Value,
     program: &Value,
@@ -634,28 +771,32 @@ pub(super) async fn run(
                         json!({"completed_steps": 0}),
                     );
                 };
+                let start = steps.len();
                 match op {
-                    "mc.clear_area" => match slice_clear_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
+                    "mc.clear_area" | "mc.fill_area" => {
+                        let parcels = if op == "mc.clear_area" {
+                            slice_clear_area_parcels(args)
+                        } else {
+                            slice_fill_area_parcels(args)
+                        };
+                        match parcels {
+                            Ok(parcels) => steps.extend(parcels),
+                            Err(code) => {
+                                return actor_outcome(
+                                    "rejected",
+                                    Some(code),
+                                    json!({"completed_steps": 0}),
+                                );
+                            }
                         }
-                    },
-                    "mc.fill_area" => match slice_fill_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
-                        }
-                    },
+                    }
                     _ => steps.push((op.to_string(), args.clone())),
+                }
+                // Every parcel and approach retry belongs to its original plan step.
+                if let Some(part) = step["part_id"].as_str() {
+                    for (_, args) in &mut steps[start..] {
+                        args["_undo_part"] = json!(part);
+                    }
                 }
                 if steps.len() > MAX_BUILD_PARCELS {
                     return actor_outcome(

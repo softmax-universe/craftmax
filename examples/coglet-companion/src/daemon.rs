@@ -17,8 +17,14 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
+mod habit;
 mod ingress;
+mod obs_sync;
 mod pcm;
+pub(crate) mod settings;
+
+#[path = "restore_control.rs"]
+mod restore_control;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -70,6 +76,12 @@ enum Command {
     },
     #[serde(skip)]
     Health,
+    CreativeRestore {
+        turn: String,
+        job_id: String,
+        task_id: String,
+        part_id: Option<String>,
+    },
     /// Existing typed JSONL envelope, same source/kind/commit validation.
     Guest {
         request: Value,
@@ -91,6 +103,7 @@ struct Work {
 }
 #[derive(Clone)]
 pub(crate) struct Api {
+    pub(crate) settings: settings::SettingsStore,
     telemetry: crate::telemetry::Shared,
     tx: crate::mailbox::OwnerTx<Work>,
     events: broadcast::Sender<Value>,
@@ -284,7 +297,15 @@ async fn command(
         }
         return response(result);
     }
-    let result = if let Command::FabricAction {
+    let result = if let Command::CreativeRestore {
+        turn,
+        job_id,
+        task_id,
+        part_id,
+    } = &command
+    {
+        restore_control::run(&api, turn, job_id, task_id, part_id).await
+    } else if let Command::FabricAction {
         method,
         body,
         args,
@@ -395,10 +416,12 @@ struct Owner {
     paused: bool,
     admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
     telemetry: crate::telemetry::Shared,
+    obs_sync: obs_sync::Tracker,
 }
 impl Owner {
     fn reopen_if_latched(&mut self) -> Result<()> {
         if self.embedding.companion.is_none() {
+            self.obs_sync.reset();
             self.embedding
                 .handle(Request::Reopen { _id: Value::Null })?;
         }
@@ -412,6 +435,9 @@ impl Owner {
         correlation: &Value,
         payload: &Value,
     ) -> Result<Value> {
+        if kind == "host.cancel" {
+            self.obs_sync.reset();
+        }
         self.seq += 1;
         let seq = self.seq;
         self.embedding.handle(Request::Event {
@@ -447,6 +473,7 @@ impl Owner {
                             .contains("pending guest events require explicit reconciliation")) =>
             {
                 self.reopen_if_latched()?;
+                self.obs_sync.reset();
                 self.embedding
                     .handle(Request::ResetProduct { _id: Value::Null })?;
                 self.dispatch_product_event(source, kind, correlation, payload)
@@ -516,6 +543,9 @@ impl Owner {
                 correlation,
                 payload,
             } => {
+                if kind == "host.cancel" {
+                    self.obs_sync.reset();
+                }
                 if kind == "world.observation" {
                     if let Some(wire) = payload["wire_json"]
                         .as_str()
@@ -528,11 +558,19 @@ impl Owner {
                         {
                             return Ok(json!({"ignored":"nonselected observation"}));
                         }
+                        let (epoch, live) = (telemetry.selection_epoch, &telemetry.state);
+                        self.obs_sync.record_if_live(&wire, epoch, live);
                     }
                 }
                 let result = self.reopen_if_latched().and_then(|()| {
+                    if kind == "body.receipt" {
+                        self.flush_before_receipt()?;
+                    }
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)
                 });
+                if result.is_err() && kind == "world.observation" {
+                    self.obs_sync.reset();
+                }
                 if result.is_err() && crate::guests::product_highwater(&self.embedding.root).is_ok()
                 {
                     let _ = self.reopen_if_latched();
@@ -552,9 +590,17 @@ impl Owner {
                 Ok(json!({"voice": self.flight.barge_turn(&turn)?}))
             }
             Command::Flight { command } => self.flight.command(&command),
-            Command::Guest { request } => self
-                .embedding
-                .handle(serde_json::from_value(request).map_err(|e| e.to_string())?),
+            Command::CreativeRestore { .. } => Err("restore must use the control endpoint".into()),
+            Command::Guest { request } => {
+                let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
+                if matches!(
+                    request,
+                    Request::ResetProduct { .. } | Request::Reopen { .. }
+                ) {
+                    self.obs_sync.reset();
+                }
+                self.embedding.handle(request)
+            }
             Command::FabricAction { .. } => Err("Fabric action requires async adapter".into()),
             command => {
                 let (turn, kind, payload) = match command {
@@ -562,10 +608,20 @@ impl Owner {
                         if self.paused || self.admission.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err("paused; resume before submitting a new turn".into());
                         }
+                        // Custom endpoints may not serve the default Fast model.
+                        // Opt them in only with an explicit Fast model override.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
                         (
                             turn,
                             "user.request",
-                            json!({"intent":text,"admission_reply":"I'm checking that now."}),
+                            json!({"intent":text,"fast_concierge":fast}),
                         )
                     }
                     Command::Steer { turn, text } => {
@@ -693,12 +749,10 @@ impl Owner {
                     }
                 }
                 if matches!(kind, "user.request" | "user.steer") {
-                    let state = self
-                        .telemetry
-                        .lock()
-                        .map_err(|_| "inspection poisoned")?
-                        .state
-                        .clone();
+                    let (epoch, state) = {
+                        let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
+                        (t.selection_epoch, t.state.clone())
+                    };
                     if !state.is_null() {
                         self.send_product_event_recoverable(
                             crate::guests::WORLD,
@@ -708,6 +762,7 @@ impl Owner {
                             false,
                             kind == "user.request",
                         )?;
+                        self.obs_sync.record(epoch, &state);
                     }
                 }
                 self.send_product_event_recoverable(
@@ -789,6 +844,7 @@ fn publish(
                 }
                 emit(kind, projection);
             }
+            projection.publish_undo_if_report(events, journal);
         }
     }
 }
@@ -854,6 +910,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 paused: false,
                 admission,
                 telemetry: owner_telemetry.clone(),
+                obs_sync: Default::default(),
             };
             loop {
                 for result in owner.flight.fire_timers() {
@@ -921,14 +978,15 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let api=Api { tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let api=Api { settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))
+            .route("/api/settings",get(settings::get_settings).post(settings::post_settings).layer(DefaultBodyLimit::max(8192)))
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/habit",post(habit::habit)).route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;

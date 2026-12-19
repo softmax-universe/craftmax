@@ -13,12 +13,15 @@ use std::{
 
 mod capability;
 mod catalog;
+mod creative_restore;
+mod creative_undo;
 mod daemon;
 mod fabric;
 mod flight;
 mod gate;
 mod guest_engine;
 mod guests;
+mod habits;
 mod inbox;
 mod mailbox;
 mod normalize;

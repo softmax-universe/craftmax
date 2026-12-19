@@ -7,7 +7,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   const memoryView = { zoom: 1, offset: 0 };
   let voxels = [], memory = [], memoryLines = [], drag;
   let pendingBuild = null, dirtyBuild = false, dirtyMemory = false, dirtySpend = false, pendingSpend;
-  let rafId = null, epoch = 0;
+  let rafId = null, epoch = 0, trouble = null;
 
   const cancelFrame = () => {
     if (rafId != null && typeof window?.cancelAnimationFrame === 'function') {
@@ -215,7 +215,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     }
     if (pendingBuild) {
       voxels = pendingBuild.cells;
-      node('build-summary').textContent = `Planned preview only · ${voxels.length}/${pendingBuild.total} voxels displayed (cap 4096) · not world completion`;
+      node('build-summary').textContent = `${pendingBuild.restored ? "Preview with confirmed restores" : "Planned preview only"} · ${voxels.length}/${pendingBuild.total} voxels displayed (cap 4096) · not world completion`;
       onVoxels?.(voxels);
       pendingBuild = null;
     }
@@ -225,7 +225,24 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   }
 
   function ingest(key, value) {
-    if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
+    const data = dataOf(value), args = data?.args ?? data;
+    if (['events', 'build-plan'].includes(key)) {
+      if (args?.status === 'refused' || args?.status === 'failed' || value?.type === 'error' || value?.type === 'refusal' || data?.type === 'error' || data?.error) {
+        const reason = typeof args?.reason === 'string' ? args.reason.trim() : '';
+        trouble = { ...args, ...(reason ? { reason } : {}) };
+        if (!reason) delete trouble.reason;
+      } else if (data?.capability === 'product.report') trouble = null;
+    }
+    if (key === 'build-plan' && value?.source === 'adapter' && value.restore) {
+      const { pos, to } = value.restore;
+      if (!['x', 'y', 'z'].every(k => Number.isInteger(pos?.[k])) || typeof to !== 'string') return;
+      const cells = (pendingBuild?.cells ?? voxels).filter(c => c.x !== pos.x || c.y !== pos.y || c.z !== pos.z);
+      if (!['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'].includes(to) && cells.length < 4096) {
+        cells.push({ ...pos, block: to, state: 'restored' });
+      }
+      pendingBuild = { cells, total: cells.length, restored: true };
+      dirtyBuild = true;
+    } else if (key === 'build-plan' || (key === 'events' && value?.type === 'action')) {
       const projection = spatial(value);
       if (projection) { pendingBuild = projection; dirtyBuild = true; }
     }
@@ -281,7 +298,7 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
   });
 
   function reset({ paint = true } = {}) {
-    epoch++; cancelFrame();
+    epoch++; cancelFrame(); trouble = null;
     memory = []; memoryLines = []; voxels = []; pendingBuild = null;
     dirtyBuild = false; dirtyMemory = false; dirtySpend = false; pendingSpend = null;
     memoryView.offset = 0;
@@ -291,5 +308,5 @@ export function mountTelemetry({ window = {}, document, onVoxels, palette = {} }
     if (paint) { drawBuild(); drawMemory(); }
   }
   reset();
-  return { ingest, flush, update, reset, cancel: cancelFrame, view, memoryView };
+  return { ingest, flush, update, reset, cancel: cancelFrame, view, memoryView, get trouble() { return trouble; } };
 }
