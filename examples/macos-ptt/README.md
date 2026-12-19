@@ -2,10 +2,14 @@
 
 A local companion for unmodified vanilla Minecraft (1.21.8, 26.4, or Pomme).
 No client mod, injection, Minecraft key automation, or second adapter connection.
-The server still needs CraftMax and a running [Command Deck](../flightdeck/README.md)
-with its helper/owner pinned (server-side voice is needed only for cloud STT/TTS). The deck default
-is http://127.0.0.1:25800. Start that first; join the server as the pinned owner.
-This companion does not install/start Paper, the deck, or a model provider.
+The server still needs CraftMax and a running `craftmax-coglet-companion --daemon`
+runtime with its helper/owner pinned (server-side voice is needed only for cloud STT/TTS).
+The runtime default is http://127.0.0.1:25801; Flightdeck is an optional read-only observer
+and no longer sits on any voice path. Start the runtime first; join the server as the pinned owner.
+This companion does not install/start Paper, the runtime, or a model provider.
+When `Softmax.app` (`com.softmax.app`) is running, the driver yields Right Option to it
+(`V` is unaffected; `--check-yield` verifies this without device access) and standalone TTS
+stays silent while the runtime reports `face_present: true`.
 
 ## Launch
 
@@ -45,14 +49,14 @@ between launches; separately configured temporary roots are separate instances.
 Configuration is environment-only; for example:
 
 ```sh
-CRAFTMAX_PTT_KEY=v CRAFTMAX_PTT_TTS=1 bash examples/macos-ptt/launch.sh
+CRAFTMAX_PTT_KEY=v bash examples/macos-ptt/launch.sh
 ```
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `CRAFTMAX_PTT_KEY` | `right-option` | `right-option` or physical `v` (mac keycode 9) |
-| `CRAFTMAX_DECK_ORIGIN` | `http://127.0.0.1:25800` | Exact HTTP loopback origin, no trailing slash/path; must match deck Host/Origin configuration |
-| `CRAFTMAX_PTT_TTS` | off | Set `1` to stream new helper replies as 24 kHz PCM into native AVAudioEngine playback |
+| `COGLET_DAEMON_URL` / `CRAFTMAX_DECK_ORIGIN` | `http://127.0.0.1:25801` | Exact HTTP loopback origin of the coglet runtime, no trailing slash/path; must match its Host/Origin configuration |
+| `CRAFTMAX_PTT_TTS` | on | Set `0` to disable streaming new helper replies as 24 kHz PCM into native AVAudioEngine playback; skipped while a Softmax Face is present |
 | `VOICE_STT_MODEL` (deck server) | `gpt-4o-transcribe` for PCM | Or `gpt-4o-mini-transcribe`; `VOICE_STT_REALTIME_MODEL` takes precedence for PCM only. Server-only OpenAI key required |
 | `CRAFTMAX_PTT_EARCON` | on | Set `0` to disable quiet system start/stop sounds |
 
@@ -126,10 +130,11 @@ before enabling voice. Optional TTS also sends reply text. Terminal stderr may
 retain transcripts if redirected; no companion transcript file is created.
 The driver never continuously listens or sends audio outside a hold.
 
-TTS is opt-in. It consumes `/api/stream`, ignores the initial snapshot/history,
+TTS is on unless `CRAFTMAX_PTT_TTS=0`. It consumes `/api/stream`, ignores the initial snapshot/history,
 deduplicates new assistant/cogent message IDs, and calls `/api/voice/tts` with
 
-`{"id":"<retained reply ID>","format":"pcm"}`. The deck verifies the pinned
+`{"id":"<retained reply ID>","format":"pcm"}`. The runtime answers `409` when a Face
+is present (it owns speech output). Otherwise it verifies the pinned
 conversation and streams raw 24 kHz signed-16 little-endian mono PCM. Complete
 samples are forwarded immediately over the native driver's stdin; AVAudioEngine
 and AVAudioPlayerNode play them without MP3 files or a playback subprocess.

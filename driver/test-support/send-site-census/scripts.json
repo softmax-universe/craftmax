@@ -28,23 +28,18 @@
   },
   "scripts/softmax-pip.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "068d7df622f5440e203232dbb636b1bb91e48d372bbc523875b4e45f9e214a67",
-    "callsSignature": "9774aaa17e49c7c41262d57b4f2c28e13b9d771fd3923becb8feb9feaf995b8c",
-    "callCount": 46,
-    "sendSites": [],
+    "executableSignature": "74a1622cafec196297b4944d6a39f76471b146db4f677feaf808ffacbc19afb0",
+    "callsSignature": "c91c73c520d7033bfd7ebf208ce0f3fbe8f51cf394c614c6cb7ec9b254cbad13",
+    "callCount": 20,
+    "sendSites": [
+      {
+        "context": "<module>/pairSoftmax/response",
+        "callee": "fetch",
+        "type": "CallExpression",
+        "signature": "7ae77c80d063fda6281167052c889168024924b2e5a7c80e6754939d461917de"
+      }
+    ],
     "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:child_process",
-        "target": null,
-        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:readline",
-        "target": null,
-        "signature": "bac872c0205d0633000a6b51ec5c380e3c0b19e8ee5aab9d3c2f126937cd0809"
-      },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:path",
@@ -56,12 +51,6 @@
         "specifier": "node:url",
         "target": null,
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../examples/flightdeck/run.mjs",
-        "target": "examples/flightdeck/run.mjs",
-        "signature": "81bb20765b56e2b02324efe3fe528b87f4a4a3dfca208b28b3706b2e28602e30"
       }
     ]
   }

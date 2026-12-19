@@ -11,10 +11,10 @@ export class CogletDaemon {
   }
   request(path, { method = 'GET', headers = {}, body, signal } = {}) {
     const routes = { GET: ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'],
-      POST: ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat', '/api/habit'] };
+      POST: ['/api/settings', '/api/command', '/api/helper', '/api/chat'] };
     if (!routes[method]?.includes(path)) throw Error('Unsupported daemon route');
     const forwarded = {};
-    for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {
+    for (const name of ['content-type']) {
       if (typeof headers[name] === 'string') forwarded[name] = headers[name];
     }
     const streaming = body != null && typeof body.pipe === 'function';
@@ -40,4 +40,4 @@ export class CogletDaemon {
   }
 }
 
-export const COGLET_REVISION = '12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a';
+export const COGLET_REVISION = '85a5cd40da47b56f834bdf6723f4f402579db7b2';

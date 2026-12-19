@@ -68,7 +68,7 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     const endpoint = `http://${JSON.parse(ready.split('\n')[0]).listen}`;
     const ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
     t.after(() => ui.close());
-    const client = new DeckClient({ origin: ui.origin });
+    const client = new DeckClient({ origin: endpoint });
     const until = async fn => { const end = Date.now() + 15000; while (true) { const value = await fn(); if (value) return value; if (Date.now() > end) throw Error('native PTT deadline'); await new Promise(resolve => setTimeout(resolve, 20)); } };
     assert.equal((await client.roster()).status.connected, true);
     await assert.rejects(client.selectHelper('h_missing'));
@@ -133,7 +133,7 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     assert.equal(pause.status, 200); release(); await paused;
     assert.equal(uploads, 3);
     assert.equal((await client.roster()).chat.filter(row => row.text === 'Hello from WAV').length, 1);
-    const invalid = await fetch(ui.origin + '/api/voice/stt', { method: 'POST', headers: { origin: ui.origin, 'content-type': 'text/plain' }, body: 'bad' });
+    const invalid = await fetch(endpoint + '/api/voice/stt', { method: 'POST', headers: { origin: endpoint, 'content-type': 'text/plain' }, body: 'bad' });
     assert.equal(invalid.status, 415);
     // Refuse reconnects before terminating the current socket. The daemon
     // legitimately reconnects to a still-listening adapter.
@@ -141,7 +141,7 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     for (const socket of adapter.clients) socket.terminate();
     await until(async () => !(await client.roster()).status.connected);
     await assert.rejects(client.selectHelper('h_pip'));
-    const hud = await fetch(ui.origin + '/api/voice/hud', { method: 'POST', headers: { origin: ui.origin, 'content-type': 'application/json' }, body: '{"state":"clear"}' });
+    const hud = await fetch(endpoint + '/api/voice/hud', { method: 'POST', headers: { origin: endpoint, 'content-type': 'application/json' }, body: '{"state":"clear"}' });
     assert.equal(hud.status, 503);
     await ui.close(); child.kill(); await once(child, 'exit');
     accepting = true;
@@ -151,19 +151,20 @@ test('native PTT routes use authenticated selection and one upstream WAV transpo
     t.after(() => unconfigured.kill());
     let unconfiguredReady = ''; unconfigured.stderr.resume();
     for await (const chunk of unconfigured.stdout) { unconfiguredReady += chunk; if (unconfiguredReady.includes('\n')) break; }
-    const unconfiguredUI = await launch({ COGLET_DAEMON_URL: `http://${JSON.parse(unconfiguredReady.split('\n')[0]).listen}`, COMMAND_DECK_PORT: '0' });
+    const unconfiguredEndpoint = `http://${JSON.parse(unconfiguredReady.split('\n')[0]).listen}`;
+    const unconfiguredUI = await launch({ COGLET_DAEMON_URL: unconfiguredEndpoint, COMMAND_DECK_PORT: '0' });
     t.after(() => unconfiguredUI.close());
-    const unconfiguredClient = new DeckClient({ origin: unconfiguredUI.origin });
+    const unconfiguredClient = new DeckClient({ origin: unconfiguredEndpoint });
     await unconfiguredClient.selectHelper('h_pip');
     await until(async () => (await unconfiguredClient.roster()).state?.body === 'h_pip');
-    const unavailable = await fetch(unconfiguredUI.origin + '/api/voice/stt', { method: 'POST',
-      headers: { origin: unconfiguredUI.origin, 'content-type': 'audio/wav' }, body: wav });
+    const unavailable = await fetch(unconfiguredEndpoint + '/api/voice/stt', { method: 'POST',
+      headers: { origin: unconfiguredEndpoint, 'content-type': 'audio/wav' }, body: wav });
     assert.equal(unavailable.status, 503);
     assert.equal((await unavailable.json()).accepted, false);
     assert.equal(uploads, 3, 'missing provider never sends audio');
   });
 
-test('streaming /api/voice/pcm emits live partials via proxy, steers active work, and delivers RCON HUD',
+test('streaming /api/voice/pcm emits live partials directly, steers active work, and delivers RCON HUD',
   { skip: !binary && 'COGLET_BIN required; loopback proof only', timeout: 60000 }, async t => {
     const root = await mkdtemp(join(tmpdir(), 'daemon-pcm-rcon-'));
     t.after(() => rm(root, { recursive: true, force: true }));
@@ -240,9 +241,10 @@ test('streaming /api/voice/pcm emits live partials via proxy, steers active work
       RCON_PORT: String(rconSrv.address().port), RCON_PASSWORD: 'pw', MC_HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     t.after(() => child.kill());
     let ready = ''; for await (const c of child.stdout) { ready += c; if (ready.includes('\n')) break; }
-    const ui = await launch({ COGLET_DAEMON_URL: `http://${JSON.parse(ready.split('\n')[0]).listen}`, COMMAND_DECK_PORT: '0' });
+    const endpoint = `http://${JSON.parse(ready.split('\n')[0]).listen}`;
+    const ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
     t.after(() => ui.close());
-    const client = new DeckClient({ origin: ui.origin });
+    const client = new DeckClient({ origin: endpoint });
     await client.selectHelper('h_pip');
     await client.chat('Start working', undefined, '11111111-1111-1111-1111-111111111111');
     const partials = [];

@@ -11,10 +11,10 @@ const MAX_NATIVE_FRAME=8192;
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
 const log=terminalLog(process.stderr);
-const client=new DeckClient({origin:process.env.CRAFTMAX_DECK_ORIGIN});
+const client=new DeckClient({origin:process.env.COGLET_DAEMON_URL||process.env.CRAFTMAX_DECK_ORIGIN||'http://127.0.0.1:25801'});
 let player,native,stopNative,closing=false;
 const controller=new AbortController();
-const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS==='1',log,
+const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS!=='0',log,
   stopPlayback:()=>player?.stop(),
   play:(audio,signal,gate)=>player.play(audio,signal,gate)
 });

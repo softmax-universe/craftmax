@@ -11,7 +11,7 @@ import { createHmac } from 'node:crypto';
 // Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
 test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
   const execute = promisify(execFile);
-  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired-daemon-crash', 'auto-paired-daemon-crash', 'isolated-smoke', 'paired-pending-daemon-crash', 'paired-bridge-crash', 'paper-deck-failure']) {
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired', 'auto-paired', 'isolated-smoke', 'paper-deck-failure']) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
     const put = (path, text) => {
       const file = join(dir, path);
@@ -38,7 +38,8 @@ import { appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 const log = value => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(value) + '\\n');
 const args = process.argv.slice(2);
-log({ args, fabric: process.env.CRAFTMAX_FABRIC_URL, token: process.env.ADAPTER_TOKEN_FILE });
+log({ args, fabric: process.env.CRAFTMAX_FABRIC_URL, token: process.env.ADAPTER_TOKEN_FILE,
+  env: { device: process.env.SOFTMAX_DEVICE_ID, bind: process.env.SOFTMAX_FACE_BIND, key: process.env.SOFTMAX_FACE_KEY_PATH } });
 if (args[0] === '--init') {
   if (process.env.TEST_MODE === 'init-failure') process.exit(7);
   if (args[1] !== '--approve-bootstrap' || existsSync(args[2])) process.exit(8);
@@ -51,6 +52,7 @@ if (args[0] === '--init') {
   const server = createServer((req, res) => {
     log({ health: req.url, healthy });
     res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/api/overview') { res.end(JSON.stringify({ face_pairing: { hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] } })); return; }
     res.end(JSON.stringify({ ok: true, result: { pid: process.pid, state: healthy ? 'ready' : 'starting' } }));
     healthy = true;
   }).listen(Number(port), host);
@@ -68,20 +70,6 @@ export async function launch() {
   return { origin: 'http://127.0.0.1:' + process.env.COMMAND_DECK_PORT,
     close: async () => appendFileSync(process.env.TEST_EVENTS, JSON.stringify({ deckClosed: true }) + '\\n') };
 }
-`);
-    put('bridge', `#!/usr/bin/env node
-import { appendFileSync, readFileSync } from 'node:fs';
-const log = row => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(row) + '\\n');
-log({ bridge: process.pid, args: process.argv.slice(2) });
-if (!process.env.TEST_MODE.includes('pending')) console.log(JSON.stringify({ hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] }));
-setTimeout(() => {
-  const rows = readFileSync(process.env.TEST_EVENTS, 'utf8').split('\\n');
-  const deck = JSON.parse(rows.find(row => row.includes('"deck":')));
-  if (process.env.TEST_MODE === 'paired-bridge-crash') process.exit(23);
-  process.kill(deck.pid, 'SIGTERM');
-}, 150);
-const timer = setInterval(() => {}, 1000);
-process.on('SIGTERM', () => { log({ bridgeStopped: process.pid }); clearInterval(timer); });
 `);
     put('scripts/smoke-coglet-demo.mjs', `import { readFileSync } from 'node:fs';
 if (!process.env.COGLET_DAEMON_URL) process.exit(12);
@@ -102,16 +90,16 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       let status = 0;
       let output = '';
       try {
-        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired-daemon-crash' ? ['--with-softmax'] : [])], {
+        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired' ? ['--with-softmax'] : [])], {
           cwd: dir, timeout: 10_000, env: { ...process.env,
             CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
             CRAFTMAX_SERVER_ADAPTER: mode.startsWith('paper') ? 'paper' : 'fabric', FABRIC_MC_PORT: '31001', PAPER_MC_PORT: '31002',
-            SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : '', SOFTMAX_BRIDGE_BIN: mode.includes('paired') ? join(dir, 'bridge') : '',
+            SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : mode.includes('smoke') ? 'c'.repeat(64) : '', SOFTMAX_FACE_BIND: '127.0.0.1:9', SOFTMAX_FACE_KEY_PATH: '/nonexistent/key',
             COGLET_DAEMON_PORT: String(port), TEST_EVENTS: events, TEST_TOKEN: join(dir, 'adapter.token'), TEST_MODE: mode },
         });
         output = result.stdout;
       } catch (error) { status = error.code; output = error.stdout; }
-      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode.endsWith('deck-failure') ? 17 : mode.includes('daemon-crash') || mode === 'paired-bridge-crash' ? 1 : 0);
+      assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode.endsWith('deck-failure') ? 17 : 0);
       if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
         assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
       }
@@ -130,13 +118,13 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
         assert.ok(rows.slice(0, ui).some(row => row.health === '/health' && !row.healthy), 'waits through non-ready health');
         assert.ok(rows.some(row => row.stopped === rows[ui].pid));
         assert.equal(rows.filter(row => row.deck).length, 1, 'only one Flightdeck listener');
+        const daemonEnv = rows[1].env;
         if (mode.includes('paired')) {
-          const bridge = rows.find(row => row.bridge);
-          assert.equal(bridge.args[0], 'b'.repeat(64));
-          assert.match(bridge.args[1], /^http:\/\/127\.0\.0\.1:/);
-          if (mode !== 'paired-bridge-crash') assert.ok(rows.some(row => row.bridgeStopped === bridge.bridge));
-          if (!mode.includes('pending')) assert.ok(rows.some(row => row.deckClosed));
-          assert.throws(() => process.kill(bridge.bridge, 0), { code: 'ESRCH' });
+          assert.equal(daemonEnv.device, 'b'.repeat(64));
+          assert.equal(daemonEnv.bind, '127.0.0.1:9');
+          assert.match(output, /Softmax\.app > Settings > Connections > Pair router:\n\{.*"device":"b{64}"/);
+        } else {
+          assert.ok(!daemonEnv.device && !daemonEnv.bind && !daemonEnv.key, 'ambient Softmax env is scrubbed');
         }
         assert.throws(() => process.kill(rows[ui].pid, 0), { code: 'ESRCH' });
         await assert.rejects(fetch(`http://127.0.0.1:${port}/health`));
@@ -327,7 +315,7 @@ test('composed flags allocate distinct ports before preflight for Fabric and Pap
       console.log(JSON.stringify(values));
       for (const server of servers) await new Promise(resolve => server.close(resolve));
     `);
-    const env = { ...process.env, SOFTMAX_DEVICE_ID: '', SOFTMAX_BRIDGE_BIN: '' };
+    const env = { ...process.env, SOFTMAX_DEVICE_ID: '' };
     for (const key of ['COMMAND_DECK_PORT', 'COGLET_DAEMON_PORT', 'MC_PORT', 'FABRIC_MC_PORT', 'PAPER_MC_PORT', 'RCON_PORT', 'ADAPTER_PORT']) delete env[key];
     for (const adapter of ['fabric', 'paper']) {
       for (const args of [['--isolated', '--smoke'], ['--smoke', '--isolated'], ['--smoke'], ['--isolated']]) {
@@ -350,7 +338,7 @@ test('composed flags allocate distinct ports before preflight for Fabric and Pap
       assert.match(stdout, /Usage:/);
     }
     await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--bogus'], { cwd: dir, env }), /Unknown argument/);
-    for (const settings of [{}, { SOFTMAX_DEVICE_ID: 'x'.repeat(64) }, { SOFTMAX_DEVICE_ID: 'a'.repeat(64), SOFTMAX_BRIDGE_BIN: join(dir, 'scripts/demo-coglet.sh') }]) {
+    for (const settings of [{}, { SOFTMAX_DEVICE_ID: 'x'.repeat(64) }]) {
       await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--with-softmax', '--preflight'], { cwd: dir, env: { ...env, ...settings } }), error => error.code === 2 && /SOFTMAX_/.test(error.stderr));
     }
     // Smoke never starts or validates the optional interactive presentation bridge.

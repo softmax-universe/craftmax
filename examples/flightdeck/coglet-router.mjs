@@ -1,18 +1,13 @@
-import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { randomBytes } from 'node:crypto';
-import { StringDecoder } from 'node:string_decoder';
 import { mountTelemetry } from './ui/telemetry.mjs';
 import { mountSettings } from './ui/settings.mjs';
 import { mountViews } from './ui/views.mjs';
 import { BUILD_PALETTE, CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
 
-// Same-origin HTTP facade with opt-in Softmax speech presentation. No policy reducer, receipt writer,
+// Same-origin read-mostly HTTP facade; the daemon owns all voice and Face presence. No policy reducer, receipt writer,
 // planner, model port or scheduler belongs on the server side of Flightdeck.
 export function daemonHandler(client, { origin, html }) {
-  // Ephemeral presentation correlation only; never a task queue or replay ledger.
-  const turns = new Map();
   return async (req, res) => {
     let url;
     try { url = new URL(req.url, origin); }
@@ -28,65 +23,9 @@ export function daemonHandler(client, { origin, html }) {
       res.end(html); return;
     }
     const path = url.pathname;
-    if (req.method === 'GET' && path === '/api/stream' && url.searchParams.has('turn_id')) {
-      const id = url.searchParams.get('turn_id');
-      if (!/^[A-Za-z0-9_-]{1,128}$/.test(id) || url.searchParams.size !== 1 || turns.has(id)) {
-        res.writeHead(400); res.end(); return;
-      }
-      if (turns.size >= 16) { res.writeHead(503); res.end(); return; }
-      const turn = { correlation: randomBytes(16).toString('hex'), submitted: false };
-      turns.set(id, turn);
-      const abort = new AbortController();
-      const cleanup = () => { abort.abort(); if (turns.get(id) === turn) turns.delete(id); };
-      res.once('close', cleanup);
-      const timer = setTimeout(() => { res.destroy(); cleanup(); }, 60000);
-      try {
-        const upstream = await client.request('/api/stream', { signal: abort.signal });
-        if (upstream.statusCode !== 200) { upstream.destroy(); res.writeHead(502); res.end(); return; }
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.flushHeaders();
-        const decoder = new StringDecoder('utf8');
-        let pending = '', speech, chunk = 0, total = 0;
-        const emit = event => {
-          const line = `data: ${JSON.stringify({ ...event, turn_id: id })}\n\n`;
-          total += Buffer.byteLength(line);
-          if (total > 512 * 1024 || !res.write(line)) throw Error('Companion output limit');
-        };
-        for await (const bytes of upstream) {
-          pending += decoder.write(bytes);
-          if (Buffer.byteLength(pending) > 1048576) throw Error('Oversized daemon event');
-          let newline;
-          while ((newline = pending.indexOf('\n')) >= 0) {
-            const line = pending.slice(0, newline); pending = pending.slice(newline + 1);
-            if (!line.startsWith('data:')) continue;
-            const frame = JSON.parse(line.slice(5));
-            // Only live committed speech for this connection's admitted turn.
-            const action = frame.data;
-            if (!turn.submitted || !['action', 'build-plan'].includes(frame.type) || action?.correlation_id !== turn.correlation) continue;
-            if (action.capability === 'face.say') {
-              const text = action.args?.text;
-              if (typeof text !== 'string' || !text || Buffer.byteLength(text) > 4096 || chunk >= 63) throw Error('Invalid speech');
-              if (speech) emit({ type: 'speech_reply', text: speech, chunk: chunk++, final_chunk: false });
-              speech = text;
-            } else if (action.capability === 'face.mood') {
-              const { name, intensity, duration_ms } = action.args ?? {};
-              if (['neutral','listening','thinking','speaking','happy','concerned'].includes(name) && Number.isInteger(intensity) && intensity >= 0 && intensity <= 1000 && Number.isInteger(duration_ms) && duration_ms >= 0 && duration_ms <= 60000)
-                emit({ type: 'face_mood', name, intensity, duration_ms });
-            } else if (action.capability === 'product.report' && ['done','answered','needs_help','uncertain','cancelled','failed'].includes(action.args?.status)) {
-              if (!speech) throw Error('No speech reply');
-              emit({ type: 'speech_reply', text: speech, chunk, final_chunk: true });
-              res.end(); return;
-            }
-          }
-        }
-        throw Error('Daemon stream ended');
-      } catch {
-        if (!res.headersSent) { res.writeHead(502); res.end(); }
-        else res.destroy();
-      } finally { clearTimeout(timer); cleanup(); }
-      return;
-    }
+    if (req.method === 'GET' && path === '/api/stream' && url.searchParams.size !== 0) { res.writeHead(400); res.end(); return; }
     if (!((req.method === 'GET' && ['/health', '/api/stream', '/api/overview', '/api/trace', '/api/settings'].includes(path)) ||
-          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/voice/hud', '/api/voice/stt', '/api/voice/pcm', '/api/chat', '/api/habit'].includes(path)))) {
+          (req.method === 'POST' && ['/api/settings', '/api/command', '/api/helper', '/api/chat'].includes(path)))) {
       res.writeHead(404); res.end(); return;
     }
     const abort = new AbortController();
@@ -95,58 +34,32 @@ export function daemonHandler(client, { origin, html }) {
     try {
       let body;
       const headers = {};
-      for (const name of ['content-type', 'x-craftmax-voice-turn', 'x-craftmax-ptt-press', 'x-craftmax-ptt-release']) {
+      for (const name of ['content-type']) {
         if (typeof req.headers[name] === 'string') headers[name] = req.headers[name];
       }
       if (req.method === 'POST') {
         const media = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
-        const expected = path === '/api/voice/stt' ? 'audio/wav' : path === '/api/voice/pcm' ? 'application/x-ndjson' : 'application/json';
-        if (media !== expected) {
+        if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
           res.writeHead(415); res.end(); return;
         }
-        if (path === '/api/voice/pcm') {
-          let size = 0;
-          const cap = new Transform({
-            transform(chunk, _enc, cb) {
-              size += chunk.length;
-              if (size > 24_000_000) {
-                const err = Error('Voice stream too large');
-                err.status = 413;
-                cb(err);
-                return;
-              }
-              cb(null, chunk);
-            },
-          });
-          req.on('error', err => cap.destroy(err));
-          body = req.pipe(cap);
-        } else {
-          const chunks = []; let size = 0;
-          for await (const chunk of req) {
-            size += chunk.length;
-            if (size > (path === '/api/settings' ? 8192 : path === '/api/voice/stt' ? 24_000_000 : 32768)) { res.writeHead(413); res.end(); return; }
-            chunks.push(chunk);
-          }
-          body = Buffer.concat(chunks);
+        const chunks = []; let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > (path === '/api/settings' ? 8192 : 32768)) { res.writeHead(413); res.end(); return; }
+          chunks.push(chunk);
         }
+        body = Buffer.concat(chunks);
         if (path === '/api/chat') {
           let chat;
           try { chat = JSON.parse(body); } catch { res.writeHead(400); res.end(); return; }
-          if (chat && Object.hasOwn(chat, 'turn_id')) {
-            const turn = turns.get(chat.turn_id);
-            if (!turn || turn.submitted || !['text','voice'].includes(chat.source) || typeof chat.text !== 'string' || !chat.text.trim() || Buffer.byteLength(chat.text) > 4096 || Object.keys(chat).some(k => !['text','turn_id','source'].includes(k))) {
-              res.writeHead(400); res.end(); return;
-            }
-            turn.submitted = true; // no retry even if the upstream outcome is unknown
-            body = Buffer.from(JSON.stringify({ text: chat.text, correlation_id: turn.correlation, steering: false, source: chat.source }));
-          }
+          if (chat && Object.hasOwn(chat, 'turn_id')) { res.writeHead(400); res.end(); return; }
         }
       }
       // Never forward browser Origin/Host, cookies, credentials or Last-Event-ID.
       // Each SSE connection is a fresh daemon subscription, not a replay request.
       const upstream = await client.request(path, { method: req.method, headers, body, signal: abort.signal });
       res.writeHead(upstream.statusCode, { 'content-type': upstream.headers['content-type'] ?? 'application/json',
-        'cache-control': 'no-store', ...(path === '/api/stream' || path === '/api/voice/pcm' ? { 'x-accel-buffering': 'no' } : {}) });
+        'cache-control': 'no-store', ...(path === '/api/stream' ? { 'x-accel-buffering': 'no' } : {}) });
       await pipeline(upstream, res);
     } catch (error) {
       if (!res.headersSent) {
@@ -161,7 +74,7 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {} }) {
+export function mountDaemonDeck({ window, document, fetch, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {} }) {
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
@@ -334,27 +247,14 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     try { await command({ op, turn: activeTurn, ...(op !== 'resume' && $('body').value ? { body: $('body').value } : {}) }); }
     catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
   });
-  const voice = mountVoice({ window, display: text => { $('voice-status').textContent = text; },
-    onTranscript: text => submit('voice', text),
-    onCapture: async () => {
-      try { await command({ op: 'voice_capture', turn: activeTurn }); }
-      catch (error) { $('admission').textContent = error.message + ' · no automatic retry'; }
-    } });
-  $('ptt').addEventListener('pointerdown', event => {
-    $('ptt').setPointerCapture(event.pointerId);
-    voice.start();
-  });
-  $('ptt').addEventListener('pointerup', () => voice.stop());
-  $('ptt').addEventListener('lostpointercapture', () => voice.stop());
-  $('ptt').addEventListener('pointercancel', () => voice.cancel());
-  $('duplex').addEventListener('click', () => voice.start(true));
-  $('voice-off').addEventListener('click', () => voice.cancel());
   let incomplete = false;
   let sequence = -1, pid;
   const panelKeys = ['memory', 'build-plan', 'spend', 'chat'];
-  const showHud = data => {
-    if (data?.scope === 'daemon_ui' && typeof data.text === 'string')
-      $('voice-subtitle').textContent = data.text;
+  const showPresence = data => {
+    const pill = $('presence-pill');
+    if (pill && data && typeof data.face_present === 'boolean') {
+      pill.textContent = data.face_present ? 'Face: present' : 'Face: absent';
+    }
   };
   const clear = ({ paint = true } = {}) => {
     renderEpoch++; cancelFrame(); dirty.clear();
@@ -362,7 +262,7 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
     projection.reset({ paint });
     viewDeck.reset();
     if (paint) { for (const key of Object.keys(panels)) show(key); }
-    $('voice-subtitle').textContent = '';
+    showPresence({ face_present: false });
   };
   const setConn = msg => {
     const el = $('connection');
@@ -397,8 +297,8 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
         const data = entry?.data ?? entry;
         ingest(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data, { render: false, raw: data });
       }
-      // Optional on older daemons. Restore presentation only, never speech or admission.
-      for (const entry of snapshot.panels['voice.hud'] ?? []) showHud(entry?.data ?? entry);
+      // Read-only Face presence owned by the daemon; absent on older daemons.
+      showPresence(snapshot.presence ?? { face_present: false });
       viewDeck.ingestSnapshot(snapshot.panels);
       for (const key of Object.keys(panels)) show(key);
       projection.flush({ sync: true, force: true });
@@ -430,24 +330,24 @@ export function mountDaemonDeck({ window, document, fetch, mountVoice, telemetry
       ingest('events', evSummary, { raw: { type, data } });
       if (['memory', 'build-plan', 'spend'].includes(type)) ingest(type, data);
       viewDeck.ingestEvent(type, data, envelope.sequence, evSummary);
-      if (type === 'voice.hud') showHud(data);
+      if (type === 'presence.changed') showPresence(data);
       if (type === 'chat') ingest('chat', data?.text ?? data);
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
       if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
         const text = data.args?.text;
-        if (typeof text === 'string') { ingest('chat', text); voice.reply({ text }); }
+        if (typeof text === 'string') ingest('chat', text);
       }
     } catch { gap('Invalid daemon event · history incomplete'); }
   }
-  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
+  for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'presence.changed', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
-  window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); voice.cancel(); });
+  window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); });
   return { stream, panels, projection };
 }
 
-export function daemonHTML(mountVoice) {
+export function daemonHTML() {
   const safeKb = JSON.stringify(CURATED_KB).replaceAll('<', '\\u003c');
   const safePalette = JSON.stringify(BUILD_PALETTE).replaceAll('<', '\\u003c');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -456,6 +356,7 @@ export function daemonHTML(mountVoice) {
 <header class="topbar">
 <button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button>
 <div id="roster-chips" aria-label="Helper bodies"></div>
+<span id="presence-pill" class="pill" title="Read-only Face presence from the daemon" data-present="false">Face: absent</span>
 <span id="connection" class="badge" title="Connecting to resident Coglet daemon…">Connecting to resident Coglet daemon…</span>
 <span id="spend-total" class="pill" title="no priced cost receipt (token counts are not dollars)">Spend $ unknown</span>
 </header>
@@ -466,8 +367,7 @@ export function daemonHTML(mountVoice) {
 <div id="chat-feed"></div>
 <div class="composer">
 <form id="chat-form"><select id="input-kind" aria-label="Command mode"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" placeholder="Ask, instruct, or steer… (Enter to send)" aria-label="Message" required><button class="primary">Send</button></form>
-<div class="voice-bar"><button type="button" id="ptt">Hold to talk</button><button type="button" id="duplex">Continuous voice</button><button type="button" id="voice-off">Voice off</button><span id="voice-subtitle" role="status"></span></div>
-<div class="composer-meta"><span id="admission"></span><span id="voice-status">Voice off · browser speech recognition</span><span>Read-only telemetry · Acceptance is not completion · Unknown costs remain unknown</span></div>
+<div class="composer-meta"><span id="admission"></span><span>Read-only telemetry · Acceptance is not completion · Unknown costs remain unknown</span></div>
 </div>
 </section>
 <div id="splitter" role="separator" aria-label="Resize workspace panes"></div>
@@ -533,5 +433,5 @@ export function daemonHTML(mountVoice) {
 </section>
 </div>
 </div>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,mountVoice:(${mountVoice.toString()}),telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
 }

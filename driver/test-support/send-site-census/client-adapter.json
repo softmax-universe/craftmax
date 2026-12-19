@@ -428,7 +428,7 @@
   },
   "client-adapter/session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "764860baca22707842b64981942f2743f11bac357fb6865248c3548900029eb3",
+    "executableSignature": "56a06a27c154e41b540c866ebdbafb5f3219e9c79887b5e35a9c1b38f121887c",
     "callsSignature": "d3ec151c485d6862194225fbc34dc28b4cbe5fa42504e8ec6dc1fc0caaa43e62",
     "callCount": 778,
     "sendSites": [],
