@@ -138,3 +138,11 @@ fn zero_removal_clear_keeps_pedestal_proof_but_real_removal_drops_it() {
         assert_eq!(water_dispatched(&h), expect_water, "removed={removed}: {}", last_error(&h));
     }
 }
+
+#[test]
+fn vertical_water_column_crossing_spout_height_is_refused() {
+    let col = json!({"skill":"fill_area","args_json":json!({"x":299,"x2":299,"y":79,"y2":80,"z":13,"z2":13,"block":"minecraft:water"}).to_string()});
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![col]);
+    assert!(acts(&h).is_empty() && last_error(&h).contains("fountain_spout_without_pedestal"), "{}", last_error(&h));
+}

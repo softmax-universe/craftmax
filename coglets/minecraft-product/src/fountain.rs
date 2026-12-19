@@ -46,6 +46,12 @@ pub(super) fn validate_spouts(job: &Job, calls: &[(&str, &Value)], ground_y: i64
             let c = |k: &str| args[k].as_i64().unwrap_or(0);
             let ext = |k: &str| args[format!("{k}2")].as_i64().unwrap_or_else(|| c(k));
             let y0 = c("y").min(ext("y"));
+            let y1 = c("y").max(ext("y"));
+            // A vertical water column cannot also contain the stone support
+            // required below its upper cells. Ask for horizontal source layers.
+            if y1 >= ground_y + 4 && y0 != y1 {
+                return Err("fountain_spout_without_pedestal: elevated water must be a horizontal source layer above two stone courses, not a vertical fill".into());
+            }
             let (xs, zs) = ((c("x").min(ext("x")), c("x").max(ext("x"))), (c("z").min(ext("z")), c("z").max(ext("z"))));
             // Basin fills sit at the floor layer; only elevated water is checked.
             if args["y"].as_i64().is_some() && y0 >= ground_y + 4 && (xs.1 - xs.0 + 1) * (zs.1 - zs.0 + 1) <= 4096 {
