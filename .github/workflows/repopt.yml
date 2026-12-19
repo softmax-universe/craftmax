@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   repopt-hygiene:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_4VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     env:
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
