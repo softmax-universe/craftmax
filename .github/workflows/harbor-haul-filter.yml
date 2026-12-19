@@ -17,7 +17,7 @@ permissions:
 jobs:
   haul-filter-offline:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 3
+    timeout-minutes: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@v4
