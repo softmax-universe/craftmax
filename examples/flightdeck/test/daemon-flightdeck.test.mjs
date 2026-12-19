@@ -6,7 +6,6 @@ import { randomUUID } from 'node:crypto';
 import vm from 'node:vm';
 import { launch } from '../run.mjs';
 import { CogletDaemon } from '../coglet-host.mjs';
-import { mountDaemonVoice } from '../duplex-ui.mjs';
 import { daemonHandler, mountDaemonDeck } from '../coglet-router.mjs';
 
 async function fixture(t) {
@@ -35,7 +34,7 @@ async function fixture(t) {
 }
 function browser(html, origin, signal) {
   const nodes = new Map(), events = {}, pending = [];
-  const node = id => { if (!nodes.has(id)) nodes.set(id, { textContent: '', value: '', handlers: {},
+  const node = id => { if (!nodes.has(id)) nodes.set(id, { textContent: '', dataset: {}, value: '', handlers: {},
     addEventListener(type, fn) { this.handlers[type] = fn; } }); return nodes.get(id); };
   let source;
   class EventSource {
@@ -103,7 +102,7 @@ test('served Flightdeck renders live daemon SSE only, forwards inputs once, and 
   assert.equal(commands[0].headers.host, new URL(f.endpoint).host);
 });
 
-test('refused replacement preserves admitted steering turn and PTT captures release', async t => {
+test('refused replacement preserves admitted steering turn', async t => {
   const f = await fixture(t);
   const h = browser(await (await fetch(f.origin)).text(), f.origin, t.signal);
   t.after(() => h.dispose());
@@ -119,12 +118,6 @@ test('refused replacement preserves admitted steering turn and PTT captures rele
   await until(() => h.posts.length === 3);
   assert.notEqual(h.posts[1].turn, admitted);
   assert.equal(h.posts[2].turn, admitted);
-  let captured;
-  h.node('ptt').setPointerCapture = id => { captured = id; };
-  h.node('ptt').handlers.pointerdown({ pointerId: 7 });
-  assert.equal(captured, 7);
-  assert.equal(typeof h.node('ptt').handlers.lostpointercapture, 'function');
-  h.node('ptt').handlers.lostpointercapture();
 });
 
 test('transport rejects foreign origins, oversized commands and unsupported legacy routes', async t => {
@@ -138,50 +131,20 @@ test('transport rejects foreign origins, oversized commands and unsupported lega
   await assert.rejects(launch({}), /COGLET_DAEMON_URL required/);
 });
 
-test('PTT/continuous voice forwards only final transcripts; cancel and late events do not dispatch', async () => {
-  const sent = [], utterances = [], captures = []; let recognition;
-  class Recognition { constructor() { recognition = this; } start() {} stop() {} abort() {} }
-  const voice = mountDaemonVoice({ window: { SpeechRecognition: Recognition,
-    speechSynthesis: { cancel() {}, speak: value => utterances.push(value) },
-    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } } },
-    display() {}, onTranscript: text => sent.push(text), onCapture: () => captures.push('capture') });
-  voice.start();
-  assert.equal(captures.length, 1, 'capture starts fence generation before transcript');
-  recognition.onspeechstart();
-  assert.equal(captures.length, 2);
-  recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'partial' }], { isFinal: false })] });
-  assert.deepEqual(sent, []);
-  recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'final' }], { isFinal: true })] });
-  assert.deepEqual(sent, ['final']); voice.stop(); voice.cancel();
-  recognition.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'late' }], { isFinal: true })] });
-  recognition.onspeechstart();
-  assert.equal(captures.length, 2, 'retired ASR cannot fence a new generation');
-  assert.deepEqual(sent, ['final']); voice.start(true); assert.equal(recognition.continuous, true);
-  assert.equal(captures.length, 3);
-  voice.reply({ text: 'Daemon speech' }); assert.equal(utterances[0].text, 'Daemon speech');
-});
-
-test('voice capture forwards the admitted turn without Stop or body authority', async () => {
-  const nodes = new Map(), posts = []; let capture;
-  const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { value: '', textContent: '', handlers: {},
-      addEventListener(type, fn) { this.handlers[type] = fn; } });
-    return nodes.get(id);
-  };
-  mountDaemonDeck({
-    window: { crypto: { randomUUID }, addEventListener() {},
-      EventSource: class { addEventListener() {} close() {} } },
-    document: { getElementById: node },
-    fetch: async (_, options) => { posts.push(JSON.parse(options.body));
-      return { ok: true, json: async () => ({ ok: true }) }; },
-    mountVoice: options => { capture = options.onCapture; return { cancel() {} }; }
-  });
-  node('input-kind').value = 'chat'; node('input').value = 'hello';
-  node('chat-form').handlers.submit({ preventDefault() {} });
-  await until(() => node('admission').textContent.includes('accepted'));
-  await capture();
-  assert.deepEqual(posts[1], { op: 'voice_capture', turn: posts[0].turn });
-  assert.equal(posts.length, 2, 'no Stop, retry or automatic work request');
+test('served Flightdeck owns no voice surface and passively shows presence.changed', { timeout: 8000 }, async t => {
+  const f = await fixture(t);
+  const html = await (await fetch(f.origin)).text();
+  assert.doesNotMatch(html, /SpeechRecognition|speechSynthesis|voice-bar/);
+  for (const path of ['/api/voice/stt', '/api/voice/pcm', '/api/voice/tts', '/api/voice/hud'])
+    assert.equal((await fetch(f.origin + path, { method: 'POST' })).status, 404, path);
+  assert.equal((await fetch(f.origin + '/api/stream?turn_id=x')).status, 400);
+  const h = browser(html, f.origin, t.signal); t.after(() => h.dispose());
+  await until(() => h.node('daemon').textContent.includes('resident'));
+  f.emit('presence.changed', { face_present: true });
+  await until(() => /present/.test(h.node('presence-pill').textContent) && !/absent/.test(h.node('presence-pill').textContent));
+  f.emit('presence.changed', { face_present: false });
+  await until(() => /absent/.test(h.node('presence-pill').textContent));
+  assert.equal(h.posts.length, 0, 'presence telemetry never initiates requests');
 });
 
 test('malformed request targets return 400 without escaping the handler', async () => {
