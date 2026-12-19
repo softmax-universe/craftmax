@@ -364,6 +364,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
+                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_stalled(&row) {
+                    return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
+                }
                 // Failed/superseded mutations may still have changed overlapping cells.
                 let removed_nothing = reliable && match source {
                     Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
@@ -426,52 +429,33 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
             ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
     };
-    // #1156: basin water (basin floor + 1 = gaze_y + 2) must never be placed before a
-    // solid rim at that layer is confirmed, or it spreads over the floor edge, floods
-    // outward and reaches the audit window's outer face. A rim step earlier in the same
-    // ordered plan counts (Actor receipt barriers sequence it); otherwise a done receipt
-    // for a rim placement is required.
-    let mut rim = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(|row| receipts::receipt_done(row))
-        .any(|row| {
-            let args: Value = row["args_json"].as_str().and_then(|a| serde_json::from_str(a).ok()).unwrap_or(Value::Null);
-            match row["op"].as_str() {
-                Some("actor.assign_program") => args["params"]["steps"].as_array().into_iter().flatten()
-                    .any(|st| fountain_rim_step(st["op"].as_str().unwrap_or(""), &st["args"], gy)),
-                Some(op) => fountain_rim_step(op, &args, gy),
-                None => false,
-            }
-        });
-    let mut ordered: Vec<(&str, &Value)> = Vec::new();
-    for (op, args) in calls {
-        if *op == "actor.assign_program" {
-            for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
-            }
-        } else { ordered.push((op, args)); }
+    // Track actual basin geometry, not a boolean that one pedestal/strip can satisfy.
+    let mut basin = fountain::Basin::new(gx, gy, gz);
+    for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
+        let args = row["args_json"].as_str().and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or(Value::Null);
+        if receipts::receipt_complete(&row) {
+            basin.record(row["op"].as_str().unwrap_or(""), &args);
+        } else if matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig" | "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
+            // Unknown/partial effects cannot preserve containment evidence.
+            basin = fountain::Basin::new(gx, gy, gz);
+        }
     }
-    for (op, args) in ordered {
-        check(op, args)?;
-        if fountain_rim_step(op, args, gy) { rim = true; }
-        let water = args["block"].as_str() == Some("minecraft:water");
-        if water && matches!(op, "mc.place" | "mc.fill_area") && !rim {
-            let (ay, by) = (args["y"].as_i64().unwrap_or(gy + 2), args["y2"].as_i64().or(args["y"].as_i64()).unwrap_or(gy + 2));
-            if ay.min(by) <= gy + 2 {
-                return Err(format!("fountain_water_before_sealed_rim: {op} places basin water at y {} before any receipt-confirmed solid rim at y {} (looking_at.y {gy} + 2); \
-                    unsealed water spills over the basin edge and floods out to the audit window's outer face (\"build exceeds audit clearance\"). Build and receipt-confirm the closed stone rim first, then fill the water",
-                    ay.min(by), gy + 2));
+    for (op, args) in calls {
+        let steps = if *op == "actor.assign_program" { args["params"]["steps"].as_array() } else { None };
+        if let Some(steps) = steps {
+            for step in steps {
+                let op = step["op"].as_str().unwrap_or("");
+                check(op, &step["args"])?;
+                basin.validate(op, &step["args"])?;
+                basin.record(op, &step["args"]);
             }
+        } else {
+            check(op, args)?;
+            basin.validate(op, args)?;
+            basin.record(op, args);
         }
     }
     Ok(())
-}
-/// A solid, non-water placement whose volume covers the rim layer (basin floor + 1).
-fn fountain_rim_step(op: &str, a: &Value, gy: i64) -> bool {
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") { return false; }
-    if matches!(a["block"].as_str(), None | Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air" | "minecraft:water")) { return false; }
-    let Some(ay) = a["y"].as_i64() else { return false; };
-    let by = if op == "mc.blueprint" { ay + a["size"]["y"].as_i64().unwrap_or(1) - 1 } else { a["y2"].as_i64().unwrap_or(ay) };
-    ay.min(by) <= gy + 2 && ay.max(by) >= gy + 2
 }
 fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };

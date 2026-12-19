@@ -46,16 +46,21 @@ func allowedFrontmost() -> Bool {
         allowedNames.contains((app.executableURL?.lastPathComponent ?? "").lowercased())
 }
 
-// Softmax.app owns Right Option while it runs; V is never affected.
-let softmaxBundle = "com.softmax.app"
-func softmaxRunning() -> Bool {
-    NSRunningApplication.runningApplications(withBundleIdentifier: softmaxBundle).contains {
-        !$0.isTerminated && Darwin.kill($0.processIdentifier, 0) == 0
+func shouldYieldKey(_ key: CGKeyCode, softmaxRunning: Bool) -> Bool {
+    key == 61 && softmaxRunning
+}
+func isSoftmaxRunning() -> Bool {
+    NSRunningApplication.runningApplications(withBundleIdentifier: "com.softmax.app").contains {
+        let pid = $0.processIdentifier
+        return !$0.isTerminated && pid > 0 && (Darwin.kill(pid, 0) == 0 || errno == EPERM)
     }
 }
-func canCapture(key: CGKeyCode, running: @autoclosure () -> Bool = softmaxRunning()) -> Bool {
-    key != 61 || !running()
+func captureState(key: CGKeyCode) -> (frontmost: Bool, yielded: Bool, active: Bool) {
+    let frontmost = allowedFrontmost()
+    let yielded = shouldYieldKey(key, softmaxRunning: key == 61 && isSoftmaxRunning())
+    return (frontmost, yielded, frontmost && !yielded)
 }
+func canCapture(key: CGKeyCode) -> Bool { captureState(key: key).active }
 
 // All playback state lives on the main run loop alongside key/focus fencing.
 // PCM is raw signed 16-bit little-endian mono, converted to engine float buffers.
@@ -161,7 +166,7 @@ final class Driver: NSObject {
     func playback(_ value: [String: Any]) {
         guard let type = value["type"] as? String, let id = value["id"] as? Int else { return }
         if type == "pcm.stop" { if output.id == id { output.stop() }; return }
-        guard active, !held, allowedFrontmost(), canCapture(key: key) else {
+        guard active, !held, canCapture(key: key) else {
             output.stop(); emit(["type": "pcm.error", "id": id]); return
         }
         if type == "pcm.start" {
@@ -177,11 +182,7 @@ final class Driver: NSObject {
     var timer: Timer?
     var tap: CFMachPort?
     var observers: [NSObjectProtocol] = []
-    var lastBanner = ""
-    func banner(_ text: String) {
-        guard text != lastBanner else { return }
-        lastBanner = text; diagnostic(text)
-    }
+    private var lastBanner: String?
     var poll: Timer?
     var engine: AVAudioEngine?
     let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
@@ -192,16 +193,17 @@ final class Driver: NSObject {
         sound.play() // asynchronous; never wait for playback
     }
     func focus() {
-        let now = allowedFrontmost() && canCapture(key: key)
-        if now != active {
-            active = now
+        let state = captureState(key: key)
+        if state.active != active {
+            active = state.active
             fencePlayback()
-            emit(["type": "focus", "active": now, "gate": playbackGate])
-            if now { banner("Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk.") }
-            else if allowedFrontmost() { banner("Softmax.app is running; yielding Right Option to it.") }
-            else { banner("Minecraft unfocused.") }
-            if !now { resetGesture(); finish(send: false) }
+            emit(["type": "focus", "active": state.active, "gate": playbackGate])
+            if !state.active { resetGesture(); finish(send: false) }
         }
+        let banner = !state.frontmost ? "Minecraft unfocused." : state.yielded ?
+            "Minecraft focused — Right Option yielded to Softmax.app." :
+            "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk."
+        if banner != lastBanner { diagnostic(banner); lastBanner = banner }
     }
     func event(_ type: CGEventType, _ event: CGEvent) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
@@ -212,7 +214,6 @@ final class Driver: NSObject {
             shutdown(1)
         }
         guard event.getIntegerValueField(.keyboardEventKeycode) == Int64(key) else { return }
-        guard canCapture(key: key) else { focus(); return }
         let down: Bool
         if key == 61 {
             guard type == .flagsChanged else { return }
@@ -252,7 +253,7 @@ final class Driver: NSObject {
             finish(send: false)
             // Delay only the potential second tap. A longer hold is still PTT.
             gestureTimer = Timer.scheduledTimer(withTimeInterval: OptionGesture.tapSeconds, repeats: false) { [weak self] _ in
-                guard let self = self, self.held, self.active, canCapture(key: self.key) else { return }
+                guard let self = self, self.held, self.active else { return }
                 // Release HID time decides tap vs hold even if this timer ran first.
                 self.start(pressedAt: Int64((Date().timeIntervalSince1970 * 1000).rounded()))
             }
@@ -300,7 +301,7 @@ final class Driver: NSObject {
             } else { data = Data() }
             DispatchQueue.main.async {
                 defer { slots.signal() }
-                guard let self = self, self.capturing == id, allowedFrontmost() else { return }
+                guard let self = self, self.capturing == id, canCapture(key: self.key) else { return }
                 if error != nil { self.finish(send: false); return }
                 // <=100 ms PCM16 frames; no WAV encoding or whole-turn base64.
                 for offset in stride(from: 0, to: data.count, by: 4800) {
@@ -312,7 +313,7 @@ final class Driver: NSObject {
         try audioEngine.start()
     }
     func start(pressedAt: Int64) {
-        guard allowedFrontmost(), canCapture(key: key) else { return }
+        guard canCapture(key: key) else { return }
         fencePlayback()
         finish(send: false)
         sequence += 1
@@ -325,7 +326,7 @@ final class Driver: NSObject {
                 forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main
             ) { [weak self, weak audioEngine] _ in
                 guard let self = self, let audioEngine = audioEngine,
-                      self.capturing == id, !self.ending, self.engine === audioEngine, allowedFrontmost() else { return }
+                      self.capturing == id, !self.ending, self.engine === audioEngine, canCapture(key: self.key) else { return }
                 guard self.configRestarts < 5 else {
                     diagnostic("Microphone reconfigured repeatedly; turn discarded.")
                     self.finish(send: false)
@@ -339,7 +340,7 @@ final class Driver: NSObject {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self, weak audioEngine] in
                     guard let self = self, let audioEngine = audioEngine,
                           self.capturing == id, !self.ending, self.engine === audioEngine,
-                          self.configGeneration == gen, allowedFrontmost() else { return }
+                          self.configGeneration == gen, canCapture(key: self.key) else { return }
                     do {
                         try self.attachAndStartCapture(audioEngine, id: id)
                     } catch {
@@ -353,7 +354,7 @@ final class Driver: NSObject {
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 guard let self = self else { return }
-                self.finish(send: allowedFrontmost() && canCapture(key: self.key))
+                self.finish(send: canCapture(key: self.key))
             }
         } catch {
             diagnostic("Microphone recording failed; turn discarded.")
@@ -364,7 +365,7 @@ final class Driver: NSObject {
         timer?.invalidate(); timer = nil
         clearConfigObserver()
         guard let id = capturing else { return }
-        if !send || !allowedFrontmost() || !canCapture(key: key) {
+        if !send || !canCapture(key: key) {
             capturing = nil; ending = false
             if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
             emit(["type": "cancel", "id": id]); return
@@ -377,7 +378,7 @@ final class Driver: NSObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.capturing == id else { return }
             self.capturing = nil; self.ending = false
-            emit(["type": allowedFrontmost() ? "commit" : "cancel", "id": id, "t_ptt_release": releasedAt])
+            emit(["type": canCapture(key: self.key) ? "commit" : "cancel", "id": id, "t_ptt_release": releasedAt])
             self.cue("Pop")
         }
     }
@@ -428,13 +429,16 @@ final class Driver: NSObject {
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0), .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        active = allowedFrontmost() && canCapture(key: key)
+        let initial = captureState(key: key)
+        active = initial.active
         emit(["type": "focus", "active": active, "gate": playbackGate])
-        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
+        for name in [NSWorkspace.didActivateApplicationNotification,
+                     NSWorkspace.didLaunchApplicationNotification,
                      NSWorkspace.didTerminateApplicationNotification] {
             observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name,
                 object: nil, queue: .main) { [weak self] _ in self?.focus() })
         }
+        focus()
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
         diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 120 seconds).")
         RunLoop.main.run()
@@ -462,6 +466,13 @@ if CommandLine.arguments.contains("--check-gesture-events") {
         exit(0)
     } catch { exit(1) }
 }
+if CommandLine.arguments.contains("--check-yield") {
+    assert(shouldYieldKey(61, softmaxRunning: true) == true)
+    assert(shouldYieldKey(61, softmaxRunning: false) == false)
+    assert(shouldYieldKey(9, softmaxRunning: true) == false)
+    diagnostic("Softmax key yield checks passed (no device access).")
+    exit(0)
+}
 if CommandLine.arguments.contains("--check-gestures") {
     func check(_ first: Double, _ gap: Double, _ second: Double, _ expected: Bool) {
         var g = OptionGesture()
@@ -478,12 +489,6 @@ if CommandLine.arguments.contains("--check-gestures") {
     _ = g.press(0); _ = g.release(0.1); g = OptionGesture() // blur
     assert(!g.press(0.2)); assert(!g.release(0.3).cycle)
     diagnostic("Option gesture boundary checks passed (no device access).")
-    exit(0)
-}
-if CommandLine.arguments.contains("--check-yield") {
-    assert(!canCapture(key: 61, running: true)); assert(canCapture(key: 61, running: false))
-    assert(canCapture(key: 9, running: true)) // V is unaffected
-    diagnostic("Softmax yield checks passed (no device access).")
     exit(0)
 }
 if CommandLine.arguments.contains("--check-pipe") {

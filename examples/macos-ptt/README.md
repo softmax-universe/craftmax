@@ -69,6 +69,13 @@ executable. Speech Recognition permission is no longer needed. Nothing records
 while waiting for microphone permission; held keys at launch do not start a turn.
 No device permissions are requested in `--check` mode.
 
+Right Option automatically yields while Softmax.app (`com.softmax.app`) is running,
+including when it launches after this companion. An active turn is discarded and
+speech stops. After Softmax quits, a fresh press resumes PTT without restarting.
+`CRAFTMAX_PTT_KEY=v` is unaffected. Activation/launch/termination notifications plus
+100 ms polling refresh the gate; native `--check-yield` tests the key policy without
+requesting microphone permission.
+
 Required invariant: only a fresh press while the frontmost app's name or
 executable basename is exactly Minecraft, java, or pomme-client
 (case-insensitive) can start recording. Launchers, terminals and browsers do not
