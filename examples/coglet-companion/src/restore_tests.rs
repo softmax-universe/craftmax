@@ -102,6 +102,65 @@ async fn exercise(cancel: &str) {
     let view = telemetry.lock().unwrap().undo_view();
     assert_eq!(view["parts"][0]["cells"], 3);
     assert_eq!(view["parts"][0]["unknown"], 1);
+    if cancel == "skipped_fill" {
+        let action = json!({"id":"act-68","correlation_id":turn});
+        let plan = json!({"program":"build_plan","params":{"steps":[{"op":"mc.fill_area",
+            "args":{"x":1,"x2":1,"y":68,"y2":68,"z":3,"z2":3,
+                "block":"minecraft:stone","mode":"overwrite"}}]}});
+        let (outcome, ()) = tokio::join!(
+            crate::product_loop::program::run(
+                "build_plan", &action, &plan, &telemetry, &paused, Some(&fabric)
+            ),
+            async {
+                let fill = read(&mut peer, "mc.fill_area").await;
+                assert_eq!(fill["params"]["args"]["mode"], "overwrite");
+                done(&mut peer, &fill, "ok", json!({"completed":0,"changed":[],
+                    "skipped":[{"pos":point(68),"code":"protected"}]})).await;
+            }
+        );
+        assert_eq!(outcome["result"]["status"], "done");
+        assert_eq!(outcome["result"]["evidence"]["changed"], json!([]));
+        assert_eq!(outcome["result"]["evidence"]["fill_skipped"], true);
+        return;
+    }
+    if matches!(cancel, "disconnect_move" | "disconnect_write" | "superseded") {
+        let action = json!({"id":"act-68","correlation_id":turn});
+        let program = json!({"program":"undo_last"});
+        let (outcome, ()) = tokio::join!(
+            crate::product_loop::program::run(
+                "undo_last", &action, &program, &telemetry, &paused, Some(&fabric)
+            ),
+            async {
+                let nav = read(&mut peer, "mc.goto").await;
+                done(&mut peer, &nav, "arrived", json!({})).await;
+                let write = read(&mut peer, "mc.dig").await;
+                assert_eq!(write["params"]["args"]["y"], 68);
+                done(&mut peer, &write, "ok", json!({"changed":[{
+                    "pos":point(68),"from":"minecraft:oak_planks","to":"minecraft:air"
+                }]})).await;
+                let nav = read(&mut peer, "mc.goto").await;
+                if cancel == "superseded" {
+                    telemetry.lock().unwrap().product["active"]["flight"]["superseded"] = json!(true);
+                    done(&mut peer, &nav, "arrived", json!({})).await;
+                    return;
+                }
+                if cancel == "disconnect_write" {
+                    done(&mut peer, &nav, "arrived", json!({})).await;
+                    read(&mut peer, "mc.dig").await;
+                }
+                peer.close(None).await.unwrap();
+            }
+        );
+        assert_eq!(outcome["result"]["status"], "needs_help");
+        let evidence = &outcome["result"]["evidence"];
+        assert_eq!(evidence["restored"], 1);
+        assert_eq!(evidence["changed"][0]["pos"], point(68));
+        assert_eq!(evidence["evict_bounds"], json!({"min":point(68),"max":point(68)}));
+        if cancel == "superseded" {
+            assert_eq!(telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"], 0);
+        }
+        return;
+    }
     let (tx, mut rx) = crate::mailbox::channel();
     let api = Api {
         settings: crate::daemon::settings::SettingsStore::open(root.path()),
@@ -175,6 +234,12 @@ async fn exercise(cancel: &str) {
             if cancel == "epoch" && y == 65 {
                 send(&mut peer, rotation.clone()).await;
             }
+            if cancel == "reselect" {
+                api.telemetry.lock().unwrap().select("h_pip").unwrap();
+            }
+            if cancel == "resume" {
+                api.paused.store(false, std::sync::atomic::Ordering::SeqCst);
+            }
             if cancel == "stop" {
                 let (ack, ()) = tokio::join!(
                     fabric.call(
@@ -189,7 +254,7 @@ async fn exercise(cancel: &str) {
                 ack.unwrap();
             }
             done(&mut peer, &nav, "arrived", json!({})).await;
-            if cancel == "stop" || (cancel == "epoch" && y == 65) {
+            if matches!(cancel, "stop" | "resume" | "reselect") || (cancel == "epoch" && y == 65) {
                 return;
             }
             let write = read(&mut peer, method).await;
@@ -233,14 +298,33 @@ async fn exercise(cancel: &str) {
         assert_eq!(result.unwrap_err(), "Unified Stop refused");
     } else {
         assert!(result.unwrap_err().contains("fenced"));
+        if matches!(cancel, "stop" | "resume" | "reselect") {
+            assert_eq!(api.telemetry.lock().unwrap().undo_view()["parts"][0]["attempted"], 0);
+        }
     }
 }
 
 #[tokio::test]
 async fn creative_restore_over_fabric() {
-    for cancellation in ["", "task", "refused", "during", "epoch", "stop"] {
+    for cancellation in ["", "task", "refused", "during", "epoch", "stop", "resume", "reselect"] {
         tokio::time::timeout(Duration::from_secs(6), exercise(cancellation))
             .await
             .unwrap();
     }
+}
+
+#[tokio::test]
+async fn partial_product_restore_retains_evidence() {
+    for failure in ["disconnect_move", "disconnect_write", "superseded"] {
+        tokio::time::timeout(Duration::from_secs(6), exercise(failure))
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn build_plan_reports_protected_fill_skip() {
+    tokio::time::timeout(Duration::from_secs(6), exercise("skipped_fill"))
+        .await
+        .unwrap();
 }

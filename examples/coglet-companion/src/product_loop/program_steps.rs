@@ -25,6 +25,7 @@ pub(super) async fn run_steps(
     let mut removed_cells = 0u64;
     let mut changed = Vec::new();
     let mut prior_placed_cells = BTreeSet::new();
+    let mut fill_skipped = false;
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         let result = dispatch_checked_step(
             &op,
@@ -75,6 +76,11 @@ pub(super) async fn run_steps(
         }
         match result {
             Ok((inner, next_cells)) => {
+                if op == "mc.fill_area" {
+                    fill_skipped |= inner["evidence"]["skipped"].as_array().is_some_and(|rows| {
+                        rows.iter().any(|row| matches!(row["code"].as_str(), Some("protected" | "occupied")))
+                    });
+                }
                 match op.as_str() {
                     "mc.place" | "mc.fill_area" | "mc.blueprint" => {
                         prior_placed_cells.extend(changed_cells(&inner));
@@ -107,7 +113,7 @@ pub(super) async fn run_steps(
     actor_outcome(
         "done",
         Some(done_code),
-        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed}),
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed, "fill_skipped": fill_skipped}),
     )
 }
 

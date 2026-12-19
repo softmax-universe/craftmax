@@ -41,7 +41,7 @@
       "id": "fill_area",
       "version": 1,
       "op": "mc.fill_area",
-      "description": "Fill empty cells with non-air blocks in an inclusive box of at most 96 cells. Never use minecraft:air, cave_air or void_air to clear; use dig for one observed obstruction or clear_area with grounded bounds/floor_y. args_json: {x,y,z,x2,y2,z2,block,hollow?}; hollow is boolean and includes the roof and floor. Use namespaced block IDs and check stock when required by the play profile."
+      "description": "Fill an inclusive box of at most 96 cells with non-air blocks. mode defaults to replace_air (empty cells only). Creative-only replace_natural also replaces natural blocks. Creative-only overwrite replaces eligible existing blocks. Both replacement modes skip protected cells, containers and ineligible occupied cells. Check changed and skipped before claiming completion. Never use minecraft:air, cave_air or void_air to clear; use dig for one observed obstruction or clear_area with grounded bounds/floor_y. args_json: {x,y,z,x2,y2,z2,block,hollow?,mode?}; hollow is boolean and includes the roof and floor. Use namespaced block IDs and check stock when required by the play profile."
     },
     {
       "id": "undo_last", "version": 1, "op": "actor.assign_program", "description": "Undo the latest restorable creative task in the current body and owner scope, including interrupted work. args_json: {}. Requires mc.place, mc.dig, mc.goto. Conflicts and unknown pre-images are never restored; rejects no_undo_history when unavailable."
