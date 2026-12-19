@@ -67,7 +67,7 @@ Face waits (startup too) are bounded; timeout preserves original Slow handoff. N
 
 ## Suggested commands
 
-Run affected units locally. Extended matrices use the suite input in demo.yml. Install driver (SDK prepare), minds/evals per `.github/workflows/repopt.yml`; connector for its tests. Node22+ (image/AIDE Node24). `CRAFTMAX_GATE_BASE`: exact base SHA.
+Local units first. See AGENTS.md for installs and dispatch. Node22+ (image/AIDE 24). Set `CRAFTMAX_GATE_BASE` to the exact base SHA.
 
 - Hypotheses: `minds/memory/hypotheses.README.md` (offline advisory).
 - `minds/core/build.README.md`: frozen RGB/membership; survival intact. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`. Dry: zero `mc.*`/scans; absent/stale stock unknown.
