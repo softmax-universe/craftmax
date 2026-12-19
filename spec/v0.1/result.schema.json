@@ -124,6 +124,9 @@
             },
             {
               "$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"
+            },
+            {
+              "$ref": "ops/mc.fill_area.json#/$defs/done/properties/evidence/properties/skipped"
             }
           ]
         },

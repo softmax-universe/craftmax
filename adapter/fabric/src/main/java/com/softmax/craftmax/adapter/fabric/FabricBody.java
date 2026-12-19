@@ -356,6 +356,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
         if (a.op().equals("mc.place")) {
+            String mode = String.valueOf(a.args().getOrDefault("mode", "replace_air"));
+            if (!Set.of("replace_air", "replace_natural", "overwrite").contains(mode)) return "bad_args";
+            if (!mode.equals("replace_air") && !runtime.creativeHelper) return "unsupported";
             try { FabricPlacementState.resolve(requested(a).defaultBlockState(), a); }
             catch (IllegalArgumentException e) { return "bad_args"; }
         }
@@ -386,8 +389,22 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             // gate and every authorization/protection check; only exempt water
             // from entity overlap, not arbitrary non-solid or survival blocks.
             boolean water = runtime.creativeHelper && b == Blocks.WATER;
-            if (!current.isAir() && (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0)
-                || !water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+            if (!current.isAir()) {
+                String mode = String.valueOf(a.args().getOrDefault("mode", "replace_air"));
+                if (mode.equals("replace_air")) {
+                    // Preserve standalone creative placement and source-water normalization.
+                    if (!runtime.creativeHelper || current.getDestroySpeed(level(),p) < 0) return "occupied";
+                } else {
+                    if (current.getDestroySpeed(level(),p) < 0) return "protected";
+                    String guard = creativeContainerGuard(p); if (guard != null) return "protected";
+                    if (mode.equals("overwrite")) {
+                        if (current.hasBlockEntity()) return "protected";
+                    } else if (!current.canBeReplaced()) {
+                        if (!FabricNaturalResources.natural(current) || resources.check(a.id(),p,current) != null) return "protected";
+                    }
+                }
+            }
+            if (!water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
                     || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";

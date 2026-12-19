@@ -127,7 +127,8 @@ impl Fabric {
                                 if params["body"] == t.selected { t.selection_epoch += 1; }
                             }
                         }
-                        let capture = if restore.is_none() && matches!(method.as_str(),"mc.place"|"mc.dig"|"mc.fill_area"|"mc.clear_area"|"mc.blueprint") {
+                        let no_undo_capture = params.as_object_mut().and_then(|p| p.remove("_no_undo_capture")).is_some_and(|v| v == true);
+                        let capture = if restore.is_none() && !no_undo_capture && matches!(method.as_str(),"mc.place"|"mc.dig"|"mc.fill_area"|"mc.clear_area"|"mc.blueprint") {
                             telemetry.lock().ok().and_then(|t| {
                                 let body=&params["body"];
                                 let action=&params["_product_action"];
