@@ -5,10 +5,8 @@ import {parse} from 'yaml';
 const load=name=>parse(readFileSync(new URL(`../../.github/workflows/${name}.yml`,import.meta.url),'utf8'));
 const demo=load('demo'),soak=load('paper-soak');
 
-test('extended Paper acceptance is scheduled and post-merge on main, never a PR gate',()=>{
-  assert.deepEqual(Object.keys(soak.on).sort(),['push','schedule','workflow_dispatch']);
-  assert.deepEqual(soak.on.schedule,[{cron:'0 */6 * * *'}]);
-  assert.deepEqual(soak.on.push.branches,['main']);
+test('extended Paper acceptance runs only on explicit dispatch',()=>{
+  assert.deepEqual(Object.keys(soak.on),['workflow_dispatch']);
   assert.equal(soak.permissions.contents,'read');
   assert.notEqual(soak.concurrency.group,demo.concurrency.group);
   assert.equal(soak.concurrency['cancel-in-progress'],false);
