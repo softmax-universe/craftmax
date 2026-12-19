@@ -417,6 +417,10 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
           "minimum": -2048,
           "type": "integer"
         },
+        "include_crafted": {
+          "description": "Creative-only: also demolish crafted (non-natural) blocks. Container guard, claim bounds, floor_y and unbreakable blocks stay enforced. A non-empty blocks filter already implies this.",
+          "type": "boolean"
+        },
         "x": {
           "maximum": 30000000,
           "minimum": -30000000,
@@ -6747,7 +6751,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "enum": [
               "not_in_claim",
               "occupied",
-              "already_air"
+              "already_air",
+              "already_placed"
             ]
           },
           "pos": {

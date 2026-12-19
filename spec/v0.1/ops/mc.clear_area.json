@@ -74,6 +74,10 @@
           "minimum": -2048,
           "maximum": 2047,
           "description": "Protected floor block Y, inclusive: never read or dig cells with y <= floor_y. Use observed ground.pos.y for structure clearing; not the helper feet Y."
+        },
+        "include_crafted": {
+          "type": "boolean",
+          "description": "Creative-only: also demolish crafted (non-natural) blocks. Container guard, claim bounds, floor_y and unbreakable blocks stay enforced. A non-empty blocks filter already implies this."
         }
       }
     },
