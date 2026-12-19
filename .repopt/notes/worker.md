@@ -1,10 +1,9 @@
 # CraftMax worker notes
-- #1167: completed-fill admission uses effective geometry and complete receipts, including Actor steps and every coordinator parcel. Recheck staged queues/parcels at dispatch; only overlapping removal reopens filled cells. Keep fill_geometry through compaction. `fill_replay` is offline regression proof, not live L2 acceptance.
+- #1167: fence completed fills; recheck staged dispatch; compact fill_geometry. `fill_replay`≠live L2.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
 - Bench #917: `bench_plan`≠live proof.
-- App: `docs/runbooks/craftmax-app-mini-one.md`.
-
-Server grading: evals/graders/README.md. Owner: evals/owner/helper-ui.README.md.
+App: `docs/runbooks/craftmax-app-mini-one.md`.
+Grading/owner: evals/{graders/README.md,owner/helper-ui.README.md}.
 Daemon lifecycle/port25801/limits: `examples/flightdeck/README.md`.
 Transport smoke≠autonomous-model/world/acoustic/train-readiness proof.
 Softmax pairing: `scripts/softmax-pip.mjs`, Flightdeck README. `softmax*.test.mjs`: HTTP fixture vs native QUIC/helper proof; neither proves acoustics/Paper.
@@ -118,5 +117,5 @@ Merge groups retain full story scope/`complete-story-baseline`: `changes.full_su
 - Factory: companion README. Atomic renewal only; preserve revocations, commit before live pins. Sandbox≠Paper.
 - Resident: companion README + `test/resident-product.test.mjs`. Verified WAL rebuilds chat/product, not authority/outbox. Durable trace; roster/online-owner writer fences; vanished binding clears. Fixture≠physical.
 
-- Completion: `construction_required` independent of `build_brief`; unknown blocks done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. Pending actions cannot speak Done before receipts. Tests: `completion_contract`/`fountain_freshness`≠live geometry.
+- Completion: `construction_required` independent of `build_brief`; unknown blocks Done, true sticks; build dispatch=true. Require verified nonsuperseded typed changes, receipt-before-Done, Actor replan, compact `construction_changed`. `completion_contract`/`fountain_freshness`≠live.
 
