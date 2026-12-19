@@ -9,21 +9,11 @@ on:
       - 'examples/flightdeck/**'
       - 'evals/build-quality/**'
       - '.github/workflows/pip-observer.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/pip-curriculum/**'
-      - 'scripts/coglet-ui-observer-upstream.json'
-      - 'scripts/sync-coglet-ui-observer.mjs'
-      - 'examples/flightdeck/**'
-      - 'scripts/smoke-coglet/**'
-      - '.github/workflows/pip-observer.yml'
-  merge_group:
 permissions:
   contents: read
 jobs:
   observer:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
