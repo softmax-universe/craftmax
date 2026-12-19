@@ -129,7 +129,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         // Structure facts are bounded guard evidence, not lossy planner prose.
         if v["op"] == "mc.query" {
             let e = &outcome["result"]["evidence"];
-            for key in ["found", "block_count", "bounds"] {
+            for key in ["what", "found", "block_count", "bounds"] {
                 if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
             }
         }

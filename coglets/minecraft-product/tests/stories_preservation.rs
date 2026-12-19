@@ -279,3 +279,30 @@ fn undeclared_or_demolition_clear_unaffected_1242() {
         }
     }
 }
+
+/// Structure evidence must survive receipt compaction: after more receipts than FULL_RECEIPTS the
+/// whole-footprint clear is still refused while preserve_existing is declared.
+#[test]
+fn structure_evidence_survives_receipt_compaction_1242() {
+    let mut h = extension_host();
+    query_structure(&mut h, true);
+    for i in 0..6 {
+        plan(
+            &mut h,
+            json!({"preserve_existing":true,"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
+            "args_json":json!({"what":"voxel_projection","min":{"x":392,"y":77,"z":8},"max":{"x":397,"y":80+i,"z":12}}).to_string()}}),
+        );
+        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection"}}}).to_string()}),
+            CORR,
+        )
+        .unwrap();
+    }
+    let acts = world_acts(&h);
+    plan(&mut h, clear_decision());
+    assert_eq!(world_acts(&h), acts, "clear after compaction must not reach the world");
+    assert!(refusal(&h).contains("preserve_existing_structure"), "{}", refusal(&h));
+}
