@@ -447,19 +447,20 @@ fn repeated_occupied_placements_end_in_a_terminal_report_not_an_endless_loop() {
 // #1190: L1 christmas-tree replayed the identical interrupted spruce_log placement until the
 // observation deadline expired ("Observation timed out; action not retried").
 #[test]
-fn christmas_tree_stops_replaying_a_placement_the_adapter_interrupted_twice() {
+fn christmas_tree_gets_actionable_feedback_when_an_interrupted_placement_is_replayed() {
     let (mut h, corr) = start("Build a Christmas tree here with a spruce trunk, tiered leaves and decorations.");
     let cell = || json!({"action":tree_place(344, 78, "spruce_log")});
     decide(&mut h, &corr, cell());
     assert_eq!(acts(&h), 1);
     receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
-    // One interruption can be transient: the identical placement may be retried once.
+    // Replaying the identical interrupted placement must not dispatch, and the planner must be
+    // told why (not just an opaque fast-policy SetAside).
     decide(&mut h, &corr, cell());
-    let after_retry = acts(&h);
-    receipt_with(&mut h, &corr, json!({"status":"failed","code":"interrupted"}));
-    // Interrupted twice: a third identical replay is refused locally and the planner told why.
-    decide(&mut h, &corr, cell());
-    assert_eq!(acts(&h), after_retry, "a twice-interrupted placement must not be replayed");
+    assert_eq!(acts(&h), 1, "an interrupted placement must not be replayed");
     let errors = last_prompt(&h)["plan_validation_errors"].to_string();
-    assert!(errors.contains("repeated_interrupted_place") || errors.contains("SetAside"), "{errors}");
+    assert!(errors.contains("repeated_interrupted_place"), "{errors}");
+    assert!(!errors.contains("SetAside"), "{errors}");
+    // A different cell is still accepted.
+    decide(&mut h, &corr, json!({"action":tree_place(344, 79, "spruce_log")}));
+    assert_eq!(acts(&h), 2);
 }

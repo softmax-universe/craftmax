@@ -132,9 +132,10 @@ fn calls(
     // succeed, so the planner must report the obstruction or choose another target instead.
     // Any later world-changing work may have cleared the cell, so it forgets the refusals.
     let mut occupied: Vec<Value> = Vec::new();
-    // Placements the adapter aborted as `interrupted` (#1190). One interruption can be transient,
-    // so the first retry is allowed; an identical placement interrupted twice is stuck and a third
-    // replay would only burn the observation deadline.
+    // Placements the adapter aborted as `interrupted` (#1190). The Fast Loop bans an identical
+    // action after one surprise and answers a replay with an opaque `SetAside`, so the planner
+    // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
+    // replay up front with actionable feedback instead.
     let mut interrupted: Vec<Value> = Vec::new();
     for raw in &job.receipts {
         let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
@@ -172,8 +173,8 @@ fn calls(
             if call.0 == "mc.place" && occupied.contains(&call.1) {
                 return Err("repeated_occupied_place: the adapter already rejected this exact placement as occupied; do not resend it. Query clearance and place at a different cell, or report the obstruction with action null and disposition needs_help".into());
             }
-            if call.0 == "mc.place" && interrupted.iter().filter(|args| **args == call.1).count() >= 2 {
-                return Err("repeated_interrupted_place: the adapter interrupted this exact placement twice; do not resend it a third time. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            if call.0 == "mc.place" && interrupted.contains(&call.1) {
+                return Err("repeated_interrupted_place: the adapter interrupted this exact placement and the fast policy will not replay it. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
             }
             if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
