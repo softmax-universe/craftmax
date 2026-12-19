@@ -18,6 +18,15 @@ pub(crate) fn authorized_body(
     intent: Option<&Value>,
 ) -> Option<Value> {
     let t = telemetry.lock().ok()?;
+    authorized_body_locked(&t, paused, action_id, intent)
+}
+
+pub(crate) fn authorized_body_locked(
+    t: &crate::telemetry::Telemetry,
+    paused: &AtomicBool,
+    action_id: &Value,
+    intent: Option<&Value>,
+) -> Option<Value> {
     let active_ok = !paused.load(Ordering::SeqCst)
         && t.action_authorized(action_id)
         && t.product["active"]["flight"]["superseded"] != true

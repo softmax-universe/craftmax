@@ -62,6 +62,7 @@ pub(super) async fn run(
         part_id.as_deref(),
         crate::creative_restore::Auth::FlightDeck {
             expected,
+            paused: &api.paused,
             events: &api.events,
         },
     )
