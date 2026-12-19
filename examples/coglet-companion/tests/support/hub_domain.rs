@@ -18,6 +18,10 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
     let socket = DomainSocket::bind(root.path(), &lock).await.unwrap();
     let state_root = tempfile::tempdir().unwrap();
     let state = state_root.path().join("companion");
+    // Hold model responses until cancellation commits, so a legitimate planner
+    // failure cannot race the admission utterance's one-frame assertion.
+    let model = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let model_url = format!("http://{}/v1/chat/completions", model.local_addr().unwrap());
     let d = tokio::task::spawn_blocking(move || {
         let init = Command::new(BIN)
             .args(["--init", "--approve-bootstrap"])
@@ -29,7 +33,7 @@ async fn minecraft_hub_registration_presence_turn_and_reconnect() {
             "{}",
             String::from_utf8_lossy(&init.stderr)
         );
-        Daemon::open_hub(&state, None, Some(&socket_path))
+        Daemon::open_hub_model(&state, None, Some(&socket_path), Some(&model_url))
     })
     .await
     .unwrap();

@@ -44,6 +44,14 @@ impl Daemon {
         fabric: Option<(&str, &std::path::Path)>,
         hub: Option<&std::path::Path>,
     ) -> Self {
+        Self::open_hub_model(root, fabric, hub, None)
+    }
+    fn open_hub_model(
+        root: &std::path::Path,
+        fabric: Option<(&str, &std::path::Path)>,
+        hub: Option<&std::path::Path>,
+        model_url: Option<&str>,
+    ) -> Self {
         let mut cmd = Command::new(BIN);
         cmd.args(["--daemon"])
             .arg(root)
@@ -73,6 +81,10 @@ impl Daemon {
         }
         if let Some(socket) = hub {
             cmd.env("COGLET_HUB_DOMAINS_SOCK", socket);
+        }
+        if let Some(url) = model_url {
+            cmd.env("CRAFTMAX_MODEL_URL", url)
+                .env("CRAFTMAX_MODEL_KEY", "fixture-key");
         }
         let mut child = cmd.spawn().unwrap();
         let stdout = child.stdout.take().unwrap();
