@@ -26,6 +26,8 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 
 ## Product
 
+- Tree #1202: compact `build_plan.tree` includes red/yellow ornaments outside the radius-one crown, inside the grounded 5x5 footprint. Never replace cardinal foliage with decoration. `cargo test --locked -p craftmax-minecraft-product --test tree_plan` proves disjoint geometry and receipt admission, not live curriculum completion.
+
 - build_plan spatial macros compile in product `spatial.rs` into ordinary adapter ops; input remains 1..256, expansion <=512, part_id fans out to each child. `cargo test --locked -p craftmax-minecraft-product --test spatial_plan` checks offline geometry only. hollow_box uses y as floor and total exterior height; skip_floor/no floor preserves y during clearance. stairs clears all entry/tread headroom before any atomic place.
 
 - Actors: partial escalates; superseded is history. Fountain: floor/rim/pedestal, water last; partial fill != closure. Virtual-time upper-story != live L2; Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs` proves geometry, not curriculum. Fabric: `adapter/fabric/README.md`, `adapter/body-reflexes.md`; geometry: `geometry.rs`. Held-provider timing != Fabric.

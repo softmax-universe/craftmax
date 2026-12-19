@@ -28,5 +28,9 @@ pub(super) fn steps(args: &Value) -> Result<Vec<Value>, HostError> {
             fill(x1,height,z1,x2,height,z2,"minecraft:spruce_leaves")?;
         }
     }
+    // Ornaments attach to the crown from outside its radius-one ring, never replace foliage.
+    // Keep both inside the already-grounded 5x5 footprint and above the presents.
+    fill(x-2,y+3,z,x-2,y+3,z,"minecraft:red_wool")?;
+    fill(x+2,y+3,z,x+2,y+3,z,"minecraft:yellow_wool")?;
     Ok(steps)
 }
