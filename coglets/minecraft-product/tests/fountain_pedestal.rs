@@ -40,3 +40,85 @@ fn spout_after_two_stone_courses_in_order_still_dispatches() {
         assert!(h.actions.iter().any(|a| matches!(a.capability.as_str(),"minecraft.act"|"actor.assign_program")));
     }
 }
+
+// ---- Review rework: execution-time and history behaviour -------------------
+use craftmax_minecraft_product::BODY;
+const CORR: &str = "cccccccccccccccccccccccccccccccc";
+fn start(ops: &[&str]) -> MemoryHost {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({
+        "intent":"Build a round stone fountain with a basin, central pedestal and water spout.",
+        "advertised_ops":ops,
+        "owner_snapshot_json":json!({"looking_at":{"x":296,"y":76,"z":8}}).to_string()
+    }), CORR).unwrap();
+    h
+}
+fn plan(h: &mut MemoryHost, steps: Vec<Value>) {
+    let id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":json!({"actions":steps}).to_string()}), CORR).unwrap();
+}
+fn receipt(h: &mut MemoryHost, result: Value) {
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":id,
+        "outcome_json":json!({"source":"adapter","result":result}).to_string()}), CORR).unwrap();
+}
+fn acts(h: &MemoryHost) -> Vec<Value> {
+    h.actions.iter().filter(|a| a.capability == "minecraft.act").map(|a| json!(format!("{:?}", a.args))).collect()
+}
+fn ok() -> Value { json!({"status":"done","code":"area_filled","evidence":{"changed":[{"pos":{"x":299,"y":78,"z":13},"to":"minecraft:stone_bricks"}]}}) }
+fn skipped() -> Value { json!({"status":"done","code":"area_filled","evidence":{"changed":[],"skipped":[{"pos":{"x":299,"y":79,"z":13},"code":"occupied"}]}}) }
+fn last_error(h: &MemoryHost) -> String {
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    prompt["plan_validation_errors"].to_string()
+}
+fn water_dispatched(h: &MemoryHost) -> bool { acts(h).iter().any(|a| a.to_string().contains("water")) }
+
+#[test]
+fn skipped_pedestal_fill_blocks_queued_water_at_dispatch() {
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks"), fill(80, "minecraft:water")]);
+    receipt(&mut h, ok());
+    receipt(&mut h, skipped());
+    assert!(!water_dispatched(&h), "water released over a skipped pedestal course");
+    assert!(last_error(&h).contains("fountain_spout_without_pedestal"), "{}", last_error(&h));
+}
+
+#[test]
+fn confirmed_pedestal_still_releases_queued_water() {
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks"), fill(80, "minecraft:water")]);
+    receipt(&mut h, ok());
+    receipt(&mut h, ok());
+    assert!(water_dispatched(&h));
+}
+
+#[test]
+fn multi_cell_elevated_water_needs_pedestal_under_every_cell() {
+    let wide = |x2: i64| json!({"skill":"fill_area","args_json":json!({"x":299,"x2":x2,"y":80,"y2":80,"z":13,"z2":13,"block":"minecraft:water"}).to_string()});
+    let stone = |y: i64| json!({"skill":"fill_area","args_json":json!({"x":299,"x2":300,"y":y,"y2":y,"z":13,"z2":13,"block":"minecraft:stone_bricks"}).to_string()});
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![wide(300)]);
+    assert!(acts(&h).is_empty() && last_error(&h).contains("fountain_spout_without_pedestal"));
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks"), wide(300)]);
+    assert!(acts(&h).len() <= 1 && last_error(&h).contains("fountain_spout_without_pedestal"), "one-cell pedestal must not cover two water cells");
+    let mut h = start(&["mc.fill_area"]);
+    plan(&mut h, vec![stone(78), stone(79), wide(300)]);
+    assert!(acts(&h).len() == 1);
+}
+
+#[test]
+fn zero_removal_clear_keeps_pedestal_proof_but_real_removal_drops_it() {
+    let clear = json!({"skill":"clear_area","args_json":json!({"x":299,"x2":299,"y":78,"y2":79,"z":13,"z2":13,"floor_y":77}).to_string()});
+    for (removed, expect_water) in [(0u64, true), (2u64, false)] {
+        let mut h = start(&["mc.fill_area", "mc.clear_area"]);
+        plan(&mut h, vec![json!({"skill":"build_plan","args_json":json!({"steps":[
+            fill(78, "minecraft:stone_bricks"), fill(79, "minecraft:stone_bricks"), clear.clone()]}).to_string()})]);
+        let id = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+        let ev = json!({"completed_steps":3,"completed_plan_steps":3,"completed_cells":2 + removed,"removed_cells":removed,"skipped":[]});
+        h.event(BODY, "body.receipt", json!({"action_id":id,
+            "outcome_json":json!({"source":"actor","result":{"status":"done","evidence":ev}}).to_string()}), CORR).unwrap();
+        plan(&mut h, vec![fill(80, "minecraft:water")]);
+        assert_eq!(water_dispatched(&h), expect_water, "removed={removed}: {}", last_error(&h));
+    }
+}

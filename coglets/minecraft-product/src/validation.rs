@@ -302,6 +302,26 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
     Value::Array(projected)
 }
 
+/// True when this receipt proves the projected removal step removed no cells.
+pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> bool {
+    let result = &row["outcome"]["result"];
+    let evidence = &result["evidence"];
+    let source = row["outcome"]["source"].as_str();
+    let reliable = row["outcome"]["truncated"] != true;
+    let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
+        .or(evidence["completed"].as_u64()) == Some(0);
+    reliable && match source {
+        Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
+        // Legacy Actor totals excluded digs. Zero only proves no clear removals.
+        Some("actor") => prior_op == "mc.clear_area" && zero,
+        Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
+            && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
+                | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
+        Some("adapter") => zero,
+        _ => false,
+    }
+}
+
 /// Complete fills cannot be presented as fresh progress. Compare effective cuboids and
 /// inspect compiled build-plan steps in execution order. Only an overlapping mutation
 /// after a completed receipt (or earlier in this batch) reopens its cells.
@@ -348,12 +368,6 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         for raw in job.receipts.iter().rev() {
             let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
             let geometry = fill_projection(&row);
-            let result = &row["outcome"]["result"];
-            let evidence = &result["evidence"];
-            let source = row["outcome"]["source"].as_str();
-            let reliable = row["outcome"]["truncated"] != true;
-            let zero = evidence["removed_cells"].as_u64().or(evidence["completed_cells"].as_u64())
-                .or(evidence["completed"].as_u64()) == Some(0);
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
@@ -365,16 +379,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                let removed_nothing = reliable && match source {
-                    Some("actor") if prior.get("removed_cells").is_some() => prior["removed_cells"] == 0,
-                    // Legacy Actor totals excluded digs. Zero only proves no clear removals.
-                    Some("actor") => prior_op == "mc.clear_area" && zero,
-                    Some("adapter") if prior_op == "mc.dig" => result["status"] == "rejected"
-                        && (zero || matches!(result["code"].as_str(), Some("target_changed" | "occupied"
-                            | "already_air" | "unbreakable" | "not_in_claim" | "protected" | "inventory_full" | "out_of_reach"))),
-                    Some("adapter") => zero,
-                    _ => false,
-                };
+                let removed_nothing = removed_nothing(&row, prior_op, prior);
                 if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
             }
             if reopened { break; }
