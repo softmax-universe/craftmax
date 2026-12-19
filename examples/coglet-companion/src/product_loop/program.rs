@@ -11,7 +11,7 @@ pub(super) fn deadline_s(op: &str) -> u64 {
     }
 }
 
-pub(super) fn authorized_body(
+pub(crate) fn authorized_body(
     telemetry: &Shared,
     paused: &AtomicBool,
     action_id: &Value,
@@ -185,6 +185,53 @@ fn valid_changes(inner: &Value) -> Vec<Value> {
         .collect()
 }
 
+#[cfg(test)]
+mod undo_bounds_tests {
+    use super::*;
+    #[test]
+    fn all_restores_bound_eviction_before_sampling() {
+        let changes: Vec<Value> = (0..100).map(|x| json!({"pos":{"x":x,"y":2,"z":0},"from":"minecraft:stone","to":"minecraft:air"})).collect();
+        let bounds = restored_bounds(&changes);
+        let outcome = actor_outcome(
+            "done",
+            Some("undo_last"),
+            json!({"evict_bounds":bounds,"changed":select_changed(changes)}),
+        );
+        assert_eq!(
+            outcome["result"]["evidence"]["evict_bounds"]["max"]["x"],
+            99
+        );
+        assert!(
+            outcome["result"]["evidence"]["changed"]
+                .as_array()
+                .unwrap()
+                .len()
+                <= 12
+        );
+        assert!(outcome.to_string().len() < 1024);
+    }
+}
+fn restored_bounds(changes: &[Value]) -> Value {
+    let mut lo = [i64::MAX; 3];
+    let mut hi = [i64::MIN; 3];
+    let mut any = false;
+    for change in changes {
+        let p = &change["pos"];
+        let (Some(x), Some(y), Some(z)) = (p["x"].as_i64(), p["y"].as_i64(), p["z"].as_i64())
+        else {
+            continue;
+        };
+        any = true;
+        for (i, n) in [x, y, z].into_iter().enumerate() {
+            lo[i] = lo[i].min(n);
+            hi[i] = hi[i].max(n);
+        }
+    }
+    if !any {
+        return Value::Null;
+    }
+    json!({"min":{"x":lo[0],"y":lo[1],"z":lo[2]},"max":{"x":hi[0],"y":hi[1],"z":hi[2]}})
+}
 const MAX_CHANGED: usize = 12;
 
 /// Keep one representative per distinct `to` block id first, then fill to 12 in order.
@@ -303,8 +350,16 @@ pub(super) async fn dispatch_checked_step(
 
     match receipt_status(&receipt) {
         Some("done") => {
+            // Replacing fills skip cells the adapter refuses to touch; that is expected.
+            let replacing = op == "mc.fill_area"
+                && matches!(args["mode"].as_str(), Some("replace_natural" | "overwrite"));
+            let replacing_skips: Vec<&str> = benign_skips
+                .iter()
+                .copied()
+                .chain(["protected", "occupied"].into_iter().filter(|_| replacing))
+                .collect();
             if let Some(skip_code) =
-                incomplete_done_code(op, &receipt, &inner, benign_skips, prior_placed_cells)
+                incomplete_done_code(op, &receipt, &inner, &replacing_skips, prior_placed_cells)
             {
                 return Err(actor_outcome(
                     "needs_help",
@@ -441,6 +496,7 @@ fn push_solid_fill_box(
     min_z: i64,
     max_z: i64,
     block: &str,
+    mode: Option<&Value>,
     cap: usize,
 ) -> std::result::Result<(), &'static str> {
     if min_x > max_x || min_y > max_y || min_z > max_z {
@@ -462,6 +518,9 @@ fn push_solid_fill_box(
                     "mc.fill_area".to_string(),
                     json!({"x": cx, "y": y, "z": cz, "x2": ex, "y2": y, "z2": ez, "block": block}),
                 ));
+                if let Some(mode) = mode {
+                    parcels.last_mut().unwrap().1["mode"] = mode.clone();
+                }
                 if parcels.len() > cap {
                     return Err("too_many_parcels");
                 }
@@ -498,6 +557,7 @@ pub(super) fn slice_fill_area_parcels(
     let Some(block) = params["block"].as_str().filter(|s| !s.is_empty()) else {
         return Err("invalid_block");
     };
+    let mode = params.get("mode").filter(|m| !m.is_null());
     let hollow = match params.get("hollow") {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
@@ -527,6 +587,7 @@ pub(super) fn slice_fill_area_parcels(
             min_z,
             max_z,
             block,
+            mode,
             MAX_BUILD_PARCELS,
         )?;
         return Ok(parcels);
@@ -541,6 +602,7 @@ pub(super) fn slice_fill_area_parcels(
         min_z,
         max_z,
         block,
+        mode,
         MAX_BUILD_PARCELS,
     )?;
     if max_y > min_y + 1 {
@@ -554,6 +616,7 @@ pub(super) fn slice_fill_area_parcels(
                 min_z,
                 max_z,
                 block,
+                mode,
                 MAX_BUILD_PARCELS,
             )?;
             if max_x > min_x {
@@ -566,6 +629,7 @@ pub(super) fn slice_fill_area_parcels(
                     min_z,
                     max_z,
                     block,
+                    mode,
                     MAX_BUILD_PARCELS,
                 )?;
             }
@@ -581,6 +645,7 @@ pub(super) fn slice_fill_area_parcels(
                     min_z,
                     min_z,
                     block,
+                    mode,
                     MAX_BUILD_PARCELS,
                 )?;
                 if max_z > min_z {
@@ -593,6 +658,7 @@ pub(super) fn slice_fill_area_parcels(
                         max_z,
                         max_z,
                         block,
+                        mode,
                         MAX_BUILD_PARCELS,
                     )?;
                 }
@@ -609,6 +675,7 @@ pub(super) fn slice_fill_area_parcels(
             min_z,
             max_z,
             block,
+            mode,
             MAX_BUILD_PARCELS,
         )?;
     }
@@ -748,6 +815,52 @@ pub(crate) async fn run(
     fabric: Option<&Fabric>,
 ) -> Value {
     match program_name {
+        "undo_last" => {
+            let Some(body) = authorized_body(telemetry, paused, &action["id"], None) else {
+                return actor_outcome("cancelled", Some("stopped"), json!({}));
+            };
+            let latest = telemetry.lock().ok().and_then(|t| {
+                t.undo
+                    .latest_restorable(&crate::creative_undo::scope(&t, &body))
+            });
+            let Some((job, task)) = latest else {
+                return actor_outcome("rejected", Some("no_undo_history"), json!({}));
+            };
+            let Some(fabric) = fabric else {
+                return actor_outcome("uncertain", None, json!({}));
+            };
+            match crate::creative_restore::run(
+                fabric,
+                telemetry,
+                &job,
+                &task,
+                None,
+                crate::creative_restore::Auth::Product {
+                    action_id: action["id"].clone(),
+                    paused,
+                    body,
+                    events: None,
+                },
+            )
+            .await
+            {
+                Ok(restored) => {
+                    let changes = restored["changed"].as_array().cloned().unwrap_or_default();
+                    let evict_bounds = restored_bounds(&changes);
+                    actor_outcome(
+                        if restored["complete"] == true {
+                            "done"
+                        } else {
+                            "needs_help"
+                        },
+                        Some("undo_last"),
+                        json!({"restored":changes.len(),"evict_bounds":evict_bounds,
+                            "changed":select_changed(changes),"skipped":restored["skipped"]}),
+                    )
+                }
+                Err(_) => actor_outcome("cancelled", Some("stopped"), json!({})),
+            }
+        }
         name if name == "build_plan" || name.starts_with("learned_") => {
             let Some(raw_steps) = program["params"]["steps"]
                 .as_array()
