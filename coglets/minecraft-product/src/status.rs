@@ -534,11 +534,15 @@ mod tests {
 /// needs continuous stair flights (consecutive treads one block up and one block along, not isolated
 /// stairs at one height) reaching each of two upper floors. Judged from confirmed changed-cell
 /// geometry, never `placed` receipt counts. Unknown geometry grants no verdict, so it never blocks.
-pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+pub(crate) fn stories_request(job: &Job, construction: Option<bool>) -> bool {
     let intent = format!("{} {}", job.intent, job.active_request).to_lowercase();
     let words: Vec<&str> = intent.split(|c: char| !c.is_alphanumeric()).collect();
     let story = words.iter().any(|w| matches!(*w, "stories" | "storeys"));
-    if construction == Some(false) || !story || !words.iter().any(|w| matches!(*w, "upper" | "fresh" | "stairs" | "stair")) { return None; }
+    !(construction == Some(false) || !story || !words.iter().any(|w| matches!(*w, "upper" | "fresh" | "stairs" | "stair")))
+}
+
+/// Confirmed stair-tread cells from changed-cell geometry; `None` when geometry is unknown.
+pub(crate) fn confirmed_treads(job: &Job) -> Option<std::collections::BTreeSet<[i64; 3]>> {
     let mut cells = std::collections::BTreeMap::<[i64; 3], String>::new();
     for row in job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok()) {
         if !constructed(&row) && !(matches!(row["op"].as_str(), Some("mc.clear_area" | "mc.dig")) && row["verified"] == true && receipt_complete(&row)) { continue; }
@@ -546,7 +550,7 @@ pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<Strin
         let steps: Vec<(String, Value)> = match row["op"].as_str() {
             Some("actor.assign_program") => {
                 let projection = tree_projection(&row);
-                let Some(list) = projection.as_array() else { return None; };
+                let list = projection.as_array()?;
                 list.iter().map(|s| (s["op"].as_str().unwrap_or("").to_owned(), s["args"].clone())).collect()
             }
             Some("mc.blueprint") => return None,
@@ -555,8 +559,13 @@ pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<Strin
         };
         for (op, args) in steps { if !collect_cells(&op, &args, &mut cells, stairs_block) { return None; } }
     }
+    Some(cells.keys().copied().collect())
+}
+
+pub(crate) fn stories_gap(job: &Job, construction: Option<bool>) -> Option<String> {
+    if !stories_request(job, construction) { return None; }
+    let treads = confirmed_treads(job)?;
     // A flight is a maximal chain of treads, each one block up and one block along the same horizontal axis.
-    let treads: std::collections::BTreeSet<[i64; 3]> = cells.keys().copied().collect();
     let mut flights: Vec<(i64, i64)> = Vec::new();
     for t in &treads {
         for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {

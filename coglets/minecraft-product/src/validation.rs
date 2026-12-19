@@ -66,6 +66,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     completed_fill(job, &call)?;
     fountain_window(job, &call)?;
     floor_targets(job, &call)?;
+    isolated_stairs(job, &call)?;
     dance_waypoints(job, &call)?;
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -526,6 +527,25 @@ fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
         if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
             return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
         }
+    }
+    Ok(())
+}
+
+/// #1227: in a multi-story request a stairs `mc.place` right beside an existing tread at the SAME
+/// height (the live trace put treads at (395,83,10) and (395,83,11)) can never be a flight step:
+/// flights rise one block per block along. Refuse it before dispatch and steer to `build_plan`
+/// stairs, instead of burning the episode on a build the independent verifier will refuse.
+/// A lone first tread stays admissible (single-placement flights start with one).
+fn isolated_stairs(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    if !crate::status::stories_request(job, job.construction_required) { return Ok(()); }
+    let stair = |op: &str, a: &Value| op == "mc.place" && a["block"].as_str().is_some_and(|b| b.ends_with("_stairs"));
+    let at = |a: &Value| -> Option<[i64; 3]> { Some([a["x"].as_i64()?, a["y"].as_i64()?, a["z"].as_i64()?]) };
+    let mut treads: Vec<[i64; 3]> = crate::status::confirmed_treads(job).unwrap_or_default().into_iter().collect();
+    for t in calls.iter().filter(|(op, a)| stair(op, a)).filter_map(|(_, a)| at(a)) {
+        if let Some(n) = treads.iter().find(|n| n[1] == t[1] && (n[0] - t[0]).abs() + (n[2] - t[2]).abs() == 1) {
+            return Err(format!("stairs_flat: stairs at ({},{},{}) sits level beside the stairs at ({},{},{}); flight treads rise one block per block along. Build each connection with one build_plan stairs step (clear_headroom true, rise equal to the floor-to-floor distance), not single stairs placements", t[0], t[1], t[2], n[0], n[1], n[2]));
+        }
+        treads.push(t);
     }
     Ok(())
 }
