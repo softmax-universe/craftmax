@@ -20,7 +20,7 @@ python3 ops/image/context.py | "$engine" build -f ops/image/Dockerfile --target 
 "$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint python3 "$image" -c \
     'import os,pathlib; assert os.getuid()==10001; assert all(not pathlib.Path(p).exists() for p in ("/app/adapter", "/app/demo", "/app/connector/runtime/fixture.mjs", "/app/connector/test", "/app/ops/image/test_service.py")); print("PASS runtime payload: non-root, no reference server/adapter/test fixture")'
 "$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint node "$image" --input-type=module -e \
-    'import assert from "node:assert/strict"; const sdk=await import("@softmax/craftmax-client"); assert.equal(typeof sdk.Connector,"function"); const {ownerTextRoot}=await import("./driver/src/text-authority.mjs"); assert.equal(ownerTextRoot(),"/state/.craftmax-text-safety"); for (const p of ["core/index.js","model-port/index.js","instructions/index.js","limits/index.js","memory/index.js","menu/index.js","replies/index.js","reply-filter/index.js","villager/mind.js"]) await import("./minds/"+p); console.log("PASS trusted endpoint authority and nine packaged mind modules import offline; persistent owner root under /state")'
+    'import assert from "node:assert/strict"; const catalog=await import("./connector/capability-catalog.mjs"); assert.equal(typeof catalog.toolName,"function"); const sdk=await import("@softmax/craftmax-client"); assert.equal(typeof sdk.Connector,"function"); const {ownerTextRoot}=await import("./driver/src/text-authority.mjs"); assert.equal(ownerTextRoot(),"/state/.craftmax-text-safety"); for (const p of ["core/index.js","model-port/index.js","instructions/index.js","limits/index.js","memory/index.js","menu/index.js","replies/index.js","reply-filter/index.js","villager/mind.js"]) await import("./minds/"+p); console.log("PASS Minecraft capability catalog, trusted endpoint authority and nine packaged mind modules import offline; persistent owner root under /state")'
 image_id="$("$engine" image inspect "$image" --format '{{.Id}}')"
 # Local content custody only: these pins are NOT publisher signatures. Retain
 # explicitly requested private artifacts for the separate image/log scan owner.
@@ -36,7 +36,10 @@ fi
 "$engine" save "$image_id" > "$evidence/image.tar"
 pin="$(python3 ops/image/manifest.py create --archive "$evidence/image.tar" --manifest "$evidence/image.json")"
 verified_id="$(python3 ops/image/manifest.py verify --archive "$evidence/image.tar" --manifest "$evidence/image.json" --pin "$pin")"
-[[ "$verified_id" == "$image_id" ]]
+if [[ "$verified_id" != "$image_id" ]]; then
+    echo 'Verified archive ID differs from the local Docker ID. Check image store compatibility.' >&2
+    exit 1
+fi
 # Only load AFTER verification. Deployment likewise uses this returned immutable
 # local ID, not a mutable tag or a registry-manifest digest inferred from it.
 "$engine" load --input "$evidence/image.tar"

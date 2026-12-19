@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "title": "mc.query params",
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,7 +30,10 @@
             "clear_path",
             "ground",
             "owner",
-            "structure"
+            "structure",
+            "heightmap",
+            "can_reach",
+            "voxel_projection"
           ]
         },
         "include_state": {
@@ -46,6 +49,87 @@
           "minimum": -2048,
           "maximum": 2048,
           "description": "Structure only: exclude all cells at or below this confirmed floor before reading."
+        },
+        "center": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "z"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            }
+          },
+          "description": "Heightmap centre column; must lie within 64 blocks of the helper."
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "default": 8,
+          "description": "heightmap only: half-width of the square sampled grid."
+        },
+        "pad_width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "heightmap only: request a suggested_pad this wide (x)."
+        },
+        "pad_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "heightmap only: request a suggested_pad this deep (z)."
+        },
+        "prefer": {
+          "type": "string",
+          "enum": [
+            "dry",
+            "near_water"
+          ],
+          "description": "heightmap only: pad preference."
+        },
+        "avoid_crafted": {
+          "type": "boolean",
+          "default": true,
+          "description": "heightmap only: never suggest a pad over crafted blocks."
+        },
+        "from": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "can_reach only: start; defaults to helper feet."
+        },
+        "to": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "can_reach only: target (required)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "body",
+            "walk"
+          ],
+          "default": "body",
+          "description": "can_reach only: body uses the helper's own locomotion; walk forces ground walking."
+        },
+        "max_steps": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 512,
+          "default": 256,
+          "description": "can_reach only: search depth bound."
+        },
+        "min": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+        },
+        "max": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "voxel_projection only: box maximum corner."
         }
       },
       "required": [
@@ -57,7 +141,19 @@
             "what": {
               "const": "structure"
             },
-            "include_state": false
+            "include_state": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "min": false,
+            "max": false
           }
         },
         {
@@ -66,7 +162,19 @@
               "const": "nearest_blocks"
             },
             "seed": false,
-            "floor_y": false
+            "floor_y": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "min": false,
+            "max": false
           }
         },
         {
@@ -82,8 +190,81 @@
             },
             "seed": false,
             "floor_y": false,
-            "include_state": false
+            "include_state": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "min": false,
+            "max": false
           }
+        },
+        {
+          "properties": {
+            "what": {
+              "const": "heightmap"
+            },
+            "include_state": false,
+            "seed": false,
+            "floor_y": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "min": false,
+            "max": false
+          }
+        },
+        {
+          "properties": {
+            "what": {
+              "const": "can_reach"
+            },
+            "include_state": false,
+            "seed": false,
+            "floor_y": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "min": false,
+            "max": false
+          },
+          "required": [
+            "to"
+          ]
+        },
+        {
+          "properties": {
+            "what": {
+              "const": "voxel_projection"
+            },
+            "include_state": false,
+            "seed": false,
+            "floor_y": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false
+          },
+          "required": [
+            "min",
+            "max"
+          ]
         }
       ]
     },
@@ -125,7 +306,10 @@
                 "clear_path",
                 "ground",
                 "owner",
-                "structure"
+                "structure",
+                "heightmap",
+                "can_reach",
+                "voxel_projection"
               ]
             },
             "blocks": {
@@ -292,6 +476,126 @@
                 "integer",
                 "null"
               ]
+            },
+            "water_surface_y": {
+              "type": "number",
+              "description": "Fabric observed waterline: top boundary of highest water voxel in the helper X/Z column, visible within 128 blocks. Omitted if unavailable or first solid hides water."
+            },
+            "sea_level": {
+              "type": "integer",
+              "description": "Dimension sea level metadata, emitted with observed water; not a measured waterline."
+            },
+            "seabed_y": {
+              "type": "integer",
+              "description": "First solid Y beneath observed column water. Omitted if unavailable; not a visibility or action grant."
+            },
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "description": "World x/z of heights[0][0]; rows run +z, columns +x."
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "heights": {
+              "type": "array",
+              "maxItems": 25,
+              "items": {
+                "type": "array",
+                "maxItems": 25,
+                "items": {
+                  "type": "integer",
+                  "minimum": -2048,
+                  "maximum": 2048,
+                  "description": "Surface block Y; -2048 when unknown/unavailable."
+                }
+              }
+            },
+            "surfaces": {
+              "type": "array",
+              "maxItems": 25,
+              "items": {
+                "type": "string",
+                "maxLength": 25,
+                "pattern": "^[NWCU]*$",
+                "description": "Per-row surface codes: N natural, W water, C crafted, U unknown/unavailable."
+              }
+            },
+            "suggested_pad": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z",
+                "flatness_delta",
+                "water_adjacent"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                },
+                "flatness_delta": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "water_adjacent": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "reachable": {
+              "type": "boolean"
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 512,
+              "description": "Present only when reachable; 0 means already at the target."
+            },
+            "legend": {
+              "type": "object",
+              "maxProperties": 64,
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 128
+              }
+            },
+            "top_view": {
+              "type": "array",
+              "maxItems": 24,
+              "items": {
+                "type": "string",
+                "maxLength": 24
+              }
+            },
+            "side_view": {
+              "type": "array",
+              "maxItems": 24,
+              "items": {
+                "type": "string",
+                "maxLength": 24
+              }
             }
           },
           "required": [
@@ -314,7 +618,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "blocks"
@@ -336,7 +653,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "inventory"
@@ -358,7 +688,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "entities"
@@ -380,7 +723,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "clear"
@@ -402,7 +758,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": {},
+                "sea_level": {},
+                "seabed_y": {},
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "ground"
@@ -424,7 +793,20 @@
                 "block_count": false,
                 "truncated": false,
                 "materials": false,
-                "roof_y": false
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "owner_snapshot"
@@ -446,7 +828,20 @@
                 "entities": false,
                 "clear": false,
                 "ground": false,
-                "owner_snapshot": false
+                "owner_snapshot": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
               },
               "required": [
                 "found",
@@ -498,6 +893,118 @@
                     }
                   }
                 }
+              ]
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "heightmap"
+                },
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": {},
+                "materials": false,
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": {},
+                "radius": {},
+                "heights": {},
+                "surfaces": {},
+                "suggested_pad": {},
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false
+              },
+              "required": [
+                "origin",
+                "radius",
+                "truncated",
+                "heights",
+                "surfaces"
+              ]
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "can_reach"
+                },
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": {},
+                "materials": false,
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": {},
+                "steps": {},
+                "legend": false,
+                "top_view": false,
+                "side_view": false
+              },
+              "required": [
+                "reachable"
+              ]
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "voxel_projection"
+                },
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": {},
+                "materials": false,
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": {},
+                "top_view": {},
+                "side_view": {}
+              },
+              "required": [
+                "truncated",
+                "legend",
+                "top_view",
+                "side_view"
               ]
             }
           ]

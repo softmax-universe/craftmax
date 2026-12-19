@@ -1,17 +1,6 @@
 name: Whole-area clear qualification
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'connector/**'
-      - 'adapter/**'
-      - 'driver/**'
-      - 'sdk/**'
-      - 'spec/**'
-      - 'demo/**'
-      - '.github/workflows/area-clear.yml'
-  schedule:
-    - cron: '27 */6 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

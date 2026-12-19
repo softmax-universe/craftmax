@@ -8,9 +8,48 @@ fn skill_contract(id: &str) -> String {
         .unwrap_or_else(|| "an installed skill ID from the catalog".into())
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
+/// Accepts a string, null, or the echoed `{"kind":"inline_build_brief","summary":..}` object.
+pub(crate) fn deserialize_build_brief<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Option::<Value>::deserialize(deserializer)? {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(Value::Object(m)) => match m.get("summary") {
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            _ => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+        },
+        Some(_) => Err(D::Error::custom("Decision.build_brief: expected string or object with string summary")),
+    }
+}
+
+/// Accepts `args_json` as an encoded JSON string (legacy) or a plain JSON object (re-serialized).
+pub(crate) fn deserialize_args_json<'de, D>(deserializer: D) -> Result<String, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Value::deserialize(deserializer)? {
+        Value::String(s) => Ok(s),
+        Value::Object(m) => Ok(Value::Object(m).to_string()),
+        _ => Err(D::Error::custom("Step.args_json: expected a JSON object or a string containing an encoded JSON object")),
+    }
+}
+
+/// Ops that can remove or replace blocks, so an earlier `occupied` refusal may no longer hold.
+fn clears_cells(op: &str) -> bool {
+    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
+}
+
+pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
-    let decision: Decision = serde_json::from_str(raw).map_err(|e| format!("Decision: {}", clip_chars(&e.to_string(), 300)))?;
+    let decision: Decision = serde_json::from_str(raw).map_err(|e| {
+        let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
+        let action = &value["action"];
+        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string() && !v.is_object()) {
+            "; put actions at the Decision root (action:null); action.args_json must be a JSON object or a JSON-encoded string"
+        } else { "" };
+        format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
+    })?;
+    requirements::validate(job, &decision.completion_requirements)?;
     if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
         return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }
@@ -24,6 +63,29 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
     let call = calls(job, &decision, learned)?;
+    fountain_window(job, &call)?;
+    floor_targets(job, &call)?;
+    dance_waypoints(job, &call)?;
+    if call.is_empty() && decision.disposition.is_none()
+        && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
+        return Err("empty_plan: provide an installed skill action, a nonblank reply explaining the missing evidence, or an explicit terminal disposition; thought alone is not completion".into());
+    }
+    // A claim with no placement attempt is bounced by the construction nudge first (#1010).
+    if !(has_suspended && decision.resume_suspended == Some(true)) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done))
+        && !crate::status::needs_construction_nudge(job, decision.disposition.as_ref()) {
+        let construction = if job.construction_required == Some(true) { Some(true) }
+            else { decision.construction_required.or(job.construction_required) };
+        // With no world-changing receipt at all, the commit path owns the verdict: it re-plans with
+        // construction_missing (#1010) and settles needs_help once nudges are spent.
+        let built = job.receipts.iter().filter_map(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+            .any(|row| crate::status::constructed(&row));
+        if let Some(gap) = built.then(|| crate::status::tree_foliage_gap(job, construction)).flatten() {
+            return Err(format!("tree_incomplete: a Christmas tree is not complete ({gap}); build the missing layered spruce_leaves tiers (full connected tiers around the trunk, with a narrower upper silhouette) before claiming done"));
+        }
+        if let Some(gap) = crate::status::bench_gap(job, construction) {
+            return Err(format!("bench_incomplete: a bench is not complete ({gap}); place the missing blocks (four corner log supports, a plank seat over the whole footprint including the row beneath the back, a plank back above it) and re-inspect before claiming done"));
+        }
+    }
     Ok((decision, call))
 }
 
@@ -75,6 +137,31 @@ fn calls(
             }
         } else if op != "mc.query" && !op.starts_with("kb.") { break; }
     }
+    // A live world flight is intervening work for look-ahead planning.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
+    // Placements the adapter already refused as `occupied`. Replaying the identical cell cannot
+    // succeed, so the planner must report the obstruction or choose another target instead.
+    // Any later world-changing work may have cleared the cell, so it forgets the refusals.
+    let mut occupied: Vec<Value> = Vec::new();
+    // Placements the adapter aborted as `interrupted` (#1190). The Fast Loop bans an identical
+    // action after one surprise and answers a replay with an opaque `SetAside`, so the planner
+    // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
+    // replay up front with actionable feedback instead.
+    let mut interrupted: Vec<Value> = Vec::new();
+    for raw in &job.receipts {
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
+        let (op, result) = (receipt["op"].as_str().unwrap_or(""), &receipt["outcome"]["result"]);
+        if receipt["superseded"] == true { continue; }
+        if op == "mc.place" && result["status"] == "rejected" && result["code"] == "occupied" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                occupied.push(args);
+            }
+        } else if op == "mc.place" && result["status"] == "failed" && result["code"] == "interrupted" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                interrupted.push(args);
+            }
+        } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
+    }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
@@ -82,8 +169,11 @@ fn calls(
                 return Ok(("learned.script", script.call(&step.args_json)?));
             }
             let mut call = skill(step).map_err(|error| {
-                let reason = if step.args_json.len() > MAX_ARGS_BYTES { "args_json exceeds byte limit".into() }
+                let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
+                    else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
+                    else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
+                        .and_then(|args| actor::diagnose_build_plan(&args)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("invalid arguments ({error:?}); expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
@@ -91,6 +181,13 @@ fn calls(
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
+            if call.0 == "mc.place" && occupied.contains(&call.1) {
+                return Err("repeated_occupied_place: the adapter already rejected this exact placement as occupied; do not resend it. Query clearance and place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if call.0 == "mc.place" && interrupted.contains(&call.1) {
+                return Err("repeated_interrupted_place: the adapter interrupted this exact placement and the fast policy will not replay it. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
             if call.0 == "mc.query" {
                 if fresh_queries.contains(&call.1) {
@@ -117,4 +214,149 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// The independent small-build audit refuses any solid cell on the outer face of
+/// its window around the grounded gaze: x/z from gaze-4 to gaze+11, and y at
+/// gaze+12. A fountain that touches that face fails verification no matter how
+/// good the basin is, so reject such placements before dispatch (#983).
+fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let coord = |k: &str| gaze[k].as_i64();
+    let (Some(gx), Some(gy), Some(gz)) = (coord("x"), coord("y"), coord("z")) else { return Ok(()); };
+    if !text.contains("fountain") { return Ok(()); }
+    let (x, y, z) = ((gx - 3, gx + 10), (gy + 1, gy + 11), (gz - 3, gz + 10));
+    let solid = |a: &Value| !matches!(a["block"].as_str(), Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"));
+    let check = |op: &str, a: &Value| -> Result<(), String> {
+        if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") || !solid(a) { return Ok(()); }
+        let n = |k: &str| a[k].as_i64();
+        let (Some(ax), Some(ay), Some(az)) = (n("x"), n("y"), n("z")) else { return Ok(()); };
+        // Blueprints encode inclusive far corners as origin + size - 1,
+        // unlike fills, which supply x2/y2/z2 directly. Check the volume,
+        // not just the anchor, including compiled Actor build-plan steps.
+        let end = |axis: &str, key: &str, start: i64| {
+            if op == "mc.blueprint" { start + a["size"][axis].as_i64().unwrap_or(1) - 1 }
+            else { n(key).unwrap_or(start) }
+        };
+        let (bx, by, bz) = (end("x", "x2", ax), end("y", "y2", ay), end("z", "z2", az));
+        // #1056: a floor lifted above the first build layer, or water set on the
+        // ground layer, leaves air beneath/around the basin. Water then spills
+        // down and floods the ground out to the audit window's outer face, which
+        // fails "build exceeds audit clearance" however good the basin is.
+        let water = a["block"].as_str() == Some("minecraft:water");
+        if water && ay.min(by) <= gy + 1 {
+            return Err(format!("fountain_water_on_ground: {op} places water at y {} but the basin floor is the first layer above looking_at.y {gy} (y {}), so basin water must be at y {} or higher inside a sealed rim; water on the ground floods outside the audit window",
+                ay.min(by), gy + 1, gy + 2));
+        }
+        if !water && op == "mc.fill_area" && ay == by && (bx - ax).abs() >= 2 && (bz - az).abs() >= 2 && ay != gy + 1 {
+            return Err(format!("fountain_floor_not_on_ground: solid platform fill at y {ay} but the single sealed basin floor must be the first layer above looking_at.y {gy} (y {}); never lift or stack a second solid floor (rim and pedestal go above it as one-cell strips), or basin water spills to the ground and fails the audit clearance",
+                gy + 1));
+        }
+        let inside = |lo: i64, hi: i64, (min, max): (i64, i64)| lo.min(hi) >= min && lo.max(hi) <= max;
+        if inside(ax, bx, x) && inside(ay, by, y) && inside(az, bz, z) { return Ok(()); }
+        Err(format!("fountain_outside_audit_window: {op} spans x {}..{} y {}..{} z {}..{} but the whole fountain must stay within x {}..{} y {}..{} z {}..{} \
+            (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
+            ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
+    };
+    // #1156: basin water (basin floor + 1 = gaze_y + 2) must never be placed before a
+    // solid rim at that layer is confirmed, or it spreads over the floor edge, floods
+    // outward and reaches the audit window's outer face. A rim step earlier in the same
+    // ordered plan counts (Actor receipt barriers sequence it); otherwise a done receipt
+    // for a rim placement is required.
+    let mut rim = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter(|row| receipts::receipt_done(row))
+        .any(|row| {
+            let args: Value = row["args_json"].as_str().and_then(|a| serde_json::from_str(a).ok()).unwrap_or(Value::Null);
+            match row["op"].as_str() {
+                Some("actor.assign_program") => args["params"]["steps"].as_array().into_iter().flatten()
+                    .any(|st| fountain_rim_step(st["op"].as_str().unwrap_or(""), &st["args"], gy)),
+                Some(op) => fountain_rim_step(op, &args, gy),
+                None => false,
+            }
+        });
+    let mut ordered: Vec<(&str, &Value)> = Vec::new();
+    for (op, args) in calls {
+        if *op == "actor.assign_program" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
+            }
+        } else { ordered.push((op, args)); }
+    }
+    for (op, args) in ordered {
+        check(op, args)?;
+        if fountain_rim_step(op, args, gy) { rim = true; }
+        let water = args["block"].as_str() == Some("minecraft:water");
+        if water && matches!(op, "mc.place" | "mc.fill_area") && !rim {
+            let (ay, by) = (args["y"].as_i64().unwrap_or(gy + 2), args["y2"].as_i64().or(args["y"].as_i64()).unwrap_or(gy + 2));
+            if ay.min(by) <= gy + 2 {
+                return Err(format!("fountain_water_before_sealed_rim: {op} places basin water at y {} before any receipt-confirmed solid rim at y {} (looking_at.y {gy} + 2); \
+                    unsealed water spills over the basin edge and floods out to the audit window's outer face (\"build exceeds audit clearance\"). Build and receipt-confirm the closed stone rim first, then fill the water",
+                    ay.min(by), gy + 2));
+            }
+        }
+    }
+    Ok(())
+}
+/// A solid, non-water placement whose volume covers the rim layer (basin floor + 1).
+fn fountain_rim_step(op: &str, a: &Value, gy: i64) -> bool {
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") { return false; }
+    if matches!(a["block"].as_str(), None | Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air" | "minecraft:water")) { return false; }
+    let Some(ay) = a["y"].as_i64() else { return false; };
+    let by = if op == "mc.blueprint" { ay + a["size"]["y"].as_i64().unwrap_or(1) - 1 } else { a["y2"].as_i64().unwrap_or(ay) };
+    ay.min(by) <= gy + 2 && ay.max(by) >= gy + 2
+}
+fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
+    let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    let block = gaze["block"].as_str().or(gaze["id"].as_str()).unwrap_or("");
+    let vegetation = ["_log", "_wood", "_stem", "_hyphae", "_leaves", "_sapling"].iter().any(|s| block.ends_with(s))
+        || ["mangrove_roots", "bamboo", "cactus", "azalea"].iter().any(|s| block.contains(s));
+    let text = format!("{} {}",job.intent,job.active_request).to_lowercase();
+    if !vegetation || args.get("blocks").is_some() || ["floor", "above", "story", "storey"].iter().any(|cue| text.contains(cue)) { return Ok(()); }
+    let (Some(y),Some(y2),Some(floor),Some(ly)) = (args["y"].as_i64(),args["y2"].as_i64(),args["floor_y"].as_i64(),gaze["y"].as_i64()) else { return Ok(()); };
+    let min_y = y.min(y2).max(floor+1);
+    if min_y > ly && min_y <= ly+4 && y.max(y2) > ly {
+        return Err("clear_floor_excludes_target: floor_y excludes the pointed tree/vegetation base; lower floor_y below looking_at.y or supply an observed blocks filter".into());
+    }
+    Ok(())
+}
+fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
+    for (op, args) in calls {
+        if *op == "mc.query" && args["what"] == "structure" {
+            if let (Some(floor),Some(y)) = (args["floor_y"].as_i64(),args["seed"]["y"].as_i64()) {
+                if floor >= y { return Err("structure_floor_above_seed: floor_y must be below seed.y".into()); }
+            }
+        }
+        if *op == "mc.clear_area" { check_clear_floor_target(job,args)?; }
+        if *op == "actor.assign_program" {
+            if args["program"] == "clear_area" { check_clear_floor_target(job,&args["params"])?; }
+            if args["program"] == "build_plan" {
+                for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                    if step["op"] == "mc.clear_area" { check_clear_floor_target(job,&step["args"])?; }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The independent dance rubric samples the helper against its admission origin: some
+/// excursion >= 0.5, none > 4, and a finish within 1. With goto's r:1 arrival tolerance
+/// that only holds for side waypoints 1.5..=3.5 blocks out and a return within 0.75 of the
+/// origin (goto coordinates are integers, the origin is block-centred), so reject anything else before dispatch (#1079).
+fn dance_waypoints(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if !text.contains("dance") || ["fly", "away", "bounce", "come", "follow", "build", "jump"].iter().any(|w| text.contains(w)) {
+        return Ok(());
+    }
+    let Some(origin) = job.start_pos.as_ref().filter(|p| ["x", "y", "z"].iter().all(|k| p[*k].is_number())) else { return Ok(()); };
+    let at = |v: &Value, k: &str| v[k].as_f64().unwrap_or(f64::NAN);
+    for (op, args) in calls.iter().filter(|(op, _)| *op == "mc.goto") {
+        if !["x", "y", "z"].iter().all(|k| args[*k].is_number()) { continue; }
+        let d = ((at(args, "x") - at(origin, "x")).powi(2) + (at(args, "y") - at(origin, "y")).powi(2) + (at(args, "z") - at(origin, "z")).powi(2)).sqrt();
+        if !(d <= 0.75 || (1.5..=3.5).contains(&d)) {
+            return Err(format!("dance_waypoint_off_origin: {op} ({},{},{}) is {d:.1} blocks from helper_start_position ({},{},{}); use side waypoints 2 blocks left/right of that fixed origin (1.5-3.5 blocks away, never beyond 4) and finish by returning within 0.75 blocks of it", args["x"], args["y"], args["z"], origin["x"], origin["y"], origin["z"]));
+        }
+    }
+    Ok(())
 }

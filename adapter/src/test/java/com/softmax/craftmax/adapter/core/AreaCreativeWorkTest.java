@@ -109,4 +109,75 @@ class AreaCreativeWorkTest {
             previousY=c.y();previousDepth=depth;
         }
     }
+    @Test void drainsTwoThousandAirCellsInOneTickWithoutQuadraticClaimScans() {
+        CreativeWorld airWorld=new CreativeWorld(){
+            @Override public int maxAreaCells(){return 2000;}
+            @Override public boolean clearAir(Action a){return true;}
+        };
+        airWorld.boundary=2000;
+        airWorld.submit(action("mc.clear_area",box(0,1,0,1999,1,0)));
+        airWorld.tick(1);
+        assertEquals(1,airWorld.results.size());
+        assertEquals("area_cleared",airWorld.results.getFirst().code());
+        assertEquals(2000,((List<?>)airWorld.results.getFirst().evidence().get("skipped")).size());
+
+        int[] claimChecks={0};
+        CreativeWorld unclaimed=new CreativeWorld(){
+            @Override public int maxAreaCells(){return 2000;}
+            @Override public boolean claimedBlock(AreaWork.Cell c){claimChecks[0]++;return false;}
+        };
+        unclaimed.submit(action("mc.clear_area",box(0,1,0,1999,1,0)));
+        unclaimed.tick(1);
+        assertEquals(0,unclaimed.results.size());
+        assertTrue(claimChecks[0]<150_000,"unclaimed layer scans must stay bounded at fastLimit=64, got "+claimChecks[0]);
+    }
+    /** Records the naturalOnly flag carried by every dig primitive the clear issues. */
+    static class FlagWorld extends CreativeWorld {
+        final boolean creative; final List<Boolean> flags=new ArrayList<>();
+        FlagWorld(boolean creative){this.creative=creative;}
+        public boolean creativeClear(){return creative;}
+        public String check(Action a,String old){
+            if(a.op().equals("mc.dig"))flags.add(Boolean.TRUE.equals(a.args().get("naturalOnly")));
+            return super.check(a,old);
+        }
+    }
+    @Test void creativeBlocksFilteredClearDemolishesCraftedBlocksButEveryOtherShapeStaysNaturalOnly() {
+        record Case(boolean creative,Object blocks,boolean crafted){}
+        for(Case c:List.of(new Case(true,List.of("minecraft:oak_planks","minecraft:oak_log"),true),
+                new Case(false,List.of("minecraft:oak_planks","minecraft:oak_log"),false),
+                new Case(true,null,false),new Case(true,List.of(),false))) {
+            FlagWorld w=new FlagWorld(c.creative());w.boundary=100;
+            w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+            w.world.put(new AreaWork.Cell(1,1,0),"minecraft:oak_log");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));
+            if(c.blocks()!=null)args.put("blocks",c.blocks());
+            w.submit(action("mc.clear_area",args));w.tick(3);
+            // An empty filter matches nothing, so it may issue no digs; any dig must stay natural-only.
+            if(!(c.blocks() instanceof List<?> l && l.isEmpty()))assertFalse(w.flags.isEmpty(),c.toString());
+            assertTrue(w.flags.stream().allMatch(f->f==!c.crafted()),c.toString()+w.flags);
+        }
+    }
+    @Test void includeCraftedOptsCreativeClearIntoCraftedBlocksOnlyWhenTrueAndCreative() {
+        record Case(boolean creative,Object flag,boolean crafted){}
+        for(Case c:List.of(new Case(true,true,true),new Case(true,false,false),new Case(true,"true",false),
+                new Case(false,true,false))) {
+            FlagWorld w=new FlagWorld(c.creative());w.boundary=100;
+            w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));args.put("include_crafted",c.flag());
+            w.submit(action("mc.clear_area",args));w.tick(3);
+            assertFalse(w.flags.isEmpty(),c.toString());
+            assertTrue(w.flags.stream().allMatch(f->f==!c.crafted()),c.toString()+w.flags);
+        }
+    }
+    @Test void areaPrimitivesAreMarkedSoDoorAndBedCompanionsNeverExpandInsideAreas() {
+        List<Object> marks=new ArrayList<>();
+        CreativeWorld w=new CreativeWorld(){
+            @Override public String check(Action a,String old){marks.add(a.args().get("areaPrimitive"));return super.check(a,old);}
+        };w.boundary=100;
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:oak_planks");
+        w.submit(action("mc.clear_area",box(0,1,0,1,1,0)));w.tick(3);
+        var fill=new LinkedHashMap<String,Object>(box(0,2,0,0,2,0));fill.put("block","minecraft:dirt");
+        w.submit(action("mc.fill_area",fill));w.tick(3);
+        assertFalse(marks.isEmpty());assertTrue(marks.stream().allMatch(Boolean.TRUE::equals),marks.toString());
+    }
 }

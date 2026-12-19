@@ -115,7 +115,8 @@ try {
   else await credentialCommand('issue',[next]);
   await credentialCommand('overlap',[ring,next]);
   const rotated = performance.now();
-  await credentialCommand('activate',[next,active]); await d.poll();
+  await credentialCommand('activate',[next,active]);
+  await until(() => c.health()[0]?.rotating === true);
   assert.equal(c.health()[0].rotating,true);
   assert.equal(c.health()[0].draining,false);
   assert.ok(c.routes.has(body), 'long receipts must not disable a healthy helper');
@@ -142,7 +143,9 @@ try {
   const removed = c.act('mc.place',body,{x:2,y:78,z:2,block:'minecraft:dirt'});
   heldId = wire.filter(w=>w.direction==='to_adapter' && w.message.method==='mc.place').at(-1).message.id;
   await until(() => audit().some(a=>a.id===heldId && a.result?.code==='placed'));
-  publish([]); await d.poll(); assert.equal(c.health()[0].draining,true);
+  publish([]);
+  await until(() => c.health()[0]?.draining === true);
+  assert.equal(c.health()[0].draining,true);
   proxy.release('removal');
   const removal = await removed; assert.equal(removal.source,'adapter'); assert.equal(removal.result.code,'placed');
   actions.push(removal); record('outcome',removal);

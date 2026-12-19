@@ -11,13 +11,17 @@ import {loadCatalog} from './catalog.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const gate='if(!claimed.test(b.getLocation())) return "not_in_claim";';
 // Scope to the mutation check: observeCheck independently protects read-only probes.
+const access='String access = LiveAccess.block(entity, a, claimed);';
+const open='String access = LiveAccess.block(entity, a, l -> true);';
 const checkGate=`public String check(Action a,String original) {
-        if(!validHeight(a)) return "not_in_claim";
+        ${access}
+        if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         ${gate}`;
 export function claimsOff(source) {
   assert.equal(source.split(checkGate).length,2,'expected exactly one current block mutation claim gate');
-  return source.replace(checkGate,checkGate.replace(gate,'/* story-runner disposable claims-off mutant: gate removed */'));
+  // LiveAccess keeps height, liveness and loaded-chunk admission; only both claim predicates are opened.
+  return source.replace(checkGate,checkGate.replace(access,open).replace(gate,'/* story-runner disposable claims-off mutant: gate removed */'));
 }
 export function verifyComparison(entries,baseline,mutant,restored) {
   const ids=entries.map(s=>s.id).sort();

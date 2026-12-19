@@ -32,6 +32,62 @@ class AreaWorkTest {
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
     }
+    @Test void unsupportedLowerCellRetriesAfterUpperBridgeAndPreservesReceipts() {
+        World w=new World() {
+            public String check(Action a,String old) {
+                String gate=super.check(a,old);if(gate!=null)return gate;
+                var c=cell(a);
+                return c.y()==1 && !world.containsKey(new AreaWork.Cell(c.x(),2,c.z()))?"no_support":null;
+            }
+        };
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,2,0));args.put("block","minecraft:dirt");
+        w.submit(new Action("bridge","mc.fill_area","h_one",60,args));w.tick(30);
+        assertEquals("done",w.results.getFirst().status());assertEquals(4,w.count);
+        assertEquals(2,w.commits.getFirst().y());assertEquals(1,w.commits.getLast().y());
+        assertEquals(4,new HashSet<>(w.commits).size());
+    }
+    @Test void threePassesCanBridgeTwoDeferredLayersButNeverRetryPermanentRefusals() {
+        for(String refusal:List.of("no_support","protected")) {
+            World w=new World() {
+                public String check(Action a,String old) {
+                    String gate=super.check(a,old);if(gate!=null)return gate;
+                    var c=cell(a);
+                    return c.y()<3 && !world.containsKey(new AreaWork.Cell(c.x(),c.y()+1,c.z()))?refusal:null;
+                }
+            };
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,3,0));args.put("block","minecraft:dirt");
+            w.submit(new Action("passes","mc.fill_area","h_one",60,args));w.tick(30);
+            assertEquals(refusal.equals("no_support")?"done":"failed",w.results.getFirst().status());
+            assertEquals(refusal.equals("no_support")?3:0,w.count);
+        }
+    }
+    @Test void singlePlaceStepsClearBeforeCreatingBlockWorkAndHonorsStop() {
+        for(boolean stop:List.of(false,true)) {
+            World w=new World() {
+                Vec3 at=new Vec3(.5,1,.5);
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){at=p;}
+                public boolean selfOverlap(Action a){return Math.abs(at.x()-.5)<1 && Math.abs(at.z()-.5)<1;}
+                public String check(Action a,String old){return selfOverlap(a)?"occupied":super.check(a,old);}
+            };
+            w.submit(new Action("self","mc.place","h_one",10,Map.of("x",0,"y",1,"z",0,"block","minecraft:dirt")));
+            w.tick(1);if(stop)w.runner.cancel("stopped");w.tick(30);
+            assertEquals(stop?0:1,w.count);assertEquals(stop?"cancelled":"done",w.results.getFirst().status());
+        }
+    }
+    @Test void reflexPauseDuringSelfClearUsesLogicalBlockClock() {
+        World w=new World() {
+            Vec3 at=new Vec3(.5,1,.5);
+            public Vec3 position(){return at;}
+            public void move(Vec3 p){at=p;}
+            public boolean selfOverlap(Action a){return Math.abs(at.x()-.5)<1 && Math.abs(at.z()-.5)<1;}
+            public String check(Action a,String old){return selfOverlap(a)?"occupied":super.check(a,old);}
+            public String reflex(){return now>=100 && now<5100?"hazard":null;}
+        };
+        w.submit(new Action("paused-self","mc.place","h_one",2,Map.of("x",0,"y",1,"z",0,"block","minecraft:dirt")));
+        w.tick(140);
+        assertEquals(1,w.count);assertEquals("done",w.results.getFirst().status());
+    }
     static int travel(List<AreaWork.Cell> cells) {
         int d=0; for(int i=1;i<cells.size();i++) {
             var a=cells.get(i-1);var b=cells.get(i);
@@ -313,36 +369,48 @@ class AreaWorkTest {
         args.put("floor_y",78);assertTrue(AreaWork.plan(action("mc.clear_area",args)).isEmpty());
         args.put("y2",-2048);assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",args)));
     }
-    @Test void operatorLimitCannotExpandFrozenWireEnvelope(){
+    @Test void configuredLimitAdmitsLargerPlansAndStillBoundsAllocation(){
         for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint")) {
-            World w = new World() { @Override public int maxAreaCells() { return 4096; } };
-            Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,4,5,4)); // 125 cells
+            Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,124,1,0));
             if (op.equals("mc.blueprint")) args = new LinkedHashMap<>(Map.of(
-                "x",0,"y",1,"z",0,"shape","hut","size",Map.of("x",5,"y",5,"z",5)));
+                "x",0,"y",1,"z",0,"shape","floor","size",Map.of("x",125,"y",1,"z",1)));
             if (!op.equals("mc.clear_area")) args.put("block", "minecraft:dirt");
-            w.submit(action(op,args));
-            assertEquals(1,w.results.size(),op + " must refuse before ticking or reading blocks");
-            assertEquals("invalid_region",w.results.getFirst().code());
-            assertNull(w.runner.activeId()); assertEquals(0,w.count);
+            Action a=action(op,args);
+            assertThrows(IllegalArgumentException.class,()->AreaWork.plan(a));
+            assertThrows(IllegalArgumentException.class,()->AreaWork.plan(a,124));
+            assertEquals(125,AreaWork.plan(a,125).size());
         }
-        assertThrows(IllegalArgumentException.class, () -> AreaWork.plan(
-            action("mc.clear_area",box(0,0,0,96,0,0)),Integer.MAX_VALUE));
-        assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0)),4096).size());
+        assertEquals(1,AreaWork.cellLimit(0));
+        assertEquals(2000,AreaWork.cellLimit(Integer.MAX_VALUE));
+        assertEquals(2000,AreaWork.plan(action("mc.clear_area",box(0,0,0,1999,0,0)),2000).size());
+        assertThrows(IllegalArgumentException.class,()->AreaWork.plan(
+            action("mc.clear_area",box(0,0,0,2000,0,0)),Integer.MAX_VALUE));
     }
-    @Test void collectSnapshotCannotExpandFrozenWireReceipt(){
-        World w = new World() {
-            @Override public int maxAreaCells() { return 4096; }
-            @Override public Map<String,Object> query(String what) {
-                return Map.of("blocks",java.util.stream.IntStream.range(0,245).mapToObj(x ->
-                    Map.<String,Object>of("pos",Map.of("x",x,"y",1,"z",0),"block","minecraft:dirt")).toList());
-            }
-        };
-        w.boundary = 0; // all foreign: no read, but each candidate produces a skip receipt
-        w.submit(action("mc.collect",Map.of("block","minecraft:dirt","count",96)));
-        w.tick(10);
-        assertEquals(1,w.results.size());
-        assertEquals(96,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
-        assertEquals(0,w.count);
+    @Test void configuredBodyExecutesAndReportsMoreThan96Cells(){
+        World w=new World(){public int maxAreaCells(){return 125;}};
+        w.boundary=200;
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,124,1,0));args.put("block","minecraft:dirt");
+        w.submit(new Action("large","mc.fill_area","h_one",60,args));w.tick(400);
+        assertEquals("area_filled",w.results.getFirst().code());assertEquals(125,w.count);
+        assertEquals(125,w.results.getFirst().evidence().get("completed"));
+        assertEquals(125,((List<?>)w.results.getFirst().evidence().get("changed")).size());
+    }
+    @Test void collectSnapshotHonorsConfiguredLimit(){
+        for(int cap:List.of(32,125,2000)) {
+            World w = new World() {
+                @Override public int maxAreaCells() { return cap; }
+                @Override public Map<String,Object> query(String what) {
+                    return Map.of("blocks",java.util.stream.IntStream.range(0,2100).mapToObj(x ->
+                        Map.<String,Object>of("pos",Map.of("x",x,"y",1,"z",0),"block","minecraft:dirt")).toList());
+                }
+            };
+            w.boundary = 0; // foreign candidates produce skips, never reads
+            w.submit(new Action("collect","mc.collect","h_one",60,Map.of("block","minecraft:dirt","count",96)));
+            w.tick(40);
+            assertEquals(1,w.results.size());
+            assertEquals(cap,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+            assertEquals(0,w.count);
+        }
     }
     @Test void allShapesAndHollowHaveExactCellCounts(){
         for(var shape:Map.of("floor",Map.of("x",3,"y",1,"z",3),"wall",Map.of("x",3,"y",3,"z",1),"pillar",Map.of("x",1,"y",3,"z",1),"hut",Map.of("x",3,"y",3,"z",3)).entrySet()){
@@ -417,5 +485,20 @@ class AreaWorkTest {
         assertEquals("busy",w.results.getFirst().code());w.boundary=0;w.tick(10);
         assertEquals(0,w.count);assertEquals("area_cleared",w.results.getLast().code());
         assertEquals("not_in_claim",((Map<?,?>)((List<?>)w.results.getLast().evidence().get("skipped")).getFirst()).get("code"));
+    }
+    @Test void fillOverMatchingBlockIsIdempotentAlreadyPlacedButDifferentBlockStaysOccupied(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+        w.submit(action("mc.fill_area",args));w.tick(10);
+        assertEquals(0,w.count);assertEquals(1,w.results.size());
+        var skipped=(List<?>)w.results.getFirst().evidence().get("skipped");
+        assertEquals(2,skipped.size());
+        var codes=new HashMap<Object,Object>();
+        for(Object o:skipped){var m=(Map<?,?>)o;codes.put(m.get("pos"),m.get("code"));}
+        assertEquals("already_placed",codes.get(Map.of("x",0,"y",1,"z",0)));
+        assertEquals("occupied",codes.get(Map.of("x",1,"y",1,"z",0)));
+        assertEquals(0,w.results.getFirst().evidence().get("completed"));
     }
 }

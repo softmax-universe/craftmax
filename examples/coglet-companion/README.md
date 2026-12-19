@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`9c5c08929a0031dd0e3c7120837857c35c83e790`. It does not launch `cogletd`, widen its
+`12cf3c794c32eea7a9e1c5d64f8c8bc13c678c6a`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package
@@ -111,12 +111,29 @@ It refuses non-loopback binding, mismatched Host/Origin and bodies over 32 KiB.
 Use the printed numeric listen address as the HTTP authority (port 0 selects a
 free port). This is a trusted-local API, not a remote authentication service.
 
+GET/POST `/api/settings` reads or patches daemon-local `planner_model`,
+`realtime_stt_model`, and `wav_stt_model` overrides (8 KiB request limit).
+The response contains `active`, environment-derived `defaults`, nullable
+`overrides`, boolean-only `providers` readiness and `{id, available}` `presets`.
+Unknown fields and invalid/unavailable model selections return 400; omitted
+fields remain unchanged, while null or whitespace-only values restore defaults.
+The daemon persists only model IDs in `model-settings.json` using an atomic
+private-file replacement. Missing/corrupt settings fall back to defaults.
+Updates affect the next planner/transcription request; an in-flight request or
+PCM stream keeps its captured selection. Credentials/endpoints stay in the
+process environment and never appear in the settings response or file.
+
 GET `/health` returns owner health, PID, revision and paused state. POST
 `/api/command` accepts a tagged, unknown-field-rejecting JSON command:
 
 - `chat`, `voice`, `steer`: `turn` (32 lowercase hex) and `text` (1..4096 bytes).
   Voice accepts final ASR text; existing voice session/cleaning RPCs are unchanged.
   Chat/voice commit a product request; steer targets the existing turn.
+- `voice_capture`: `turn` (32 lowercase hex). Capture/speech-start fences only
+  matching pending concierge voice generations through Coglet barge-in. It
+  does not pause admission, cancel the product, or call Fabric Stop; duplicate
+  or retired-turn notifications are no-ops. Flightdeck sends it at ASR start
+  and speech-start; external voice clients must send it themselves.
 - `pause`, `stop`: `turn` and optional `body`. With Fabric configured, `body`
   is required and `mc.stop` is sent directly before awaiting serialized guest
   cancellation. New direct Fabric actions are fenced until `resume` with `turn`.
@@ -298,7 +315,8 @@ fix. Advisory memory timeouts/queue isolation remain outside this pin update.
 Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
 not fabricated `runtime.inbox` events or per-message trace segmentation. The
 trusted-local bootstrap provisions private random instance identities, exact
-method grants and signed delegation (24-hour expiry, no automatic renewal),
+method grants and signed delegation (24-hour expiry, renewed on open/live
+refresh through Coglet’s atomic retained receiver API without reviving revocation),
 a signed root code patch, and the explicit per-guest kill switch. The receiver
 validates source/event equality, materializes inbox rows/wakes, pauses, and runs
 one managed native step while preserving the guest step counter and WAL. It
@@ -337,3 +355,43 @@ unsafe dispatch/retry. A trial is retained in native guest state until the live
 score passes and `factory.commit` clears it. `host.cancel` restores its prior
 recipe after interruption/reopen, and user requests cannot use an uncommitted
 trial. No Minecraft actions are executed during rehearsal.
+### Resident product inspection
+
+`GET /api/overview` returns the current authenticated adapter `server_session`,
+`status.connected`, native product `status.busy`, latest helper `state`, observed
+`bodies`, committed `chat` (`user`/`cogent` roles), `memory.world.builds`, and `native.factory.tasks`.
+Unobserved/unavailable data is null. Factory tasks are read from the existing
+native database; an empty list means that database was successfully queried.
+`GET /api/trace` returns `entries` with durable contiguous `seq`, `kind: action`,
+`phase: dispatch-attempt|result`, wire `id`, `op`, `body` and `args` (call target/arguments, args omitted above 4 KiB), `status`, `source`, and `receipt`.
+Dispatch attempts sync before adapter I/O. Missing results remain uncertain.
+
+`POST /api/chat` accepts `{ "text": "…", "steering": false }` (4096-byte text
+limit). It returns top-level `ok`, `steering`, and `correlation_id` after native
+commit. While busy, omitted `steering` selects native steering automatically. For explicit steering use `steering:true` and the active `correlation_id` (omitting
+it selects the current active turn). Admission is not completion. All endpoints
+use the same loopback Host/Origin and request-size checks as `/api/command`.
+Flightdeck forwards their bytes without maintaining runtime state.
+
+The Minecraft product guest's committed model requests now reach the existing
+native `coglet-llm` HTTP provider and durable gateway. Set `CRAFTMAX_MODEL_URL` to
+an OpenAI-compatible completion endpoint, `CRAFTMAX_MODEL` to its deployment
+model, and supply `CRAFTMAX_MODEL_KEY` privately in the daemon environment.
+Existing `OPENAI_BASE_URL`, `LLM_MODEL`/`OPENAI_MODEL`, and `OPENAI_API_KEY`
+configuration is also supported. The provider accepts HTTPS or numeric loopback HTTP for offline fixtures. No
+model configuration means unavailable planning, never simulated success.
+Committed `minecraft.act` operations reach the existing Fabric RPC transport;
+the original wire result feeds the native guest's receipt barrier. Unsupported
+host-local operations remain unavailable. No child processes or uncertain-send
+retries are used. Restart recovers native chat and durable wire traces, but never
+resumes effects from retained history. Live adapter state must be observed anew.
+
+Offline native/proxy acceptance (no live model or physical Minecraft claim):
+
+```sh
+bash examples/coglet-companion/build.sh --release
+COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion" \
+  node --test examples/flightdeck/test/resident-product.test.mjs
+```
+
+The Factory companion CI job runs this after the real guest/native release build.

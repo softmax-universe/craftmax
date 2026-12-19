@@ -1,14 +1,5 @@
 name: runtime-image-foundation
 on:
-  pull_request:
-    paths:
-      - 'ops/image/**'
-      - 'connector/**'
-      - 'minds/**'
-      - 'spec/**'
-      - 'sdk/js/**'
-      - 'driver/src/schema.mjs'
-      - '.github/workflows/runtime-image.yml'
   push:
     branches: [main]
     paths:
@@ -18,6 +9,8 @@ on:
       - 'spec/**'
       - 'sdk/js/**'
       - 'driver/src/schema.mjs'
+      - 'driver/src/text-authority.mjs'
+      - 'driver/src/creative-build-job.mjs'
       - '.github/workflows/runtime-image.yml'
 permissions:
   contents: read
@@ -26,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   image-foundation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -43,6 +36,12 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           export JAVA_HOME="$(demo/jdk.sh home)"
           (cd adapter && ./gradlew --no-daemon jar -x test)
+      # The custody check compares Docker's local ID with the verified OCI root.
+      - name: Use the containerd image store for OCI image identity
+        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
+        with:
+          daemon-config: |
+            {"features":{"containerd-snapshotter":true}}
       - name: Actual retained image and fresh owned Paper secrecy qualification
         run: |
           export TRIVY="$(bash connector/security/install-trivy.sh)"

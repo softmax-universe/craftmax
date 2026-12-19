@@ -95,7 +95,7 @@ Kind: task. Done code: `attacked`. Source: `spec/v0.1/ops/mc.attack.json`.
 
 ### mc.blueprint
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.json`.
 
@@ -145,7 +145,7 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.blueprint.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -165,17 +165,17 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
           "additionalProperties": false,
           "properties": {
             "x": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "y": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             },
             "z": {
-              "maximum": 96,
+              "maximum": 2000,
               "minimum": 1,
               "type": "integer"
             }
@@ -325,7 +325,7 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 
 ### mc.clear_area
 
-Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
+Clear an inclusive normalized box bounded by configured area-max-cells (default 96, maximum 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
 
 Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json`.
 
@@ -370,7 +370,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
                 ],
                 "type": "object"
               },
-              "maxItems": 96,
+              "maxItems": 2000,
               "type": "array"
             }
           },
@@ -396,7 +396,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
+  "description": "Clear an inclusive normalized box bounded by configured area-max-cells (default 96, maximum 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -416,6 +416,10 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
           "maximum": 2047,
           "minimum": -2048,
           "type": "integer"
+        },
+        "include_crafted": {
+          "description": "Creative-only: also demolish crafted (non-natural) blocks. Container guard, claim bounds, floor_y and unbreakable blocks stay enforced. A non-empty blocks filter already implies this.",
+          "type": "boolean"
         },
         "x": {
           "maximum": 30000000,
@@ -480,7 +484,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
 
 ### mc.collect
 
-Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
+Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, at most configured area-max-cells candidates (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded auto-approach to observed candidates; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.
 
 Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
 
@@ -530,7 +534,7 @@ Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.collect.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, max 96 candidates. Break up to count matching blocks via protected dig; drops go into the helper hand. No navigation or hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
+  "description": "Optional collection from one normal visible nearest_blocks query snapshot (max 256 observations): filter block, deduplicate, descending y then x,z, at most configured area-max-cells candidates (default 96, maximum 2000). Break up to count matching blocks via protected dig; drops go into the helper hand. Bounded auto-approach to observed candidates; no hidden search. Count counts blocks, not item drops. Snapshot exhaustion completes with explicit shortfall note. Foreign candidates skip before target reads; other failures stop with confirmed progress. New ID takes a fresh snapshot; duplicate ID replays.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1189,7 +1193,7 @@ Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
 
 ### mc.fill_area
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
 
 Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
@@ -1239,7 +1243,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.fill_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Optional bounded composite, with bounded flying or walking auto-approach, without replacement. Inclusive corners normalize independently; envelope volume <= configured area-max-cells (default 96, maximum 2000), blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2284,6 +2288,9 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
         "block": {
           "$ref": "../defs.json#/$defs/resource_id"
         },
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
         "face": {
           "enum": [
             "top",
@@ -2296,8 +2303,55 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
           ],
           "type": "string"
         },
+        "orient": {
+          "description": "Semantic horizontal orientation. Dominant X/Z axis; X wins ties; zero horizontal delta and explicit facing conflicts reject with bad_args. Fabric only; Paper/client reject unsupported.",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "ascend": {
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ascend"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "face_toward": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "face_toward"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "face_away_from": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "face_away_from"
+              ],
+              "type": "object"
+            }
+          ]
+        },
         "state": {
-          "description": "Paper-only Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Fabric and the client adapter reject it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "description": "Paper/Fabric block property string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). The client adapter rejects it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Standalone Fabric placement of lower door/DoublePlant halves and bed feet includes the companion cell atomically; explicit upper/head and area primitives remain single-cell.",
           "maxLength": 512,
           "minLength": 1,
           "type": "string"
@@ -2951,7 +3005,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -2976,11 +3030,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": false,
                 "ground": false,
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "nearest_blocks"
                 }
@@ -2998,11 +3065,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": false,
                 "ground": false,
+                "heights": false,
                 "inventory": {},
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "inventory"
                 }
@@ -3020,11 +3100,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": {},
                 "found": false,
                 "ground": false,
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "entities"
                 }
@@ -3042,11 +3135,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": false,
                 "ground": false,
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "clear_path"
                 }
@@ -3064,11 +3170,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": false,
                 "ground": {},
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": {},
+                "seabed_y": {},
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": {},
                 "what": {
                   "const": "ground"
                 }
@@ -3086,11 +3205,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": false,
                 "ground": false,
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": false,
+                "origin": false,
                 "owner_snapshot": {},
+                "radius": false,
+                "reachable": false,
                 "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": false,
+                "water_surface_y": false,
                 "what": {
                   "const": "owner"
                 }
@@ -3151,11 +3283,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities": false,
                 "found": {},
                 "ground": false,
+                "heights": false,
                 "inventory": false,
+                "legend": false,
                 "materials": {},
+                "origin": false,
                 "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
                 "roof_y": {},
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
                 "truncated": {},
+                "water_surface_y": false,
                 "what": {
                   "const": "structure"
                 }
@@ -3167,6 +3312,118 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "truncated",
                 "materials",
                 "roof_y"
+              ]
+            },
+            {
+              "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "heights": {},
+                "inventory": false,
+                "legend": false,
+                "materials": false,
+                "origin": {},
+                "owner_snapshot": false,
+                "radius": {},
+                "reachable": false,
+                "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": {},
+                "surfaces": {},
+                "top_view": false,
+                "truncated": {},
+                "water_surface_y": false,
+                "what": {
+                  "const": "heightmap"
+                }
+              },
+              "required": [
+                "origin",
+                "radius",
+                "truncated",
+                "heights",
+                "surfaces"
+              ]
+            },
+            {
+              "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "heights": false,
+                "inventory": false,
+                "legend": false,
+                "materials": false,
+                "origin": false,
+                "owner_snapshot": false,
+                "radius": false,
+                "reachable": {},
+                "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": {},
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
+                "truncated": {},
+                "water_surface_y": false,
+                "what": {
+                  "const": "can_reach"
+                }
+              },
+              "required": [
+                "reachable"
+              ]
+            },
+            {
+              "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "heights": false,
+                "inventory": false,
+                "legend": {},
+                "materials": false,
+                "origin": false,
+                "owner_snapshot": false,
+                "radius": false,
+                "reachable": false,
+                "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": {},
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": {},
+                "truncated": {},
+                "water_surface_y": false,
+                "what": {
+                  "const": "voxel_projection"
+                }
+              },
+              "required": [
+                "truncated",
+                "legend",
+                "top_view",
+                "side_view"
               ]
             }
           ],
@@ -3289,11 +3546,33 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ],
               "description": "Local solid support sample; null when unavailable. Not a natural-terrain classification."
             },
+            "heights": {
+              "items": {
+                "items": {
+                  "description": "Surface block Y; -2048 when unknown/unavailable.",
+                  "maximum": 2048,
+                  "minimum": -2048,
+                  "type": "integer"
+                },
+                "maxItems": 25,
+                "type": "array"
+              },
+              "maxItems": 25,
+              "type": "array"
+            },
             "inventory": {
               "items": {
                 "$ref": "../defs.json#/$defs/held"
               },
               "type": "array"
+            },
+            "legend": {
+              "additionalProperties": {
+                "maxLength": 128,
+                "type": "string"
+              },
+              "maxProperties": 64,
+              "type": "object"
             },
             "materials": {
               "items": {
@@ -3317,6 +3596,23 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "maxItems": 8192,
               "type": "array"
             },
+            "origin": {
+              "additionalProperties": false,
+              "description": "World x/z of heights[0][0]; rows run +z, columns +x.",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "z"
+              ],
+              "type": "object"
+            },
             "owner_snapshot": {
               "oneOf": [
                 {
@@ -3327,14 +3623,95 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 }
               ]
             },
+            "radius": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "reachable": {
+              "type": "boolean"
+            },
             "roof_y": {
               "type": [
                 "integer",
                 "null"
               ]
             },
+            "sea_level": {
+              "description": "Dimension sea level metadata, emitted with observed water; not a measured waterline.",
+              "type": "integer"
+            },
+            "seabed_y": {
+              "description": "First solid Y beneath observed column water. Omitted if unavailable; not a visibility or action grant.",
+              "type": "integer"
+            },
+            "side_view": {
+              "items": {
+                "maxLength": 24,
+                "type": "string"
+              },
+              "maxItems": 24,
+              "type": "array"
+            },
+            "steps": {
+              "description": "Present only when reachable; 0 means already at the target.",
+              "maximum": 512,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "suggested_pad": {
+              "additionalProperties": false,
+              "properties": {
+                "flatness_delta": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "water_adjacent": {
+                  "type": "boolean"
+                },
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z",
+                "flatness_delta",
+                "water_adjacent"
+              ],
+              "type": "object"
+            },
+            "surfaces": {
+              "items": {
+                "description": "Per-row surface codes: N natural, W water, C crafted, U unknown/unavailable.",
+                "maxLength": 25,
+                "pattern": "^[NWCU]*$",
+                "type": "string"
+              },
+              "maxItems": 25,
+              "type": "array"
+            },
+            "top_view": {
+              "items": {
+                "maxLength": 24,
+                "type": "string"
+              },
+              "maxItems": 24,
+              "type": "array"
+            },
             "truncated": {
               "type": "boolean"
+            },
+            "water_surface_y": {
+              "description": "Fabric observed waterline: top boundary of highest water voxel in the helper X/Z column, visible within 128 blocks. Omitted if unavailable or first solid hides water.",
+              "type": "number"
             },
             "what": {
               "enum": [
@@ -3344,7 +3721,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "clear_path",
                 "ground",
                 "owner",
-                "structure"
+                "structure",
+                "heightmap",
+                "can_reach",
+                "voxel_projection"
               ],
               "type": "string"
             }
@@ -3369,14 +3749,26 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct cells total (including seed/floor selection, air and boundaries). truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier. Fabric additionally scans the loaded claimed helper column top-down (at most 4096 cells), stopping at the first solid, to report water_surface_y and sea_level for visible water and seabed_y when known; these are read-only column facts, not action authority.",
   "properties": {
     "args": {
       "additionalProperties": false,
       "oneOf": [
         {
           "properties": {
+            "avoid_crafted": false,
+            "center": false,
+            "from": false,
             "include_state": false,
+            "max": false,
+            "max_steps": false,
+            "min": false,
+            "mode": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
+            "to": false,
             "what": {
               "const": "structure"
             }
@@ -3384,8 +3776,20 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         },
         {
           "properties": {
+            "avoid_crafted": false,
+            "center": false,
             "floor_y": false,
+            "from": false,
+            "max": false,
+            "max_steps": false,
+            "min": false,
+            "mode": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
             "seed": false,
+            "to": false,
             "what": {
               "const": "nearest_blocks"
             }
@@ -3393,9 +3797,21 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         },
         {
           "properties": {
+            "avoid_crafted": false,
+            "center": false,
             "floor_y": false,
+            "from": false,
             "include_state": false,
+            "max": false,
+            "max_steps": false,
+            "min": false,
+            "mode": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
             "seed": false,
+            "to": false,
             "what": {
               "enum": [
                 "inventory",
@@ -3406,22 +3822,164 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             }
           }
+        },
+        {
+          "properties": {
+            "floor_y": false,
+            "from": false,
+            "include_state": false,
+            "max": false,
+            "max_steps": false,
+            "min": false,
+            "mode": false,
+            "seed": false,
+            "to": false,
+            "what": {
+              "const": "heightmap"
+            }
+          }
+        },
+        {
+          "properties": {
+            "avoid_crafted": false,
+            "center": false,
+            "floor_y": false,
+            "include_state": false,
+            "max": false,
+            "min": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
+            "seed": false,
+            "what": {
+              "const": "can_reach"
+            }
+          },
+          "required": [
+            "to"
+          ]
+        },
+        {
+          "properties": {
+            "avoid_crafted": false,
+            "center": false,
+            "floor_y": false,
+            "from": false,
+            "include_state": false,
+            "max_steps": false,
+            "mode": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
+            "seed": false,
+            "to": false,
+            "what": {
+              "const": "voxel_projection"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ]
         }
       ],
       "properties": {
+        "avoid_crafted": {
+          "default": true,
+          "description": "heightmap only: never suggest a pad over crafted blocks.",
+          "type": "boolean"
+        },
+        "center": {
+          "additionalProperties": false,
+          "description": "Heightmap centre column; must lie within 64 blocks of the helper.",
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "x",
+            "z"
+          ],
+          "type": "object"
+        },
         "floor_y": {
           "description": "Structure only: exclude all cells at or below this confirmed floor before reading.",
           "maximum": 2048,
           "minimum": -2048,
           "type": "integer"
         },
+        "from": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "can_reach only: start; defaults to helper feet."
+        },
         "include_state": {
           "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows.",
           "type": "boolean"
         },
+        "max": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "voxel_projection only: box maximum corner."
+        },
+        "max_steps": {
+          "default": 256,
+          "description": "can_reach only: search depth bound.",
+          "maximum": 512,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "min": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+        },
+        "mode": {
+          "default": "body",
+          "description": "can_reach only: body uses the helper's own locomotion; walk forces ground walking.",
+          "enum": [
+            "body",
+            "walk"
+          ],
+          "type": "string"
+        },
+        "pad_depth": {
+          "description": "heightmap only: request a suggested_pad this deep (z).",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "pad_width": {
+          "description": "heightmap only: request a suggested_pad this wide (x).",
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "prefer": {
+          "description": "heightmap only: pad preference.",
+          "enum": [
+            "dry",
+            "near_water"
+          ],
+          "type": "string"
+        },
+        "radius": {
+          "default": 8,
+          "description": "heightmap only: half-width of the square sampled grid.",
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
         "seed": {
           "$ref": "../defs.json#/$defs/pos",
           "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
+        "to": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "can_reach only: target (required)."
         },
         "what": {
           "enum": [
@@ -3431,7 +3989,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "clear_path",
             "ground",
             "owner",
-            "structure"
+            "structure",
+            "heightmap",
+            "can_reach",
+            "voxel_projection"
           ],
           "type": "string"
         }
@@ -3883,6 +4444,166 @@ Kind: task. Done code: `smelted`. Source: `spec/v0.1/ops/mc.smelt.json`.
     "args"
   ],
   "title": "mc.smelt params",
+  "type": "object"
+}
+```
+
+### mc.spawn_entity
+
+Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.
+
+Kind: instant. Done code: `spawned`. Source: `spec/v0.1/ops/mc.spawn_entity.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "spawned"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "spawned": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entity": {
+                    "$ref": "../defs.json#/$defs/entity_id"
+                  },
+                  "kind": {
+                    "enum": [
+                      "sheep",
+                      "cow",
+                      "pig",
+                      "chicken",
+                      "rabbit",
+                      "horse",
+                      "donkey",
+                      "turtle",
+                      "fox",
+                      "cat",
+                      "wolf",
+                      "parrot",
+                      "bee",
+                      "axolotl",
+                      "goat",
+                      "camel",
+                      "llama",
+                      "dolphin",
+                      "frog"
+                    ],
+                    "type": "string"
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/precise_pos"
+                  }
+                },
+                "required": [
+                  "entity",
+                  "kind",
+                  "pos"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "spawned"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.spawn_entity.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional creative-sandbox instant. Spawn 1..8 allowlisted passive/ambient animals at grounded integer x,y,z (feet cell: air, solid floor below, within the owner claim and the sandbox radius of the helper). No hostile mobs, bosses, TNT or arbitrary entity ids. Done evidence lists every spawned entity id, kind and position.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "entity": {
+          "enum": [
+            "sheep",
+            "cow",
+            "pig",
+            "chicken",
+            "rabbit",
+            "horse",
+            "donkey",
+            "turtle",
+            "fox",
+            "cat",
+            "wolf",
+            "parrot",
+            "bee",
+            "axolotl",
+            "goat",
+            "camel",
+            "llama",
+            "dolphin",
+            "frog"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "entity",
+        "count",
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.spawn_entity params",
   "type": "object"
 }
 ```
@@ -4653,6 +5374,113 @@ Kind: task. Done code: `traded`. Source: `spec/v0.1/ops/mc.trade.json`.
 }
 ```
 
+### mc.vein_mine
+
+Optional Fabric survival act: sequential protected timed digs of one connected block kind, 26-neighbour BFS within Chebyshev radius (default 8, max 8), at most max blocks (default 64). Never loads chunks or moves to hidden ore; each cell must be reachable and visible.
+
+Kind: task. Done code: `vein_mined`. Source: `spec/v0.1/ops/mc.vein_mine.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "vein_mined"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "$ref": "../defs.json#/$defs/changed"
+            },
+            "held": {
+              "$ref": "../defs.json#/$defs/held_or_null"
+            }
+          },
+          "required": [
+            "changed",
+            "held"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.vein_mine.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional Fabric survival act: sequential protected timed digs of one connected block kind, 26-neighbour BFS within Chebyshev radius (default 8, max 8), at most max blocks (default 64). Never loads chunks or moves to hidden ore; each cell must be reachable and visible.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "max": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "radius": {
+          "maximum": 8,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.vein_mine params",
+  "type": "object"
+}
+```
+
 ### mc.view_container
 
 List only the contents of a container the owner may open, within reach and claim.
@@ -5284,12 +6112,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.seal_liquid": "sealed",
     "mc.sleep": "slept",
     "mc.smelt": "smelted",
+    "mc.spawn_entity": "spawned",
     "mc.stop": "stopped",
     "mc.store": "stored",
     "mc.take": "taken",
     "mc.till_sow": "sown",
     "mc.torch": "lit",
     "mc.trade": "traded",
+    "mc.vein_mine": "vein_mined",
     "mc.view_container": "container_viewed",
     "menu.open": "menu_opened",
     "villager.look": "looked",
@@ -5369,6 +6199,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "smelted",
       "lit",
       "harvested",
+      "vein_mined",
       "sown",
       "explored",
       "attacked",
@@ -5381,6 +6212,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "interacted",
       "ignited",
       "previewed",
+      "spawned",
       "sealed",
       "escaped",
       "descended"
@@ -5511,11 +6343,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "items": {
         "$ref": "#/$defs/block_change"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "completed": {
-      "maximum": 96,
+      "maximum": 2000,
       "minimum": 0,
       "type": "integer"
     },
@@ -5757,6 +6589,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             }
           ]
         },
+        "fluid_hit": {
+          "description": "First fluid-aware gaze hit, if fluid precedes solids. Optional on adapters without fluid observations.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "look": {
           "$ref": "#/$defs/look_vector"
         },
@@ -5829,6 +6672,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "version": {
           "const": 1
+        },
+        "water_surface": {
+          "description": "Water gaze X/Z and placement waterline Y (top boundary of the first hit water voxel), not the seabed.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/precise_pos"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "yaw": {
           "exclusiveMaximum": 180,
@@ -5944,7 +6798,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "enum": [
               "not_in_claim",
               "occupied",
-              "already_air"
+              "already_air",
+              "already_placed"
             ]
           },
           "pos": {
@@ -5957,7 +6812,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         ],
         "type": "object"
       },
-      "maxItems": 96,
+      "maxItems": 2000,
       "type": "array"
     },
     "target_block": {
@@ -6065,6 +6920,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "capabilities": {
           "additionalProperties": false,
           "properties": {
+            "auto_approach_block": {
+              "description": "True when the adapter itself approaches a single out-of-reach mc.dig/mc.place block, so minds should not retry candidate stances.",
+              "type": "boolean"
+            },
             "bare_hand_drops": {
               "description": "Block-item drops in the reference fixture, or vanilla tool-dependent drops. Legacy allays omit this field.",
               "enum": [
@@ -6272,6 +7131,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "smelted",
             "lit",
             "harvested",
+            "vein_mined",
             "sown",
             "explored",
             "attacked",
@@ -6284,6 +7144,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "interacted",
             "ignited",
             "previewed",
+            "spawned",
             "sealed",
             "escaped",
             "descended"
@@ -6496,6 +7357,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "ground": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/ground"
         },
+        "heights": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/heights"
+        },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"
         },
@@ -6510,6 +7374,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "killed": {
           "type": "boolean"
+        },
+        "legend": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/legend"
         },
         "lit": {
           "const": true
@@ -6536,6 +7403,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "open": {
           "type": "boolean"
         },
+        "origin": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/origin"
+        },
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
@@ -6547,6 +7417,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "preview": {
           "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
+        },
+        "radius": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/radius"
+        },
+        "reachable": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/reachable"
         },
         "replanted": {
           "maximum": 64,
@@ -6568,6 +7444,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "maxLength": 1000,
           "type": "string"
         },
+        "side_view": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/side_view"
+        },
         "skipped": {
           "anyOf": [
             {
@@ -6583,6 +7462,21 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "slots": {
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
+        },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
+        },
+        "steps": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/steps"
+        },
+        "suggested_pad": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/suggested_pad"
+        },
+        "surfaces": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/surfaces"
+        },
+        "top_view": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/top_view"
         },
         "truncated": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"

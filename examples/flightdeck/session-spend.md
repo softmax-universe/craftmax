@@ -1,5 +1,17 @@
 # Models, priority routing and session spend
 
+Local companion Chat/Voice uses the native Minecraft concierge first.
+`CRAFTMAX_FAST_MODEL` overrides only this Fast route; direct OpenAI defaults to
+`gpt-5.4-nano` and OpenRouter to `anthropic/claude-haiku-5.5`. Legacy
+`CRAFTMAX_MODEL`, `LLM_MODEL`, and `OPENAI_MODEL` apply only to Slow
+(`CRAFTMAX_SLOW_MODEL` takes precedence). Fast has a 512-token output cap and
+10-second provider timeout, no extended-reasoning setting. Valid answer-only
+turns speak once without a Slow request; Minecraft work proceeds to Slow with an
+optional context-aware Fast acknowledgement. An invalid/unavailable concierge
+falls through silently. Explicit admission-reply and already-spoken concierge
+fixtures retain their original contracts. These offline routing guarantees do
+not constitute live latency or acoustic measurements.
+
 The host-owned default catalog uses OpenRouter Sol (`openai/gpt-6.2-sol`)
 for Slow/Factory and Haiku 5.5 for Fast. Direct OpenAI uses `gpt-5.4`
 for Slow/Factory and `gpt-5.4-nano` for Fast. Explicit active-role overrides

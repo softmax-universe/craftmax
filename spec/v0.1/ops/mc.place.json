@@ -24,6 +24,9 @@
         "block": {
           "$ref": "../defs.json#/$defs/resource_id"
         },
+        "expectedBlock": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
         "x": {
           "type": "integer",
           "minimum": -30000000,
@@ -55,7 +58,54 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "description": "Paper-only Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Fabric and the client adapter reject it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules."
+          "description": "Paper/Fabric block property string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). The client adapter rejects it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Standalone Fabric placement of lower door/DoublePlant halves and bed feet includes the companion cell atomically; explicit upper/head and area primitives remain single-cell."
+        },
+        "orient": {
+          "description": "Semantic horizontal orientation. Dominant X/Z axis; X wins ties; zero horizontal delta and explicit facing conflicts reject with bad_args. Fabric only; Paper/client reject unsupported.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ascend"
+              ],
+              "properties": {
+                "ascend": {
+                  "type": "string",
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "face_toward"
+              ],
+              "properties": {
+                "face_toward": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "face_away_from"
+              ],
+              "properties": {
+                "face_away_from": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              }
+            }
+          ]
         }
       },
       "required": [

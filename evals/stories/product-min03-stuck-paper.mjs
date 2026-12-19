@@ -20,7 +20,8 @@ export async function collectPaperStuckFaults({dataClass='minor',signal=AbortSig
   const proxy=await min03StuckProxy(endpointConfig());cleanup.push(()=>proxy.close());
   process.env.CRAFTMAX_PROXY_URL=proxy.url;
   try{
-   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+   // Exercise native stuck on a walker; exhausted flying searches are terminal no_path.
+   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass,kind:'golem'});
    const text=[];f.o.bot.on('messagestr',s=>{if(s.startsWith(`${f.data.name}: `))text.push(s.slice(f.data.name.length+2));});
    const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
    const offset=rows(auditFile).length;

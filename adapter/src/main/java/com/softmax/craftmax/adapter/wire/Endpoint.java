@@ -46,6 +46,7 @@ public final class Endpoint extends WebSocketServer {
 		// Set on the receiving thread before publishing this connection through active.
 		boolean greeted;
 		boolean ownerSnapshot;
+        boolean serverHealth;
 		volatile boolean ready;
 		volatile long lastSeen = System.currentTimeMillis();
 
@@ -62,6 +63,9 @@ public final class Endpoint extends WebSocketServer {
     private final java.util.Set<Conn> peers = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private TlsListener tlsListener;
     private boolean mutualTls;
+    private boolean serverHealth;
+    /** Enable only for adapters with an authoritative tick sampler, before start. */
+    public void enableServerHealth() { serverHealth = true; }
     private java.util.function.Predicate<String> tokenVerifier;
 
     /** Install the operator secret-file verifier before start; reread on each hello. */
@@ -260,8 +264,10 @@ public final class Endpoint extends WebSocketServer {
 			sendHello(c, h.id());
 			return;
 		}
+		c.session.policyRevision(h.policyRevision());
 		c.greeted = true;
 		c.ownerSnapshot = h.ownerSnapshot();
+        c.serverHealth = serverHealth && h.serverHealth();
 		c.ready = true;
 		Conn old = active.getAndSet(c);
 		if (old != null && old != c) {
@@ -285,6 +291,7 @@ public final class Endpoint extends WebSocketServer {
 		var hello = codec.helloResult(id, cfg);
 		var result = (com.fasterxml.jackson.databind.node.ObjectNode) hello.get("result");
 		result.put("session", c.session.nonce());
+        if (c.serverHealth) result.putArray("capabilities").add("server.health");
 		if (c.ownerSnapshot) result.putArray("extensions").add(Codec.OWNER_SNAPSHOT_V1);
 		send(c, hello);
 	}
@@ -303,7 +310,12 @@ public final class Endpoint extends WebSocketServer {
 	}
 
 	private void send(Conn c, com.fasterxml.jackson.databind.JsonNode msg) {
-		c.out.send(codec.text(msg));
+		String text = codec.text(msg);
+        if (text.getBytes(StandardCharsets.UTF_8).length > EndpointConfig.MAX_RECEIPT_FRAME_BYTES) {
+            c.out.close(1009, "outbound frame too large");
+            return;
+        }
+        c.out.send(text);
 	}
 
     /** Publish from the server thread, after hello's result and before subsequent events. */
@@ -314,6 +326,19 @@ public final class Endpoint extends WebSocketServer {
                 data, c.ownerSnapshot, cfg.stateBytesMax());
             if (frame != null) send(c, frame);
         }
+    }
+
+    /** Server-thread telemetry shares the session event sequence, but no helper route. */
+    public void serverHealth(double tps, double mspt, long at) {
+        Conn c = publishing;
+        if (c == null || active.get() != c || !c.ready || !c.serverHealth || !c.ws.isOpen()) return;
+        if (!Double.isFinite(tps) || !Double.isFinite(mspt) || tps < 0 || mspt < 0 || at < 0) return;
+        var frame = codec.event("server.health", c.session.nextSeq(), at, null, java.util.Map.of());
+        var params = (com.fasterxml.jackson.databind.node.ObjectNode) frame.get("params");
+        params.remove(java.util.List.of("body", "data"));
+        params.put("tps", Math.min(20, tps));
+        params.put("mspt", mspt);
+        send(c, frame);
     }
 
 	private void checkLiveness() {

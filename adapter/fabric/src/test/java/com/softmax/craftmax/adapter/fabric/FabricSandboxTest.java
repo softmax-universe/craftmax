@@ -65,6 +65,46 @@ class FabricSandboxTest {
         body.refreshOwner();
     }
 
+    @Test void creativeRestoreRefusesStalePlacementBeforeMutation() {
+        var args = new HashMap<>(place("minecraft:stone").args());
+        args.put("expectedBlock", "minecraft:air");
+        var restore = new Action("restore","mc.place",body.helper.id(),10,args);
+        assertNull(body.check(restore,null));
+        when(f.level.getBlockState(f.target)).thenReturn(Blocks.DIRT.defaultBlockState());
+        // Even a fresh action snapshot sees dirt. Only the ledger expects air.
+        assertNull(body.check(place("minecraft:stone"),null));
+        assertEquals("target_changed",body.check(restore,null));
+        var result = body.commit(restore,body.snapshot(restore),()->true);
+        assertEquals("interrupted",result.code());
+        assertEquals("target_changed",result.note());
+        verify(f.level,never()).setBlock(any(),any(),anyInt());
+    }
+
+    @Test void creativeStateExplicitlyObservesOnlyLoadedVisibleAirWithinBudget() {
+        // position() reads coordinates, while visibility reads entity.position().
+        // Keep both mocked ports at the same actual feet location.
+        when(f.entity.getX()).thenReturn(0.0);
+        when(f.entity.getY()).thenReturn(64.0);
+        when(f.entity.getZ()).thenReturn(0.0);
+        BlockPos hidden = new BlockPos(0,65,0), unloaded = new BlockPos(-1,64,0);
+        doReturn(false).when(body).visible(any(),eq(hidden),anyDouble());
+        when(f.level.hasChunkAt(unloaded)).thenReturn(false);
+        // configure() stubs the normal non-air scan to empty.
+        var state = body.state();
+        var scan = (List<?>)state.get("scan");
+        assertFalse(scan.isEmpty());
+        assertTrue(scan.size() <= BlockScan.MAX_BLOCKS);
+        // Assert a nearest cell: f.target can fall outside the bounded air window.
+        assertTrue(scan.contains(Map.of("pos",FabricBody.pos(new BlockPos(0,64,0)),"block","minecraft:air")));
+        for (var row : scan) {
+            var cell = (Map<?,?>)row;
+            assertEquals("minecraft:air",cell.get("block"));
+            assertNotEquals(FabricBody.pos(hidden),cell.get("pos"));
+            assertNotEquals(FabricBody.pos(unloaded),cell.get("pos"));
+        }
+        assertEquals(List.of(),state.get("near"));
+    }
+
     @Test void defaultPolicyAllowsWholeWorldWithoutClaimButKeepsSurvivalAndOnlineGates() throws Exception {
         Properties config=new Properties(); config.setProperty("port","0");
         var defaults=new FabricRuntime(f.runtime.server,dir,config);
@@ -121,8 +161,8 @@ class FabricSandboxTest {
         assertEquals(64,f.hand.get().getCount()); verify(f.entity,never()).setItemSlot(any(),any());
         verify(f.level,never()).addFreshEntity(any());
     }
-    @Test void creativeDigStillRejectsAirBedrockAndBlockEntities() {
-        for(var block:List.of(Blocks.AIR,Blocks.BEDROCK,Blocks.CHEST,Blocks.BARREL,Blocks.SHULKER_BOX)) {
+    @Test void creativeDigStillRejectsAirAndUnbreakable() {
+        for(var block:List.of(Blocks.AIR,Blocks.BEDROCK,Blocks.BARRIER)) {
             when(f.level.getBlockState(f.target)).thenReturn(block.defaultBlockState());
             assertEquals("unbreakable",body.check(dig(),null),block.toString());
         }

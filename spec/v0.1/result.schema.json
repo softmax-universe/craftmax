@@ -195,6 +195,9 @@
         "lit": {
           "const": true
         },
+        "spawned": {
+          "$ref": "ops/mc.spawn_entity.json#/$defs/done/properties/evidence/properties/spawned"
+        },
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
@@ -219,6 +222,36 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 16
+        },
+        "origin": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/origin"
+        },
+        "radius": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/radius"
+        },
+        "heights": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/heights"
+        },
+        "surfaces": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/surfaces"
+        },
+        "suggested_pad": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/suggested_pad"
+        },
+        "reachable": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/reachable"
+        },
+        "steps": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/steps"
+        },
+        "legend": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/legend"
+        },
+        "top_view": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/top_view"
+        },
+        "side_view": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/side_view"
         }
       }
     }
@@ -253,6 +286,7 @@
             "smelted",
             "lit",
             "harvested",
+            "vein_mined",
             "sown",
             "explored",
             "attacked",
@@ -265,6 +299,7 @@
             "interacted",
             "ignited",
             "previewed",
+            "spawned",
             "sealed",
             "escaped",
             "descended"

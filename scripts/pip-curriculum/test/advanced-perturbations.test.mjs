@@ -80,6 +80,19 @@ test('follow-to-build-preempt: follow cancels promptly and never resurrects', as
   assert.deepEqual(w.said.map(s => s[0]), ['follow me', 'Build a cottage right here']);
   assert.ok(w.calls.some(c => c[0] === 'no_follow_resurrection'));
 });
+test('follow-to-build-preempt: observes while awaiting the follow dispatch so first reply is recorded early', async () => {
+  const observed = [];
+  const { w, ctx } = world((text, w) => {
+    if (text === 'follow me') { w.busy = true; w.chat.push({ id: 'r1', role: 'cogent' }); w.followAt = w.clock + 300; }
+    else { w.result('f1', 'mc.follow', { status: 'cancelled' }); w.dispatch('p1', 'mc.blueprint'); }
+  }, {});
+  w.onTick = w => { if (w.followAt !== undefined && w.clock >= w.followAt) { w.followAt = undefined; w.dispatch('f1', 'mc.follow'); } };
+  const overviewObserve = ctx.observe;
+  ctx.observe = async () => { observed.push({ followDispatched: w.entries.some(e => e.op === 'mc.follow'), reply: w.chat.length }); return overviewObserve(); };
+  await perturb(ep('follow-to-build'), ctx, new Set());
+  // At least one observation saw the admission reply before mc.follow was dispatched.
+  assert.ok(observed.some(o => !o.followDispatched && o.reply === 1), JSON.stringify(observed));
+});
 test('follow-to-build-preempt: resurrected follow, uncancelled follow and no-build fail', async () => {
   let { ctx } = world(followScript({ resurrect: true }));
   await assert.rejects(perturb(ep('follow-to-build'), ctx, new Set()), /resurrected/);

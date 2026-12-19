@@ -141,10 +141,14 @@ test('live stream attaches read-only and emits replayable JSON and Markdown',asy
     res.writeHead(200,{'content-type':'text/event-stream'});
     res.write('event: snapshot\ndata: '+JSON.stringify({server_session:'s',coglets:[],recent_events:[]})+'\n\n');
     for(const e of ep.events) res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+    // End after the fixture, independent of how long the client took to attach.
+    res.end();
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();server.close();});
-  const result=await observeLive({url:`http://127.0.0.1:${server.address().port}`,durationMs:80,intervalMs:10,out,inspect:async()=>ep.ui});
+  const result=await observeLive({url:`http://127.0.0.1:${server.address().port}`,durationMs:5000,intervalMs:10,out,inspect:async()=>ep.ui});
   assert.equal(result.card.efficiency.llmRounds,4);
+  assert.equal(result.episode.events.length,ep.events.length);
+  assert.deepEqual(result.episode.observerErrors, ['stream closed before observation ended; coverage gap']);
   assert.equal(JSON.parse(await readFile(join(out,'scorecard.json'),'utf8')).version,1);
   assert.match(await readFile(join(out,'scorecard.md'),'utf8'),/Reliability/);
   const replay=evaluateEpisode(JSON.parse(await readFile(join(out,'episode.json'),'utf8')));

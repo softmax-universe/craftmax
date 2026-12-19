@@ -10,8 +10,8 @@ permissions:
   contents: read
 jobs:
   macos-ptt:
-    runs-on: macos-15
-    timeout-minutes: 10
+    runs-on: blacksmith-12vcpu-macos-27
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -19,9 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: connector/package-lock.json
       - name: Install server voice dependencies
-        run: npm --prefix connector ci --ignore-scripts
-      - name: Portable HTTP and state-machine tests (no device access)
-        run: node --test examples/macos-ptt/test/*.test.mjs
-      - name: Compile and run native driver without GUI or microphone access
-        run: bash examples/macos-ptt/launch.sh --check
+        run: npm --prefix connector ci --ignore-scripts --no-audit --no-fund
+      - name: "Test: Portable HTTP, state-machine and native driver check"
+        run: |
+          perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
+            node --test examples/macos-ptt/test/*.test.mjs
+            bash examples/macos-ptt/launch.sh --check
+          '

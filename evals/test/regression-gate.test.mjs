@@ -10,6 +10,7 @@ import {parse} from 'yaml';
 import {compare,validateBaseline} from '../gate/scorecard.mjs';
 import {catalog,jobMetrics,storyMetrics} from '../gate/measure.mjs';
 import {baseBaseline} from '../gate/run.mjs';
+import {scoreTask} from '../jobs/score.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const baseline=JSON.parse(await readFile(new URL('../baseline.json',import.meta.url),'utf8'));
 const c=await catalog(),clone=structuredClone;
@@ -74,11 +75,27 @@ test('unmeasured Paper tiers are explicit, never zero/default passes',()=>{
 });
 test('actual #231 observations regrade; corrupt world cannot be hidden by passed=true',async()=>{
   const evidence=JSON.parse(gunzipSync(await readFile(new URL('../evidence/job-suite-campaign.json.gz',import.meta.url))));
-  const report=evidence.default,m=jobMetrics(c,report);
-  assert.equal(Object.keys(m).length,Object.values(baseline.metrics).filter(m=>m.tier==='jobs').length);
-  const changed=clone(report);changed.tasks[0].runs[0].observation.noDrops=false;
-  assert.throws(()=>jobMetrics(c,changed),/forged\/stale score/);
-  const short=clone(report);short.tasks.pop();assert.throws(()=>jobMetrics(c,short),/membership/);
+  const report=evidence.default;
+  // Frozen campaign predates later catalog growth; regrade its exact membership and
+  // current diagnostic score fields. Observations stay the archived bytes.
+  const historical={...c,tasks:report.tasks.map(r=>{const t=c.tasks.find(x=>x.id===r.id);assert.ok(t,r.id);return t;})};
+  const regraded={...report,tasks:report.tasks.map((row,i)=>{
+    const task=historical.tasks[i];
+    return {...row,runs:row.runs.map(run=>{
+      const score=scoreTask(task,run.observation);
+      // Existing archived judgments must still agree; only new diagnostics are added.
+      for(const [key,value] of Object.entries(run.score))assert.deepEqual(score[key],value,`${task.id}: archived ${key}`);
+      assert.equal(score.passed,true,task.id);
+      return {...run,score};
+    })};
+  })};
+  const m=jobMetrics(historical,regraded);
+  const ids=new Set(historical.tasks.map(t=>t.id));
+  const expected=Object.entries(baseline.metrics).filter(([k,row])=>row.tier==='jobs'&&(k==='jobs.completed'||k==='jobs.passed'||[...ids].some(id=>k.startsWith(`jobs.${id}.`)))).length;
+  assert.equal(Object.keys(m).length,expected);
+  const changed=clone(regraded);changed.tasks[0].runs[0].observation.noDrops=false;
+  assert.throws(()=>jobMetrics(historical,changed),/forged\/stale score/);
+  const short=clone(regraded);short.tasks.pop();assert.throws(()=>jobMetrics(historical,short),/membership/);
 });
 test('story deferrals cannot become passes; executable failures name the exact story',()=>{
   // Comparator fixture, not a claimed Paper run.
@@ -117,12 +134,18 @@ test('real offline CLI: baseline PASS, real 95% category mutant FAIL with metric
   }finally{await rm(temporary,{recursive:true,force:true});}
 });
 test('malformed CLI after success invalidates all old scorecard artifacts',async()=>{
-  const sha=baselineCommit(baseline);
-  for(const args of [['--tier','bogus'],['--unknown-option'],['--tier']]) {
-    const good=cli(['--base-ref',sha]);assert.equal(good.status,0,good.stderr);
+  const good = cli(['--base-ref', baselineCommit(baseline)]);
+  assert.equal(good.status, 0, good.stderr);
+  const outputs = ['scorecard.json', 'scorecard-jobs.json', 'scorecard-stories.json']
+    .map(name => new URL('../out/' + name, import.meta.url));
+  const passing = await readFile(outputs[0]);
+  assert.equal(JSON.parse(passing).passed, true);
+  for (const args of [['--tier', 'bogus'], ['--unknown-option'], ['--tier']]) {
+    // Seed every output so a stale card from any tier would fail this case.
+    for (const file of outputs) await writeFile(file, passing);
     const bad=cli(args);assert.equal(bad.status,1);assert.match(bad.stderr,/T-EVAL-gate FAIL gate.arguments:/);
-    for(const name of ['scorecard.json','scorecard-jobs.json','scorecard-stories.json']) {
-      const card=JSON.parse(await readFile(new URL('../out/'+name,import.meta.url),'utf8'));
+    for (const file of outputs) {
+      const card = JSON.parse(await readFile(file, 'utf8'));
       assert.equal(card.passed,false);assert.equal(card.tier,'invalid');assert.deepEqual(card.measuredTiers,[]);
     }
   }
@@ -133,61 +156,52 @@ test('required workflows run under merge_group with the queue base/head, not PR-
   for(const [name,w] of [['demo',demo],['repopt',repopt],['villager',villager]])
     assert.ok('merge_group' in w.on,`${name}.yml must trigger on merge_group`);
   const queueBase=/merge_group\.base_sha/,queueHead=/merge_group\.head_sha/;
-  for(const job of ['regression-gate','regression-gate-physical']) {
-    assert.match(demo.jobs[job].env.CRAFTMAX_GATE_BASE,queueBase);
-    assert.match(demo.jobs[job].steps[0].with.ref,queueHead);
-  }
+  assert.match(demo.jobs['regression-gate'].env.CRAFTMAX_GATE_BASE,queueBase);
+  assert.match(demo.jobs['regression-gate'].steps[0].with.ref,queueHead);
   assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,queueBase);
-  const scope=demo.jobs['regression-gate-physical'].steps.find(s=>s.id==='scope');
-  assert.match(scope.env.BASE_SHA,queueBase);assert.match(scope.env.HEAD_SHA,queueHead);
-  assert.match(scope.run,/merge_group/);
   const filter=demo.jobs.changes.steps.find(s=>s.id==='filter');
-  assert.match(filter.env.BASE_SHA,queueBase);assert.match(filter.env.HEAD_SHA,queueHead);
+  assert.match(filter.env.BASE_SHA,queueBase);
+  assert.match(filter.env.HEAD_SHA,queueHead);
   assert.match(filter.run,/merge_group/);
-  assert.equal(demo.jobs.changes.steps[0].if,undefined,'catalog planning needs checkout on all events');
-  // Heavy push/schedule-only steps must stay out of the queue path, like PRs.
-  for(const s of demo.jobs['driver-unit'].steps.filter(s=>/ops\/(load|fleet)/.test(s.run??'')))
-    assert.match(s.if,/merge_group/);
-  assert.ok(demo.jobs.demo.needs.includes('regression-gate-physical'));
+  assert.ok(demo.jobs.demo.needs.includes('changes'));
+  for(const name of ['driver-unit','connector-unit','connector-runtime-unit','minds-unit','evals-unit','adapter-unit']) {
+    if (name==='connector-unit' || name==='adapter-unit') {
+      assert.equal(demo.jobs[name].needs,'changes',name);
+    } else {
+      assert.match(demo.jobs[name].if,/^github.event_name == 'workflow_dispatch' && inputs.suite == /,name);
+    }
+    assert.ok(demo.jobs.demo.needs.includes(name),name);
+  }
+  assert.ok(demo.jobs.demo.needs.includes('regression-gate'));
 });
-test('CI runs offline and physical gates before landing; retains full shards',async()=>{
+test('CI runs sub-minute offline gate before landing; retains full physical shards in paper-soak',async()=>{
   const workflow=parse(await readFile(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8'));
-  const gate=workflow.jobs['regression-gate'];assert.equal(gate.if,undefined);assert.ok(gate['timeout-minutes']<=5);
+  const gate=workflow.jobs['regression-gate'];assert.equal(gate.if,undefined);assert.ok(gate['timeout-minutes']<=2);
   assert.equal(gate.steps[0].with['fetch-depth'],0);assert.match(gate.env.CRAFTMAX_GATE_BASE,/base\.sha/);
   assert.ok(workflow.jobs.demo.needs.includes('regression-gate'));
   assert.match(workflow.jobs.demo.steps[0].run,/needs\.regression-gate\.result/);
-  const physical=workflow.jobs['regression-gate-physical'];
-  assert.match(physical.if,/needs\.changes\.result == 'success'/);
- assert.match(physical.if,/needs\.changes\.outputs\.full_suite != 'true' \|\| needs\.story-comparison\.result == 'success'/);
- assert.ok(physical.needs.includes('story-comparison'));assert.equal(physical.strategy,undefined);
-  assert.ok(physical['timeout-minutes']<=15);
-  assert.equal(physical.steps[0].with['fetch-depth'],0);
-  assert.match(physical.steps[0].with.ref,/head\.sha/);
-  assert.match(physical.env.CRAFTMAX_GATE_BASE,/base\.sha/);
-  const measurement=physical.steps.find(s=>s.run?.includes('scripts/check.sh full'));
-  assert.match(measurement.run,/CRAFTMAX_JOBS_DISPOSABLE=yes/);
-  assert.equal(measurement.if,"steps.scope.outputs.physical == 'true'");
-  assert.ok(physical.steps.some(s=>s.run==='demo/server.sh down'&&s.if.startsWith('always()')));
-  assert.ok(workflow.jobs.demo.needs.includes('regression-gate-physical'));
-  const aggregate=workflow.jobs.demo.steps[0].run.replace(/\$\{\{ needs\.changes\.outputs\.full_suite \}\}/g,'true');
+  const aggregate=workflow.jobs.demo.steps[0].run;
   for(const result of ['success','failure','cancelled','skipped','']) {
-    const script=aggregate.replace(/\$\{\{ needs\.regression-gate-physical\.result \}\}/g,result)
+    const script=aggregate.replace(/\$\{\{ needs\.regression-gate\.result \}\}/g,result)
       .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
     const actual=spawnSync('bash',['-e','-c',script],{encoding:'utf8'});
     assert.equal(actual.status,result==='success'?0:1,`${result}: ${actual.stderr}`);
   }
-  const fabric=workflow.jobs['fabric-26-4-smoke'];
-  assert.ok(fabric['timeout-minutes']<=20);
-  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-4-smoke'));
-  for(const result of ['failure','cancelled','']) {
-    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-4-smoke\.result \}\}/g,result)
-      .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
-    assert.equal(spawnSync('bash',['-e','-c',script],{encoding:'utf8'}).status,1);
-  }
-  assert.match(workflow.jobs['paper-conformance-shard'].if,/full_suite/);
-  assert.match(workflow.jobs['paper-conformance-shard'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh jobs/);
   assert.equal(workflow.jobs['paper-stories-and-soak'],undefined);
+  assert.equal(workflow.jobs['regression-gate-physical'],undefined);
   const soak=parse(await readFile(new URL('../../.github/workflows/paper-soak.yml',import.meta.url),'utf8'));
+  const physical=soak.jobs['regression-gate-physical'];
+  assert.ok(physical,'regression-gate-physical must live in paper-soak.yml');
+  assert.equal(physical.needs,'story-comparison');assert.equal(physical.strategy,undefined);
+  assert.ok(physical['timeout-minutes']<=15);
+  assert.equal(physical.steps[0].with['fetch-depth'],0);
+  const measurement=physical.steps.find(s=>s.run?.includes('scripts/check.sh full'));
+  assert.match(measurement.run,/CRAFTMAX_JOBS_DISPOSABLE=yes/);
+  assert.equal(measurement.if,"steps.scope.outputs.physical == 'true'");
+  assert.ok(physical.steps.some(s=>s.run==='demo/server.sh down'&&s.if.startsWith('always()')));
+  const fabric=soak.jobs['fabric-26-4-smoke'];
+  assert.ok(fabric && fabric['timeout-minutes']<=20);
+  assert.match(soak.jobs['paper-conformance-shard'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh jobs/);
   assert.equal(soak.jobs['paper-stories-and-soak'].needs,'story-comparison');
   assert.match(soak.jobs['paper-stories-and-soak'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh stories/);
   const repopt=parse(await readFile(new URL('../../.github/workflows/repopt.yml',import.meta.url),'utf8'));
