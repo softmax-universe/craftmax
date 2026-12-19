@@ -206,7 +206,11 @@ fn select_changed(entries: Vec<Value>) -> Vec<Value> {
         *flag = true;
         kept += 1;
     }
-    entries.into_iter().zip(keep).filter_map(|(e, k)| k.then_some(e)).collect()
+    entries
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(e, k)| k.then_some(e))
+        .collect()
 }
 
 /// Fold a completed step's receipt-backed changes into the program-wide sample.
@@ -735,7 +739,7 @@ fn slice_clear_area_parcels_with_cap(
     Ok(parcels)
 }
 
-pub(super) async fn run(
+pub(crate) async fn run(
     program_name: &str,
     action: &Value,
     program: &Value,
@@ -767,28 +771,32 @@ pub(super) async fn run(
                         json!({"completed_steps": 0}),
                     );
                 };
+                let start = steps.len();
                 match op {
-                    "mc.clear_area" => match slice_clear_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
+                    "mc.clear_area" | "mc.fill_area" => {
+                        let parcels = if op == "mc.clear_area" {
+                            slice_clear_area_parcels(args)
+                        } else {
+                            slice_fill_area_parcels(args)
+                        };
+                        match parcels {
+                            Ok(parcels) => steps.extend(parcels),
+                            Err(code) => {
+                                return actor_outcome(
+                                    "rejected",
+                                    Some(code),
+                                    json!({"completed_steps": 0}),
+                                );
+                            }
                         }
-                    },
-                    "mc.fill_area" => match slice_fill_area_parcels(args) {
-                        Ok(parcels) => steps.extend(parcels),
-                        Err(code) => {
-                            return actor_outcome(
-                                "rejected",
-                                Some(code),
-                                json!({"completed_steps": 0}),
-                            );
-                        }
-                    },
+                    }
                     _ => steps.push((op.to_string(), args.clone())),
+                }
+                // Every parcel and approach retry belongs to its original plan step.
+                if let Some(part) = step["part_id"].as_str() {
+                    for (_, args) in &mut steps[start..] {
+                        args["_undo_part"] = json!(part);
+                    }
                 }
                 if steps.len() > MAX_BUILD_PARCELS {
                     return actor_outcome(

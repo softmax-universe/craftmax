@@ -2,6 +2,9 @@
 //! authority are granted to this conversational completion.
 use super::*;
 
+/// Intent-only acknowledgement used when Fast routes a fresh request to Slow without speaking.
+const FALLBACK_ACK: &str = "On it.";
+
 pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observation: &Option<String>) -> Result<(), HostError> {
     let id = ctx.next_id()?;
     let prompt = json!({
@@ -88,8 +91,13 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, e: &Event
     {
         // Fast intentionally chose silence for a follow-up/confirmation; Slow must not add a stale preamble.
         job.concierge_reply = Some(String::new());
+    } else {
+        // A fresh request must never be silent, and relying on Slow to acknowledge alongside its
+        // first action can miss the 8 s first-reply budget (#1126, #1095). When Fast returned a
+        // null acknowledgement for a fresh plan request, speak a neutral intent-only ack now.
+        say(ctx, FALLBACK_ACK, &job.correlation)?;
+        job.concierge_reply = Some(FALLBACK_ACK.into());
+        job.last_reply = Some(FALLBACK_ACK.into());
     }
-    // A fresh request must never be silent: leave `concierge_reply` unset so
-    // Slow acknowledges alongside its first action (first-reply latency budget, #1095).
     Ok(route == Some("answer"))
 }

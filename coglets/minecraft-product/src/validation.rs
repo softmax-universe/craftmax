@@ -23,6 +23,11 @@ where D: serde::Deserializer<'de> {
     }
 }
 
+/// Ops that can remove or replace blocks, so an earlier `occupied` refusal may no longer hold.
+fn clears_cells(op: &str) -> bool {
+    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
@@ -123,6 +128,29 @@ fn calls(
     }
     // A live world flight is intervening work for look-ahead planning.
     if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
+    // Placements the adapter already refused as `occupied`. Replaying the identical cell cannot
+    // succeed, so the planner must report the obstruction or choose another target instead.
+    // Any later world-changing work may have cleared the cell, so it forgets the refusals.
+    let mut occupied: Vec<Value> = Vec::new();
+    // Placements the adapter aborted as `interrupted` (#1190). The Fast Loop bans an identical
+    // action after one surprise and answers a replay with an opaque `SetAside`, so the planner
+    // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
+    // replay up front with actionable feedback instead.
+    let mut interrupted: Vec<Value> = Vec::new();
+    for raw in &job.receipts {
+        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
+        let (op, result) = (receipt["op"].as_str().unwrap_or(""), &receipt["outcome"]["result"]);
+        if receipt["superseded"] == true { continue; }
+        if op == "mc.place" && result["status"] == "rejected" && result["code"] == "occupied" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                occupied.push(args);
+            }
+        } else if op == "mc.place" && result["status"] == "failed" && result["code"] == "interrupted" {
+            if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                interrupted.push(args);
+            }
+        } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
+    }
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
@@ -142,6 +170,13 @@ fn calls(
             if call.0 == "mc.follow" && building {
                 return Err("follow_superseded_by_build: continue the active build; only a new owner follow request may replace it".into());
             }
+            if call.0 == "mc.place" && occupied.contains(&call.1) {
+                return Err("repeated_occupied_place: the adapter already rejected this exact placement as occupied; do not resend it. Query clearance and place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if call.0 == "mc.place" && interrupted.contains(&call.1) {
+                return Err("repeated_interrupted_place: the adapter interrupted this exact placement and the fast policy will not replay it. Query the target and reach, place at a different cell, or report the obstruction with action null and disposition needs_help".into());
+            }
+            if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
             if call.0 == "mc.query" {
                 if fresh_queries.contains(&call.1) {
@@ -213,14 +248,52 @@ fn fountain_window(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), Str
             (looking_at {gx},{gy},{gz}; outer window cells must stay empty for independent clearance checks); re-plan a smaller fountain anchored at looking_at",
             ax.min(bx), ax.max(bx), ay.min(by), ay.max(by), az.min(bz), az.max(bz), x.0, x.1, y.0, y.1, z.0, z.1))
     };
+    // #1156: basin water (basin floor + 1 = gaze_y + 2) must never be placed before a
+    // solid rim at that layer is confirmed, or it spreads over the floor edge, floods
+    // outward and reaches the audit window's outer face. A rim step earlier in the same
+    // ordered plan counts (Actor receipt barriers sequence it); otherwise a done receipt
+    // for a rim placement is required.
+    let mut rim = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter(|row| receipts::receipt_done(row))
+        .any(|row| {
+            let args: Value = row["args_json"].as_str().and_then(|a| serde_json::from_str(a).ok()).unwrap_or(Value::Null);
+            match row["op"].as_str() {
+                Some("actor.assign_program") => args["params"]["steps"].as_array().into_iter().flatten()
+                    .any(|st| fountain_rim_step(st["op"].as_str().unwrap_or(""), &st["args"], gy)),
+                Some(op) => fountain_rim_step(op, &args, gy),
+                None => false,
+            }
+        });
+    let mut ordered: Vec<(&str, &Value)> = Vec::new();
     for (op, args) in calls {
         if *op == "actor.assign_program" {
             for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                check(step["op"].as_str().unwrap_or(""), &step["args"])?;
+                ordered.push((step["op"].as_str().unwrap_or(""), &step["args"]));
             }
-        } else { check(op, args)?; }
+        } else { ordered.push((op, args)); }
+    }
+    for (op, args) in ordered {
+        check(op, args)?;
+        if fountain_rim_step(op, args, gy) { rim = true; }
+        let water = args["block"].as_str() == Some("minecraft:water");
+        if water && matches!(op, "mc.place" | "mc.fill_area") && !rim {
+            let (ay, by) = (args["y"].as_i64().unwrap_or(gy + 2), args["y2"].as_i64().or(args["y"].as_i64()).unwrap_or(gy + 2));
+            if ay.min(by) <= gy + 2 {
+                return Err(format!("fountain_water_before_sealed_rim: {op} places basin water at y {} before any receipt-confirmed solid rim at y {} (looking_at.y {gy} + 2); \
+                    unsealed water spills over the basin edge and floods out to the audit window's outer face (\"build exceeds audit clearance\"). Build and receipt-confirm the closed stone rim first, then fill the water",
+                    ay.min(by), gy + 2));
+            }
+        }
     }
     Ok(())
+}
+/// A solid, non-water placement whose volume covers the rim layer (basin floor + 1).
+fn fountain_rim_step(op: &str, a: &Value, gy: i64) -> bool {
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint") { return false; }
+    if matches!(a["block"].as_str(), None | Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air" | "minecraft:water")) { return false; }
+    let Some(ay) = a["y"].as_i64() else { return false; };
+    let by = if op == "mc.blueprint" { ay + a["size"]["y"].as_i64().unwrap_or(1) - 1 } else { a["y2"].as_i64().unwrap_or(ay) };
+    ay.min(by) <= gy + 2 && ay.max(by) >= gy + 2
 }
 fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };

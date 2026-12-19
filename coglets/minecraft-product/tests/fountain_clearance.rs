@@ -138,3 +138,30 @@ fn fountain_floor_on_the_first_layer_above_ground_still_dispatches() {
         fill(299, 78, 11, 299, 78, 11, "minecraft:stone_bricks")]));
     assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "floor at gaze y + 1 must dispatch");
 }
+
+// #1156: the live run put basin water at gaze_y+2 (y 78) before any receipt-confirmed rim;
+// the unsealed water spread across the floor edge to the audit window's outer face
+// ("build exceeds audit clearance"). Water at the basin layer needs a rim first.
+#[test]
+fn fountain_basin_water_before_a_sealed_rim_is_rejected_before_dispatch() {
+    let water = |x, x2| fill(x, 78, 11, x2, 78, 11, "minecraft:water");
+    for steps in [json!([water(300, 301)]),
+        json!([fill(296, 77, 8, 302, 77, 14, "minecraft:stone_bricks"), water(300, 301)])] {
+        let mut h = MemoryHost::default();
+        let req = fountain_job(&mut h);
+        decide(&mut h, &req, steps);
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"), "unsealed water must not dispatch");
+        let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert!(prompt["plan_validation_errors"][0]["reason"].as_str().unwrap().contains("fountain_water_before_sealed_rim"), "{prompt}");
+    }
+}
+
+#[test]
+fn fountain_basin_water_after_the_rim_in_the_same_plan_still_dispatches() {
+    let mut h = MemoryHost::default();
+    let req = fountain_job(&mut h);
+    decide(&mut h, &req, json!([fill(296, 77, 8, 302, 77, 14, "minecraft:stone_bricks"),
+        fill(296, 78, 8, 302, 78, 8, "minecraft:stone_bricks"),
+        fill(300, 78, 11, 301, 78, 11, "minecraft:water")]));
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"), "rim then water must dispatch");
+}

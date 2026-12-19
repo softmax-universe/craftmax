@@ -115,6 +115,8 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
@@ -141,6 +143,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
             "confirmed_blocks":crate::requirements::confirmed_blocks(&v),
             "construction_changed":crate::status::constructed(&v),
+            "tree_invalidated":crate::status::tree_invalidated(&v),
             "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
         if v["op"] == "actor.assign_program" {
             row["tree_geometry"] = crate::status::tree_projection(&v);

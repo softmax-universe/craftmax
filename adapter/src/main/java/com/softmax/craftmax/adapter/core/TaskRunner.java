@@ -217,7 +217,7 @@ public final class TaskRunner {
             if (reflex == null) { suspendedAt = now; owner++; body.stopNavigation(); }
             reflex = hit;
             if (task != null && task.paused + Math.max(0, now - Math.max(suspendedAt, task.created)) >= 12000) {
-                finish("failed", "interrupted"); // bounded act suspension; idle self-preservation continues
+                finish("failed", "interrupted", "reflex_suspension:" + hit); // bounded act suspension; idle self-preservation continues
             }
             long token = owner;
             body.reflexStep(hit, now, () -> owner == token && reflex != null && body.workRefusal() == null && owner == token);
@@ -378,11 +378,8 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            // FlightStepper's retry budget is ticks, not elapsed time. Catch-up ticks
-            // may exhaust it before three monotonic seconds; only the clock gate above
-            // may publish stuck. Retry navigation without inventing elapsed time.
-            // A stuck notification is not a result. Retry in case the obstruction is removed.
-            t.flight = null;
+            // Exhausted flight search is terminal, independently of the clock-based stuck notification.
+            finish("failed", "no_path");
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }
@@ -430,7 +427,9 @@ public final class TaskRunner {
         if (task != null) finish("cancelled", code);
         else if (wasReflex) body.stopNavigation();
     }
-    private void finish(String status, String code) {
+    private void finish(String status, String code) { finish(status, code, ""); }
+    /** The note names the cause so identical wire codes stay distinguishable in receipts. */
+    private void finish(String status, String code, String note) {
         Task t = task; task = null; owner++;
         body.stopNavigation();
         if (t.blocks != null) t.blocks.cancel();
@@ -438,6 +437,6 @@ public final class TaskRunner {
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
         if (t.recipe != null) t.recipe.cancel();
-        t.done.accept(new Result(status, code, "", t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+        t.done.accept(new Result(status, code, note, t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
     }
 }
