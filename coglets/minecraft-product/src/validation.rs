@@ -23,13 +23,24 @@ where D: serde::Deserializer<'de> {
     }
 }
 
+/// Accepts `args_json` as an encoded JSON string (legacy) or a plain JSON object (re-serialized).
+pub(crate) fn deserialize_args_json<'de, D>(deserializer: D) -> Result<String, D::Error>
+where D: serde::Deserializer<'de> {
+    use serde::de::Error;
+    match Value::deserialize(deserializer)? {
+        Value::String(s) => Ok(s),
+        Value::Object(m) => Ok(Value::Object(m).to_string()),
+        _ => Err(D::Error::custom("Step.args_json: expected a JSON object or a string containing an encoded JSON object")),
+    }
+}
+
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
         let action = &value["action"];
-        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string()) {
-            "; put actions at the Decision root (action:null); top-level action.args_json must be a JSON-encoded string, not an object"
+        let hint = if action.get("actions").is_some() || action.get("args_json").is_some_and(|v| !v.is_string() && !v.is_object()) {
+            "; put actions at the Decision root (action:null); action.args_json must be a JSON object or a JSON-encoded string"
         } else { "" };
         format!("Decision: {}{hint}", clip_chars(&e.to_string(), 300))
     })?;
