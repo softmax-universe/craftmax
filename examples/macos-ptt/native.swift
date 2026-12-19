@@ -46,6 +46,17 @@ func allowedFrontmost() -> Bool {
         allowedNames.contains((app.executableURL?.lastPathComponent ?? "").lowercased())
 }
 
+// Softmax.app owns Right Option while it runs; V is never affected.
+let softmaxBundle = "com.softmax.app"
+func softmaxRunning() -> Bool {
+    NSRunningApplication.runningApplications(withBundleIdentifier: softmaxBundle).contains {
+        !$0.isTerminated && Darwin.kill($0.processIdentifier, 0) == 0
+    }
+}
+func canCapture(key: CGKeyCode, running: @autoclosure () -> Bool = softmaxRunning()) -> Bool {
+    key != 61 || !running()
+}
+
 // All playback state lives on the main run loop alongside key/focus fencing.
 // PCM is raw signed 16-bit little-endian mono, converted to engine float buffers.
 final class PCMOutput {
@@ -150,7 +161,7 @@ final class Driver: NSObject {
     func playback(_ value: [String: Any]) {
         guard let type = value["type"] as? String, let id = value["id"] as? Int else { return }
         if type == "pcm.stop" { if output.id == id { output.stop() }; return }
-        guard active, !held, allowedFrontmost() else {
+        guard active, !held, allowedFrontmost(), canCapture(key: key) else {
             output.stop(); emit(["type": "pcm.error", "id": id]); return
         }
         if type == "pcm.start" {
@@ -165,7 +176,12 @@ final class Driver: NSObject {
     }
     var timer: Timer?
     var tap: CFMachPort?
-    var observer: NSObjectProtocol?
+    var observers: [NSObjectProtocol] = []
+    var lastBanner = ""
+    func banner(_ text: String) {
+        guard text != lastBanner else { return }
+        lastBanner = text; diagnostic(text)
+    }
     var poll: Timer?
     var engine: AVAudioEngine?
     let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
@@ -176,12 +192,14 @@ final class Driver: NSObject {
         sound.play() // asynchronous; never wait for playback
     }
     func focus() {
-        let now = allowedFrontmost()
+        let now = allowedFrontmost() && canCapture(key: key)
         if now != active {
             active = now
             fencePlayback()
             emit(["type": "focus", "active": now, "gate": playbackGate])
-            diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
+            if now { banner("Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk.") }
+            else if allowedFrontmost() { banner("Softmax.app is running; yielding Right Option to it.") }
+            else { banner("Minecraft unfocused.") }
             if !now { resetGesture(); finish(send: false) }
         }
     }
@@ -194,6 +212,7 @@ final class Driver: NSObject {
             shutdown(1)
         }
         guard event.getIntegerValueField(.keyboardEventKeycode) == Int64(key) else { return }
+        guard canCapture(key: key) else { focus(); return }
         let down: Bool
         if key == 61 {
             guard type == .flagsChanged else { return }
@@ -233,7 +252,7 @@ final class Driver: NSObject {
             finish(send: false)
             // Delay only the potential second tap. A longer hold is still PTT.
             gestureTimer = Timer.scheduledTimer(withTimeInterval: OptionGesture.tapSeconds, repeats: false) { [weak self] _ in
-                guard let self = self, self.held, self.active else { return }
+                guard let self = self, self.held, self.active, canCapture(key: self.key) else { return }
                 // Release HID time decides tap vs hold even if this timer ran first.
                 self.start(pressedAt: Int64((Date().timeIntervalSince1970 * 1000).rounded()))
             }
@@ -293,7 +312,7 @@ final class Driver: NSObject {
         try audioEngine.start()
     }
     func start(pressedAt: Int64) {
-        guard allowedFrontmost() else { return }
+        guard allowedFrontmost(), canCapture(key: key) else { return }
         fencePlayback()
         finish(send: false)
         sequence += 1
@@ -333,7 +352,8 @@ final class Driver: NSObject {
             emit(["type": "start", "id": id, "gate": playbackGate, "format": "pcm16", "rate": 24000, "t_ptt_press": pressedAt])
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
-                self?.finish(send: allowedFrontmost())
+                guard let self = self else { return }
+                self.finish(send: allowedFrontmost() && canCapture(key: self.key))
             }
         } catch {
             diagnostic("Microphone recording failed; turn discarded.")
@@ -344,7 +364,7 @@ final class Driver: NSObject {
         timer?.invalidate(); timer = nil
         clearConfigObserver()
         guard let id = capturing else { return }
-        if !send || !allowedFrontmost() {
+        if !send || !allowedFrontmost() || !canCapture(key: key) {
             capturing = nil; ending = false
             if let current = engine { current.stop(); current.inputNode.removeTap(onBus: 0); engine = nil }
             emit(["type": "cancel", "id": id]); return
@@ -366,7 +386,8 @@ final class Driver: NSObject {
         fencePlayback()
         finish(send: false)
         poll?.invalidate(); poll = nil
-        if let observer = observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        observers.removeAll()
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }
         // Cleanup precedes termination of any AppKit run loop.
         if code == 0 { NSApp?.terminate(nil) }
@@ -407,10 +428,13 @@ final class Driver: NSObject {
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0), .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        active = allowedFrontmost()
+        active = allowedFrontmost() && canCapture(key: key)
         emit(["type": "focus", "active": active, "gate": playbackGate])
-        observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
-            object: nil, queue: .main) { [weak self] _ in self?.focus() }
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
+                     NSWorkspace.didTerminateApplicationNotification] {
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name,
+                object: nil, queue: .main) { [weak self] _ in self?.focus() })
+        }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
         diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 120 seconds).")
         RunLoop.main.run()
@@ -454,6 +478,12 @@ if CommandLine.arguments.contains("--check-gestures") {
     _ = g.press(0); _ = g.release(0.1); g = OptionGesture() // blur
     assert(!g.press(0.2)); assert(!g.release(0.3).cycle)
     diagnostic("Option gesture boundary checks passed (no device access).")
+    exit(0)
+}
+if CommandLine.arguments.contains("--check-yield") {
+    assert(!canCapture(key: 61, running: true)); assert(canCapture(key: 61, running: false))
+    assert(canCapture(key: 9, running: true)) // V is unaffected
+    diagnostic("Softmax yield checks passed (no device access).")
     exit(0)
 }
 if CommandLine.arguments.contains("--check-pipe") {

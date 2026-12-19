@@ -92,3 +92,20 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
     } finally {clearTimeout(watchdog);}
   }
 });
+
+test('native Softmax yield check keeps Right Option off while V stays available',{
+  skip:process.platform!=='darwin',timeout:60000
+},async t=>{
+  const cwd=fileURLToPath(new URL('..',import.meta.url));
+  const dir=await mkdtemp(join(tmpdir(),'cptt-yield-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const path=join(dir,'craftmax-ptt');
+  const compiler=spawn('swiftc',['native.swift','-o',path,'-framework','AppKit','-framework','AVFoundation',
+    '-framework','CoreGraphics','-framework','Speech','-Xlinker','-sectcreate','-Xlinker','__TEXT',
+    '-Xlinker','__info_plist','-Xlinker','Info.plist'],{cwd,stdio:['ignore','pipe','pipe']});
+  let errors='';compiler.stderr.on('data',chunk=>errors+=chunk);
+  assert.equal((await once(compiler,'close'))[0],0,errors);
+  const check=spawn(path,['--check-yield'],{stdio:['ignore','pipe','pipe']});
+  let diagnostics='';check.stderr.on('data',chunk=>diagnostics+=chunk);
+  assert.equal((await once(check,'close'))[0],0,diagnostics);
+  assert.match(diagnostics,/Softmax yield checks passed/);
+});
