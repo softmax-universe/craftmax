@@ -22,6 +22,9 @@ pub(crate) struct Telemetry {
     pub selection_epoch: u64,
     pub undo: crate::creative_undo::Ledger,
     panels: Value,
+    /// Latest Face presence snapshot and pairing; never part of the `sequence` stream.
+    pub presence: Value,
+    pub face_pairing: Value,
     sequence: u64,
     voice_attempts: std::collections::BTreeSet<String>,
     pub habits: crate::habits::Habits,
@@ -47,6 +50,8 @@ impl Telemetry {
             selection_epoch: 0,
             undo: Default::default(),
             panels: json!({"memory":[],"build-plan":[],"spend":[],"chat":[],"voice.hud":[]}),
+            presence: Value::Null,
+            face_pairing: Value::Null,
             sequence: 0,
             voice_attempts: Default::default(),
             habits: Default::default(),
@@ -324,9 +329,19 @@ impl Telemetry {
             Value::Null
         }
     }
+    fn presence_view(&self) -> Value {
+        if self.presence.is_null() { json!({"face_present":false}) } else { self.presence.clone() }
+    }
+    pub fn cogent_chat_text(&self, id: &str) -> Result<Option<String>> {
+        use rusqlite::OptionalExtension;
+        self.db
+            .query_row("SELECT text FROM chat WHERE id = ?1 AND role = 'cogent' LIMIT 1", [id], |r| r.get(0))
+            .optional()
+            .map_err(|e| e.to_string())
+    }
     pub fn snapshot(&self) -> Value {
         json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
-            "creative_undo":self.undo_view(),"sequence":self.sequence,"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
+            "creative_undo":self.undo_view(),"sequence":self.sequence,"presence":self.presence_view(),"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
     }
     pub fn trace(
         &mut self,
@@ -449,7 +464,7 @@ impl Telemetry {
             "selected_body":if self.connected {self.selected.clone()}else{Value::Null},
             "memory":{"world":{"builds":builds}},
             "native":{"factory":{"tasks":self.factory_tasks()}},
-            "habits":self.habits.summary()}),
+            "habits":self.habits.summary(),"presence":self.presence_view(),"face_pairing":self.face_pairing}),
         )
     }
 }

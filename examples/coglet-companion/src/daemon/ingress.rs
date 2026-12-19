@@ -533,3 +533,32 @@ pub(super) async fn chat(
         Err(e) => super::response(Err(e)),
     }
 }
+
+pub(super) async fn overview(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.overview())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => super::response(Err(e)),
+    }
+}
+pub(super) async fn trace(State(api): State<Api>, headers: HeaderMap) -> Response {
+    if !super::authorized(&headers, &api) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match api
+        .telemetry
+        .lock()
+        .map_err(|_| "inspection poisoned".to_string())
+        .and_then(|t| t.traces())
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => super::response(Err(e)),
+    }
+}
