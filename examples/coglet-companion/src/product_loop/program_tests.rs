@@ -108,6 +108,12 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
         assert_eq!(outcome["result"]["status"], "done");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 5);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 11);
+        let ev = &outcome["result"]["evidence"];
+        assert_eq!(ev["removed_cells"], 3);
+        assert_eq!(ev["removals"][0], json!({"step":2,"op":"mc.dig",
+            "args":{"x":2,"y":77,"z":1},"removed_cells":1}));
+        assert_eq!(ev["removals"][2]["removed_cells"], 0);
+        assert!(outcome.to_string().len() < 1024);
         let changed = outcome["result"]["evidence"]["changed"].as_array().unwrap();
         assert_eq!(changed.len(), 2, "digging must never count as construction");
         assert_eq!(changed[0]["to"], "minecraft:oak_log");
@@ -185,6 +191,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
         assert_eq!(outcome["result"]["status"], "timed_out");
         assert_eq!(outcome["result"]["code"], "deadline");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 1);
+        assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
         assert_eq!(outcome["result"]["evidence"]["failed_step"], 1);
         assert_eq!(outcome["result"]["evidence"]["total_steps"], 3);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
@@ -718,4 +725,16 @@ fn bound_actor_outcome_evicts_duplicates_and_note_before_unique_materials() {
     for to in ["minecraft:stone", "minecraft:glass"] {
         assert_eq!(kept.iter().filter(|c| c["to"] == to).count(), 1, "{to}");
     }
+}
+
+#[test]
+fn oversized_removal_evidence_is_evicted_as_a_unit() {
+    let parcel = json!({"step":0,"op":"mc.clear_area","args":{"x":0,"x2":95,
+        "y":81,"y2":81,"z":0,"z2":0,"floor_y":80},"removed_cells":1});
+    let outcome = actor_outcome("timed_out", Some("deadline"), json!({
+        "completed_plan_steps":1,"removed_cells":12,"removals":vec![parcel; 12]
+    }));
+    assert!(outcome.to_string().len() < 1024);
+    assert_eq!(outcome["result"]["evidence"]["completed_plan_steps"], 1);
+    assert_eq!(outcome["result"]["evidence"].get("removals"), Some(&Value::Null));
 }
