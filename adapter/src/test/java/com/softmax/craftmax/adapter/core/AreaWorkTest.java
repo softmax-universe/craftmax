@@ -486,4 +486,19 @@ class AreaWorkTest {
         assertEquals(0,w.count);assertEquals("area_cleared",w.results.getLast().code());
         assertEquals("not_in_claim",((Map<?,?>)((List<?>)w.results.getLast().evidence().get("skipped")).getFirst()).get("code"));
     }
+    @Test void fillOverMatchingBlockIsIdempotentAlreadyPlacedButDifferentBlockStaysOccupied(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+        w.submit(action("mc.fill_area",args));w.tick(10);
+        assertEquals(0,w.count);assertEquals(1,w.results.size());
+        var skipped=(List<?>)w.results.getFirst().evidence().get("skipped");
+        assertEquals(2,skipped.size());
+        var codes=new HashMap<Object,Object>();
+        for(Object o:skipped){var m=(Map<?,?>)o;codes.put(m.get("pos"),m.get("code"));}
+        assertEquals("already_placed",codes.get(Map.of("x",0,"y",1,"z",0)));
+        assertEquals("occupied",codes.get(Map.of("x",1,"y",1,"z",0)));
+        assertEquals(0,w.results.getFirst().evidence().get("completed"));
+    }
 }

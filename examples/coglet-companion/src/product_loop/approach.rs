@@ -33,8 +33,12 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
             || (evidence["changed"].is_array() && evidence["completed"].is_u64()))
         && evidence.get("skipped").is_none_or(|skipped| {
             skipped.as_array().is_some_and(|a| {
-                a.iter()
-                    .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+                a.iter().all(|cell| {
+                    matches!(
+                        cell["code"].as_str(),
+                        Some("already_air" | "already_placed" | "filtered")
+                    )
+                })
             })
         })
 }
@@ -59,8 +63,12 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
         .is_none_or(|c| c.as_u64() == Some(0));
     let no_skips = evidence.get("skipped").is_none_or(|s| {
         s.as_array().is_some_and(|a| {
-            a.iter()
-                .all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered")))
+            a.iter().all(|cell| {
+                matches!(
+                    cell["code"].as_str(),
+                    Some("already_air" | "already_placed" | "filtered")
+                )
+            })
         })
     });
     if status == Some("rejected") && reach_code(code) {
@@ -323,6 +331,43 @@ impl Progress {
     }
 }
 
+/// Cardinal neighbours of a placement/dig cell, one block below it, so the
+/// helper's eye is level with (or just below) the cell. Walls of a low enclosed room are only
+/// reachable from these stances.
+fn wall_adjacent_targets(op: &str, args: &Value) -> Vec<Value> {
+    // Only wall openings (windows, doors) need this: other blocks keep the
+    // established overhead/side recovery order.
+    let opening = args["block"].as_str().is_some_and(|block| {
+        let name = block.strip_prefix("minecraft:").unwrap_or(block);
+        name.contains("glass") || name.ends_with("_door") || name.ends_with("trapdoor")
+    });
+    if op != "mc.place" || !opening {
+        return Vec::new();
+    }
+    let (Some(x), Some(y), Some(z)) = (args["x"].as_i64(), args["y"].as_i64(), args["z"].as_i64())
+    else {
+        return Vec::new();
+    };
+    if y >= 318 {
+        return Vec::new();
+    }
+    // Feet one block below (hover) and two below (standing on the floor).
+    [y.saturating_sub(2), y.saturating_sub(1)]
+        .into_iter()
+        .flat_map(|stance_y| {
+            [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)]
+                .into_iter()
+                .map(move |(dx, dz)| {
+                    json!({
+                        "x": x.saturating_add(dx).clamp(-30_000_000, 30_000_000),
+                        "y": stance_y.clamp(-64, 319),
+                        "z": z.saturating_add(dz).clamp(-30_000_000, 30_000_000), "r": 1
+                    })
+                })
+        })
+        .collect()
+}
+
 /// Interior stances beneath the centre of a single-layer `mc.fill_area` /
 /// `mc.clear_area` (a roof or ceiling), three then two cells below the layer.
 fn thin_area_interior_targets(op: &str, args: &Value) -> Vec<Value> {
@@ -467,6 +512,24 @@ async fn call_with_approach_budget(
             candidates.push(target);
         }
     }
+    // #1137: a window/door/wall cell of a low enclosed cottage. The overhead
+    // stances put the helper's eyes inside the ceiling or roof, and the
+    // two-block side stances fall inside the opposite wall, so every probe is
+    // refused `out_of_reach`. The cells orthogonally adjacent to the target,
+    // one block below it, put the eye level at the target with a clear ray.
+    // They are bounded one-second probes and run before the long flights.
+    let wall_adjacent_probes = if reach {
+        wall_adjacent_targets(op, args)
+    } else {
+        Vec::new()
+    };
+    let mut wall_adjacent_probe_count = 0;
+    for target in wall_adjacent_probes {
+        if !candidates.contains(&target) {
+            candidates.push(target);
+            wall_adjacent_probe_count += 1;
+        }
+    }
     // #1125: a flat area layer (the roof of a small enclosed cottage) has no
     // open overhead or side stance, and a blocked overhead flight spends the
     // whole recovery allowance before the interior is tried. Probe the
@@ -544,7 +607,7 @@ async fn call_with_approach_budget(
         && matches!(op, "mc.place" | "mc.dig")
         && args["y"].as_i64().is_some_and(|y| y < 318)
     {
-        candidates.len().min(6)
+        candidates.len().min(6 + wall_adjacent_probe_count)
     } else {
         thin_area_probe_count
     };

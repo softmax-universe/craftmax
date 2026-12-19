@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
+mod habit;
 mod ingress;
 mod obs_sync;
 mod pcm;
@@ -1006,7 +1007,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
             .route("/api/helper",post(ingress::helper)).route("/api/voice/hud",post(ingress::hud))
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
-            .route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/habit",post(habit::habit)).route("/api/overview",get(overview)).route("/api/trace",get(trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         println!("{}",json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION}));
         use std::io::Write;
         std::io::stdout().flush().map_err(|e| e.to_string())?;

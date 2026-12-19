@@ -487,3 +487,47 @@ fn thin_area_keeps_short_probes_for_second_interior_and_overhead_flights() {
         "{gotos:?}"
     );
 }
+
+#[test]
+fn resumed_hallway_fill_with_already_placed_skips_recovers_from_reach_interruption() {
+    // #1145: re-issuing a hallway fill over cells an earlier attempt already filled is
+    // skipped `already_placed` (idempotent resume), not `occupied`. A partial
+    // out_of_reach interruption carrying only such skips must be recovered from a
+    // reachable stance instead of failing the "enclosed connected hallway" verifier.
+    // A foreign `occupied` skip stays fatal.
+    let receipt = |skips: Value| {
+        json!({"result": {"status": "failed", "code": "interrupted", "note": "out_of_reach",
+            "evidence": {"changed": [{"pos": {"x": 395, "y": 81, "z": 8}}], "completed": 1, "skipped": skips}}})
+    };
+    let placed = json!([{"code": "already_placed", "pos": {"x": 393, "y": 81, "z": 8}}]);
+    assert!(is_recoverable_reach_refusal(
+        "mc.fill_area",
+        &receipt(placed.clone())
+    ));
+    assert!(!is_recoverable_reach_refusal(
+        "mc.fill_area",
+        &receipt(json!([{"code": "occupied", "pos": {"x": 393, "y": 81, "z": 8}}]))
+    ));
+
+    let args = json!({"x": 392, "y": 81, "z": 8, "x2": 396, "y2": 81, "z2": 8, "block": "minecraft:oak_planks"});
+    let mut fills = 0;
+    let (out, _calls) = run_creative_op_responder_with_budget(
+        "mc.fill_area",
+        json!({"x": 388, "y": 77, "z": 8}),
+        args,
+        move |req| {
+            if req["method"] == "mc.goto" {
+                return json!({"status": "done", "code": "arrived"});
+            }
+            fills += 1;
+            if fills == 1 {
+                receipt(placed.clone())["result"].clone()
+            } else {
+                json!({"status": "done", "code": "area_filled", "evidence": {"completed": 4}})
+            }
+        },
+        std::time::Duration::from_secs(15),
+        std::time::Duration::ZERO,
+    );
+    assert_eq!(out["result"]["code"], "area_filled", "{out}");
+}

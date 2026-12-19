@@ -1,9 +1,15 @@
 """Stdlib guards for CI event isolation and the native shard contract."""
+import io
 import itertools
+import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import textwrap
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / '.github/workflows'
@@ -20,30 +26,37 @@ def concurrency(workflow, event, ref, run_id='100'):
     assert expression_match
     expression = expression_match.group(1)
     # Interpret only this deliberately small expression, not arbitrary YAML/code.
-    expected = "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+    if workflow == 'factory-companion.yml':
+        expected = "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+        cancel = event == 'pull_request' or (event == 'push' and ref == 'refs/heads/main')
+        suffix = "${{ (" + expected + ") && 'superseding' || github.run_id }}"
+        replacement = 'superseding' if cancel else run_id
+    else:
+        expected = "github.event_name == 'pull_request'"
+        cancel = event == 'pull_request'
+        suffix = "${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
+        replacement = ref if cancel else run_id
     if expression != expected:
         raise AssertionError(f'Unexpected cancellation policy: {expression}')
-    cancel = event == 'pull_request' or (event == 'push' and ref == 'refs/heads/main')
-    suffix = "${{ (" + expected + ") && 'superseding' || github.run_id }}"
     if suffix not in group:
         raise AssertionError('Non-superseding runs need unique identity, including pending runs')
-    group = group.replace(suffix, 'superseding' if cancel else run_id)
+    group = group.replace(suffix, replacement)
     return group, cancel
 
 
 class WorkflowContract(unittest.TestCase):
     def test_event_table(self):
-        events = [
+        core = [
             ('pull_request', 'refs/pull/706/merge', True),
             ('pull_request', 'refs/pull/725/merge', True),
-            ('push', 'refs/heads/main', True),
-            ('push', 'refs/heads/feature', False),
             ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-706-a', False),
-            ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-725-b', False),
-            ('schedule', 'refs/heads/main', False),
             ('workflow_dispatch', 'refs/heads/main', False),
         ]
-        for workflow in ('demo.yml', 'factory-companion.yml'):
+        companion = [
+            ('push', 'refs/heads/main', True),
+            ('workflow_dispatch', 'refs/heads/main', False),
+        ]
+        for workflow, events in [('demo.yml', core), ('repopt.yml', core), ('factory-companion.yml', companion)]:
             for event, ref, expected in events:
                 with self.subTest(workflow=workflow, event=event, ref=ref):
                     group, cancel = concurrency(workflow, event, ref)
@@ -59,9 +72,12 @@ class WorkflowContract(unittest.TestCase):
                 self.assertEqual(first[0] == second[0], expected)
                 self.assertEqual(first[1], expected)
 
-    def test_native_queue_coverage_and_summary(self):
+    def test_native_post_merge_coverage_and_summary(self):
         text = (WORKFLOWS / 'factory-companion.yml').read_text()
-        self.assertIn('\n  merge_group:\n', text.split('\npermissions:')[0])
+        triggers = text.split('\npermissions:')[0]
+        self.assertIn('\n  push:\n    branches: [main]', triggers)
+        self.assertIn('\n  workflow_dispatch:', triggers)
+        self.assertNotRegex(triggers, r'(?m)^  (pull_request|pull_request_target|merge_group):')
         self.assertIn('needs: [build-companion, flightdeck-and-smoke, rust-tests]', text)
         self.assertIn('if: always()', text)
         script = text.split('      - name: Verify every factory-companion shard succeeded\n', 1)[1].split('run: |\n', 1)[1]
@@ -93,10 +109,32 @@ class WorkflowContract(unittest.TestCase):
             self.assertIn(f'examples/coglet-companion/.source/coglet/coglets/{guest}/manifest.json', text)
         self.assertIn('chmod +x "$COGLET_BIN"', text)
 
-    def test_three_dot_changes_filter(self):
+    def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
-        self.assertIn('git diff --name-only "${BASE_SHA}...${HEAD_SHA}"', text)
-        self.assertNotIn('git diff --name-only "${BASE_SHA}..${HEAD_SHA}"', text)
+        script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
+        env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
+                   GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
+        all_suites = {'connector', 'adapter'}
+        docs = {'filename': 'README.md'}
+        rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
+        for entry, expected in [
+            (rename, {'connector'}),
+            ({**rename, 'filename': 'adapter/new', 'previous_filename': 'docs/old'}, {'adapter'}),
+            (docs, set()),
+            ({'filename': None}, all_suites),
+            ({'filename': 'docs/../adapter/x'}, all_suites),
+            ({'filename': 'docs/new', 'status': 'renamed'}, all_suites),
+            ({**rename, 'previous_filename': ''}, all_suites),
+            ({'filename': 'docs/new', 'previous_filename': 42}, all_suites),
+        ]:
+            response = io.BytesIO(json.dumps({'files': [docs, entry]}).encode())
+            with self.subTest(entry=entry), tempfile.NamedTemporaryFile() as output, \
+                    patch.dict(os.environ, env, GITHUB_OUTPUT=output.name), \
+                    patch('urllib.request.urlopen', return_value=response) as compare:
+                exec(script, {})
+                self.assertEqual(compare.call_args.args[0].full_url, 'https://api.github.com/repos/org/repo/compare/base...head')
+                results = dict(line.split('=') for line in output.read().decode().splitlines())
+                self.assertEqual({name for name, run in results.items() if run == 'true'}, expected)
 
 
 if __name__ == '__main__':

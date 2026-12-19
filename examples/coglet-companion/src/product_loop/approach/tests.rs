@@ -267,6 +267,45 @@ fn cottage_reaches_interior_before_blocked_overhead_can_time_out() {
 }
 
 #[test]
+fn cottage_window_is_reached_from_the_adjacent_interior_cell() {
+    // #1137: the west-facing window (392, 79, 11) of a low enclosed cottage.
+    // Overhead stances sit in the roof, the two-block stances sit inside the
+    // opposite wall or in the open, and the interior column beneath is
+    // occluded by the sill. Only the floor cell beside the window has a
+    // clear ray, so it must be tried before the recovery allowance is spent.
+    let args = json!({"x": 392, "y": 79, "z": 11, "block": "minecraft:glass_pane"});
+    let mut feet = (388, 77, 8);
+    let start = json!({"x": feet.0, "y": feet.1, "z": feet.2});
+    let (out, calls) = run_creative_place_responder(start, args.clone(), move |req| {
+        if req["method"] == "mc.goto" {
+            let t = &req["params"]["args"];
+            let destination = (
+                t["x"].as_i64().unwrap(),
+                t["y"].as_i64().unwrap(),
+                t["z"].as_i64().unwrap(),
+            );
+            // Only the interior floor row x<=391 below the roof is open;
+            // every other flight burns its whole allowance.
+            if !matches!(destination, (387..=391, 77..=78, 8..=12)) {
+                return json!({"status": "timed_out", "code": "deadline"});
+            }
+            feet = destination;
+            return json!({"status": "done", "code": "arrived",
+                "evidence": {"pos": {"x": feet.0, "y": feet.1, "z": feet.2}}});
+        }
+        if feet == (391, 77, 11) || feet == (391, 78, 11) {
+            json!({"status": "done", "code": "placed", "evidence": {"completed": 1}})
+        } else {
+            rej("out_of_reach")
+        }
+    });
+    assert_eq!(out["result"]["code"], "placed", "{calls:?}");
+    let last = calls.last().unwrap();
+    assert_eq!(last["method"], "mc.place");
+    assert_eq!(last["params"]["args"], args);
+}
+
+#[test]
 fn creative_sandbox_place_tries_side_fallbacks_when_overhead_still_out_of_reach() {
     let args = json!({"x": 343, "y": 78, "z": 8, "block": "minecraft:spruce_leaves"});
     let arrived = json!({"status": "done", "code": "arrived"});

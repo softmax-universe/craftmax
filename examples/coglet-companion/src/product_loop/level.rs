@@ -308,7 +308,7 @@ pub(super) async fn run(
                     completed,
                     total_steps,
                     cells_changed,
-                    &["occupied"],
+                    &["occupied", "already_placed"],
                     &BTreeSet::new(),
                     action,
                     telemetry,
