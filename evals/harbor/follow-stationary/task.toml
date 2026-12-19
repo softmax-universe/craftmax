@@ -1,10 +1,16 @@
 version = "1.0"
 
 [metadata]
+id = "follow-stationary"
 name = "follow-stationary"
 description = "Bounded saved follow-stationary verifier; trusted external world capture required"
+type = "saved-offline"
 category = "minecraft"
+mode = "offline_evidence_scorer"
 tags = ["craftmax", "follow", "offline-verifier"]
+reward_file_env = "CRAFTMAX_FOLLOW_STATIONARY_REWARD"
+required_env = ["CRAFTMAX_FOLLOW_STATIONARY_EVIDENCE", "CRAFTMAX_FOLLOW_STATIONARY_RUN_ID", "CRAFTMAX_FOLLOW_STATIONARY_WORLD_ID"]
+digest_deps = ["../../jobs/small-saved-score.mjs", "../../jobs/small-saved-tasks.json"]
 
 [verifier]
 timeout_sec = 30
