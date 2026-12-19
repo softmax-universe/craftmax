@@ -220,6 +220,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(provenance!=null) provenance.fire(event); else Bukkit.getPluginManager().callEvent(event);
     }
     public String check(Action a,String original) {
+        if (a.op().equals("mc.place") && a.args().containsKey("orient")) return "unsupported";
+        if (a.op().equals("mc.place") && !"replace_air".equals(a.args().getOrDefault("mode", "replace_air"))) return "unsupported";
         String access = LiveAccess.block(entity, a, claimed);
         if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);

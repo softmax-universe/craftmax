@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- #1167: completed fills fenced (staged dispatch rechecked); only removed cells reopen them. `fill_replay`≠live L2.
 - Spatial queries (#1179): query-only collision footprints/sweeps use claimed + getChunkNow per cell, never live-level collision callbacks. Lava is unknown, not water; reach validates start and counts it toward budget. Voxel legends reserve special glyphs and stay <=64. Unit/Fabric fixtures are not live-world proof.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
 - Bench #917: `bench_plan`≠live proof.
@@ -25,6 +26,8 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 - `docs/runbooks/session-projections.md`; PTT PCM/STT/fallback/fencing/native acceptance: `examples/macos-ptt/README.md`.
 
 ## Product
+
+- Tree #1202: compact `build_plan.tree` includes red/yellow ornaments outside the radius-one crown, inside the grounded 5x5 footprint. Never replace cardinal foliage with decoration. `cargo test --locked -p craftmax-minecraft-product --test tree_plan` proves disjoint geometry and receipt admission, not live curriculum completion.
 
 - build_plan spatial macros compile in product `spatial.rs` into ordinary adapter ops; input remains 1..256, expansion <=512, part_id fans out to each child. `cargo test --locked -p craftmax-minecraft-product --test spatial_plan` checks offline geometry only. hollow_box uses y as floor and total exterior height; skip_floor/no floor preserves y during clearance. stairs clears all entry/tread headroom before any atomic place.
 
