@@ -26,6 +26,9 @@ struct ActiveFaceTurn {
 pub(crate) struct Face {
     handle: Option<FaceHandle>,
     binding: Arc<Mutex<Option<ActiveFaceTurn>>>,
+    /// Serializes turn admission so rapid `FaceInbound::Turn`s cannot race the active
+    /// correlation or overwrite `binding` before `api.submit` commits.
+    admission: Arc<tokio::sync::Mutex<()>>,
 }
 
 fn non_empty_env(name: &str) -> Option<String> {
@@ -52,8 +55,40 @@ fn tts_config_and_secret() -> Option<(String, String)> {
     }?;
     Some(("https://api.openai.com/v1/audio/speech".into(), key))
 }
+/// `PcmSynthesizerConfig` accepts only `[A-Za-z0-9-._/]{1,128}` model and voice tokens.
+fn tts_token(name: &str) -> Option<String> {
+    non_empty_env(name).filter(|s| {
+        s.len() <= 128
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-._/".contains(&b))
+    })
+}
+/// `VOICE_TTS_SPEED` as a float, clamped to `0.5..=2.0` and mapped to `500..=2000`.
+fn tts_speed_milli(raw: &str) -> Option<u32> {
+    let speed: f64 = raw.trim().parse().ok().filter(|s: &f64| s.is_finite())?;
+    Some((speed.clamp(0.5, 2.0) * 1000.0).round() as u32)
+}
 fn tts_config() -> Option<PcmSynthesizerConfig> {
-    tts_config_and_secret().map(|(endpoint, _)| PcmSynthesizerConfig::new(endpoint, "face-tts"))
+    tts_config_and_secret().map(|(endpoint, _)| {
+        let mut config = PcmSynthesizerConfig::new(endpoint, "face-tts");
+        // Invalid overrides fall back to the defaults so valid default TTS never breaks.
+        if let Some(model) = tts_token("VOICE_TTS_MODEL") {
+            config.model = model;
+        }
+        if let Some(voice) = tts_token("VOICE_TTS_VOICE") {
+            config.voice = voice;
+        }
+        if let Some(speed) = non_empty_env("VOICE_TTS_SPEED").and_then(|s| tts_speed_milli(&s)) {
+            config.speed_milli = speed;
+        }
+        config
+    })
+}
+/// `SOFTMAX_FACE_NAME` (Softmax.app `HubPairing.name`: non-empty, <= 128 chars, no control chars).
+fn face_name() -> String {
+    non_empty_env("SOFTMAX_FACE_NAME")
+        .filter(|n| n.chars().count() <= 128 && !n.chars().any(char::is_control))
+        .unwrap_or_else(|| "CraftMax Companion".into())
 }
 fn snapshot_json(s: &FacePresenceSnapshot) -> Value {
     json!({"cogent":s.cogent,"attention":s.attention,"present":s.present,"limit":s.limit,"revision":s.revision,"face_present":s.face_present})
@@ -115,8 +150,7 @@ pub(super) async fn start(
     let pairing = host.pairing();
     let inbound = host.take_inbound().ok_or("face inbound unavailable")?;
     if let Ok(mut t) = telemetry.lock() {
-        t.face_pairing =
-            json!({"hub":pairing.hub,"device":pairing.device,"addresses":pairing.addresses});
+        t.face_pairing = json!({"name":face_name(),"hub":pairing.hub,"device":pairing.device,"addresses":pairing.addresses});
         t.presence = snapshot_json(&handle.presence_snapshot());
     }
     // `presence.changed` mirrors `fabric.event`: broadcast only, never retained.
@@ -138,6 +172,7 @@ pub(super) async fn start(
         Face {
             handle: Some(handle),
             binding: Default::default(),
+            admission: Default::default(),
         },
         Some((host, inbound)),
     ))
@@ -395,7 +430,14 @@ pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receive
                         refuse(&api.face, &turn_id).await;
                     } else {
                         let api = api.clone();
-                        tokio::spawn(async move { admit(&api, turn_id, text).await });
+                        tokio::spawn(async move {
+                            let _admission = api.face.admission.lock().await;
+                            if api.paused.load(std::sync::atomic::Ordering::SeqCst) {
+                                refuse(&api.face, &turn_id).await;
+                            } else {
+                                admit(&api, turn_id, text).await;
+                            }
+                        });
                     }
                 }
                 FaceInbound::Cancel { turn_id } => {

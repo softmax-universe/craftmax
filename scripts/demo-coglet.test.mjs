@@ -52,7 +52,7 @@ if (args[0] === '--init') {
   const server = createServer((req, res) => {
     log({ health: req.url, healthy });
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/api/overview') { res.end(JSON.stringify({ face_pairing: { hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] } })); return; }
+    if (req.url === '/api/overview') { res.end(JSON.stringify({ face_pairing: { name: 'CraftMax Companion', hub: 'a'.repeat(64), device: process.env.SOFTMAX_DEVICE_ID, addresses: ['127.0.0.1:12345'] } })); return; }
     res.end(JSON.stringify({ ok: true, result: { pid: process.pid, state: healthy ? 'ready' : 'starting' } }));
     healthy = true;
   }).listen(Number(port), host);

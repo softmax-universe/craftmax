@@ -15,6 +15,7 @@ const PCM: [u8; 8] = [1, 0, 2, 0, 3, 0, 4, 0];
 struct Daemon {
     child: Child,
     url: String,
+    ready: Value,
     client: reqwest::blocking::Client,
 }
 impl Drop for Daemon {
@@ -52,6 +53,10 @@ impl Daemon {
             "RCON_PASSWORD",
             "MC_HOST",
             "VOICE_TTS_ENDPOINT",
+            "VOICE_TTS_MODEL",
+            "VOICE_TTS_VOICE",
+            "VOICE_TTS_SPEED",
+            "SOFTMAX_FACE_NAME",
             "SOFTMAX_DEVICE_ID",
             "SOFTMAX_FACE_BIND",
             "SOFTMAX_FACE_KEY_PATH",
@@ -78,6 +83,7 @@ impl Daemon {
         Self {
             child,
             url: format!("http://{}", ready["listen"].as_str().unwrap()),
+            ready,
             client: reqwest::blocking::Client::builder()
                 .timeout(Duration::from_secs(30))
                 .build()
@@ -93,8 +99,9 @@ impl Daemon {
     }
 }
 
-/// Loopback fake of the OpenAI speech endpoint; records each `Authorization` header.
-fn fake_tts() -> (String, Arc<Mutex<Vec<String>>>) {
+/// Loopback fake of the OpenAI speech endpoint; records each `Authorization` header and JSON body.
+type Seen = Arc<Mutex<Vec<(String, Value)>>>;
+fn fake_tts() -> (String, Seen) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/v1/audio/speech", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -119,7 +126,8 @@ fn fake_tts() -> (String, Arc<Mutex<Vec<String>>>) {
             }
             let mut body = vec![0; length];
             let _ = reader.read_exact(&mut body);
-            log.lock().unwrap().push(auth);
+            let body = serde_json::from_slice(&body).unwrap_or(Value::Null);
+            log.lock().unwrap().push((auth, body));
             let head = format!(
                 "HTTP/1.1 200 OK\r\ncontent-type: audio/pcm\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
                 PCM.len()
@@ -196,6 +204,8 @@ fn fallback_tts_streams_pcm_from_fake_upstream() {
         &[
             ("VOICE_TTS_ENDPOINT", &endpoint),
             ("CRAFTMAX_MODEL_KEY", "model-key-fixture"),
+            ("VOICE_TTS_VOICE", "verse"),
+            ("VOICE_TTS_SPEED", "1.25"),
         ],
     );
     let response = d.post("/api/voice/tts", &json!({"text": "hello"}));
@@ -206,10 +216,14 @@ fn fallback_tts_streams_pcm_from_fake_upstream() {
     );
     assert_eq!(response.headers()["cache-control"], "no-store");
     assert_eq!(response.bytes().unwrap().as_ref(), PCM);
-    assert_eq!(
-        seen.lock().unwrap().as_slice(),
-        ["Bearer model-key-fixture"]
-    );
+    {
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].0, "Bearer model-key-fixture");
+        assert_eq!(seen[0].1["voice"], "verse");
+        assert_eq!(seen[0].1["speed"], 1.25);
+        assert_eq!(seen[0].1["model"], "gpt-4o-mini-tts");
+    }
     assert_eq!(
         d.post("/api/voice/tts", &json!({"id": "nope"})).status(),
         404
@@ -231,4 +245,51 @@ fn custom_model_endpoint_never_leaks_model_key_to_default_tts() {
         d.post("/api/voice/tts", &json!({"text": "hello"})).status(),
         503
     );
+}
+
+fn assert_hex64(v: &Value) {
+    let s = v.as_str().unwrap();
+    assert!(
+        s.len() == 64
+            && s.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    );
+}
+fn assert_pairing(p: &Value, name: &str) {
+    assert_eq!(p["name"], name);
+    assert_hex64(&p["hub"]);
+    assert_hex64(&p["device"]);
+    assert!(!p["addresses"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn face_pairing_carries_required_name_in_overview_and_ready() {
+    let tmp = tempfile::tempdir().unwrap();
+    // Ed25519 base point: a valid public key encoding.
+    let device = format!("58{}", "66".repeat(31));
+    let env = [
+        ("SOFTMAX_DEVICE_ID", device.as_str()),
+        ("SOFTMAX_FACE_BIND", "127.0.0.1:0"),
+    ];
+    let d = Daemon::start(&tmp.path().join("state"), &env);
+    let overview: Value = d
+        .client
+        .get(format!("{}/api/overview", d.url))
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_pairing(&overview["face_pairing"], "CraftMax Companion");
+    assert_pairing(&d.ready["face_pairing"], "CraftMax Companion");
+    assert_eq!(overview["face_pairing"]["device"], device);
+
+    // A valid override is honoured; an invalid one (control chars) falls back to the default.
+    let tmp = tempfile::tempdir().unwrap();
+    let named = [env[0], env[1], ("SOFTMAX_FACE_NAME", "  Kitchen Face  ")];
+    let d = Daemon::start(&tmp.path().join("state"), &named);
+    assert_pairing(&d.ready["face_pairing"], "Kitchen Face");
+    let tmp = tempfile::tempdir().unwrap();
+    let bad = [env[0], env[1], ("SOFTMAX_FACE_NAME", "bad\u{7}name")];
+    let d = Daemon::start(&tmp.path().join("state"), &bad);
+    assert_pairing(&d.ready["face_pairing"], "CraftMax Companion");
 }
