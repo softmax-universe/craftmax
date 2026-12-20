@@ -5,7 +5,6 @@ on:
       - 'evals/harbor/haul-filter/**'
       - 'evals/jobs/**'
       - '.github/workflows/harbor-haul-filter.yml'
-  merge_group:
   push:
     branches: [main]
     paths:
@@ -16,7 +15,7 @@ permissions:
   contents: read
 jobs:
   haul-filter-offline:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ${{ vars.CI_RUNNER_4VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

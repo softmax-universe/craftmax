@@ -16,28 +16,15 @@ production safety evidence or David's launch thresholds.
   75-case observation sets and catalog membership (30 jobs/75 stories/16
   executable stories). Networking is disabled in the measurement child even if
   inherited environment requests a live model.
-- `regression-gate-physical` executes and compares 242 saved-job metrics and
-  31 story metrics. Job scores are recalculated from fresh independent observed
-  worlds/inventories, not trusted `passed` flags. Story collectors retain their
-  three views. Historical #231 observations establish baseline provenance only;
-  the production gate never imports that archive as current execution.
-- `demo` requires both regression gates in addition to its existing unit/smoke/full
-  lanes, and rejects a skipped/cancelled physical gate. `repopt-hygiene` runs the
-  same fast command as a manifest probe.
-
-The #70 scoped AGENTS.md exception runs one full score measurement per PR head
-on a fresh owned Paper fixture. Only known Markdown prose paths skip physical
-execution with an explicit success; `docs/stories.md` and unknown paths run.
-Null-delimited, no-rename Git diff treats runtime deletion/rename as affected; bad
-refs fail instead of silently skipping. Branch concurrency cancels superseded
-heads, not separate concurrent shards of this gate. Main protection requires
-`regression-gate-physical`, both existing offline/aggregate checks and the other
-landing checks, with strict base freshness and admin enforcement.
-
-Existing full main/scheduled lanes retain their independent measurements. The
-broader one-command schema/unit/conformance/fault/boundary pipeline remains the
-separate required workflow checks, not something this score-only command claims
-to execute. Deferred give/manual stories are still not passes.
+- `demo` requires a passing offline score. `repopt-hygiene` skips that duplicate
+  probe on PRs and merge groups. Local `repopt doctor . --run-probes` runs it.
+- Run checker self-tests locally or dispatch `demo.yml` with `suite=evals`.
+  They deliberately write failing scorecards. Run them before the final measurement.
+- Use `paper-soak.yml` on demand for physical qualification. Its
+  `regression-gate-physical` compares 242 saved-job metrics and 31 story metrics
+  when the selected paths require physical execution. Job scores use fresh
+  observed worlds and inventories. Historical #231 observations establish
+  baseline provenance only. A green PR or queue entry proves no physical coverage.
 
 ## Commands
 
@@ -47,12 +34,12 @@ From the repository root:
 
 ```sh
 git fetch origin main:refs/remotes/origin/main
-bash scripts/check.sh fast
-node --test evals/test/regression-gate.test.mjs
+node --test evals/test/regression-gate.test.mjs evals/test/physical-paths.test.mjs
+CRAFTMAX_GATE_BASE=origin/main bash scripts/check.sh fast
 ```
 
-Fast measurement has a 240s subprocess limit; the hosted job has a five-minute
-limit. It does not boot Paper. The full score tier needs an already running OWNED
+The hosted job allows two minutes overall and 45 seconds for the fast measurement.
+It does not boot Paper. The full score tier needs an already running OWNED
 reference server. Build first, choose unused ports, use absolute isolated state,
 and do not run another connector/conformance process on the same endpoint:
 

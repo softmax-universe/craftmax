@@ -14,7 +14,10 @@ The workflows behind the five required sub-minute checks run on `merge_group`:
 | `regression-gate`, `demo` | `.github/workflows/demo.yml` |
 | `repopt-hygiene` | `.github/workflows/repopt.yml` |
 | `villager-pack` | `.github/workflows/villager.yml` |
-| `require-job-timeouts` | org workflow, `softmax-universe/org-workflows` (already lists `merge_group`; its job is `if: pull_request`, so it reports skipped = passing on queue entries — it only inspects PR-changed workflow files) |
+| `require-job-timeouts` | Organization workflow in `softmax-universe/org-workflows` |
+
+Keep optional checks off the queue. Harbor haul verification runs on affected PRs
+and main pushes. Run `node --test evals/harbor/haul-filter/verify.test.mjs` locally.
 
 Run extended unit and Paper/Fabric qualification [on demand](../../AGENTS.md#local-first-testing-and-core-ci).
 A green queue entry establishes core coverage only.

@@ -6,6 +6,8 @@ You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (
 - The design of record is [docs/design.md](docs/design.md). Any Minecraft server can install the CraftMax Paper plugin and connect an external AI sidecar/runtime over the wire contract; keep server-side enforcement clean and product-neutral.
 - General-purpose agent/cogent runtime pieces live in [softmax-universe/coglet](https://github.com/softmax-universe/coglet); Minecraft-specific adapter, spec, driver, and reference mind pieces live here. All CraftMax coglet work conforms to the canonical classes (`Adapter` vs. `Router`, `Interface`, `Factory`, `Database`), two-speed optimization (`Journalist` vs. `Code Optimizer`), `ManagePort` (`fd 3 : stdpatch`), and `cog://` addressing documented in [coglets/README.md](coglets/README.md).
 
+Start with [local checks and core CI](#local-first-testing-and-core-ci) before pushing.
+
 ## Required Invariant: `coglet` Engine vs. `craftmax` Thin Target Boundary
 
 - `examples/flightdeck/` is strictly a **thin Minecraft UI + Fabric adapter host**, not a parallel agent engine.
@@ -116,15 +118,17 @@ Set `CRAFTMAX_BODY` to choose a helper when more than one exists. Verification: 
 
 ## Local-first testing and core CI
 
-Follow [Convention Factory's CI guidance](https://github.com/softmax-universe/convention-factory/blob/main/ci/fast-ci-architecture.md).
-Run affected subsystem checks locally before publishing. Use the installs above and the commands in
-[CONTRIBUTING.md](CONTRIBUTING.md) and [.repopt/repo-loop.yaml](.repopt/repo-loop.yaml).
-For offline regression, also run `npm --prefix evals ci` and `CRAFTMAX_GATE_BASE=origin/main bash scripts/check.sh fast`.
+Use [Convention Factory's CI guidance](https://github.com/softmax-universe/convention-factory/blob/main/ci/fast-ci-architecture.md).
+Keep the edit loop local. Reserve automatic CI for quick checks of what could break a merge.
+
+1. Run the smallest affected test as you edit. See [local commands](CONTRIBUTING.md#running-tests-locally).
+2. When changing the checker, run the [gate self-tests](evals/gate/README.md#commands) before scoring. For Harbor haul changes run `node --test evals/harbor/haul-filter/verify.test.mjs`.
+3. Before pushing, run the affected [subsystem checks](.repopt/repo-loop.yaml) and `CRAFTMAX_GATE_BASE=origin/main repopt doctor . --run-probes --quiz`. This includes offline scoring.
 
 - Keep the automatic PR and merge queue core small. Preserve `regression-gate`, `demo`, `repopt-hygiene`, `villager-pack` and the organization’s `require-job-timeouts`. The offline gate owns recorded scores. Affected changes also run driver and connector protocol tests or compile the adapter and test safety and wire examples. Uncertain comparisons run both smoke checks.
 - For broader coverage run `gh workflow run demo.yml --ref <branch> -f suite=driver`, choosing one of `driver`, `connector`, `minds`, `evals` or `adapter`. Run `paper-soak.yml` for full physical stories and slow suites, `area-clear.yml` for live clearing, and `smoke-coglet.yml` for native Chromium qualification on demand. Confirm the exact revision and results before claiming this coverage. Preserve separate release and readiness requirements.
 - Use GitHub-hosted `ubuntu-24.04` for core Linux checks. Existing specialist jobs may use Blacksmith. Measure runner minutes per landed change alongside PR and queue latency, including retries and cancellations. Target sub-minute feedback, one-minute lightweight jobs and two-minute build jobs with 45-second automatic test steps. Keep the automatic test graph two stages deep after path selection. Check the policy with `node scripts/check-ci-budget.mjs`.
-- Switchable runner label: required PR/`merge_group` jobs in `demo.yml`, `repopt.yml`, `villager.yml`, `world-tape.yml` and `pip-curriculum.yml` use `runs-on: ${{ vars.CI_RUNNER_<N>VCPU || 'ubuntu-24.04' }}`. Unset runs hosted `ubuntu-24.04`; to move back to Blacksmith (or flip during a pause) an admin runs `gh variable set CI_RUNNER_<N>VCPU --repo softmax-universe/craftmax --body blacksmith-<N>vcpu-ubuntu-2404` (`gh variable delete` reverts). Automatic Linux checks on `main`, including `factory-companion`, use `ubuntu-24.04` directly. Manual soak and hardware-specific jobs such as `paper-soak` and `macos-ptt` retain their dedicated runners.
+- Required jobs in `demo.yml`, `repopt.yml` and `villager.yml` default to GitHub Ubuntu. An admin can set `CI_RUNNER_<N>VCPU` to a matching Blacksmith runner or delete the variable to restore the default.
 - In PR and queue workflows, cancel only superseded PR runs. Give each queue candidate a distinct concurrency group. The separate native companion build supersedes stale main pushes and preserves independent manual runs. Keep extended matrices off the recurring path and bound each manual unit matrix to eight jobs.
 
 - **Card closeout & merge hygiene:** Exact-head green PR CI + `MERGED` is sufficient to close a card — do not park an already-merged card waiting on optional qualification (`repo-manager` monitors `main` via `red_main_cap`). `.repopt/notes/*.md` and `docs/ideas/README.md` use `merge=union` in `.gitattributes`; avoid editing `docs/roadmap.md` in routine feature PRs unless the card explicitly owns roadmap updates.

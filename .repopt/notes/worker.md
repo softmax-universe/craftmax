@@ -57,7 +57,7 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 - Chat/Voice tries Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides); admission_reply commits before Slow, concierge_reply already spoken. Model resilience: `docs/runbooks/native-model-resilience.md`; strict Decision has object action and encoded args_json.
 - Face waits bounded; timeout keeps Slow handoff. Stop aborts Face/pacing before guest cancel; PCM deadline releases busy lock. ASR names <=64 chars, rich scene post-STT; reject echoes (`connector/voice/README.md`).
 - Deck counts != ACKs; Errors visible. Transfer retires native context; publish after scoped selection. Disconnect clears session/roster/selection; retain drafts across SSE/saves, sanitize IDs; rejoin never resumes.
-- Setup: local units first; AGENTS.md has installs/dispatch. Node22+. CRAFTMAX_GATE_BASE=exact base; resident tests need COGLET_BIN.
-- Merge groups: full story baseline (`changes.full_suite=true`); PR smoke unchanged; `evals/test/merge-group-story-baseline.test.mjs`.
+- Setup: local units first; [Local setup](../../CONTRIBUTING.md#running-tests-locally). Node22+. CRAFTMAX_GATE_BASE=exact base; resident tests need COGLET_BIN.
+- PRs and queue entries record offline scores. Run [checker tests](../../evals/gate/README.md#commands) locally or via manual `demo.yml` evals. Paper stories use `paper-soak.yml`.
 - Census includes offline non-test modules. NUCR: 506 negatives, local JDK, append-only pin/original419 hash (`evals/test/nucr-lock.test.mjs`).
 - Observation timeout "action not retried" is a runner deadline, never license to replay a world-changing action; fix the product loop (validation::completed_fill), not the runner.

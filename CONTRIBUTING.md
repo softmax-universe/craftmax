@@ -13,14 +13,25 @@ CraftMax uses [`softmax-universe/repoptimizer`](https://github.com/softmax-unive
 
 - **Single-PR Ideas:** Add a 1-page spec in `docs/ideas/<slug>.md` with YAML frontmatter (`status: proposed`, `priority`, `created`), problem statement, proposed design, and testable acceptance criteria, add a row to `docs/ideas/README.md`, and open a PR (or an `idea`-labeled GitHub Issue).
 - **Multi-PR Design Specs:** Add a spec in `docs/specs/proposed/YYYY-MM-DD-<slug>.md` containing the 5 required contract sections (`1. Problem`, `2. Black-Box`, `3. Executable`, `4. Subsystem`, `5. Decomposition` — see [.repopt/SPEC_GUIDE.md](.repopt/SPEC_GUIDE.md)). Once promoted to `docs/specs/active/`, it is decomposed into parallel builder slices.
-- **Verify loop hygiene locally:** Run `repopt doctor . --run-probes` (or check the `repopt-hygiene` CI job on your PR) to confirm frontmatter, contract sections, and boundary checks pass.
+- **Verify loop hygiene locally.** Follow the [local-first checklist](AGENTS.md#local-first-testing-and-core-ci) before publishing.
 
 ## Running Tests Locally
 
+Use Node 22. Install dependencies once per checkout and refresh them when the lockfiles change.
+Run a focused test during edits, then the affected package checks before pushing.
+For the full driver suite, use Linux with GNU tar, `/usr/bin/timeout` and a loopback
+interface that accepts `127.0.0.2`. The Harbor verifier also runs directly on macOS.
+
 ```bash
-# Protocol & driver unit tests
 npm --prefix minds ci --ignore-scripts
 npm --prefix driver ci
+npm --prefix evals ci
+
+# Focused examples
+node --test driver/test/schema.test.mjs
+node --test evals/harbor/haul-filter/verify.test.mjs
+
+# Protocol & driver unit tests
 npm --prefix driver test
 
 # Connector unit tests
