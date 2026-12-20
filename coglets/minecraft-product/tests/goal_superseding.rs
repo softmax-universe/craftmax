@@ -75,7 +75,13 @@ fn replacement_cues_keep_existing_override_semantics() {
     for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well", "instead build a tower", "stop", "start over", "scratch that"] {
         let mut h = MemoryHost::default(); h.request();
         h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
-        assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
+        if adjustment == "stop" {
+            let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+            assert!(state["active"].is_null());
+            assert!(state["goal"].is_null());
+        } else {
+            assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
+        }
     }
 }
 #[test]

@@ -263,6 +263,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     if (type === 'voice.hud' && typeof data?.text === 'string') {
       return { seq: sequence, layer: 'hud', tone: 'listening', label: 'HUD', text: data.text };
     }
+    // Routine progress belongs in Working On, not in the conversation history.
+    // Keep help, refusal and terminal reports (including legacy status-only payloads).
+    if (['action', 'build-plan'].includes(type) && cap === 'product.report' &&
+        (args.intent_status === 'working' || (!args.intent_status && ['working', 'planning', 'steering'].includes(args.status)))) return null;
     if (type === 'action') {
       if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
         return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };

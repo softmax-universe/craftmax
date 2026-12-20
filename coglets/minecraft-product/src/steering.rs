@@ -75,6 +75,14 @@ pub(super) fn apply_steer<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
+    if goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
+    if let Some(flight) = &mut job.flight {
+        if flight.origin_request.is_empty() { flight.origin_request = job.active_request.clone(); }
+    }
+    let was_cancelled = job.cancel_requested;
+    job.cancel_requested = false; // A later pivot replaces a pending cancellation.
+    // Cancellation is terminal for the old goal: even additive/confirmation
+    // wording starts fresh rather than suspending or extending cancelled work.
     let explicit_supersede = matches!(e.payload.get("supersede"), Some(Cbor::Bool(true)));
     let has_non_follow_work = job.receipts.iter().any(|raw| {
         serde_json::from_str::<Value>(raw).is_ok_and(|r| {
@@ -95,11 +103,15 @@ pub(super) fn apply_steer<H: Host>(
                 .last_done
                 .as_ref()
                 .is_some_and(|(op, args)| receipts::is_follow_op(op, args)));
-    let additive = additive_steering(adjustment, active_work && !follow_active, explicit_supersede);
-    let confirmation = is_confirmation(adjustment);
-    let nudge = confirmation::is_incomplete_nudge(adjustment);
-    let tentative_push = !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
-    if tentative_push {
+    let additive = !was_cancelled && additive_steering(adjustment, active_work && !follow_active, explicit_supersede);
+    let confirmation = !was_cancelled && is_confirmation(adjustment);
+    let nudge = !was_cancelled && confirmation::is_incomplete_nudge(adjustment);
+    let tentative_push = !was_cancelled && !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
+    if was_cancelled {
+        goal_stack::clear(s, true);
+        job.goal_uid = goal_stack::allocate_uid(s);
+        goal_memory::open_goal_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), false, job.goal_uid);
+    } else if tentative_push {
         goal_stack::push(s, goal_stack::snapshot_job(&job), &job.correlation);
         if let Some(f) = job.flight.as_mut() { if !f.from_suspended { f.from_suspended = true; f.from_goal_uid = job.goal_uid; } }
         job.goal_uid = goal_stack::allocate_uid(s);
@@ -117,7 +129,7 @@ pub(super) fn apply_steer<H: Host>(
         let base = if !job.active_request.is_empty() { &job.active_request } else { &job.intent };
         job.active_request = confirmation::append_nudge(base, adjustment);
         job.intent = job.active_request.clone();
-    } else if (explicit_supersede || follow_active) && !additive && !confirmation {
+    } else if (was_cancelled || explicit_supersede || follow_active) && !additive && !confirmation {
         if adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);
         }
@@ -211,6 +223,60 @@ pub(super) fn apply_steer<H: Host>(
     s.active = Some(job);
     Ok(())
 }
+/// Clear all continuations before waiting for the host's single cancellation fence.
+pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
+    goal_stack::clear(s, true);
+    goal_memory::mark_cancelled(&mut s.goals, &job.correlation);
+    s.goal = None;
+    s.goal_snapshot = None;
+    s.goal_receipts.clear();
+    job.queue.clear();
+    concurrent::clear_pending(&mut job);
+    job.model = None;
+    job.concierge_pending = false;
+    job.steer_pending = false;
+    job.cancel_requested = true;
+    let retiring = job.flight.as_mut().is_some_and(|f| {
+        if is_cancellable_op(&f.op) {
+            f.superseded = true;
+            f.from_suspended = false;
+            true
+        } else { false }
+    });
+    let reply = if retiring { "Stopping." } else { "Stopped." };
+    say(ctx, reply, &job.correlation)?;
+    job.last_reply = Some(reply.into());
+    if retiring {
+        report(ctx, &job, "steering")?;
+        s.active = Some(job);
+    } else {
+        job.flight = None;
+        settle_stop(ctx, s, job)?;
+    }
+    Ok(())
+}
+
+// Cancellation stops continuation, not receipt-backed knowledge of world changes.
+pub(super) fn remember_retiring(s: &mut State, job: &Job, e: &Event) -> Result<bool, HostError> {
+    let raw = text(e, "outcome_json")?;
+    if raw.len() > 8192 { return Err(HostError::ResourceExhausted); }
+    let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+    if let Some(flight) = &job.flight {
+        if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt) { return Ok(false); }
+        let origin = if flight.origin_request.is_empty() { &job.active_request } else { &flight.origin_request };
+        world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, origin, &flight.op, &flight.args_json, &receipt);
+    }
+    Ok(true)
+}
+
+pub(super) fn settle_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
+    job.flight = None;
+    world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
+    report(ctx, &job, "cancelled")?;
+    s.settled = Some(job);
+    Ok(())
+}
+
 #[cfg(test)]
 mod additive_steering_tests {
     use super::*;

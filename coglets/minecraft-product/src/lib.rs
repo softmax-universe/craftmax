@@ -90,6 +90,8 @@ struct Job {
     #[serde(default)]
     steer_pending: bool,
     #[serde(default)]
+    cancel_requested: bool,
+    #[serde(default)]
     pending_reply: Option<(String, Option<Disposition>)>,
     #[serde(default)]
     pending_say: Option<String>,
@@ -173,6 +175,7 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)] origin_request: String,
     #[serde(default)] from_suspended: bool,
     #[serde(default)] from_goal_uid: u64,
     #[serde(default)]
@@ -241,6 +244,7 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
+pub use goal_stack::is_pure_stop;
 fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
     e.payload.get("concierge_reply").map(|v| {
         let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
@@ -575,7 +579,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 goal_uid,
                 before_receipt: Value::Null,
                 guard_blocked: false,
-                steer_pending: false,
+                steer_pending: false, cancel_requested: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
@@ -628,6 +632,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.start_pos = previous.start_pos.or(job.start_pos.take());
                 }
             }
+            if is_pure_stop(intent) { return concierge::stop(ctx, s, job); }
             // Native ingress may acknowledge admission without waiting for Slow.
             // This is not a completion claim; external Concierge replies were
             // already spoken and must never be repeated here.
@@ -718,7 +723,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 emit(
                     ctx,
                     "product.thought",
-                    json!({"text":decision.thought,"goal_title":decision.goal_title}),
+                    json!({"text":decision.thought,"goal_title":decision.goal_title,"progress":output::mission_progress(&job, "planning")}),
                     &job.correlation,
                 )?;
             }
@@ -808,6 +813,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let Some(mut job) = s.active.take() else { return Ok(()); };
             if job.correlation == e.correlation_id && job.flight.as_ref()
                 .is_some_and(|flight| Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)) {
+                if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
                 // Host admission suppressed the flight before adapter dispatch.
                 // This is not an adapter receipt and never counts as completion.
                 let survey = job.flight.as_ref().is_some_and(|f| f.survey);
@@ -831,6 +837,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
+            if flight.superseded && !steering::remember_retiring(s, &job, e)? { s.active = Some(job); return Ok(()); }
+            if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
             if flight.survey {
                 job.flight = None;
                 s.active = Some(job);
@@ -849,7 +857,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
                 let Some(mut job) = concurrent::cascade(ctx, s, job)? else { return Ok(()); };
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
-                report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
             }
@@ -909,8 +916,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            let empty_clear = flight.args_json.contains("\"program\":\"clear_area\"") && receipt["result"]["evidence"]["completed_cells"].as_u64() == Some(0);
-            let actor_done = verified && concurrent::idle(&job) && !empty_clear && !job.steer_pending && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
             goal_memory::record_receipt_by_uid(&mut s.goals, &job.correlation, &flight.op, &flight.args_json, flight.superseded, receipts::receipt_complete(&row), &receipt, job.goal_uid);
@@ -932,16 +937,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 concurrent::clear_pending(&mut job);
                 job.model = None;
             }
-            // Construction and unclassified tasks still need a spoken planner claim
-            // checked against receipt truth; Actor success alone cannot settle them.
-            if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            // Actor success completes a step, not the owner's whole goal. Return
+            // receipts to the planner for continuation or an explicit spoken completion.
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS || job.placement_progress.rounds >= placement_progress::MAX_NON_PROGRESS_ROUNDS {
                 say(ctx, "I reached this request's action limit and stopped.", &job.correlation)?;
                 goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
             } else {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
-                report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }
         }

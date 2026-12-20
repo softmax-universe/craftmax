@@ -31,6 +31,13 @@ pub(super) fn strip_vocatives(text: &str) -> String {
     }
     t.to_owned()
 }
+/// Exact safety cue only: compound directives and negation still need planning.
+pub fn is_pure_stop(text: &str) -> bool {
+    let t = strip_vocatives(text);
+    matches!(t.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | '!' | '?' | ',' | ';' | ':' | '…')),
+        "stop" | "stop now" | "stop it" | "stop that" | "stop please" | "please stop" |
+        "cancel" | "cancel that" | "cancel it" | "never mind" | "nevermind" | "forget it")
+}
 pub(super) fn is_hard_cancel(text: &str) -> bool {
     let t = strip_vocatives(text);
     ["stop", "cancel", "never mind", "nevermind", "forget it"].iter().any(|cue|
@@ -96,7 +103,7 @@ pub(super) fn migrate_checkpoint(s: &mut State) {
     goal_stack::backfill_uids(s);
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
-    if let Some(job) = &mut s.active {
+    if let Some(job) = s.active.as_mut().filter(|job| !job.cancel_requested) {
         if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
         if s.goal.is_none() {
             s.goal = Some(job.active_request.clone());
