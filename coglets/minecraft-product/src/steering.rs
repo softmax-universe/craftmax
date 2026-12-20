@@ -7,8 +7,12 @@ fn has_word(hay: &str, word: &str) -> bool {
 /// Preserve an active work goal for refinements by default, but never swallow
 /// explicit cancellation/replacement or a standalone new command/question.
 pub(super) fn additive_steering(text: &str, active_work: bool, explicit_supersede: bool) -> bool {
-    let t = text.to_ascii_lowercase();
+    let t = goal_stack::strip_vocatives(text);
     let words: Vec<_> = t.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| !w.is_empty()).collect();
+    // Normalize conversational wrappers, not the owner's semantic requirements.
+    let mut directive = words.as_slice();
+    if let ["can" | "could" | "would", "you", rest @ ..] = directive { directive = rest; }
+    if let ["please", rest @ ..] = directive { directive = rest; }
     let phrase = |cue: &str| {
         let cue: Vec<_> = cue.split_whitespace().collect();
         words.windows(cue.len()).any(|w| w == cue)
@@ -22,12 +26,12 @@ pub(super) fn additive_steering(text: &str, active_work: bool, explicit_supersed
     if addition { return true; }
     let references_work = ["it", "its", "this", "that"].iter()
         .any(|word| has_word(&t, word));
-    let command = words.first().is_some_and(|w| matches!(*w,
-        "build" | "make" | "create" | "dig" | "cut" | "clear" | "follow" | "come" | "go" | "fetch" | "collect"));
-    let refinement = (references_work && !words.first().is_some_and(|w| matches!(*w,
-        "follow" | "come" | "go" | "fetch" | "collect")))
-        || (words.first() == Some(&"make") && has_word(&t, "the"));
-    active_work && !goal_stack::looks_like_question(text) && !(command && !refinement)
+    let command = directive.first().is_some_and(|w| matches!(*w,
+        "build" | "make" | "create" | "dig" | "cut" | "clear" | "destroy" | "follow" | "come" | "go" | "fetch" | "collect"));
+    let refinement = (references_work && !directive.first().is_some_and(|w| matches!(*w,
+        "destroy" | "follow" | "come" | "go" | "fetch" | "collect")))
+        || (directive.first() == Some(&"make") && has_word(&t, "the"));
+    active_work && ((command && refinement) || !goal_stack::looks_like_question(text)) && !(command && !refinement)
 }
 use super::*;
 
@@ -287,13 +291,16 @@ mod additive_steering_tests {
             "The house needs to be empty inside and I want furniture",
             "The house needs to be empty inside and I went furniture",
             "Make it taller", "Make the park five times larger", "Empty inside please",
+            "Could you make it taller?", "Pip, please make it taller",
         ] {
             assert!(additive_steering(text, true, false), "{text}");
             assert!(!additive_steering(text, true, true), "{text}");
         }
         for text in ["instead build a tower", "stop", "cancel", "nevermind",
             "never mind", "forget it", "scratch that", "start over", "Follow me",
-            "Build a tower", "What time is it?", "also start over"] {
+            "Build a tower", "What time is it?", "also start over",
+            "Pip, follow me", "Please build a tower", "Destroy the house",
+            "Could you please build a tower?"] {
             assert!(!additive_steering(text, true, false), "{text}");
         }
         assert!(!additive_steering("Build a house", false, false));
