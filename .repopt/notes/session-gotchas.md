@@ -89,3 +89,21 @@ Suggested mechanisms (not new gates):
 - Full matrix: exact headSha/event/all selected jobs/terminal aggregate, not only required checks. Cancelled≠success. Typed exact-run wait while pending; terminal failure to existing owner, no unchanged redispatch/duplicate repair. Ordinary features do not inherit repair-specific postmerge matrix waits.
 
 Dec09: two histories/public PR-run state; existing guard/append-only quiz suffice. No product/workflow/manifest edits or CI waiver.
+Scope/evidence: read-only 24h digest reported 262 friction runs (225 failed, 33 timeout, 4 vetter), not distinct root causes. Inspected each of the two owners' latest five comments (or all when fewer), current typed waits and latest run by started_at, plus public exact-head PR/run state. Dedup scanned all 132 idea/spec Markdown files, including terminal records; no new product proposal or backlog item is justified. The existing source test supplies the guard, and recurrence quiz rows are append-only. Private run/card identities stay in the card handoff. No production/workflow/manifest change or CI waiver is proposed.
+
+## Bounded friction pass, 2026-12-20
+
+Required invariants:
+
+- Vetter `auto_resolved`, expired TTL and cleared holds are routing, not repaired main or changed scope. Keep recurring native-deadline evidence with the existing fix-main owner; preserve budgets and independent merge/acceptance gates. Conflict-only work does not authorize runtime repair.
+- Current thin-host exclusions supersede an old legacy-target PR. Passing adapter tests cannot authorize restoring retired orchestration. Preserve WIP and request internal target disposition.
+- Trainer interruption with successful movement receipts does not establish a product movement regression. Separate interruption, cleanup-error hypothesis and live trainer state; route lifecycle investigation to the trainer owner.
+- `done` with failed outcome is not delivery. Verify actual prerequisite PR merge and acceptance before release verification.
+
+Suggested mechanisms (not new gates):
+
+- Compare the blocked condition using only the last five comments, current holds/waits/breaker and latest run before retry. The observed explicit PR-merged wait is simpler than unchanged shared-wall redispatch. Hosted reads have no sub-2s guarantee.
+- Portable Unix socket tests need an owned scratch pathname within platform limits; retain original failures and skips. Portable success is not native/full acceptance.
+- Two candidate guards, not implemented: a local fixture check rejecting failed prerequisite completion or unchanged auto-resolved routing as delivery/repair; a socket-path byte-length preflight before portable tests. Each must demonstrate <2s including startup and negative fixtures before fast_check inclusion. Neither bypasses holds or replaces hosted verification. These are operator/test-harness follow-ups, not new product proposals.
+
+Evidence boundary: 24h digest reports 28 friction runs (1 timeout, 14 failed, 13 vetter), not distinct root causes; deja timed out. Seven cards inspected within the bounded tail/current-state scope. Five have active shared-wall holds despite distinct scope/target causes; no breaker tripped. A sixth preserves an unmerged prerequisite with failed full-suite acceptance; a seventh already waits on its explicit PR-merged condition. Private card/run/comment references stay in the scout handoff. Scanned all 142 idea/spec Markdown files including terminal records and roadmap: existing runtime/repair owners cover the work, so zero new product proposals. Six separate recurrence quiz rows retain frequency. No production, workflow, manifest, trainer or host-control change.
