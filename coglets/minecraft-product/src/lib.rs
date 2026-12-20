@@ -82,15 +82,6 @@ struct State {
     #[serde(default)]
     evicted_builds: Vec<Value>,
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct TurnRecord {
-    pub role: String,
-    pub text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_pos: Option<[i64; 3]>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub owner_pos: Option<[i64; 3]>,
-}
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Job {
@@ -255,66 +246,10 @@ pub struct Step {
     pub args_json: String,
 }
 /// Owner turns kept in `recent_user_requests`.
-const RECENT_REQUESTS: usize = 4;
-const RECENT_REQUEST_CHARS: usize = 1024;
-const MAX_TURNS: usize = 24;
-
-fn coord_i64(v: &Value) -> Option<i64> {
-    v.as_i64()
-        .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.floor() as i64))
-}
-
-fn vec3_from(v: Option<&Value>) -> Option<[i64; 3]> {
-    let obj = v?;
-    let p = obj.get("pos").unwrap_or(obj);
-    Some([coord_i64(&p["x"])?, coord_i64(&p["y"])?, coord_i64(&p["z"])?])
-}
-
-pub(crate) fn push_turn(
-    turns: &mut Vec<TurnRecord>,
-    role: &str,
-    text: &str,
-    snapshot: Option<&Value>,
-) {
-    let text = clip_chars(text, RECENT_REQUEST_CHARS);
-    if text.trim().is_empty() {
-        return;
-    }
-    let target_pos = snapshot.and_then(|s| vec3_from(s.get("looking_at")));
-    let owner_pos = snapshot.and_then(|s| vec3_from(s.get("pos")));
-    turns.push(TurnRecord {
-        role: role.into(),
-        text,
-        target_pos,
-        owner_pos,
-    });
-    while turns.len() > MAX_TURNS {
-        turns.remove(0);
-    }
-}
-
-pub(crate) fn prior_user_requests(turns: &[TurnRecord], job: &Job) -> Vec<String> {
-    let mut users: Vec<String> = turns
-        .iter()
-        .filter(|t| t.role == "user")
-        .map(|t| t.text.clone())
-        .collect();
-    if job.steering_text.is_none() && job.steering_turn.is_none() {
-        users.pop();
-    }
-    let start = users.len().saturating_sub(RECENT_REQUESTS);
-    users.split_off(start)
-}
-
-fn migrate_recent_turns(s: &mut State) {
-    if s.recent_turns.is_empty() && !s.recent_requests.is_empty() {
-        for req in s.recent_requests.drain(..) {
-            push_turn(&mut s.recent_turns, "user", &req, None);
-        }
-    } else {
-        s.recent_requests.clear();
-    }
-}
+pub(crate) const RECENT_REQUESTS: usize = 4;
+pub(crate) const RECENT_REQUEST_CHARS: usize = 1024;
+mod transcript;
+pub(crate) use transcript::{prior_user_requests, push_turn, TurnRecord};
 
 mod concierge;
 mod confirmation;
@@ -383,7 +318,7 @@ fn request<H: Host>(
         }
     }
     let body = receipts::body_observation(observation);
-    let mut prompt = json!({
+    let prompt = json!({
         "instruction": concat!(
             "You are the authoritative Slow goal composer. Read active_request, steering_text, recent_turns (including your own prior replies and per-turn target_pos/owner_pos), recent_user_requests and goal_ledger together. Compose the next goal and goal_title from the full transcript; resolve multi-turn deictic commands (such as a start point from an earlier 'from' turn and an end point from the current 'to here' turn) using the coordinates recorded in recent_turns and command_owner_snapshot; a refinement retains unfinished build obligations and existing geometry. Fast classifies interruption only, not the authoritative goal. Never clear or rebuild completed structure just because requirements changed. ",
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
@@ -435,19 +370,13 @@ fn request<H: Host>(
         "preserve_existing": job.preserve_existing,
         "completion_requirements": job.completion_requirements,
         "finishing_plan": job.finishing_plan,
-        "owner_request": job.intent,
-        "active_request": job.active_request,
-        "recent_user_requests": prior_user_requests(&s.recent_turns, job),
-        "steering_text": job.steering_text,
+        "owner_request": job.intent, "active_request": job.active_request,
+        "recent_user_requests": prior_user_requests(&s.recent_turns, job), "steering_text": job.steering_text,
         "command_owner_snapshot": job.command_owner_snapshot, "goal_ledger": goal_memory::prompt_ledger(goals),
-        "helper_start_position": job.start_pos,
-        "in_flight_action": concurrent::in_flight_prompt_context(job),
-        "play_profile": job.play_profile,
-        "catalog": catalog,
-        "body_kind": body.get("kind"),
-        "moves": body.pointer("/capabilities/moves"),
-        "observation_wire_json": observation,
-        "recent_world_surprises": surprises,
+        "helper_start_position": job.start_pos, "in_flight_action": concurrent::in_flight_prompt_context(job),
+        "play_profile": job.play_profile, "catalog": catalog,
+        "body_kind": body.get("kind"), "moves": body.pointer("/capabilities/moves"),
+        "observation_wire_json": observation, "recent_world_surprises": surprises,
         "adapter_receipts_json": prompt_receipts,
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
@@ -470,6 +399,7 @@ fn request<H: Host>(
         "output_example_guidance": "This shape example leaves construction_required null: classify the actual active_request, not the query action. A question or movement request is false; a build request must classify true even without build_brief and while querying ground. This example demonstrates types, not the next action. Choose the installed skill and grounded arguments needed for the actual request. For batches, put objects of the same shape in actions and set action to null. args_json may be a plain JSON object as shown (no double-escaping) or a JSON string such as \"{\\\"what\\\":\\\"entities\\\"}\". Return only the Decision object, not these guidance fields.",
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Never return done when no world action was taken for an unsupported, non-Minecraft, or unintelligible request (such as 'Clear history'): return needs_help truthfully explaining what you cannot do and asking what the owner wants in the world. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     });
+    let mut prompt = prompt;
     prompt["recent_turns"] = json!(s.recent_turns);
     let prompt = prompt.to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
@@ -638,18 +568,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let nudge = confirmation::is_incomplete_nudge(intent);
-            let prior_finished = s.goals.last().is_some_and(|g| {
-                matches!(g.status, goal_memory::GoalStatus::Completed | goal_memory::GoalStatus::Cancelled)
-            });
+            let prior_status = settled
+                .as_ref()
+                .and_then(|j| goal_memory::current_status_by_uid(&s.goals, &j.correlation, j.goal_uid))
+                .or_else(|| s.goals.last().map(|g| g.status));
+            let prior_finished = matches!(prior_status, Some(goal_memory::GoalStatus::Completed | goal_memory::GoalStatus::Cancelled));
             let prior_clean = settled.as_ref().is_none_or(|j| j.model_errors == 0);
             let confirm_continues = is_confirmation(intent) && !(prior_finished && prior_clean);
             let bare_post_completion_confirm = is_confirmation(intent) && !confirm_continues && !nudge;
             let continuing = s.goal.is_some() && (confirm_continues || nudge);
             if continuing && nudge && steering::adopt_nudge_gaze(s.goal_snapshot.as_ref(), command_owner_snapshot.as_ref()) { s.goal_snapshot = command_owner_snapshot.clone(); }
             if !continuing && !bare_post_completion_confirm {
-                goal_stack::clear(s, false);
-                s.goal_snapshot = command_owner_snapshot.clone();
-                s.goal_receipts.clear();
+                goal_stack::clear(s, false); s.goal_snapshot = command_owner_snapshot.clone(); s.goal_receipts.clear();
             }
             let active_request = match (&s.goal, continuing) {
                 (Some(goal), true) => if nudge { confirmation::append_nudge(goal, intent) } else { goal.clone() },
@@ -657,14 +587,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             };
             let goal_uid = goal_stack::allocate_uid(s);
             goal_memory::open_goal_with_uid(&mut s.goals, &e.correlation_id, &active_request, if continuing { s.goal_snapshot.as_ref() } else { command_owner_snapshot.as_ref() }, continuing, goal_uid);
-            if !bare_post_completion_confirm {
-                s.goal = Some(active_request.clone());
-            }
+            if !bare_post_completion_confirm { s.goal = Some(active_request.clone()); }
             push_turn(&mut s.recent_turns, "user", intent, command_owner_snapshot.as_ref());
             let external_concierge_reply = concierge_reply(e)?;
-            if let Some(reply) = external_concierge_reply.as_deref() {
-                push_turn(&mut s.recent_turns, "assistant", reply, None);
-            }
+            if let Some(reply) = external_concierge_reply.as_deref() { push_turn(&mut s.recent_turns, "assistant", reply, None); }
             let mut job = Job {
                 goal_uid,
                 before_receipt: Value::Null,
@@ -1057,7 +983,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         None => State::default(),
     };
     goal_stack::migrate_checkpoint(&mut s);
-    migrate_recent_turns(&mut s);
+    transcript::migrate(&mut s.recent_turns, &mut s.recent_requests);
     for event in events {
         apply(ctx, &mut s, event)?;
     }
