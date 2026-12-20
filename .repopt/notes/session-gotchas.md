@@ -1,91 +1,60 @@
-# Session gotchas: bounded scouts
+# Session gotchas: durable invariants
 
-## Scope and evidence recurrence, 2026-12-15
-
-Required invariants:
-
-- Census membership is not AST approval. A no-hash-refresh restriction conflicts with changes to protected executable identities; obtain an owning-session scope ruling before implementation, not after expensive CI. Preserve WIP and guards; never hide modules in excluded paths. PR722's focused metrics tests did not discharge its introduced census failure.
-- Model request identity includes schema (`minds/model-port/port.js:34-43,69`). A canonical enum correction can break replay even when the reply remains valid. Compare parent/candidate; never alias keys, relabel recordings or weaken tests. A bounded scout may set aside an unshippable candidate rather than force a PR.
-- Cleared holds/timers do not amend explicit restrictions. Missing external train harness/revision and raw failing RCON command/response/trace remain prerequisites, not evidence for a speculative product patch. Check the filed revision: the canonical curriculum supports quick/standard/full-10x, not adaptive.
-- Shared daemon-fixture failure is not provider rejection: `connector/paper/native-command-deck.test.mjs` still launches daemon-only `examples/flightdeck/run.mjs`. Route common baseline failures to repair ownership; archival is not repair. Preserve CI/main-health gates.
-
-Suggested: membership preflight + `session-gotchas-probes.json` schema test before expensive work. Wall/startup: schema1/1 0.74s, membership1.01s. Local <2s drift≠scope authorization/provenance/full census/replay acceptance; no new CI gate resolves scope/missing evidence.
-
-Evidence: 19:27Z digest:939 labels (755 failed,169 timeout,15 vetter), not distinct causes. Vetting/two histories: scope conflicts, evidence-free retries, schema replay failure. Search: manager sessions; deja disabled/human-friction unavailable. Public: [PR722](https://github.com/softmax-universe/craftmax/pull/722), [run49623551880](https://github.com/softmax-universe/craftmax/actions/runs/49623551880). Private refs in handoff only; quiz recurrences separate; no product/census/recording edits.
-
-## Census membership recurrence, 2026-12-14
-
-Required invariant: new non-test JS in census source trees needs a reviewed package entry, including offline `evals/replay/` modules. Fixture-only is not an inventory exemption. Never bulk-refresh unrelated snapshots or treat registration as capability approval.
-
-Suggested mechanism: run `node scripts/check-send-site-membership.mjs` before expensive tests (also in repopt CI). It reuses Git enumeration and snapshot inclusion rules; ignored builds/tests remain excluded. It catches missing direct members only, not changed AST/calls, removed entries or transitive imports. The full `node --test driver/test/send-site-census.test.mjs` remains mandatory for source changes.
-
-[#498](https://github.com/softmax-universe/craftmax/pull/498) omitted `evals/replay/action-audit.mjs`; [#573](https://github.com/softmax-universe/craftmax/pull/573) fixed it. No duplicate fix/count-based product diagnosis.
-
-## Session-friction recurrence, 2026-12-13
+## Scope, identity and evidence
 
 Required invariants:
 
-- Invalid/timed-out Vetter is no verdict: preserve hold/restrictions. `note_rationale.nonempty_strings`/`wait.typed_explicit_target_or_deadline` errors≠permission for unchanged retries, cap raises, fake deadlines/targets or human escalation of internal routing.
-- Merged/green≠settled: preserve head/check receipt; stale DAG completion rejection goes to CP owner, not reopened PR/repeated rejected completion.
-- Manual queue removal/routing failure≠re-enqueue authority. Preserve head/approval/queue until explicit manager intent or canonical routing restoration. Auto-cleared holds never lift no-redispatch/no-mutation restrictions.
+- Census membership is not executable-AST/capability approval. New non-test JS in census trees (including offline `evals/replay/`) needs its reviewed package entry; fixture-only is not an exemption. A no-hash-refresh restriction can conflict with executable-identity changes: obtain the owning-session scope ruling before implementation/expensive CI. Never hide modules in excluded paths or bulk-refresh unrelated snapshots. Focused metrics tests do not discharge census failures (PR722); PR498's missing `evals/replay/action-audit.mjs` was already fixed by PR573.
+- Model request identity includes schema (`minds/model-port/port.js`). Even a canonical enum correction can break replay while the reply remains valid. Compare parent/candidate; never alias keys, relabel recordings or weaken tests. Set aside an unshippable candidate rather than force a PR.
+- Missing external train harness/revision or raw failing RCON command/response/trace is an evidence prerequisite, not a reason for a speculative patch. Check the filed curriculum revision: quick/standard/full-10x, not adaptive.
+- A shared daemon-fixture failure is not provider rejection. `connector/paper/native-command-deck.test.mjs` still launches daemon-only `examples/flightdeck/run.mjs`; route common baseline failures to the repair owner. Archival is not repair; preserve CI/main-health gates.
+- Public target is `softmax-universe/craftmax`: read current repository metadata and exact PR head/base before writes; predecessor names/PR numbers do not establish identity. Public availability never authorizes private-history/tape publication, unarchive, visibility changes or automatic ports. Publish generalized rules/public links only; private references stay in handoffs.
 
-Suggested: reread status/latest directive/typed hold-wait; group by card/error, counts≠causes, released/waiting≠failed tests. Genuine external pending conditions use typed waits; internal reconciliation to existing owner. Never invent validator fields.
+Suggested mechanisms: run `node scripts/check-send-site-membership.mjs` before expensive tests. It checks direct membership using Git/snapshot inclusion rules, not changed AST/calls, removed entries or transitive imports; full `node --test driver/test/send-site-census.test.mjs` remains required for source changes. `session-gotchas-probes.json` schema/membership preflights are drift checks, not scope authorization, provenance, full census or replay acceptance.
 
-Dec13: six histories support these rules, not product diagnoses. Private refs in handoff; transcript HTTP500/deja unavailable. No runtime/manifest/workflow/hold edits or duplicate repair.
-
-- Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
-
-## Required invariants
-
-- Kit packaging succeeds from tracked source before SDK prepare. Canonical inputs are root `spec/v0.1/` and `LICENSE`; ignored `sdk/js/spec`/license outputs are not prerequisites. The same ENOENT occurred in main demo runs [47644763542](https://github.com/softmax-universe/craftmax/actions/runs/47644763542) and [47647984114](https://github.com/softmax-universe/craftmax/actions/runs/47647984114). [PR4](https://github.com/softmax-universe/craftmax/pull/4) already fixes this; do not propose it again.
-- Physical setup must establish the actual owner XYZ/helper initial state before effects, and restore the caller's physics policy on success and failure. Do not enlarge deadlines or count unadmitted jobs as passes. The earlier elevated-spawn failures in `docs/ideas/counterfactual-helper-evals.md` recur in PR4's controlled 600ms mine-column reproduction; these are fixture setup failures, not evidence of a replay regression.
-- Approval binds the final exact head, including documentation fixes and necessary base integration. Provider refusal is no verdict. Read live branch protection; historical strict-base wording is not current policy. Integrate when conflicts or actual protection require it, not merely because main advanced; changed heads still need fresh approval/checks. Never weaken protection to avoid churn.
-- Public target: `softmax-universe/craftmax`. Old names/PR numbers do not establish identity after replacement: read current metadata and exact PR head/base before writes. Public availability does not authorize private predecessor publication. Human holds remain binding: no unarchive, visibility change, private-history/tape copy or automatic port.
-- Diagnose cancelled lanes separately from preceding failures. PR4 records four lanes whose check annotations explicitly say maximum execution time 15m0s, also on the earlier base. A green PR gate does not prove the full main matrix green; do not invent a cancellation dependency or rerun-as-fix.
-
-## Suggested mechanisms (not new required gates)
-
-Reuse existing deterministic regressions rather than duplicate features/proposals:
-
-- `node --test --test-name-pattern='builder works from tracked source' driver/test/kit.test.mjs` exercises clean packaging with no SDK prepare (1/1 pass, 0.589s wall on this worker).
-- `node --test evals/test/spawn-position.test.mjs` checks XYZ convergence and policy restoration (6/6 pass, 0.803s wall). These existing guards met the <2s budget here; real delayed Paper qualification is separate and is not a sub-2s guard.
-- Optional exact-head preflight: `test -n "$REVIEWED_HEAD" && test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"`. The independent reviewer supplies `REVIEWED_HEAD`; this checks binding only, not authenticity, protection or CI.
-
-Hosted metadata/check reads are network-bound, not sub-2s guards. Read current requirements and every required exact-head context before landing. Explicitly assigned postmerge-main obligations stay with their owner.
-
-## Deduplication and evidence boundary
-
-Reuse kit/spawn guards. Retain quiz recurrences; notes <=4000 tokens. Publish generalized rules/public links only, not private transcripts/IDs/tapes. No runtime/workflow/protected-manifest changes.
-
-## Session-friction pass, 2026-12-08
+## Session outcomes, holds and routing
 
 Required invariants:
 
-- Reconcile unknown `session.create` before resend. Cleared hold/new request ID/timeout/`auto_resolved`≠authoritative outcome; preserve identity privately, missing reply≠absence.
-- Save failure≠product/disk/DB diagnosis. Read back WIP/PR/external effects before resend. No state deletion, unrelated kills or storage bypass. Process exclusion needs writer path/live handles/why existing locks fail.
-- Repo-manager cannot `raise_caps`: inspect live progress accounting/holds, escalate exhausted authority. Reuse fix-main owner for same suite/base, attach evidence not duplicate repair.
-- `unknown_skill`: check exact skill on worker; pool/OS≠availability, no unchanged retry.
+- Invalid/timed-out Vetter is no verdict; preserve holds/restrictions. Validator errors (`note_rationale.nonempty_strings`, `wait.typed_explicit_target_or_deadline`) do not authorize unchanged retries, cap raises, fabricated targets/deadlines or human escalation of internal routing. Never invent validator fields.
+- Cleared holds/timers/`auto_resolved` never amend explicit no-redispatch/no-mutation restrictions. Manual queue removal or routing failure is not re-enqueue authority: preserve head/approval/queue until explicit manager intent or canonical routing restoration.
+- Merged/green is not settled. Preserve head/check receipts; stale DAG completion rejection goes to CP owner, not reopened PRs or repeated rejected completion.
+- Reconcile unknown `session.create` outcomes before resending. A new request ID, timeout or cleared hold is not an authoritative outcome; keep identity privately and do not equate missing reply with absence.
+- Save failure is not a product/disk/DB diagnosis. Read back WIP/PR/external effects before resend. No state deletion, unrelated kills or storage bypass. Process exclusion needs the writer path, live handles and why existing locks fail.
+- Repo-manager cannot `raise_caps`: inspect live progress accounting/holds and escalate exhausted authority. Reuse the same suite/base's fix-main owner, attaching evidence rather than duplicate repair. For `unknown_skill`, check the exact skill on the worker; pool/OS does not establish availability.
 
-Suggested: reconcile authoritative outcome/side effects, resume WIP/PR, route infrastructure to owner; no speculative source fix/dependency. Quiz is rubric preflight, not automated reconciliation; hosted reads no <2s guarantee, recurrence rows separate.
+Suggested mechanisms: reread latest directives and typed hold/wait state, reconcile authoritative side effects, then resume existing WIP/PR. Group by card/error: sampled labels/counts are not distinct causes or lock/disk proof; released/waiting is not a failed test. Genuine external pending conditions use typed waits; internal reconciliation goes to its existing owner. Quiz rubrics are preflight, not automated reconciliation; hosted reads have no <2s guarantee.
 
-Dec08: sampled labels≠lock/disk proof. Manager owns red demo; private refs in handoff, no duplicate repair.
-
-## Connector disconnect diagnosis
-
-- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
-
-## CI and current-source evidence recurrence, 2026-12-09
+## Physical fixtures, packaging and disconnects
 
 Required invariants:
 
-- PR-required checks differ from repair full-matrix acceptance. PR184 required green while [full48356990619](https://github.com/softmax-universe/craftmax/actions/runs/48356990619) had cancelled `paper-conformance-shard (ws, build)`/pending mutation; neither full green nor cause proof. [Review](https://github.com/softmax-universe/craftmax/pull/184#issuecomment-7559323239) retained full CI. Read protection/effective rules/explicit acceptance; optional≠universal, demonstrated failure≠waived. Historical scan: six OPTIMIZE contexts, strict=false, effective rules empty.
-- Synthetic-merge checkout can invalidate D1b without conflicts/local failure. Inspect checkout SHA; integrate manifest drift/recapture, never head-only CI.
-- D1b identity covers all watched paths. PR184 story/PR177 preview additions invalidated evidence. Require six real CLI runs: US-OWN-05/07/20 x minor/adult, fresh owned Paper/current jar/`CRAFTMAX_FILL_AREA=true`; retain command/stdout/stderr/exit, `checkStoryExecution`, complete manifests/unchanged capture source/history. Never rehash outputs or pass failed prefixes. PR177 `ae292830418cb5ed18c328b45e44883c5490af9c` has six replacements/history; scan did not recapture.
-- Evidence edits change HEAD: PR177 approval `d4bc1a65aa630e88c990d56da44786f5283d8fe9`≠`ae292830418cb5ed18c328b45e44883c5490af9c`. Independent exact-head approval/CI/doctor and code-red non-fix hold remain. No cap resets/model selection/protected-origin pings to manufacture progress.
+- Kit packaging works from tracked source before SDK prepare: root `spec/v0.1/` and `LICENSE`, not ignored `sdk/js/spec`/license outputs. Public PR4 already fixed the repeated demo ENOENT; do not propose it again.
+- Establish actual owner XYZ/helper initial state before effects; restore caller physics policy on success and failure. Elevated-spawn/controlled 600ms mine-column failures are fixture setup evidence, not replay-regression proof. Never enlarge deadlines or count unadmitted jobs as passes.
+- Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle and bounce. Consume suppressed completion bursts without cancellation replay; clear must not bake cosmetic height into the Fabric anchor. Village builds both adapters with pinned JDKs; native mocks are not visual proof.
+- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp the plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro: `connector/paper/area-cap.sh`; causal audit: `docs/evidence/reconnect-area-cap/`.
 
-Suggested mechanisms (not new gates):
+Suggested mechanisms: reuse existing guards, not duplicate fixes:
 
-- `node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs`; opt-in `session-gotchas-probes.json`, not manifest/CI.1/1 wall0.377s; stale-hash/duplicate-pair/wrong-command/failed-exit in-memory controls each rejected <0.14s, no file edits. Test :72-90 checks six pairs/commands/success/complete manifests/hash/roof thresholds; omits historical git-show, full applicable suite remains. Drift/JSON≠execution provenance: six captures mandatory; hosted reads no <2s guarantee.
-- Full matrix: exact headSha/event/all selected jobs/terminal aggregate, not only required checks. Cancelled≠success. Typed exact-run wait while pending; terminal failure to existing owner, no unchanged redispatch/duplicate repair. Ordinary features do not inherit repair-specific postmerge matrix waits.
+- `node --test --test-name-pattern='builder works from tracked source' driver/test/kit.test.mjs` (clean packaging without SDK prepare).
+- `node --test evals/test/spawn-position.test.mjs` (XYZ convergence/policy restoration).
+- Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest` for presence.
 
-Dec09: two histories/public PR-run state; existing guard/append-only quiz suffice. No product/workflow/manifest edits or CI waiver.
+Kit/spawn guards were measured <2s; delayed real-Paper qualification is separate.
+
+## Exact-head CI and source-bound product evidence
+
+Required invariants:
+
+- Approval binds the final exact head, including docs fixes and necessary base integration. Provider refusal is no verdict. Read live protection, effective rulesets and explicit acceptance; historical strict-base wording is not current policy. Integrate for conflicts/actual requirements, not merely because main advanced; changed heads still need applicable approval/checks. Never weaken protection to avoid churn.
+- PR-required checks are not repair full-matrix acceptance. A green PR gate does not prove full main green; cancelled is not success. Diagnose cancellations separately from preceding failures (PR4 annotations explicitly reported 15m0s maximum execution time, also on the earlier base); do not invent cancellation dependencies or rerun-as-fix. Ordinary features do not inherit repair-specific postmerge waits; explicitly assigned postmerge obligations stay with their owner.
+- Synthetic-merge checkout can invalidate D1b evidence without conflicts/local failure: inspect checkout SHA, integrate manifest drift and recapture, never substitute head-only CI. D1b identity covers every watched path, including story/preview additions.
+- D1b requires six real CLI executions: US-OWN-05/07/20 x minor/adult, fresh owned Paper/current jar/`CRAFTMAX_FILL_AREA=true`. Retain command/stdout/stderr/exit, `checkStoryExecution`, complete manifests and unchanged capture source/history. Never rehash outputs or pass failed prefixes. PR177 contains six replacement captures/history; evidence edits changed its head, invalidating the earlier approval. Drift/JSON checks are not execution provenance. Preserve code-red non-fix holds; no cap resets, model selection or protected-origin pings to manufacture progress.
+
+Suggested mechanisms:
+
+- Optional binding-only preflight: `test -n "$REVIEWED_HEAD" && test "$(git rev-parse HEAD)" = "$REVIEWED_HEAD"`. Independent reviewer supplies the SHA; this proves neither authenticity, protection nor CI.
+- Reuse `node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs`. It checks six pairs/commands/success/complete manifests/hashes/roof thresholds and rejects stale hashes, duplicate pairs, wrong commands and failed exits in-memory (<2s measured). It omits historical git-show; full applicable tests and six captures remain mandatory.
+- Full-matrix evidence needs exact headSha/event/all selected jobs/terminal aggregate, not only required checks. Pending: typed exact-run wait. Terminal failure: existing owner, no unchanged redispatch/duplicate repair.
+
+Keep quiz recurrence rows separate; prune narrative/history rather than durable invariants. Notes stay <=4000 tokens; these mechanisms add no new CI gates or waivers.
