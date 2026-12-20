@@ -172,7 +172,10 @@ jobs:
         run: cargo test --locked --release -p craftmax-coglet-companion --test daemon
       - name: Native authority, pending-inbox and module-lease fences
         working-directory: examples/coglet-companion
-        run: timeout 300 cargo test --release --locked -- --test-threads=1
+        run: |
+          # Keep compilation outside the test execution deadline on cold caches.
+          cargo test --release --locked --no-run
+          timeout 300 cargo test --release --locked -- --test-threads=1
 
   # Stable summary gate: every shard must have succeeded (skipped is not success).
   factory-companion:
