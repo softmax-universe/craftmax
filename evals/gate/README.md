@@ -22,7 +22,7 @@ production safety evidence or David's launch thresholds.
   They deliberately write failing scorecards. Run them before the final measurement.
 - Use `paper-soak.yml` on demand for physical qualification. Its
   `regression-gate-physical` compares 242 saved-job metrics and 31 story metrics
-  when the selected paths require physical execution. Job scores use fresh
+  on manual runs. Job scores use fresh
   observed worlds and inventories. Historical #231 observations establish
   baseline provenance only. A green PR or queue entry proves no physical coverage.
 
