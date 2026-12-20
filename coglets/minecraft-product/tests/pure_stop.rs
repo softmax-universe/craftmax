@@ -10,7 +10,7 @@ fn steer(h: &mut MemoryHost, text: &str) {
     h.event(USER, "user.steer", json!({"text":text,"supersede":true,"admission_reply":"On it now."}), CORR).unwrap();
 }
 fn receipt(h: &mut MemoryHost, id: &str) {
-    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"cancelled","evidence":{}}}).to_string()}),CORR).unwrap();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"cancelled","evidence":{}}}).to_string()}),CORR).unwrap();
 }
 fn replies(h: &MemoryHost) -> Vec<&str> {
     h.actions.iter().filter(|a| a.capability == "face.say").map(|a| a.args["text"].as_text().unwrap()).collect()
@@ -55,6 +55,25 @@ fn active_follow_stop_speaks_once_and_retires_without_slow_or_duplicate_stop() {
     receipt(&mut h,&id);
     assert_eq!(h.models.len(),models);
     assert_eq!(replies(&h),vec!["Stopping."]);
+}
+#[test]
+fn invalid_receipts_do_not_retire_cancellation() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    h.plan(&req, json!({"skill":"follow","args_json":"{\"dist\":3,\"seconds\":5}"}));
+    let id = state(&h)["active"]["flight"]["id"].as_str().unwrap().to_owned();
+    h.actions.clear();
+    steer(&mut h, "Stop");
+    let models = h.models.len();
+    for outcome in [json!({"source":"actor","result":{"status":"cancelled"}}),
+                    json!({"source":"adapter","result":{"status":"running"}})] {
+        h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":outcome.to_string()}),CORR).unwrap();
+        assert_eq!(state(&h)["active"]["cancel_requested"], true);
+        assert_eq!(h.models.len(), models);
+        assert_eq!(replies(&h), vec!["Stopping."]);
+    }
+    receipt(&mut h, &id);
+    assert!(state(&h)["active"].is_null());
 }
 #[test]
 fn idle_stop_ignores_admission_ack_and_fast_concierge() {

@@ -172,6 +172,7 @@ struct Queued {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Flight {
+    #[serde(default)] origin_request: String,
     #[serde(default)] from_suspended: bool,
     #[serde(default)] from_goal_uid: u64,
     #[serde(default)]
@@ -823,7 +824,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if flight.superseded { steering::remember_retiring(s, &job, e)?; }
+            if flight.superseded && !steering::remember_retiring(s, &job, e)? { s.active = Some(job); return Ok(()); }
             if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
             if flight.survey {
                 job.flight = None;

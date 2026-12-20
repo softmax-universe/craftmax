@@ -64,6 +64,9 @@ pub(super) fn apply_steer<H: Host>(
         return Ok(());
     }
     if goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
+    if let Some(flight) = &mut job.flight {
+        if flight.origin_request.is_empty() { flight.origin_request = job.active_request.clone(); }
+    }
     let was_cancelled = job.cancel_requested;
     job.cancel_requested = false; // A later pivot replaces a pending cancellation.
     // Cancellation is terminal for the old goal: even additive/confirmation
@@ -240,17 +243,16 @@ pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Jo
 }
 
 // Cancellation stops continuation, not receipt-backed knowledge of world changes.
-pub(super) fn remember_retiring(s: &mut State, job: &Job, e: &Event) -> Result<(), HostError> {
+pub(super) fn remember_retiring(s: &mut State, job: &Job, e: &Event) -> Result<bool, HostError> {
     let raw = text(e, "outcome_json")?;
     if raw.len() > 8192 { return Err(HostError::ResourceExhausted); }
     let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
     if let Some(flight) = &job.flight {
-        if receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt) {
-            world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
-
-        }
+        if !receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt) { return Ok(false); }
+        let origin = if flight.origin_request.is_empty() { &job.active_request } else { &flight.origin_request };
+        world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, origin, &flight.op, &flight.args_json, &receipt);
     }
-    Ok(())
+    Ok(true)
 }
 
 pub(super) fn settle_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {

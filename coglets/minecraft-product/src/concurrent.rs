@@ -43,7 +43,7 @@ pub(crate) fn should_launch_survey(job: &Job, obs: &Option<String>) -> Option<(i
 pub(crate) fn launch_survey<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, (x, y, z): (i64, i64, i64)) -> Result<(), HostError> {
     let args_json = json!({"program":"survey_site","params":{"x":x,"y":y,"z":z}}).to_string();
     let id = emit(ctx, "actor.assign_program", json!({"op":"actor.assign_program","args_json":args_json}), &job.correlation)?;
-    job.flight = Some(Flight { id, op: "actor.assign_program".into(), args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions: vec![], survey: true });
+    job.flight = Some(Flight { origin_request: job.active_request.clone(), id, op: "actor.assign_program".into(), args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions: vec![], survey: true });
     Ok(())
 }
 /// Site prep (clear/level) is long enough to plan the next steps while it runs.
