@@ -561,10 +561,18 @@ async fn run_actor(
             }
             if let Some(stream) = conn.as_mut() {
                 req_id = req_id.wrapping_add(1).max(2);
-                let ok = write_packet(stream, req_id, 2, &target.command())
+                let ok = if write_packet(stream, req_id, 2, &target.command())
                     .await
                     .is_ok()
-                    && read_packet(stream).await.is_ok();
+                {
+                    read_packet(stream).await.is_ok_and(|(_, _, reply)| {
+                        // Paper succeeds without output; Fabric acknowledges explicitly.
+                        // Refusals must not retire the previous body's pending clear.
+                        reply.is_empty() || reply.contains("helper: HUD updated")
+                    })
+                } else {
+                    false
+                };
                 if ok {
                     if let Ok(mut g) = state.lock() {
                         g.last_sent = Some(target);

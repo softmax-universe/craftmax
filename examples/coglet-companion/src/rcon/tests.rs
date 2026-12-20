@@ -164,7 +164,8 @@ async fn departure_retries_refusal_and_transport_drop() {
     hud.set_external_face(Some("h_pip"), true);
     settle().await;
     hud.set_external_face(Some("h_pip"), false);
-    tokio::time::sleep(IO_TIMEOUT * 3 + Duration::from_millis(500)).await;
+    hud.set_external_face(Some("h_rebound"), false);
+    tokio::time::sleep(IO_TIMEOUT * 4 + Duration::from_millis(500)).await;
     assert!(
         received
             .lock()
@@ -182,7 +183,16 @@ async fn departure_retries_refusal_and_transport_drop() {
             .as_ref()
             .unwrap()
             .command(),
-        "helper hud h_pip --mood idle clear"
+        "helper hud h_rebound --mood idle clear"
+    );
+    assert!(
+        received
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|c| c.as_str() == "helper hud h_pip --mood idle clear")
+            .count()
+            >= 3
     );
 }
 
@@ -217,7 +227,7 @@ async fn goal_harness() -> (RconHud, Arc<Mutex<Vec<String>>>) {
             match read_packet(&mut sock).await {
                 Ok((cid, 2, cmd)) => {
                     rec.lock().unwrap().push(cmd);
-                    let _ = write_packet(&mut sock, cid, 0, "ok").await;
+                    let _ = write_packet(&mut sock, cid, 0, "helper: HUD updated").await;
                 }
                 Ok(_) => {}
                 // Idle reads time out after IO_TIMEOUT; keep the session open.
