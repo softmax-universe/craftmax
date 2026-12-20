@@ -64,12 +64,19 @@ pub(super) fn apply_steer<H: Host>(
         return Ok(());
     }
     if goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
+    let was_cancelled = job.cancel_requested;
     job.cancel_requested = false; // A later pivot replaces a pending cancellation.
-    let additive = additive_steering(adjustment);
-    let confirmation = is_confirmation(adjustment);
-    let nudge = confirmation::is_incomplete_nudge(adjustment);
-    let tentative_push = !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
-    if tentative_push {
+    // Cancellation is terminal for the old goal: even additive/confirmation
+    // wording starts fresh rather than suspending or extending cancelled work.
+    let additive = !was_cancelled && additive_steering(adjustment);
+    let confirmation = !was_cancelled && is_confirmation(adjustment);
+    let nudge = !was_cancelled && confirmation::is_incomplete_nudge(adjustment);
+    let tentative_push = !was_cancelled && !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
+    if was_cancelled {
+        goal_stack::clear(s, true);
+        job.goal_uid = goal_stack::allocate_uid(s);
+        goal_memory::open_goal_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), false, job.goal_uid);
+    } else if tentative_push {
         goal_stack::push(s, goal_stack::snapshot_job(&job), &job.correlation);
         if let Some(f) = job.flight.as_mut() { if !f.from_suspended { f.from_suspended = true; f.from_goal_uid = job.goal_uid; } }
         job.goal_uid = goal_stack::allocate_uid(s);
@@ -107,7 +114,7 @@ pub(super) fn apply_steer<H: Host>(
         let base = if !job.active_request.is_empty() { &job.active_request } else { &job.intent };
         job.active_request = confirmation::append_nudge(base, adjustment);
         job.intent = job.active_request.clone();
-    } else if (explicit_supersede || follow_active) && !additive && !confirmation {
+    } else if (was_cancelled || explicit_supersede || follow_active) && !additive && !confirmation {
         if adjustment.len() + 80 > 16384 {
             return Err(HostError::ResourceExhausted);
         }

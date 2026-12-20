@@ -77,6 +77,30 @@ fn stop_while_planning_ignores_late_model_result() {
     assert!(state(&h)["active"].is_null());
 }
 #[test]
+fn later_steer_cannot_resume_cancelled_work() {
+    for settled in [false, true] {
+        for adjustment in ["What time is it?", "also tell me the time", "yes"] {
+            let mut h = MemoryHost::default();
+            let req = h.request();
+            h.plan(&req,json!({"skill":"follow","args_json":"{\"dist\":3,\"seconds\":5}"}));
+            let id = state(&h)["active"]["flight"]["id"].as_str().unwrap().to_owned();
+            steer(&mut h,"Stop");
+            if settled { receipt(&mut h,&id); }
+            steer(&mut h,adjustment);
+            assert_eq!(state(&h)["active"]["intent"],adjustment);
+            assert_eq!(state(&h)["goal_stack"],json!([]));
+            if !settled { receipt(&mut h,&id); }
+            let request_id = state(&h)["active"]["model"].as_str().unwrap().to_owned();
+            let models = h.models.len();
+            h.event(PLANNER,"model.result",json!({"request_id":request_id,
+                "decision_json":json!({"reply":"It is noon.","disposition":"done","resume_suspended":true}).to_string()}),CORR).unwrap();
+            assert_eq!(h.models.len(),models,"settled={settled}, adjustment={adjustment}");
+            assert_eq!(state(&h)["goal_stack"],json!([]));
+            assert!(state(&h)["active"].is_null());
+        }
+    }
+}
+#[test]
 fn compound_pivot_still_uses_slow_after_cancellation() {
     let mut h = MemoryHost::default();
     let req = h.request();
