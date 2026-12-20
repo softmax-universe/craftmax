@@ -31,6 +31,13 @@ pub(super) fn strip_vocatives(text: &str) -> String {
     }
     t.to_owned()
 }
+/// Exact safety cue only: compound directives and negation still need planning.
+pub fn is_pure_stop(text: &str) -> bool {
+    let t = strip_vocatives(text);
+    matches!(t.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | '!' | '?' | ',' | ';' | ':' | '…')),
+        "stop" | "stop now" | "stop it" | "stop that" | "stop please" | "please stop" |
+        "cancel" | "cancel that" | "cancel it" | "never mind" | "nevermind" | "forget it")
+}
 pub(super) fn is_hard_cancel(text: &str) -> bool {
     let t = strip_vocatives(text);
     ["stop", "cancel", "never mind", "nevermind", "forget it"].iter().any(|cue|

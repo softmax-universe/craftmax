@@ -89,6 +89,8 @@ struct Job {
     #[serde(default)]
     steer_pending: bool,
     #[serde(default)]
+    cancel_requested: bool,
+    #[serde(default)]
     pending_reply: Option<(String, Option<Disposition>)>,
     #[serde(default)]
     pending_say: Option<String>,
@@ -238,6 +240,7 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
+pub use goal_stack::is_pure_stop;
 fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
     e.payload.get("concierge_reply").map(|v| {
         let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
@@ -570,7 +573,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 goal_uid,
                 before_receipt: Value::Null,
                 guard_blocked: false,
-                steer_pending: false,
+                steer_pending: false, cancel_requested: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
@@ -622,6 +625,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.start_pos = previous.start_pos.or(job.start_pos.take());
                 }
             }
+            if is_pure_stop(intent) { return concierge::stop(ctx, s, job); }
             // Native ingress may acknowledge admission without waiting for Slow.
             // This is not a completion claim; external Concierge replies were
             // already spoken and must never be repeated here.
@@ -795,6 +799,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let Some(mut job) = s.active.take() else { return Ok(()); };
             if job.correlation == e.correlation_id && job.flight.as_ref()
                 .is_some_and(|flight| Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)) {
+                if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
                 // Host admission suppressed the flight before adapter dispatch.
                 // This is not an adapter receipt and never counts as completion.
                 let survey = job.flight.as_ref().is_some_and(|f| f.survey);
@@ -818,6 +823,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
+            if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
             if flight.survey {
                 job.flight = None;
                 s.active = Some(job);

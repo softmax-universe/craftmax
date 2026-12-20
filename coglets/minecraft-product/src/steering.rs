@@ -63,6 +63,8 @@ pub(super) fn apply_steer<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
+    if goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
+    job.cancel_requested = false; // A later pivot replaces a pending cancellation.
     let additive = additive_steering(adjustment);
     let confirmation = is_confirmation(adjustment);
     let nudge = confirmation::is_incomplete_nudge(adjustment);
@@ -197,6 +199,46 @@ pub(super) fn apply_steer<H: Host>(
     s.active = Some(job);
     Ok(())
 }
+/// Clear all continuations before waiting for the host's single cancellation fence.
+pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
+    goal_stack::clear(s, true);
+    goal_memory::mark_cancelled(&mut s.goals, &job.correlation);
+    s.goal = None;
+    s.goal_snapshot = None;
+    s.goal_receipts.clear();
+    job.queue.clear();
+    concurrent::clear_pending(&mut job);
+    job.model = None;
+    job.concierge_pending = false;
+    job.steer_pending = false;
+    job.cancel_requested = true;
+    let retiring = job.flight.as_mut().is_some_and(|f| {
+        if is_cancellable_op(&f.op) {
+            f.superseded = true;
+            f.from_suspended = false;
+            true
+        } else { false }
+    });
+    let reply = if retiring { "Stopping." } else { "Stopped." };
+    say(ctx, reply, &job.correlation)?;
+    job.last_reply = Some(reply.into());
+    if retiring {
+        report(ctx, &job, "steering")?;
+        s.active = Some(job);
+    } else {
+        job.flight = None;
+        settle_stop(ctx, s, job)?;
+    }
+    Ok(())
+}
+
+pub(super) fn settle_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
+    job.flight = None;
+    report(ctx, &job, "cancelled")?;
+    s.settled = Some(job);
+    Ok(())
+}
+
 #[cfg(test)]
 mod additive_steering_tests {
     use super::*;
