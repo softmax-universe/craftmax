@@ -289,14 +289,25 @@ fn resident_hedge_uses_host_deadline_without_caller_timer() {
 fn idle_stop_has_one_reply_without_admission_or_model() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);
-    let r = d.post(json!({"op":"submit","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
+    let r = d
+        .post(json!({"op":"submit","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
     assert_eq!(r["ok"], true, "{r}");
     let j = &r["result"];
     assert!(j["llm_requests"].as_array().unwrap().is_empty(), "{j}");
-    let replies: Vec<_> = j["actions"].as_array().unwrap().iter()
-        .filter(|a| a["capability"] == "face.say").map(|a| a["args"]["text"].clone()).collect();
+    let replies: Vec<_> = j["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|a| a["capability"] == "face.say")
+        .map(|a| a["args"]["text"].clone())
+        .collect();
     assert_eq!(replies, vec![json!("Stopped.")]);
-    let bytes = hex::decode(j["output_files"]["/data/minecraft-product.json"].as_str().unwrap()).unwrap();
+    let bytes = hex::decode(
+        j["output_files"]["/data/minecraft-product.json"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
     let state: Value = serde_json::from_slice(&bytes).unwrap();
     assert!(state["active"].is_null());
     assert!(state["settled"].is_object());
