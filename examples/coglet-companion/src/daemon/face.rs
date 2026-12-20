@@ -55,6 +55,9 @@ impl Face {
             frame["turn_id"] = json!(t);
         } else {
             // Proactive messages use the Hub's durable event routing path.
+            if frame["kind"] == "speech" {
+                frame["final_chunk"] = json!(true);
+            }
             frame = json!({"kind":"proactive","event":{
                 "kind":"minecraft.update","seq":1,"logical_time":1,
                 "correlation_id":hex::encode(&iroh::SecretKey::generate().to_bytes()[..16]),
@@ -91,15 +94,23 @@ impl Face {
         Ok(self.send_domain(turn, json!({"kind":"mood","mood":{"name":mood.name,"intensity":mood.intensity,"duration_ms":mood.duration_ms}})).await)
     }
     async fn finish(&self, turn: &str, ok: bool) {
-        let _ = self
-            .send_domain(
-                turn,
-                json!({"kind":if ok {"done"} else {"error"},"code":"ConversationError"}),
-            )
-            .await;
-        if let Ok(mut r) = self.domain_request.lock() {
+        let active = self.domain_request.lock().ok().and_then(|mut r| {
             if r.as_ref().is_some_and(|(t, _)| t == turn) {
-                *r = None;
+                r.take()
+            } else {
+                None
+            }
+        });
+        if let Some((t, id)) = active {
+            let frame = json!({
+                "id": id,
+                "turn_id": t,
+                "kind": if ok { "done" } else { "error" },
+                "code": "ConversationError",
+            });
+            let sender = self.domain.lock().ok().and_then(|s| s.clone());
+            if !sender.is_some_and(|s| s.try_send(frame).is_ok()) {
+                self.domain_overflow.notify_one();
             }
         }
     }
