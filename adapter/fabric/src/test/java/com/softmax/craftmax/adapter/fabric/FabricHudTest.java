@@ -20,6 +20,41 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Real native metadata types and owner-tracking veto; controlled server ports, not client proof. */
 class FabricHudTest {
+    @Test void silentModeClearsExplicitAndAutomaticStatusUntilClearOrText() {
+        var hud = body.hud;
+        work("silent-build");
+        hud.set(FabricHud.parse("h_pip --mood working Build a house"));
+        assertEquals("Build a house", hud.status());
+        hud.tick(1);
+        assertNotNull(hud.bubble);
+        hud.set(FabricHud.parse("h_pip --mood idle off"));
+        assertEquals("", hud.status());
+        hud.tick(2);
+        assertNull(hud.bubble);
+        hud.set(FabricHud.parse("h_pip --mood idle clear"));
+        assertEquals("Working", hud.status());
+        hud.set(FabricHud.parse("h_pip off"));
+        hud.set(FabricHud.parse("h_pip Hello"));
+        assertEquals("Hello", hud.status());
+    }
+
+    @Test void lifecycleClearResetsSilentModeAndReconnectCanReapplyIt() {
+        work("reconnect-build");
+        body.hud.set(FabricHud.parse("h_pip off"));
+        runtime.connection=null;
+        body.hud.tick(1);
+        assertFalse(body.hud.silent);
+        runtime.connection=session;
+        assertEquals("Working",body.hud.status());
+        body.hud.set(FabricHud.parse("h_pip off"));
+        body.hud.tick(2);
+        assertNull(body.hud.bubble);
+        assertEquals("",body.hud.status());
+        body.hud.set(FabricHud.parse("h_pip clear"));
+        body.hud.tick(3);
+        assertNotNull(body.hud.bubble);
+    }
+
     @TempDir Path dir;
     NativePortTest f;
     FabricBody body;

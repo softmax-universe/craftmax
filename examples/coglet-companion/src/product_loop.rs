@@ -213,6 +213,7 @@ pub(crate) async fn pump(
     let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
     let mut active_survey_flight: Option<(String, String)> = None;
     while let Some(journal) = rx.recv().await {
+        crate::daemon::face::sync_hud(&api);
         if let Some(rcon) = &api.rcon {
             let body = telemetry
                 .lock()
@@ -552,6 +553,7 @@ pub(crate) async fn observe(
             Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
         };
+        crate::daemon::face::sync_hud(&api);
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
             let (state, key) = match _t.lock() {
                 Ok(t) => {

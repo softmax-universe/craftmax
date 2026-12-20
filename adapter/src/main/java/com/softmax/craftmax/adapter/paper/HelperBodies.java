@@ -563,6 +563,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
+                if (normalized.equalsIgnoreCase("off")) bubbles.remove(target.entity);
                 if (args[0].equals("hud")) target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });

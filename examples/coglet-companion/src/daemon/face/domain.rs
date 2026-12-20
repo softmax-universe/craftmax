@@ -10,6 +10,9 @@ fn publish(api: &Api, data: Value) {
     );
     if let Ok(mut t) = api.telemetry.lock() {
         t.presence = data.clone();
+        if let Some(rcon) = &api.rcon {
+            rcon.set_external_face(t.binding["body"].as_str().or_else(|| t.selected.as_str()), api.face.is_face_present());
+        }
     }
     let _ = api
         .events

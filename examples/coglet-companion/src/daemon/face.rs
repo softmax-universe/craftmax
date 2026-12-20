@@ -195,6 +195,13 @@ fn face_name() -> String {
         .filter(|n| n.chars().count() <= 128 && !n.chars().any(char::is_control))
         .unwrap_or_else(|| "CraftMax Companion".into())
 }
+pub(crate) fn sync_hud(api: &Api) {
+    if let (Some(rcon), Ok(t)) = (&api.rcon, api.telemetry.lock()) {
+        let body = t.binding["body"].as_str().or_else(|| t.selected.as_str());
+        rcon.set_external_face(body, api.face.is_face_present());
+    }
+}
+
 fn snapshot_json(s: &FacePresenceSnapshot) -> Value {
     json!({"cogent":s.cogent,"attention":s.attention,"present":s.present,"limit":s.limit,"revision":s.revision,"face_present":s.face_present})
 }
@@ -204,6 +211,7 @@ pub(super) async fn start(
     root: &std::path::Path,
     telemetry: &crate::telemetry::Shared,
     events: &broadcast::Sender<Value>,
+    rcon: Option<crate::rcon::RconHud>,
 ) -> Result<(
     Face,
     Option<(FacePresenceHost, mpsc::Receiver<FaceInbound>)>,
@@ -278,6 +286,9 @@ pub(super) async fn start(
             let data = snapshot_json(&snapshot);
             if let Ok(mut t) = tel.lock() {
                 t.presence = data.clone();
+                if let Some(rcon) = &rcon {
+                    rcon.set_external_face(t.binding["body"].as_str().or_else(|| t.selected.as_str()), snapshot.face_present);
+                }
             }
             let _ = ev.send(json!({"type":"presence.changed","data":data}));
         }

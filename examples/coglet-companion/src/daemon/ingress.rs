@@ -53,6 +53,7 @@ pub(super) async fn helper(
                     rcon.clear_goal(&old);
                 }
             }
+            super::face::sync_hud(&api);
             Json(json!({"ok":true,"body":selection.body})).into_response()
         }
         Err(error) => refusal(StatusCode::CONFLICT, error),
@@ -124,6 +125,7 @@ pub(super) fn publish_hud_internal(
     drop(telemetry);
     let _ = api.events.send(frame);
     let in_game = if let Some(rcon) = &api.rcon {
+        super::face::sync_hud(api);
         rcon.update(&body, state, text, turn);
         true
     } else {
