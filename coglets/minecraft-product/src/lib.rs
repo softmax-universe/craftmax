@@ -21,6 +21,7 @@ pub mod architecture;
 mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
+mod placement_progress;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
@@ -121,6 +122,8 @@ struct Job {
     /// Consecutive planner rounds whose whole action batch was `mc.query` only.
     #[serde(default)]
     query_rounds: u64,
+    #[serde(default)]
+    placement_progress: placement_progress::Progress,
     #[serde(default)]
     model_errors: u64,
     #[serde(default)]
@@ -277,6 +280,7 @@ fn request<H: Host>(
     }
     job.steer_pending = false;
     job.rounds += 1;
+    job.placement_progress.rounds += 1;
     let mut prompt_receipts = job.receipts.clone();
     compact_receipts(&mut prompt_receipts);
     let id = ctx.next_id()?;
@@ -305,6 +309,7 @@ fn request<H: Host>(
             "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; nearest_blocks and ground scan within 16 blocks of mc.state.pos; structure accepts seed: looking_at up to 64 blocks. When command_owner_snapshot.looking_at is >12 blocks away, dispatch clear_area directly around looking_at or emit one Fast-Loop actions batch [goto(looking_at, r:2), query(nearest_blocks)]. To demolish or recolor a crafted structure in creative-sandbox, query structure first and pass its observed materials in clear_area with floor_y: bounds.min.y - 1 and blocks: [...]. When resuming/repairing a partially-built structure after receipts, NEVER re-emit step-0 clear_area over already-placed build voxels; only place remaining missing steps. for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
+            "Door placement: placing half=lower automatically places both halves. Never emit a second mc.place for half=upper (it returns changed: []). If voxel_projection already shows the door in the doorway, verify/settle instead of re-placing it. A done/placed receipt with changed: [] is not world progress; inspect why, accept existing blocks for a repair, or report obstruction rather than repeating identical placement. ",
             "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
             "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
@@ -589,6 +594,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 parcel_workers: matches!(e.payload.get("parcel_workers"), Some(Cbor::Bool(true))),
                 rounds: 0,
                 query_rounds: 0,
+                placement_progress: placement_progress::Progress::default(),
                 model_errors: 0,
                 validation_errors: vec![],
                 model: None,
@@ -662,6 +668,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 }
                     goal_stack::clear(s, false);
                 if concurrent::terminal(ctx, &mut job, "needs_help", "Planning is temporarily unavailable. Progress is saved; ask me to continue when you're ready.")? { s.active = Some(job); }
+                else { s.settled = Some(job); }
+                return Ok(());
+            }
+            if job.placement_progress.rounds > placement_progress::MAX_NON_PROGRESS_ROUNDS {
+                goal_stack::clear(s, false);
+                job.queue.clear();
+                if concurrent::terminal(ctx, &mut job, "bounded", "I stopped after repeated rounds without confirmed progress. Please check the existing blocks or obstruction before continuing.")? { s.active = Some(job); }
                 else { s.settled = Some(job); }
                 return Ok(());
             }
@@ -890,6 +903,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if !verified {
                 job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
             }
+            if let Some(error) = job.placement_progress.receipt(&flight.op, &flight.args_json, &receipt, verified, flight.superseded || flight.survey) {
+                job.validation_errors.push(error);
+            }
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
@@ -920,7 +936,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             // checked against receipt truth; Actor success alone cannot settle them.
             if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
             job.queue.clear();
-            if job.rounds >= MAX_ROUNDS {
+            if job.rounds >= MAX_ROUNDS || job.placement_progress.rounds >= placement_progress::MAX_NON_PROGRESS_ROUNDS {
                 say(ctx, "I reached this request's action limit and stopped.", &job.correlation)?;
                 goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
             } else {

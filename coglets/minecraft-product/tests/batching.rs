@@ -132,11 +132,12 @@ fn compact_receipts_is_idempotent_and_bounds_prompt_size() {
 #[test]
 fn large_builds_are_not_cut_off_at_sixteen_rounds() {
     let (mut h, corr) = build_job();
-    for _ in 0..40 {
+    for x in 0..40 {
         let req = h.models.last().unwrap().id.clone();
-        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":place(0)}).to_string()}), &corr).unwrap();
-        done(&mut h, &corr, "done");
-        // distinct coordinates avoid the repeated-satisfied-action guard
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":place(x)}).to_string()}), &corr).unwrap();
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let receipt = json!({"source":"adapter","result":{"status":"done","code":"placed","evidence":{"changed":[{"x":x,"y":70,"z":0,"block":"minecraft:stone"}]}}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &corr).unwrap();
     }
     assert!(h.models.len() > 17);
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));

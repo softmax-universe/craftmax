@@ -117,6 +117,7 @@ pub(super) fn apply_steer<H: Host>(
         }
         job.rounds = 0;
         job.query_rounds = 0;
+        job.placement_progress = placement_progress::Progress::default();
         job.validation_errors.clear();
         job.last_done = None;
         job.build_plan = None;
@@ -144,6 +145,7 @@ pub(super) fn apply_steer<H: Host>(
             }
             job.rounds = 0;
             job.query_rounds = 0;
+            job.placement_progress = placement_progress::Progress::default();
             job.validation_errors.clear();
             job.last_done = None;
             job.build_plan = None;
