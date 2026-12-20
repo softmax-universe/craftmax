@@ -15,24 +15,24 @@ exclude = ["examples/coglet-companion/.source/coglet", "driver/test-clients/azal
 
 [workspace.metadata.coglet]
 repository = "https://github.com/softmax-universe/coglet"
-revision = "ed4e058d1a7fe81fc5f4449420b0a45343a94533"
+revision = "47a709668426f300a276377a3ff63ea801328cf0"
 
 [workspace.dependencies]
-coglet-face = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-db = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-engine = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-engine-wamr = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-factory = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-fast-loop = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-fast-loop-reference = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-guest-rust = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-hub = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-llm = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-memory = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-proto = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
-coglet-runtime = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533", default-features = false }
-coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "ed4e058d1a7fe81fc5f4449420b0a45343a94533" }
+coglet-face = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-db = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-engine = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-engine-wamr = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-factory = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-fast-loop = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-fast-loop-reference = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-guest-rust = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-hub = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-llm = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-memory = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-proto = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
+coglet-runtime = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0", default-features = false }
+coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "47a709668426f300a276377a3ff63ea801328cf0" }
 
 
 [profile.dev]
