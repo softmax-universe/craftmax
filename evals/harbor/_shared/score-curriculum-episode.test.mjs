@@ -10,7 +10,7 @@ function makeTmp() {
   return mkdtempSync(join(tmpdir(), 'craftmax-harbor-scorer-'));
 }
 
-test('writes reward=1 for passing pip-episode-scorecard/v1', () => {
+test('writes reward=1 for passing pip-episode-scorecard/v1 with coverage.missing', () => {
   const dir = makeTmp();
   try {
     const scorecardPath = join(dir, 'scorecard.json');
@@ -22,7 +22,7 @@ test('writes reward=1 for passing pip-episode-scorecard/v1', () => {
       passed: true,
       status: 'pass',
       defects: [],
-      missing: [],
+      coverage: { events: 12, missing: [] },
     }));
     const { verdict, writtenPath } = scoreCurriculumEpisode({
       episodeId: 'come-here',
@@ -53,7 +53,7 @@ test('writes reward=0 for failing or incomplete pip-episode-scorecard/v1', () =>
           passed: false,
           status: 'fail',
           defects: [{ code: 'build-defect' }],
-          missing: [],
+          coverage: { events: 5, missing: [] },
         },
         {
           version: 1,
@@ -62,7 +62,7 @@ test('writes reward=0 for failing or incomplete pip-episode-scorecard/v1', () =>
           passed: false,
           status: 'incomplete',
           defects: [],
-          missing: ['world_capture'],
+          coverage: { events: 2, missing: ['world_capture'] },
         },
       ],
     }));
@@ -119,6 +119,22 @@ test('fails closed on missing scorecard, missing episode, symlink scorecard, or 
     }), /symlink/i);
     assert.equal(existsSync(outPath), false);
 
+    // Unknown schema must fail closed
+    const badSchemaPath = join(dir, 'bad-schema.json');
+    writeFileSync(badSchemaPath, JSON.stringify({
+      version: 2,
+      schema: 'pip-episode-scorecard/v2',
+      episode: { id: 'come-here', level: 'L0' },
+      passed: true,
+      defects: [{ code: 'should-not-pass' }],
+    }));
+    assert.throws(() => scoreCurriculumEpisode({
+      episodeId: 'come-here',
+      scorecardPath: badSchemaPath,
+      outputPath: outPath,
+    }), /unsupported scorecard schema/i);
+    assert.equal(existsSync(outPath), false);
+
     // Pre-existing output file must be refused
     writeFileSync(outPath, '{}');
     assert.throws(() => scoreCurriculumEpisode({
@@ -156,7 +172,7 @@ test('task tests/test.sh runs end-to-end and fails closed without CRAFTMAX_CURRI
       passed: true,
       status: 'pass',
       defects: [],
-      missing: [],
+      coverage: { events: 9, missing: [] },
     }));
     const ok = spawnSync('bash', [testSh], {
       cwd: repoRoot,

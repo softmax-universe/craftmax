@@ -57,6 +57,10 @@ function normalizeEpisodeVerdict(entry, episodeId) {
     throw new Error(`Episode "${episodeId}" not found in scorecard`);
   }
 
+  if (entry.schema !== undefined && entry.schema !== 'pip-episode-scorecard/v1') {
+    throw new Error(`Unsupported scorecard schema for "${episodeId}": ${entry.schema}`);
+  }
+
   if (entry.schema === 'pip-episode-scorecard/v1') {
     if (entry.version !== 1) {
       throw new Error(`Unsupported pip-episode-scorecard version: ${entry.version}`);
@@ -64,11 +68,14 @@ function normalizeEpisodeVerdict(entry, episodeId) {
     if (typeof entry.passed !== 'boolean') {
       throw new Error(`Episode "${episodeId}" missing boolean "passed" field`);
     }
-    if (!Array.isArray(entry.defects) || !Array.isArray(entry.missing)) {
-      throw new Error(`Episode "${episodeId}" missing defects/missing arrays`);
+    const missing = Array.isArray(entry.coverage?.missing)
+      ? entry.coverage.missing
+      : (Array.isArray(entry.missing) ? entry.missing : null);
+    if (!Array.isArray(entry.defects) || !Array.isArray(missing)) {
+      throw new Error(`Episode "${episodeId}" missing defects or coverage.missing arrays`);
     }
     const status = typeof entry.status === 'string' ? entry.status : (entry.passed ? 'pass' : 'fail');
-    const passed = entry.passed === true && entry.defects.length === 0 && entry.missing.length === 0 && status === 'pass';
+    const passed = entry.passed === true && entry.defects.length === 0 && missing.length === 0 && status === 'pass';
     const reward = passed ? 1 : 0;
     return {
       version: 1,
@@ -79,10 +86,10 @@ function normalizeEpisodeVerdict(entry, episodeId) {
       reward,
       status,
       defect_count: entry.defects.length,
-      missing_count: entry.missing.length,
+      missing_count: missing.length,
       sub_rewards: {
         no_defects: entry.defects.length === 0 ? 1 : 0,
-        complete_evidence: entry.missing.length === 0 ? 1 : 0,
+        complete_evidence: missing.length === 0 ? 1 : 0,
         passed: passed ? 1 : 0,
       },
     };
