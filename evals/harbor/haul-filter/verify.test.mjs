@@ -18,7 +18,7 @@ function fixture() {
   }};
 }
 function workspace(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'haul-filter-'));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'haul-filter-'));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   const input = path.join(root, 'evidence.json'), out = path.join(root, 'out');
   fs.mkdirSync(out);
