@@ -1,10 +1,16 @@
 version = "1.0"
 
 [metadata]
+id = "mine-box"
 name = "mine-box"
 description = "Bounded saved mine-cube verifier; trusted external world capture required"
+type = "saved-offline"
 category = "minecraft"
+mode = "offline_evidence_scorer"
 tags = ["craftmax", "mine", "offline-verifier"]
+reward_file_env = "CRAFTMAX_MINE_REWARD"
+required_env = ["CRAFTMAX_MINE_EVIDENCE", "CRAFTMAX_MINE_RUN_ID", "CRAFTMAX_MINE_WORLD_ID"]
+digest_deps = ["../../jobs/mine-score.mjs", "../../jobs/mine-tasks.json"]
 
 [verifier]
 timeout_sec = 30

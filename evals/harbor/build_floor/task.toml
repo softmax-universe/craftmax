@@ -1,10 +1,15 @@
 version = "1.0"
 
 [metadata]
+id = "build_floor"
 author_name = "CraftMax"
 difficulty = "easy"
+type = "saved-build"
 category = "minecraft"
+mode = "runnable"
 tags = ["recorded", "build", "saved-job"]
+reward_dir_env = "HARBOR_VERIFIER_LOG_DIR"
+completion_artifact_glob = "build-floor-*/scorecard.json"
 
 [verifier]
 timeout_sec = 300.0

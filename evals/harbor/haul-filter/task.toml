@@ -2,8 +2,23 @@
 version = "1.0"
 
 [metadata]
+id = "haul-filter"
 name = "haul-filter"
 description = "Saved filtered-material haul verifier (offline fixture only)"
+type = "saved-offline"
+category = "minecraft"
+mode = "offline_evidence_scorer"
+verifier_args = ["{evidence}", "{output_dir}"]
+digest_deps = [
+  "../../jobs/score.mjs",
+  "../../jobs/tasks.json",
+  "../../jobs/chat-hygiene.mjs",
+  "../../jobs/fault-score.mjs",
+  "../../jobs/small-saved-score.mjs",
+  "../../jobs/mine-score.mjs",
+  "../../jobs/build-score.mjs",
+  "../../jobs/voxel-score.mjs",
+]
 
 [verifier]
 timeout_sec = 30
