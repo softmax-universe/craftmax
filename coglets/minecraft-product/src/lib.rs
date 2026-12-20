@@ -836,7 +836,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
                 let Some(mut job) = concurrent::cascade(ctx, s, job)? else { return Ok(()); };
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
-                report(ctx, &job, "planning")?;
                 s.active = Some(job);
                 return Ok(());
             }
@@ -925,7 +924,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
             } else {
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
-                report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }
         }

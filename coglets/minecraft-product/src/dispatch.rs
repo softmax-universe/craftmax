@@ -95,7 +95,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                 next.args_json = historical.to_string();
             }
         }
-        report(ctx, job, "working")?;
+        // Dispatch receipts carry per-action progress; mission reports are transitions only.
         let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
         job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions, survey: false });

@@ -84,6 +84,33 @@ for (const type of ['action', 'build-plan']) {
   }
 }
 
+for (const type of ['action', 'build-plan']) {
+  test(`${type} multi-action progress stays out of Conversation but updates Working On`, () => {
+    const ui = browser({ dom: true });
+    const report = (args, seq) => {
+      ui.event(type, { capability: 'product.report', args: { mission: 'mission-1', intent: 'Build tower', ...args } }, seq);
+      // Action ingestion precedes the next scheduled feed paint; explicitly repaint.
+      ui.node('filter-ops').handlers.click();
+      ui.node('filter-ops').handlers.click();
+    };
+    report({ status: 'planning', intent_status: 'working', progress: { phase: 'planning' } }, 1);
+    report({ status: 'working', intent_status: 'working', progress: { phase: 'acting' } }, 2);
+    report({ status: 'working', intent_status: 'working', progress: { phase: 'acting' } }, 3);
+    report({ status: 'planning', intent_status: 'working', progress: { phase: 'planning' } }, 4);
+    assert.equal(ui.node('chat-feed').children.filter(row => row.attributes?.['data-tone']).length, 0);
+    assert.match(ui.node('mission-phase').textContent, /planning/);
+    // Older daemon reports have no intent_status, but must not flood history either.
+    report({ status: 'working' }, 5);
+    report({ status: 'planning' }, 6);
+    assert.equal(ui.node('chat-feed').children.filter(row => row.attributes?.['data-tone']).length, 0);
+    for (const [index, status] of ['needs_help', 'snag', 'done', 'cancelled', 'failed', 'bounded', 'refused'].entries()) {
+      report({ status }, 7 + index);
+      assert.equal(ui.node('chat-feed').children.length, index + 1, `${status} must remain visible`);
+    }
+    assert.equal(ui.requests.length, 0);
+  });
+}
+
 test('served UI paints bounded spatial cubes, rotates and zooms without commands', () => {
   const ui = browser(), canvas = ui.node('build-canvas');
   const voxels = Array.from({ length: 4100 }, (_, index) => ({ x: index % 16, y: Math.floor(index / 256), z: Math.floor(index / 16) % 16, state: 'planned' }));
