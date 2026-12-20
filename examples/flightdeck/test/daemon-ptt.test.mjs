@@ -258,11 +258,15 @@ test('streaming /api/voice/pcm emits live partials directly, steers active work,
     assert.equal(result.text, 'Steer now');
     releaseFirstPlan?.();
     await new Promise(r => setTimeout(r, 80));
-    assert.ok(rconCmds.some(c => c.includes('helper hud h_pip --mood listening') && c.includes('Steer now')));
-    assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood working 🎙 Steer now'), `missing final HUD: ${rconCmds}`);
-    assert.ok(!rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'), `cleared prematurely: ${rconCmds}`);
-    for (let i = 0; i < 45 && !rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'); i++) {
+    const listeningIndex = rconCmds.findIndex(c => c.includes('helper hud h_pip --mood listening') && c.includes('Steer now'));
+    assert.ok(listeningIndex >= 0, `missing partial HUD: ${rconCmds}`);
+    // Selection may clear the idle HUD before capture. Only commands from this
+    // capture onward can prove premature clearing or the eventual TTL clear.
+    const captureCmds = () => rconCmds.slice(listeningIndex);
+    assert.ok(captureCmds().some(c => c === 'helper hud h_pip --mood working 🎙 Steer now'), `missing final HUD: ${rconCmds}`);
+    assert.ok(!captureCmds().some(c => c === 'helper hud h_pip --mood idle clear'), `cleared prematurely: ${rconCmds}`);
+    for (let i = 0; i < 45 && !captureCmds().some(c => c === 'helper hud h_pip --mood idle clear'); i++) {
       await new Promise(r => setTimeout(r, 100));
     }
-    assert.ok(rconCmds.some(c => c === 'helper hud h_pip --mood idle clear'));
+    assert.ok(captureCmds().some(c => c === 'helper hud h_pip --mood idle clear'));
   });

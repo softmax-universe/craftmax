@@ -292,7 +292,7 @@ fn idle_stop_has_one_reply_without_admission_or_model() {
     let r =
         d.post(json!({"op":"chat","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
     assert_eq!(r["ok"], true, "{r}");
-    let j = &r["result"];
+    let j = &r["result"]["committed"]["journal"];
     assert!(j["llm_requests"].as_array().unwrap().is_empty(), "{j}");
     let replies: Vec<_> = j["actions"]
         .as_array()
