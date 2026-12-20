@@ -3,7 +3,7 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
-mod model_route;
+pub(crate) mod model_route;
 mod orbit;
 pub(crate) mod program;
 mod survey;
