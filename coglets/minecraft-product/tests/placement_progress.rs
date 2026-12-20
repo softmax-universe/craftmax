@@ -48,3 +48,23 @@ fn changed_placement_resets_nonprogress_budget() {
     assert_eq!(h.models.len(), 13);
     assert!(!h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("bounded")));
 }
+#[test]
+fn eighth_round_actor_waits_for_progress_before_lookahead() {
+    for changed in [false, true] {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"build a wall", "play_profile":"creative-sandbox", "advertised_ops":["mc.place","mc.query","mc.clear_area"]}), CORR).unwrap();
+        for _ in 0..7 {
+            plan(&mut h, "place", door());
+            receipt(&mut h, json!([]));
+        }
+        assert_eq!(h.models.len(), 8);
+        plan(&mut h, "clear_area", json!({"x":0,"y":89,"z":-33,"x2":1,"y2":90,"z2":-32,"floor_y":88}));
+        let flight = h.actions.iter().rev().find(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+        assert_eq!(h.models.len(), 8, "do not launch ninth lookahead before actor progress");
+        let evidence = if changed { json!({"completed_cells":1}) } else { json!({"changed":[],"completed":0}) };
+        h.event(BODY, "body.receipt", json!({"action_id":flight,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":evidence}}).to_string()}), CORR).unwrap();
+        let bounded = h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("bounded"));
+        assert_eq!(bounded, !changed);
+        assert_eq!(h.models.len(), if changed {9} else {8});
+    }
+}

@@ -48,7 +48,9 @@ pub(crate) fn launch_survey<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, (x
 }
 /// Site prep (clear/level) is long enough to plan the next steps while it runs.
 pub(crate) fn should_lookahead_plan(job: &Job) -> bool {
-    job.model.is_none() && job.queue.is_empty() && job.rounds < MAX_ROUNDS && job.construction_required == Some(true)
+    job.model.is_none() && job.queue.is_empty() && job.rounds < MAX_ROUNDS
+        && job.placement_progress.rounds < placement_progress::MAX_NON_PROGRESS_ROUNDS
+        && job.construction_required == Some(true)
         && job.flight.as_ref().is_some_and(|f| {
             !f.superseded && !f.survey && f.op == "actor.assign_program"
                 && (f.args_json.contains("\"program\":\"clear_area\"") || f.args_json.contains("\"program\":\"level_area\""))

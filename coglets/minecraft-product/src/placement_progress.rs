@@ -29,10 +29,27 @@ impl Progress {
                 return Some(json!({"source":"local.validation","code":"noop_placement","reason":NOOP,"op":op}));
             }
         } else if verified && result["status"] == "done" && op != "mc.query" && !op.starts_with("kb.")
-            && (!placement || changed.is_some_and(|cells| !cells.is_empty())) {
+            && changed.map_or(!placement, |cells| !cells.is_empty())
+            && !["completed_cells", "completed", "completed_steps", "removed_cells"].iter().any(|key| result["evidence"][key].as_u64() == Some(0)) {
             // Missing placement evidence is unknown, never evidence of progress.
             *self = Self::default();
         }
         None
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn empty_clear_cannot_erase_budget_and_checkpoint_retains_repeats() {
+        let mut p = Progress { rounds: 7, ..Progress::default() };
+        let noop = json!({"result":{"status":"done","evidence":{"changed":[]}}});
+        assert!(p.receipt("mc.place", "{}", &noop, true, false).is_none());
+        p.receipt("actor.assign_program", "{}", &json!({"result":{"status":"done","evidence":{"changed":[],"completed":0}}}), true, false);
+        assert_eq!(p.rounds, 7);
+        let mut restored: Progress = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert!(restored.receipt("mc.place", "{}", &noop, true, false).is_some());
+        restored.receipt("actor.assign_program", "{}", &json!({"result":{"status":"done","evidence":{"completed_cells":1}}}), true, false);
+        assert_eq!(restored.rounds, 0);
     }
 }
