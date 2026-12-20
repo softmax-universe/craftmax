@@ -2676,6 +2676,39 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/harbor/_shared/score-curriculum-episode.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e9560a7581d69039eadf615caa14cc7da185f66b990aa1e6766dc0f209a06786",
+    "callsSignature": "7ef05ffa274ddda9710714144b4d38e5c0f0a6c8f86ce68bf5d5480d6275c063",
+    "callCount": 64,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "31a8d68ff3de9283953b2edf0e2a207d5372ae35e52e0ebc02e7e95fc0a08eaf"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "3a61db7a9a7e084090f73370eb29db74ee9b3d6881fe6ec7183dcdbd30365513"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "8cb5b6cf1961089068f0cdbbd3ab8dc95547aa7980d4c6fa4580210f10976626"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      }
+    ]
+  },
   "evals/harbor/build_floor/tests/run-exam.mjs": {
     "classification": "fixture-only",
     "executableSignature": "f2cedabdc410e560515fb3072f539768043ab9e31c6c64b8a7be8ae9518015d6",
