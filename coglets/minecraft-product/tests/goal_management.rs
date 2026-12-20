@@ -95,6 +95,8 @@ fn checkpoint_completion_modification_cancellation_and_old_state() {
     let mut s = state(&h); s["active"]["correlation"] = json!(CORR); s["goals"] = json!([s["goals"].as_array().unwrap().last().unwrap().clone()]); s["goals"][0]["id"] = json!(CORR); seed(&mut h, &s);
     plan(&mut h, json!({"construction_required":false,"action":level(0)}));
     let id = actor_id(&h); receipt(&mut h, &id, json!({"status":"done","completed":400}));
+    assert_eq!(state(&h)["goals"][0]["status"], "active");
+    plan(&mut h, json!({"construction_required":false,"disposition":"done","reply":"Done.","action":null}));
     assert_eq!(state(&h)["goals"][0]["status"], "completed");
     h.event(USER, "user.steer", json!({"text":"keep going"}), CORR).unwrap();
     assert_eq!(state(&h)["goals"][0]["status"], "modified");

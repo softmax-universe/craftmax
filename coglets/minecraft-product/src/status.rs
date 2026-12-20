@@ -54,10 +54,10 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
     };
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
-        // Done is always spoken (a silent reply is never a completion). A retried action
-        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
+        // Done is always spoken. Retries use the latest receipt, except a redundant
+        // dig target_changed cannot erase a prior verified success for that exact action.
         Some(Disposition::Done) => !reply.trim().is_empty() && {
-            let mut latest: Vec<(String, bool)> = Vec::new();
+            let mut latest: Vec<(String, bool, bool)> = Vec::new();
             for row in receipts() {
                 if row["superseded"] == true {
                     continue;
@@ -72,12 +72,18 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                 } else { args_key };
                 let key = format!("{}\u{0}{args_key}", row["op"]);
                 let ok = receipt_complete(&row);
-                match latest.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = ok,
-                    None => latest.push((key, ok)),
+                let duplicate_dig = row["op"] == "mc.dig"
+                    && row["outcome"]["source"] == "adapter"
+                    && row["outcome"]["result"]["status"] == "rejected"
+                    && row["outcome"]["result"]["code"] == "target_changed";
+                let verified = ok && row["verified"] == true;
+                match latest.iter_mut().find(|(k, _, _)| *k == key) {
+                    Some(slot) if duplicate_dig && slot.1 && slot.2 => {},
+                    Some(slot) => { slot.1 = ok; slot.2 = verified; },
+                    None => latest.push((key, ok, verified)),
                 }
             }
-            latest.iter().all(|(_, ok)| *ok) && job.construction_required.is_some()
+            latest.iter().all(|(_, ok, _)| *ok) && job.construction_required.is_some()
                 && crate::requirements::missing(job).is_empty()
                 && (job.construction_required == Some(false) || receipts().any(|row| constructed(&row)))
         },
@@ -103,6 +109,41 @@ pub(crate) fn constructed(row: &Value) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn duplicate_dig_exception_requires_exact_verified_success_and_no_other_failure() {
+        let success = json!({"op":"mc.dig","args_json":"{\"x\":1,\"y\":91,\"z\":-35}","verified":true,
+            "outcome":{"source":"adapter","result":{"status":"done","code":"broken"}}});
+        let mut duplicate = success.clone();
+        duplicate["verified"] = json!(false);
+        duplicate["outcome"]["result"] = json!({"status":"rejected","code":"target_changed"});
+        let check = |rows: Vec<Value>| {
+            let job: Job = serde_json::from_value(json!({"correlation":"test","intent":"Harvest that",
+                "rounds":2,"receipts":rows.iter().map(Value::to_string).collect::<Vec<_>>(),
+                "construction_required":false})).unwrap();
+            completion_status(&job, "Done.", Some(Disposition::Done))
+        };
+        assert_eq!(check(vec![success.clone(), duplicate.clone(), duplicate.clone()]), "answered");
+        assert_eq!(check(vec![duplicate.clone()]), "needs_help");
+        for invalid in [json!({"verified":false}), json!({"verified":null}), json!({"superseded":true}),
+            json!({"args_json":"{\"x\":2,\"y\":91,\"z\":-35}"})] {
+            let mut prior = success.clone();
+            for (key, value) in invalid.as_object().unwrap() { prior[key] = value.clone(); }
+            assert_eq!(check(vec![prior, duplicate.clone()]), "needs_help");
+        }
+        for code in ["not_in_claim", "out_of_reach", "timeout"] {
+            let mut failed = duplicate.clone();
+            failed["outcome"]["result"]["code"] = json!(code);
+            assert_eq!(check(vec![success.clone(), failed.clone()]), "needs_help");
+            assert_eq!(check(vec![success.clone(), failed, duplicate.clone()]), "needs_help");
+        }
+        for op in ["mc.place", "mc.goto"] {
+            let mut prior = success.clone(); prior["op"] = json!(op);
+            let mut failed = duplicate.clone(); failed["op"] = json!(op);
+            assert_eq!(check(vec![prior, failed]), "needs_help");
+        }
+        assert_eq!(check(vec![duplicate, success]), "answered", "successful retry still wins");
+    }
+
     #[test]
     fn only_verified_current_positive_changes_survive_repeated_compaction() {
         for changes in [Value::Null, json!([]), json!("placed"), json!([null]),
