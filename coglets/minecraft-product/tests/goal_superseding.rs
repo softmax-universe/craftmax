@@ -46,7 +46,13 @@ fn house_refinement_preserves_active_build_goal() {
             "action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:oak_planks\"}"}}));
         let before: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert!(!before["active"]["build_plan"].is_null());
-        h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
+        h.event(USER,"user.steer",json!({"text":adjustment,"fast_concierge":true}),CORR).unwrap();
+        assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+        let fast = prompt(&h);
+        assert_eq!(fast["active_request"], original);
+        assert_eq!(fast["steering_text"], adjustment);
+        assert!(fast["goal_ledger"].is_object());
+        plan(&mut h, json!({"steer_kind":"refine","concierge_reply":"Updating the house."}));
         let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert_eq!(state["active"]["flight"]["superseded"], false);
         assert_eq!(state["active"]["build_plan"], before["active"]["build_plan"]);
@@ -61,8 +67,41 @@ fn house_refinement_preserves_active_build_goal() {
         assert!(goal.ends_with(adjustment));
         assert!(!goal.contains("supersedes conflicting"));
         assert_eq!(p["owner_request"], p["active_request"]);
+        assert_eq!(p["steering_text"], adjustment);
+        assert!(p["recent_user_requests"].to_string().contains(adjustment));
         assert!(p["adapter_receipts_json"].to_string().contains("mc.place"));
     }
+}
+#[test]
+fn fast_receipt_race_retains_classifier_and_question_keeps_flight() {
+    for kind in ["refine", "question", "confirm", "replace", "cancel", "invalid"] {
+        let mut h = MemoryHost::default(); h.request();
+        plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
+        h.event(USER,"user.steer",json!({"text":"What about the inside?","fast_concierge":true}),CORR).unwrap();
+        let fast_id = h.models.last().unwrap().id.clone();
+        let model_count = h.models.len();
+        receipt(&mut h,"done");
+        assert_eq!(h.models.len(), model_count, "receipt must not replace Fast: {kind}");
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert_eq!(state["active"]["model"],fast_id);
+        plan(&mut h,json!({"steer_kind":kind,"concierge_reply":"Checking the inside."}));
+        if kind != "cancel" {
+            assert_eq!(h.models.last().unwrap().model,"minecraft-planner");
+            assert_eq!(prompt(&h)["steering_text"],"What about the inside?");
+        }
+    }
+}
+#[test]
+fn fast_question_does_not_interrupt_or_ack_twice() {
+    let mut h = MemoryHost::default(); h.request();
+    plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
+    let before: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    h.event(USER,"user.steer",json!({"text":"Are you building?","fast_concierge":true}),CORR).unwrap();
+    plan(&mut h,json!({"steer_kind":"question","concierge_reply":"Yes, the house is underway."}));
+    let after: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(before["active"]["flight"],after["active"]["flight"]);
+    assert_eq!(before["active"]["active_request"],after["active"]["active_request"]);
+    assert_eq!(h.actions.iter().filter(|a|a.capability == "face.say").count(),1);
 }
 #[test]
 fn explicit_supersede_beats_additive_language() {
@@ -74,13 +113,14 @@ fn explicit_supersede_beats_additive_language() {
 fn replacement_cues_keep_existing_override_semantics() {
     for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well", "instead build a tower", "stop", "start over", "scratch that"] {
         let mut h = MemoryHost::default(); h.request();
-        h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
+        h.event(USER,"user.steer",json!({"text":adjustment,"fast_concierge":true}),CORR).unwrap();
+        plan(&mut h, json!({"steer_kind":if adjustment == "stop" {"cancel"} else {"replace"},"concierge_reply":"Changing the plan."}));
         if adjustment == "stop" {
             let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
             assert!(state["active"].is_null());
             assert!(state["goal"].is_null());
         } else {
-            assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));
+            assert_eq!(prompt(&h)["active_request"], adjustment);
         }
     }
 }

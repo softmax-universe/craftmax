@@ -1,37 +1,8 @@
 //! Owner steering cues and planner context; no dispatch authority.
-fn has_word(hay: &str, word: &str) -> bool {
-    hay.split(|c: char| !c.is_ascii_alphabetic())
-        .any(|w| w.eq_ignore_ascii_case(word))
-}
-
-/// Preserve an active work goal for refinements by default, but never swallow
-/// explicit cancellation/replacement or a standalone new command/question.
-pub(super) fn additive_steering(text: &str, active_work: bool, explicit_supersede: bool) -> bool {
-    let t = goal_stack::strip_vocatives(text);
-    let words: Vec<_> = t.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| !w.is_empty()).collect();
-    // Normalize conversational wrappers, not the owner's semantic requirements.
-    let mut directive = words.as_slice();
-    if let ["can" | "could" | "would", "you", rest @ ..] = directive { directive = rest; }
-    if let ["please", rest @ ..] = directive { directive = rest; }
-    let phrase = |cue: &str| {
-        let cue: Vec<_> = cue.split_whitespace().collect();
-        words.windows(cue.len()).any(|w| w == cue)
-    };
-    if explicit_supersede || ["stop", "cancel", "instead", "never mind", "nevermind",
-        "forget it", "scratch that", "start over"].iter().any(|cue| phrase(cue)) {
-        return false;
-    }
-    let addition = phrase("as well") || phrase("and add") || has_word(&t, "also") || has_word(&t, "too");
-    // An explicit addition can itself be imperative ("also build a shed").
-    if addition { return true; }
-    let references_work = ["it", "its", "this", "that"].iter()
-        .any(|word| has_word(&t, word));
-    let command = directive.first().is_some_and(|w| matches!(*w,
-        "build" | "make" | "create" | "dig" | "cut" | "clear" | "destroy" | "follow" | "come" | "go" | "fetch" | "collect"));
-    let refinement = (references_work && !directive.first().is_some_and(|w| matches!(*w,
-        "destroy" | "follow" | "come" | "go" | "fetch" | "collect")))
-        || (directive.first() == Some(&"make") && has_word(&t, "the"));
-    active_work && ((command && refinement) || !goal_stack::looks_like_question(text)) && !(command && !refinement)
+// Legacy non-Fast ingress retains its established compatibility behavior.
+fn additive_steering(text: &str) -> bool {
+    let text = text.to_ascii_lowercase();
+    ["as well", "and add", "also", "too"].iter().any(|cue| text.contains(cue))
 }
 use super::*;
 
@@ -47,6 +18,13 @@ pub(super) fn apply_steer<H: Host>(
     ctx: &mut Context<'_, H>,
     s: &mut State,
     e: &Event,
+) -> Result<(), HostError> {
+    apply(ctx, s, e, None)
+}
+
+pub(super) fn apply<H: Host>(
+    ctx: &mut Context<'_, H>, s: &mut State, e: &Event,
+    kind: Option<concierge::SteerKind>,
 ) -> Result<(), HostError> {
     let adjustment = text(e, "text")?;
     if !bounded(adjustment, 4096) {
@@ -71,7 +49,6 @@ pub(super) fn apply_steer<H: Host>(
     {
         return Ok(());
     }
-    let active_work = s.active.is_some();
     let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else {
         return Ok(());
     };
@@ -79,7 +56,10 @@ pub(super) fn apply_steer<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
-    if goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
+    if kind.is_none() && matches!(e.payload.get("fast_concierge"), Some(Cbor::Bool(true))) {
+        return concierge::steer(ctx, s, job, e, snapshot);
+    }
+    if kind.is_none() && goal_stack::is_pure_stop(adjustment) { return stop(ctx, s, job); }
     if let Some(flight) = &mut job.flight {
         if flight.origin_request.is_empty() { flight.origin_request = job.active_request.clone(); }
     }
@@ -87,7 +67,8 @@ pub(super) fn apply_steer<H: Host>(
     job.cancel_requested = false; // A later pivot replaces a pending cancellation.
     // Cancellation is terminal for the old goal: even additive/confirmation
     // wording starts fresh rather than suspending or extending cancelled work.
-    let explicit_supersede = matches!(e.payload.get("supersede"), Some(Cbor::Bool(true)));
+    let explicit_supersede = kind == Some(concierge::SteerKind::Replace)
+        || (kind.is_none() && matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))));
     let has_non_follow_work = job.receipts.iter().any(|raw| {
         serde_json::from_str::<Value>(raw).is_ok_and(|r| {
             r["superseded"] != true
@@ -107,10 +88,14 @@ pub(super) fn apply_steer<H: Host>(
                 .last_done
                 .as_ref()
                 .is_some_and(|(op, args)| receipts::is_follow_op(op, args)));
-    let additive = !was_cancelled && additive_steering(adjustment, active_work && !follow_active, explicit_supersede);
-    let confirmation = !was_cancelled && is_confirmation(adjustment);
-    let nudge = !was_cancelled && confirmation::is_incomplete_nudge(adjustment);
-    let tentative_push = !was_cancelled && !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
+    let additive = !was_cancelled && match kind {
+        Some(concierge::SteerKind::Refine | concierge::SteerKind::Confirm) => true,
+        Some(_) => false,
+        None => !explicit_supersede && additive_steering(adjustment),
+    };
+    let confirmation = !was_cancelled && if kind.is_some() { kind == Some(concierge::SteerKind::Confirm) } else { is_confirmation(adjustment) };
+    let nudge = kind.is_none() && !was_cancelled && confirmation::is_incomplete_nudge(adjustment);
+    let tentative_push = kind.is_none() && !was_cancelled && !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
     if was_cancelled {
         goal_stack::clear(s, true);
         job.goal_uid = goal_stack::allocate_uid(s);
@@ -190,8 +175,9 @@ pub(super) fn apply_steer<H: Host>(
         job.intent.push_str(adjustment);
         job.active_request = job.intent.clone();
     }
+    if additive { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, &job.active_request, None, job.goal_uid); }
     s.goal = Some(job.active_request.clone());
-    let adopt_gaze = !nudge || adopt_nudge_gaze(s.goal_snapshot.as_ref(), snapshot.as_ref());
+    let adopt_gaze = if kind.is_some() && additive { false } else { !nudge || adopt_nudge_gaze(s.goal_snapshot.as_ref(), snapshot.as_ref()) };
     if adopt_gaze { s.goal_snapshot = snapshot.clone(); }
     s.goal_receipts = job.receipts.clone();
     world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
@@ -281,53 +267,6 @@ pub(super) fn settle_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut 
     Ok(())
 }
 
-#[cfg(test)]
-mod additive_steering_tests {
-    use super::*;
-
-    #[test]
-    fn active_work_refinements_preserve_goal_unless_explicitly_replaced() {
-        for text in [
-            "The house needs to be empty inside and I want furniture",
-            "The house needs to be empty inside and I went furniture",
-            "Make it taller", "Make the park five times larger", "Empty inside please",
-            "Could you make it taller?", "Pip, please make it taller",
-        ] {
-            assert!(additive_steering(text, true, false), "{text}");
-            assert!(!additive_steering(text, true, true), "{text}");
-        }
-        for text in ["instead build a tower", "stop", "cancel", "nevermind",
-            "never mind", "forget it", "scratch that", "start over", "Follow me",
-            "Build a tower", "What time is it?", "also start over",
-            "Pip, follow me", "Please build a tower", "Destroy the house",
-            "Could you please build a tower?"] {
-            assert!(!additive_steering(text, true, false), "{text}");
-        }
-        assert!(!additive_steering("Build a house", false, false));
-    }
-
-    #[test]
-    fn classifies_additive_vs_replacement_cues() {
-        for text in [
-            "Add some trees and animals as well.",
-            "also add a dock",
-            "and add some animals",
-            "Add trees too",
-        ] {
-            assert!(additive_steering(text, false, false), "{text}");
-        }
-        for text in [
-            "Follow me now instead",
-            "stop",
-            "never mind",
-            "cancel the trees",
-            "instead add trees as well",
-            "Make the park five times larger",
-        ] {
-            assert!(!additive_steering(text, false, false), "{text}");
-        }
-    }
-}
 /// A follow-up nudge ("You're not done") must not re-anchor the build on a new gaze:
 /// by then the owner is usually looking at the half-built structure itself, so adopting
 /// that gaze shifts the fountain audit window away from the grounded gaze the independent

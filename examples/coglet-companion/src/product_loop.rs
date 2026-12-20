@@ -171,9 +171,10 @@ fn flight_settled(journal: &Value, id: &str) -> bool {
 }
 
 fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
+    // Fast steering commits the interruption on model.result, not user.steer.
     let has_steer = journal["events"]
         .as_array()
-        .is_some_and(|events| events.iter().any(|e| e["kind"] == "user.steer"));
+        .is_some_and(|events| events.iter().any(|e| matches!(e["kind"].as_str(), Some("user.steer" | "model.result"))));
     if !has_steer {
         return None;
     }
@@ -604,6 +605,12 @@ mod tests {
             "output_files":{"/data/minecraft-product.json":checkpoint("flight-1", true)}});
         assert_eq!(superseded_steer_flight(&journal), Some(("flight-1".into(), "mc.follow".into())));
         journal["input_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-1", true));
+        assert_eq!(superseded_steer_flight(&journal), None);
+        // Fast's result owns the same cancellation transition as direct steering.
+        journal["events"] = json!([{"kind":"model.result"}]);
+        journal["input_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-1", false));
+        assert_eq!(superseded_steer_flight(&journal), Some(("flight-1".into(), "mc.follow".into())));
+        journal["output_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-1", false));
         assert_eq!(superseded_steer_flight(&journal), None);
         // A new flight still owns its own cancellation, even after an old stop.
         journal["output_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-2", true));

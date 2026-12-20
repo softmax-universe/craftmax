@@ -113,6 +113,10 @@ struct Job {
     concierge_reply: Option<String>,
     #[serde(default)]
     concierge_pending: bool,
+    #[serde(default)]
+    steering_turn: Option<concierge::SteeringTurn>,
+    #[serde(default)]
+    steering_text: Option<String>,
     /// Classification of the owner turn before recovery restores the standing goal.
     #[serde(default)]
     concierge_follow_up: bool,
@@ -307,6 +311,7 @@ fn request<H: Host>(
     let body = receipts::body_observation(observation);
     let prompt = json!({
         "instruction": concat!(
+            "You are the authoritative Slow goal composer. Read active_request, steering_text, recent_user_requests and goal_ledger together. Compose the next goal and goal_title from the full transcript; a refinement retains unfinished build obligations and existing geometry. Fast classifies interruption only, not the authoritative goal. Never clear or rebuild completed structure just because requirements changed. ",
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me, orbit_owner for fly circles around me / orbit me (tracks the live owner position). For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
@@ -359,6 +364,7 @@ fn request<H: Host>(
         "owner_request": job.intent,
         "active_request": job.active_request,
         "recent_user_requests": job.recent_user_requests,
+        "steering_text": job.steering_text,
         "command_owner_snapshot": job.command_owner_snapshot, "goal_ledger": goal_memory::prompt_ledger(goals),
         "helper_start_position": job.start_pos,
         "in_flight_action": concurrent::in_flight_prompt_context(job),
@@ -584,6 +590,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 intent: intent.into(),
                 concierge_reply: concierge_reply(e)?,
                 concierge_pending: false,
+                steering_turn: None,
+                steering_text: None,
                 concierge_follow_up: continuing || is_confirmation(intent) || nudge,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
@@ -818,8 +826,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // This is not an adapter receipt and never counts as completion.
                 let survey = job.flight.as_ref().is_some_and(|f| f.survey);
                 job.flight = None;
-                if !survey { job.model = None; job.queue.clear(); concurrent::clear_pending(&mut job); }
-                if !survey || job.model.is_none() {
+                if !survey { job.queue.clear(); concurrent::clear_pending(&mut job); if !job.concierge_pending { job.model = None; } }
+                if !job.concierge_pending && (!survey || job.model.is_none()) {
                     request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 }
             }
@@ -855,6 +863,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     || (flight.op == "mc.goto" && matches!(status_str, Some("done"))));
             if retire_superseded {
                 job.flight = None; // Retire interrupted or follow/goto flight cleanly before replacement planning.
+                if job.concierge_pending { s.active = Some(job); return Ok(()); }
                 let Some(mut job) = concurrent::cascade(ctx, s, job)? else { return Ok(()); };
                 request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
                 s.active = Some(job);
@@ -928,6 +937,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 say(ctx, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
                 s.settled = Some(job); return Ok(());
             }
+            // A receipt racing Fast must not replace its request ID or dispatch stale work.
+            if job.concierge_pending { s.active = Some(job); return Ok(()); }
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
             if verified && receipt["result"]["status"] == "done" {
