@@ -67,16 +67,12 @@ fn bound_actor_outcome(outcome: &mut Value) {
             outcome["result"]["evidence"]["removals"] = Value::Null;
             continue;
         }
-        let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() else {
-            outcome["result"]["evidence"]
-                .as_object_mut()
-                .map(|evidence| evidence.remove("last_note"));
-            break;
-        };
-        // Evict redundant samples first: a later entry whose `to` already appeared.
-        if let Some(dup) = duplicate_to_index(changed) {
-            changed.remove(dup);
-            continue;
+        // Evict redundant `changed` samples first: a later entry whose `to` already appeared.
+        if let Some(changed) = outcome["result"]["evidence"]["changed"].as_array_mut() {
+            if let Some(dup) = duplicate_to_index(changed) {
+                changed.remove(dup);
+                continue;
+            }
         }
         // A character-bounded note can still exceed the byte budget (UTF-8
         // or JSON escaping). Drop optional diagnostics before unique materials.
@@ -88,10 +84,18 @@ fn bound_actor_outcome(outcome: &mut Value) {
         }
         if outcome["result"]["evidence"]["changed"]
             .as_array_mut()
-            .is_none_or(|c| c.pop().is_none())
+            .is_some_and(|c| c.pop().is_some())
         {
-            break;
+            continue;
         }
+        // Last resort: trim `skipped` sample entries while keeping `skipped_count`.
+        if outcome["result"]["evidence"]["skipped"]
+            .as_array_mut()
+            .is_some_and(|s| s.pop().is_some())
+        {
+            continue;
+        }
+        break;
     }
 }
 
@@ -100,6 +104,36 @@ fn duplicate_to_index(changed: &[Value]) -> Option<usize> {
     (1..changed.len())
         .rev()
         .find(|&i| changed[..i].iter().any(|c| c["to"] == changed[i]["to"]))
+}
+
+const MAX_SKIPPED_SAMPLES: usize = 4;
+
+fn non_benign_skipped(
+    op: &str,
+    inner: &Value,
+    benign_skips: &[&str],
+    prior_placed_cells: &BTreeSet<Cell>,
+) -> Vec<Value> {
+    // A fill/blueprint overlapping cells this program already placed is a
+    // self-overlap; `occupied` on any other cell is a real obstruction.
+    let self_overlap = |cell: &Value| {
+        matches!(op, "mc.fill_area" | "mc.blueprint")
+            && cell["code"].as_str() == Some("occupied")
+            && cell_key(&cell["pos"]).is_some_and(|k| prior_placed_cells.contains(&k))
+    };
+    inner["evidence"]["skipped"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|cell| !self_overlap(cell))
+        .filter_map(|cell| {
+            let code = cell["code"].as_str()?;
+            if benign_skips.contains(&code) {
+                return None;
+            }
+            Some(json!({"pos": cell["pos"], "code": code}))
+        })
+        .collect()
 }
 
 fn incomplete_done_code(
@@ -112,21 +146,10 @@ fn incomplete_done_code(
     if receipt["truncated"] == true || inner["evidence"]["truncated"] == true {
         return Some("truncated".into());
     }
-    // A fill/blueprint overlapping cells this program already placed is a
-    // self-overlap; `occupied` on any other cell is a real obstruction.
-    let self_overlap = |cell: &Value| {
-        matches!(op, "mc.fill_area" | "mc.blueprint")
-            && cell["code"].as_str() == Some("occupied")
-            && cell_key(&cell["pos"]).is_some_and(|k| prior_placed_cells.contains(&k))
-    };
-    inner["evidence"]["skipped"].as_array().and_then(|skipped| {
-        skipped
-            .iter()
-            .filter(|cell| !self_overlap(cell))
-            .filter_map(|cell| cell["code"].as_str())
-            .find(|code| !benign_skips.contains(code))
-            .map(str::to_owned)
-    })
+    non_benign_skipped(op, inner, benign_skips, prior_placed_cells)
+        .first()
+        .and_then(|cell| cell["code"].as_str())
+        .map(str::to_owned)
 }
 
 /// A `mc.place` onto a cell this program already placed is benign self-overlap.
@@ -164,6 +187,7 @@ fn step_failure_evidence(
     op: &str,
     cells_changed: u64,
     inner: &Value,
+    skipped: Vec<Value>,
 ) -> Value {
     let mut out = json!({
         "completed_steps": completed,
@@ -179,6 +203,15 @@ fn step_failure_evidence(
     }
     if let Some(c) = inner["evidence"]["completed"].as_u64() {
         out["last_completed"] = json!(c);
+    }
+    if !skipped.is_empty() {
+        out["skipped_count"] = json!(skipped.len());
+        out["skipped"] = json!(
+            skipped
+                .into_iter()
+                .take(MAX_SKIPPED_SAMPLES)
+                .collect::<Vec<_>>()
+        );
     }
     out["changed"] = json!(change_sample(inner));
     out
@@ -375,10 +408,19 @@ pub(super) async fn dispatch_checked_step(
             if let Some(skip_code) =
                 incomplete_done_code(op, &receipt, &inner, &replacing_skips, prior_placed_cells)
             {
+                let skipped = non_benign_skipped(op, &inner, &replacing_skips, prior_placed_cells);
                 return Err(actor_outcome(
                     "needs_help",
                     Some(&skip_code),
-                    step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
+                    step_failure_evidence(
+                        completed,
+                        total_steps,
+                        idx,
+                        op,
+                        next_cells,
+                        &inner,
+                        skipped,
+                    ),
                 ));
             }
             Ok((inner, next_cells))
@@ -386,11 +428,14 @@ pub(super) async fn dispatch_checked_step(
         Some(
             s @ ("rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout"
             | "needs_help"),
-        ) => Err(actor_outcome(
-            s,
-            inner["code"].as_str(),
-            step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner),
-        )),
+        ) => {
+            let skipped = non_benign_skipped(op, &inner, benign_skips, prior_placed_cells);
+            Err(actor_outcome(
+                s,
+                inner["code"].as_str(),
+                step_failure_evidence(completed, total_steps, idx, op, next_cells, &inner, skipped),
+            ))
+        }
         _ => Err(actor_outcome(
             "uncertain",
             None,

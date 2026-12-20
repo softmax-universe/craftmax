@@ -155,20 +155,20 @@ pub(super) fn handle_suspended_receipt<H: Host>(ctx: &mut Context<'_, H>, s: &mu
     if !cancelled && is_non_follow_mutating(&flight.op, &flight.args_json) {
         row["superseded"] = json!(true); job.receipts.push(row.to_string()); receipts::compact_evidence(&mut job.receipts);
     }
-    if !valid { say(ctx, "I couldn't confirm the interrupted work. I'll keep that uncertainty in mind.", &job.correlation)?; }
+    if !valid { say(ctx, &mut s.recent_turns, "I couldn't confirm the interrupted work. I'll keep that uncertainty in mind.", &job.correlation)?; }
     if job.rounds >= MAX_ROUNDS { clear(s, false); report(ctx, &job, "bounded")?; s.settled = Some(job); }
-    else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?; report(ctx, &job, "planning")?; s.active = Some(job); }
+    else { request(ctx, &mut job, s)?; report(ctx, &job, "planning")?; s.active = Some(job); }
     Ok(())
 }
 pub(super) fn finish_resume_answer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, decision: &Decision) -> Result<(), HostError> {
-    if let Some(reply) = &decision.reply { if job.last_reply.as_ref() != Some(reply) { say(ctx, reply, &job.correlation)?; } }
+    if let Some(reply) = &decision.reply { if job.last_reply.as_ref() != Some(reply) { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; } }
     goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid);
     report(ctx, &job, "answered")?;
     if !pop_resume(s, &mut job) { return Ok(()); }
     if job.rounds >= MAX_ROUNDS {
         clear(s, false); report(ctx, &job, "bounded")?; s.settled = Some(job); return Ok(());
     }
-    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+    request(ctx, &mut job, s)?;
     report(ctx, &job, "planning")?;
     emit(ctx, "product.thought", json!({"text":"Resuming the suspended goal.","goal_title":job.active_request}), &job.correlation)?;
     s.active = Some(job); Ok(())

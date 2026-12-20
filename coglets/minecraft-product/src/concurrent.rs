@@ -57,7 +57,7 @@ pub(crate) fn should_lookahead_plan(job: &Job) -> bool {
         })
 }
 pub(crate) fn lookahead<H: Host>(ctx: &mut Context<'_, H>, s: &State, job: &mut Job) -> Result<(), HostError> {
-    if should_lookahead_plan(job) { request(ctx, job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?; }
+    if should_lookahead_plan(job) { request(ctx, job, s)?; }
     Ok(())
 }
 /// The live flight, for the planner prompt (`in_flight_action`).
@@ -66,14 +66,14 @@ pub(crate) fn in_flight_prompt_context(job: &Job) -> Option<Value> {
     Some(json!({"op":f.op,"args_json":f.args_json,"superseded":f.superseded,"queued_steps":job.queue.len()}))
 }
 /// Terminal verdict: settle now, or defer it behind a live flight. Returns true when deferred.
-pub(crate) fn terminal<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, status: &str, speech: &str) -> Result<bool, HostError> {
+pub(crate) fn terminal<H: Host>(ctx: &mut Context<'_, H>, turns: &mut Vec<TurnRecord>, job: &mut Job, status: &str, speech: &str) -> Result<bool, HostError> {
     if real_flight(job) {
         job.queue.clear();
         job.pending_terminal = Some((status.into(), speech.into()));
         return Ok(true);
     }
     job.flight = None;
-    say(ctx, speech, &job.correlation)?;
+    say(ctx, turns, speech, &job.correlation)?;
     report(ctx, job, status)?;
     Ok(false)
 }
@@ -93,23 +93,23 @@ pub(crate) fn stage(job: &Job) -> bool {
     real_flight(job)
 }
 /// Drop a finished survey and speak any reply that was deferred for the next dispatch.
-pub(crate) fn pre_dispatch<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<(), HostError> {
+pub(crate) fn pre_dispatch<H: Host>(ctx: &mut Context<'_, H>, turns: &mut Vec<TurnRecord>, job: &mut Job) -> Result<(), HostError> {
     if job.flight.as_ref().is_some_and(|f| f.survey) { job.flight = None; }
-    if let Some(text) = job.pending_say.take() { say(ctx, &text, &job.correlation)?; }
+    if let Some(text) = job.pending_say.take() { say(ctx, turns, &text, &job.correlation)?; }
     Ok(())
 }
 /// A real flight just retired. Continue in order: staged queue, deferred reply, deferred
 /// terminal, outstanding planning. `Some(job)` means nothing was pending; the caller continues.
 pub(crate) fn cascade<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<Option<Job>, HostError> {
     if dispatch_next(ctx, &mut job, &s.fast_policy)? {
-        if let Some(text) = job.pending_say.take() { say(ctx, &text, &job.correlation)?; }
+        if let Some(text) = job.pending_say.take() { say(ctx, &mut s.recent_turns, &text, &job.correlation)?; }
         lookahead(ctx, s, &mut job)?;
         s.active = Some(job);
         return Ok(None);
     }
     if let Some((reply, disposition)) = job.pending_reply.take() {
         if !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
-            say(ctx, &reply, &job.correlation)?;
+            say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
             job.last_reply = Some(reply.clone());
         }
         let status = completion_status(&job, &reply, disposition);
@@ -119,7 +119,7 @@ pub(crate) fn cascade<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job:
         return Ok(None);
     }
     if let Some((status, speech)) = job.pending_terminal.take() {
-        say(ctx, &speech, &job.correlation)?;
+        say(ctx, &mut s.recent_turns, &speech, &job.correlation)?;
         report(ctx, &job, &status)?;
         s.settled = Some(job);
         return Ok(None);
