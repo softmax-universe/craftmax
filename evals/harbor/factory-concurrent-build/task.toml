@@ -1,0 +1,27 @@
+version = "1.0"
+
+[metadata]
+id = "factory-concurrent-build"
+name = "factory-concurrent-build"
+description = "L5 (Capability Gap & Factory Loop): learn a reusable zigzag corkscrew dance"
+type = "l5-factory"
+category = "minecraft"
+mode = "offline_evidence_scorer"
+tags = ["craftmax", "curriculum", "l5-factory"]
+requires = [{ type = "l4-compositions", min_pass_rate = 0.5, operator = "gt" }]
+reward_dir_env = "HARBOR_VERIFIER_LOG_DIR"
+required_env = ["CRAFTMAX_CURRICULUM_SCORECARD"]
+digest_deps = ["../_shared/score-curriculum-episode.mjs"]
+play_command = ["node", "scripts/pip-curriculum/run.mjs", "--episode", "factory-concurrent-build", "--watch"]
+replay_command = ["node", "scripts/pip-curriculum/observer.mjs", "--episode", "{artifact_url}", "--out", "pip-scorecard"]
+
+[verifier]
+timeout_sec = 30
+
+[agent]
+timeout_sec = 600
+
+[environment]
+cpus = 1
+memory_mb = 1024
+storage_mb = 1024
