@@ -289,8 +289,8 @@ fn resident_hedge_uses_host_deadline_without_caller_timer() {
 fn idle_stop_has_one_reply_without_admission_or_model() {
     let tmp = tempfile::tempdir().unwrap();
     let d = Daemon::start(&tmp.path().join("state"), None);
-    let r = d
-        .post(json!({"op":"submit","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
+    let r =
+        d.post(json!({"op":"chat","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
     assert_eq!(r["ok"], true, "{r}");
     let j = &r["result"];
     assert!(j["llm_requests"].as_array().unwrap().is_empty(), "{j}");
