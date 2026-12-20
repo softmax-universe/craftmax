@@ -1,0 +1,27 @@
+version = "1.0"
+
+[metadata]
+id = "building-recall"
+name = "building-recall"
+description = "L2 (Multi-Story Buildings & Memory Recall): Describe both buildings and how to get between all floors and through the hallway."
+type = "l2-building-memory"
+category = "minecraft"
+mode = "offline_evidence_scorer"
+tags = ["craftmax", "curriculum", "l2-building-memory"]
+requires = [{ task = "hallway" }]
+reward_dir_env = "HARBOR_VERIFIER_LOG_DIR"
+required_env = ["CRAFTMAX_CURRICULUM_SCORECARD"]
+digest_deps = ["../_shared/score-curriculum-episode.mjs"]
+play_command = ["node", "scripts/pip-curriculum/run.mjs", "--episode", "building-recall", "--watch"]
+replay_command = ["node", "scripts/pip-curriculum/observer.mjs", "--episode", "{artifact_url}", "--out", "pip-scorecard"]
+
+[verifier]
+timeout_sec = 30
+
+[agent]
+timeout_sec = 420
+
+[environment]
+cpus = 1
+memory_mb = 1024
+storage_mb = 1024
