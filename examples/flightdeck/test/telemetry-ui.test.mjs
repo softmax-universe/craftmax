@@ -409,24 +409,38 @@ test('settings loads only on explicit tab selection, renders presets and saves/r
   assert.equal(ui.requests[0][0], '/api/settings');
   assert.equal(ui.node('panel-settings').hidden, false);
   assert.match(ui.node('settings-providers').textContent, /openai: available.*deepgram: unavailable/);
-  assert.match(ui.node('setting-planner-model-badge').textContent, /Default.*Active: planner-default/);
-  assert.match(ui.node('setting-realtime-stt-model-badge').textContent, /Override.*realtime-custom/);
+  assert.equal(ui.node('setting-planner-model-badge').textContent, 'Default');
+  assert.match(ui.node('setting-planner-model-badge').title, /Active: planner-default/);
+  assert.equal(ui.node('setting-realtime-stt-model-badge').textContent, 'Override');
+  assert.match(ui.node('setting-realtime-stt-model-badge').title, /Active: realtime-custom/);
   assert.equal(ui.node('setting-planner-model').value, '');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
+  // Persisted unknown STT override is synthesized into the select so unrelated saves never wipe it.
+  const rtSelect = ui.node('setting-realtime-stt-model-preset');
+  assert.equal(rtSelect.value, 'realtime-custom');
+  assert.ok(rtSelect.children.some(o => o.value === 'realtime-custom' && /current/.test(o.textContent)));
   const select = ui.node('setting-planner-model-preset');
   assert.equal(select.children.find(option => option.value === 'unavailable').disabled, true);
   select.value = 'planner-default'; select.handlers.change();
   assert.equal(ui.node('setting-planner-model').value, 'planner-default');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
   select.value = '__custom__'; select.handlers.change();
+  assert.equal(ui.node('setting-planner-model').hidden, false);
+  // Clearing custom input mid-edit keeps custom mode visible until another preset is chosen.
+  ui.node('setting-planner-model').value = '';
+  ui.node('setting-planner-model').handlers.input();
+  assert.equal(select.value, '__custom__');
+  assert.equal(ui.node('setting-planner-model').hidden, false);
   ui.node('setting-planner-model').value = ' custom-planner ';
   ui.node('setting-planner-model').handlers.input();
   assert.equal(select.value, '__custom__');
-  ui.node('setting-realtime-stt-model').value = '';
-  ui.node('setting-wav-stt-model').value = 'custom-wav';
+  rtSelect.value = '';
+  ui.node('setting-wav-stt-model-preset').value = 'whisper-1';
   await ui.node('settings-form').handlers.submit({ preventDefault() {} });
   assert.equal(ui.requests[1][1].method, 'POST');
   assert.equal(ui.requests[1][1].headers['content-type'], 'application/json');
   assert.deepEqual(JSON.parse(ui.requests[1][1].body), {
-    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'custom-wav'
+    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'whisper-1'
   });
   assert.equal(ui.node('settings-status').textContent, 'Settings saved');
   await ui.node('settings-reset').handlers.click();
@@ -436,6 +450,37 @@ test('settings loads only on explicit tab selection, renders presets and saves/r
   assert.equal(ui.node('settings-status').textContent, 'Defaults restored');
   await ui.node('tab-build').handlers.click(); await ui.node('tab-settings').handlers.click();
   assert.equal(ui.requests.length, 3, 'cached settings never add startup or repeated fetches');
+});
+
+test('settings groups OpenAI and OpenRouter planner presets and formats daemon provider pills', async () => {
+  const envelope = {
+    ok: true,
+    active: { planner_model: 'gpt-6.3-astra', realtime_stt_model: 'gpt-4o-transcribe', wav_stt_model: 'whisper-1' },
+    defaults: { planner_model: 'gpt-5.4', realtime_stt_model: 'gpt-4o-transcribe', wav_stt_model: 'whisper-1' },
+    overrides: { planner_model: 'gpt-6.3-astra', realtime_stt_model: null, wav_stt_model: null },
+    providers: {
+      custom_endpoint: false, has_any_key: true,
+      openai_configured: true, openrouter_configured: false,
+      realtime_stt_configured: true, wav_stt_configured: true
+    },
+    presets: {
+      planner_model: [
+        { id: 'gpt-6.3-astra', available: true },
+        { id: 'gpt-5.4', available: true },
+        { id: 'openai/gpt-6.3-astra', available: false },
+      ],
+      realtime_stt_model: [{ id: 'gpt-4o-transcribe', available: true }],
+      wav_stt_model: [{ id: 'whisper-1', available: true }],
+    }
+  };
+  const ui = browser({ dom: true, response: async () => ({ ok: true, status: 200, text: async () => JSON.stringify(envelope) }) });
+  await ui.node('tab-settings').handlers.click();
+  const providerChips = ui.node('settings-providers').children.map(c => c.textContent);
+  assert.deepEqual(providerChips, ['OpenAI', 'OpenRouter', 'Realtime STT', 'Recorded STT']);
+  const groups = ui.node('setting-planner-model-preset').children.filter(c => c.label);
+  assert.deepEqual(groups.map(g => g.label), ['OpenAI', 'OpenRouter']);
+  assert.equal(ui.node('setting-planner-model-preset').value, 'gpt-6.3-astra');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
 });
 
 for (const text of ['', 'Not Found', '<html>Not Found</html>']) {

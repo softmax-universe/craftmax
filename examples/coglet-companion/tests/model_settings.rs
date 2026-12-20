@@ -36,6 +36,7 @@ impl Daemon {
         let mut command = Command::new(BIN);
         command.arg("--daemon").arg(root).arg("127.0.0.1:0");
         for name in [
+            "CRAFTMAX_SLOW_MODEL",
             "CRAFTMAX_MODEL",
             "LLM_MODEL",
             "OPENAI_MODEL",
@@ -254,11 +255,53 @@ fn validation_and_provider_routing() {
     let settings = d.get();
     assert_eq!(settings["defaults"]["planner_model"], "openai/gpt-6.2-sol");
     assert_eq!(settings["providers"]["openai_configured"], false);
-    assert_eq!(settings["presets"]["planner_model"][0]["available"], false);
-    assert_eq!(settings["presets"]["planner_model"][2]["available"], true);
+    let planner_presets = settings["presets"]["planner_model"].as_array().unwrap();
+    let avail = |id: &str| {
+        planner_presets
+            .iter()
+            .find(|p| p["id"] == id)
+            .unwrap_or_else(|| panic!("missing preset {id}"))["available"]
+            .as_bool()
+            .unwrap()
+    };
+    assert_eq!(avail("gpt-6.3-astra"), false);
+    assert_eq!(avail("gpt-5.4"), false);
+    assert_eq!(avail("openai/gpt-6.3-astra"), true);
+    assert_eq!(avail("openai/gpt-6.2-sol"), true);
+    d.post(json!({"planner_model":"openai/gpt-6.3-astra"}), 200);
     d.post(json!({"planner_model":"anthropic/claude-sonnet-5.5"}), 200);
     d.post(json!({"planner_model":"custom.Model_v1:dev/test-1"}), 200);
     d.post(json!({"planner_model":"gpt-5.4"}), 400);
+    drop(d);
+    std::fs::remove_file(root.join("model-settings.json")).unwrap();
+    let d = Daemon::open(
+        &root,
+        &[
+            ("OPENROUTER_API_KEY", SECRET),
+            ("CRAFTMAX_SLOW_MODEL", "openai/gpt-6.3-astra"),
+        ],
+    );
+    assert_eq!(d.get()["defaults"]["planner_model"], "openai/gpt-6.3-astra");
+    drop(d);
+    let d = Daemon::open(&root, &[("OPENAI_API_KEY", SECRET)]);
+    let settings = d.get();
+    assert_eq!(settings["defaults"]["planner_model"], "gpt-5.4");
+    let planner_presets = settings["presets"]["planner_model"].as_array().unwrap();
+    assert_eq!(
+        planner_presets
+            .iter()
+            .find(|p| p["id"] == "gpt-6.3-astra")
+            .unwrap()["available"],
+        true
+    );
+    assert_eq!(
+        planner_presets
+            .iter()
+            .find(|p| p["id"] == "openai/gpt-6.3-astra")
+            .unwrap()["available"],
+        false
+    );
+    d.post(json!({"planner_model":"gpt-6.3-astra"}), 200);
     drop(d);
     let d = Daemon::open(
         &root,

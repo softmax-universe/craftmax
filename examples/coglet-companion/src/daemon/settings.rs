@@ -14,10 +14,24 @@ use std::{
 const REALTIME: &[&str] = &["gpt-4o-transcribe", "gpt-4o-mini-transcribe"];
 const WAV: &[&str] = &["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"];
 const PLANNER: &[&str] = &[
+    // Direct OpenAI
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-6-luna",
     "gpt-5.4",
     "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    // OpenRouter
+    "openai/gpt-6.3-astra",
     "openai/gpt-6.2-sol",
+    "openai/gpt-6-luna",
+    "openai/gpt-5.4",
+    "openai/gpt-5.4-mini",
+    "openai/gpt-5.4-nano",
+    "anthropic/claude-opus-5.5",
     "anthropic/claude-sonnet-5.5",
+    "google/gemini-4-neon",
+    "google/gemini-3.8-flash",
 ];
 static NEXT_WRITE: AtomicU64 = AtomicU64::new(0);
 
@@ -81,22 +95,8 @@ impl Providers {
 }
 
 fn defaults() -> Models {
-    let explicit = env("CRAFTMAX_MODEL")
-        .or_else(|| env("LLM_MODEL"))
-        .or_else(|| env("OPENAI_MODEL"));
-    let router_default = env("CRAFTMAX_MODEL_URL").is_none()
-        && env("OPENAI_BASE_URL").is_none()
-        && env("OPENROUTER_API_KEY").is_some()
-        && env("CRAFTMAX_MODEL_KEY").is_none()
-        && env("OPENAI_API_KEY").is_none();
     Models {
-        planner_model: explicit.unwrap_or_else(|| {
-            if router_default {
-                "openai/gpt-6.2-sol".into()
-            } else {
-                String::new()
-            }
-        }),
+        planner_model: crate::product_loop::model_route::default_slow_planner(env),
         realtime_stt_model: env("VOICE_STT_REALTIME_MODEL")
             .unwrap_or_else(|| "gpt-4o-transcribe".into()),
         wav_stt_model: "whisper-1".into(),
