@@ -823,7 +823,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            if job.cancel_requested { return steering::retire_stop(ctx, s, job, e); }
+            if flight.superseded { steering::remember_retiring(s, &job, e)?; }
+            if job.cancel_requested { return steering::settle_stop(ctx, s, job); }
             if flight.survey {
                 job.flight = None;
                 s.active = Some(job);

@@ -240,21 +240,22 @@ pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Jo
 }
 
 // Cancellation stops continuation, not receipt-backed knowledge of world changes.
-pub(super) fn retire_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, e: &Event) -> Result<(), HostError> {
+pub(super) fn remember_retiring(s: &mut State, job: &Job, e: &Event) -> Result<(), HostError> {
     let raw = text(e, "outcome_json")?;
     if raw.len() > 8192 { return Err(HostError::ResourceExhausted); }
     let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
     if let Some(flight) = &job.flight {
         if receipts::valid_source_status(&flight.op, job.parcel_workers, &receipt) {
             world_memory::remember(&mut s.builds, &mut s.evicted_builds, &job.correlation, &job.active_request, &flight.op, &flight.args_json, &receipt);
-            world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
+
         }
     }
-    settle_stop(ctx, s, job)
+    Ok(())
 }
 
 pub(super) fn settle_stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
     job.flight = None;
+    world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
     report(ctx, &job, "cancelled")?;
     s.settled = Some(job);
     Ok(())

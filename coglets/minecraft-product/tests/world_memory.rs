@@ -60,15 +60,20 @@ fn planner_catalog_explains_fill_modes_and_protection() {
 
 #[test]
 fn superseded_undo_still_invalidates_imported_history() {
-    undo_invalidates_imported_history(false);
+    undo_invalidates_imported_history(false, false);
 }
 
 #[test]
 fn standalone_stop_undo_still_invalidates_imported_history() {
-    undo_invalidates_imported_history(true);
+    undo_invalidates_imported_history(true, false);
 }
 
-fn undo_invalidates_imported_history(stop: bool) {
+#[test]
+fn stop_then_pivot_preserves_cancelled_undo_memory() {
+    undo_invalidates_imported_history(true, true);
+}
+
+fn undo_invalidates_imported_history(stop: bool, pivot: bool) {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
     h.event(USER, "user.request", json!({"intent":"Undo the last build",
@@ -85,11 +90,16 @@ fn undo_invalidates_imported_history(stop: bool) {
     let models = h.models.len();
     h.actions.clear();
     if stop { h.event(USER, "user.steer", json!({"text":"Stop"}), &corr).unwrap(); }
+    if pivot { h.event(USER, "user.steer", json!({"text":"What time is it?"}), &corr).unwrap(); }
     let receipt = json!({"source":"actor","result":{"status":"needs_help","code":"undo_last",
         "evidence":{"restored":1,"evict_bounds":bounds,"changed":[{"pos":bounds["min"],"to":"minecraft:air"}]}}});
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":receipt.to_string()}), &corr).unwrap();
     let state: Value = serde_json::from_slice(&h.files[key]).unwrap();
-    if stop {
+    if pivot {
+        assert_eq!(state["active"]["memory_context"]["world"]["builds"], json!([]));
+        assert_eq!(h.models.len(), models + 2); // concierge routing + replacement planner
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    } else if stop {
         assert!(state["active"].is_null());
         assert_eq!(state["settled"]["memory_context"]["world"]["builds"], json!([]));
         assert_eq!(h.models.len(), models);
