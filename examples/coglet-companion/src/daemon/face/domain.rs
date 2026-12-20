@@ -72,7 +72,9 @@ mod tests {
         for legacy in [false, true] {
             // Keep the socket path below sockaddr_un's limit even in deep workspaces.
             let dir = tempfile::tempdir_in(".").unwrap();
-            let path = dir.path().join("domains.sock");
+            let path = std::path::Path::new(".")
+                .join(dir.path().file_name().unwrap())
+                .join("domains.sock");
             let listener = tokio::net::UnixListener::bind(&path).unwrap();
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
             let server = tokio::spawn(async move {
@@ -120,7 +122,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         // Keep the socket path below sockaddr_un's limit even in deep workspaces.
         let dir = tempfile::tempdir_in(".").unwrap();
-        let path = dir.path().join("domains.sock");
+        let path = std::path::Path::new(".")
+            .join(dir.path().file_name().unwrap())
+            .join("domains.sock");
         let listener = tokio::net::UnixListener::bind(&path).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         let server = tokio::spawn(async move {
