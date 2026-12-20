@@ -55,6 +55,12 @@ fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
     assert_eq!(reports.len(), 1, "dispatch and returning to planning must not repeat the mission report");
     assert_eq!(reports[0].args["status"].as_text(), Some("planning"));
     assert_eq!(reports[0].args["intent_status"].as_text(), Some("working"));
+    let progress: Vec<Value> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
+        .map(|a| serde_json::from_str::<Value>(&serde_json::to_string(&a.args).unwrap()).unwrap()).collect();
+    for (index, action) in progress.iter().enumerate() {
+        assert_eq!(action["progress"]["done"], index);
+        assert_eq!(action["progress"]["phase"], "acting");
+    }
     let ops: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
         .map(|a| a.args["args_json"].as_text().unwrap().to_string()).collect();
     for (x, args) in ops.iter().enumerate() {

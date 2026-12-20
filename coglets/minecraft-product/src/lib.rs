@@ -705,7 +705,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 emit(
                     ctx,
                     "product.thought",
-                    json!({"text":decision.thought,"goal_title":decision.goal_title}),
+                    json!({"text":decision.thought,"goal_title":decision.goal_title,"progress":output::mission_progress(&job, "planning")}),
                     &job.correlation,
                 )?;
             }

@@ -84,6 +84,23 @@ for (const type of ['action', 'build-plan']) {
   }
 }
 
+test('producer-style action progress advances Working On without report rows', () => {
+  const ui = browser({ dom: true });
+  ui.event('action', { capability: 'product.report', args: { intent: 'Build wall', status: 'planning', intent_status: 'working', progress: { done: 0, total: 1, unit: 'steps', phase: 'planning' } } }, 1);
+  for (let index = 0; index < 3; index++) {
+    ui.event('action', { capability: 'minecraft.act', args: { op: 'mc.place', args_json: '{}', progress: { done: index, total: Math.max(1, index), unit: 'steps', phase: 'acting' } } }, index + 2);
+    assert.equal(ui.node('mission-phase').textContent, 'acting');
+    assert.equal(ui.node('mission-progress').value, index);
+  }
+  ui.event('action', { capability: 'product.thought', args: { text: 'Inspecting the wall', progress: { done: 3, total: 3, unit: 'steps', phase: 'planning' } } }, 5);
+  assert.equal(ui.node('mission-phase').textContent, 'planning');
+  assert.equal(ui.node('mission-progress').value, 3);
+  assert.equal(ui.node('mission-thought').textContent, 'Inspecting the wall');
+  ui.node('filter-ops').handlers.click();
+  ui.node('filter-ops').handlers.click();
+  assert.ok(ui.node('chat-feed').children.every(row => !row.textContent.includes('report #')));
+});
+
 for (const type of ['action', 'build-plan']) {
   test(`${type} multi-action progress stays out of Conversation but updates Working On`, () => {
     const ui = browser({ dom: true });
