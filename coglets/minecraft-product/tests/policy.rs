@@ -113,10 +113,11 @@ fn exact_completion_dispatches_installed_skill_once() {
     h.plan(&"f".repeat(32), json!({"skill":"come","args_json":"{}"}));
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
-    let acting = h.actions.iter().position(|a| a.capability == "product.report"
-        && a.args["status"].as_text() == Some("working")).unwrap();
+    let admitted = h.actions.iter().position(|a| a.capability == "product.report"
+        && a.args["status"].as_text() == Some("planning")).unwrap();
     let action = h.actions.iter().position(|a| a.capability == "minecraft.act").unwrap();
-    assert!(acting < action);
+    assert!(admitted < action);
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "product.report").count(), 1);
     let calls: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act").collect();
     assert_eq!(calls.len(), 1); assert_eq!(calls[0].args["op"].as_text(), Some("mc.goto"));
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
@@ -234,8 +235,8 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
         .collect();
     assert_eq!(
         reports.len(),
-        6,
-        "planning, two action/receipt pairs, needs help"
+        2,
+        "mission admission and needs help only; no per-action or round-trip reports"
     );
     let uint = |v: &Cbor| u64::try_from(i128::from(v.as_integer().unwrap())).unwrap();
     let mut last_done = 0;
@@ -266,7 +267,7 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
         (first["status"].as_text(), first["intent_status"].as_text()),
         (Some("planning"), Some("working"))
     );
-    let last = &reports[5].args;
+    let last = &reports.last().unwrap().args;
     assert_eq!(
         (last["status"].as_text(), last["intent_status"].as_text()),
         (Some("needs_help"), Some("needs_help"))
