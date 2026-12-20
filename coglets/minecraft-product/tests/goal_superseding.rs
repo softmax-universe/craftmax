@@ -23,7 +23,7 @@ fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
         let original = "Now add a beach. Instead of having the island be square, make it more organic looking.";
         h.event(USER,"user.request",json!({"intent":original}),CORR).unwrap();
         plan(&mut h,json!({"action":{"skill":"dig","args_json":"{\"x\":0,\"y\":70,\"z\":0}"}}));
-        h.event(USER,"user.steer",json!({"text":addition,"supersede":true}),CORR).unwrap();
+        h.event(USER,"user.steer",json!({"text":addition}),CORR).unwrap();
         receipt(&mut h,"done");
         let p = prompt(&h);
         let goal = p["active_request"].as_str().unwrap();
@@ -36,8 +36,43 @@ fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
     }
 }
 #[test]
+fn house_refinement_preserves_active_build_goal() {
+    for adjustment in ["The house needs to be empty inside and I want furniture",
+        "The house needs to be empty inside and I went furniture", "Make it taller"] {
+        let mut h = MemoryHost::default();
+        let original = "Build a house right here";
+        h.event(USER,"user.request",json!({"intent":original}),CORR).unwrap();
+        plan(&mut h,json!({"build_brief":"A hollow house with walls, floor, roof and an empty room.",
+            "action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:oak_planks\"}"}}));
+        let before: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert!(!before["active"]["build_plan"].is_null());
+        h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert_eq!(state["active"]["flight"]["superseded"], false);
+        assert_eq!(state["active"]["build_plan"], before["active"]["build_plan"]);
+        assert_eq!(state["active"]["goal_uid"], before["active"]["goal_uid"]);
+        assert_eq!(state["active"]["construction_required"], true);
+        assert_eq!(state["goal_stack"], before["goal_stack"]);
+        receipt(&mut h,"done");
+        let p = prompt(&h);
+        let goal = p["active_request"].as_str().unwrap();
+        assert!(goal.starts_with(original));
+        assert!(goal.contains("keep all earlier unfinished work"));
+        assert!(goal.ends_with(adjustment));
+        assert!(!goal.contains("supersedes conflicting"));
+        assert_eq!(p["owner_request"], p["active_request"]);
+        assert!(p["adapter_receipts_json"].to_string().contains("mc.place"));
+    }
+}
+#[test]
+fn explicit_supersede_beats_additive_language() {
+    let mut h = MemoryHost::default(); h.request();
+    h.event(USER,"user.steer",json!({"text":"Also build a tower", "supersede":true}),CORR).unwrap();
+    assert_eq!(prompt(&h)["active_request"], "Also build a tower");
+}
+#[test]
 fn replacement_cues_keep_existing_override_semantics() {
-    for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well"] {
+    for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well", "instead build a tower", "stop", "start over", "scratch that"] {
         let mut h = MemoryHost::default(); h.request();
         h.event(USER,"user.steer",json!({"text":adjustment}),CORR).unwrap();
         assert!(prompt(&h)["active_request"].as_str().unwrap().contains("supersedes conflicting"));

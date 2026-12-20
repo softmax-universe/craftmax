@@ -4,19 +4,30 @@ fn has_word(hay: &str, word: &str) -> bool {
         .any(|w| w.eq_ignore_ascii_case(word))
 }
 
-/// Additive cues extend the standing goal. Replacement/cancel cues still
-/// override conflicting earlier instructions. Replacement wins when both match.
-pub(super) fn additive_steering(text: &str) -> bool {
+/// Preserve an active work goal for refinements by default, but never swallow
+/// explicit cancellation/replacement or a standalone new command/question.
+pub(super) fn additive_steering(text: &str, active_work: bool, explicit_supersede: bool) -> bool {
     let t = text.to_ascii_lowercase();
-    let additive = t.contains("as well")
-        || t.contains("and add")
-        || has_word(&t, "also")
-        || has_word(&t, "too");
-    let replacement = t.contains("never mind")
-        || has_word(&t, "instead")
-        || has_word(&t, "stop")
-        || has_word(&t, "cancel");
-    additive && !replacement
+    let words: Vec<_> = t.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| !w.is_empty()).collect();
+    let phrase = |cue: &str| {
+        let cue: Vec<_> = cue.split_whitespace().collect();
+        words.windows(cue.len()).any(|w| w == cue)
+    };
+    if explicit_supersede || ["stop", "cancel", "instead", "never mind", "nevermind",
+        "forget it", "scratch that", "start over"].iter().any(|cue| phrase(cue)) {
+        return false;
+    }
+    let addition = phrase("as well") || phrase("and add") || has_word(&t, "also") || has_word(&t, "too");
+    // An explicit addition can itself be imperative ("also build a shed").
+    if addition { return true; }
+    let references_work = ["it", "its", "this", "that"].iter()
+        .any(|word| has_word(&t, word));
+    let command = words.first().is_some_and(|w| matches!(*w,
+        "build" | "make" | "create" | "dig" | "cut" | "clear" | "follow" | "come" | "go" | "fetch" | "collect"));
+    let refinement = (references_work && !words.first().is_some_and(|w| matches!(*w,
+        "follow" | "come" | "go" | "fetch" | "collect")))
+        || (words.first() == Some(&"make") && has_word(&t, "the"));
+    active_work && !goal_stack::looks_like_question(text) && !(command && !refinement)
 }
 use super::*;
 
@@ -56,29 +67,13 @@ pub(super) fn apply_steer<H: Host>(
     {
         return Ok(());
     }
+    let active_work = s.active.is_some();
     let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else {
         return Ok(());
     };
     if job.correlation != e.correlation_id {
         s.active = Some(job);
         return Ok(());
-    }
-    let additive = additive_steering(adjustment);
-    let confirmation = is_confirmation(adjustment);
-    let nudge = confirmation::is_incomplete_nudge(adjustment);
-    let tentative_push = !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
-    if tentative_push {
-        goal_stack::push(s, goal_stack::snapshot_job(&job), &job.correlation);
-        if let Some(f) = job.flight.as_mut() { if !f.from_suspended { f.from_suspended = true; f.from_goal_uid = job.goal_uid; } }
-        job.goal_uid = goal_stack::allocate_uid(s);
-        goal_memory::open_goal_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), false, job.goal_uid);
-    } else if !additive && !confirmation && !nudge {
-        goal_stack::clear(s, true);
-        goal_memory::supersede_active_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid);
-    } else { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid); }
-    if job.flight.is_some() { job.steer_pending = true; }
-    if additive && !nudge && job.construction_required != Some(true) {
-        job.construction_required = None;
     }
     let explicit_supersede = matches!(e.payload.get("supersede"), Some(Cbor::Bool(true)));
     let has_non_follow_work = job.receipts.iter().any(|raw| {
@@ -100,6 +95,23 @@ pub(super) fn apply_steer<H: Host>(
                 .last_done
                 .as_ref()
                 .is_some_and(|(op, args)| receipts::is_follow_op(op, args)));
+    let additive = additive_steering(adjustment, active_work && !follow_active, explicit_supersede);
+    let confirmation = is_confirmation(adjustment);
+    let nudge = confirmation::is_incomplete_nudge(adjustment);
+    let tentative_push = !additive && !confirmation && !nudge && !goal_stack::is_hard_cancel(adjustment);
+    if tentative_push {
+        goal_stack::push(s, goal_stack::snapshot_job(&job), &job.correlation);
+        if let Some(f) = job.flight.as_mut() { if !f.from_suspended { f.from_suspended = true; f.from_goal_uid = job.goal_uid; } }
+        job.goal_uid = goal_stack::allocate_uid(s);
+        goal_memory::open_goal_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), false, job.goal_uid);
+    } else if !additive && !confirmation && !nudge {
+        goal_stack::clear(s, true);
+        goal_memory::supersede_active_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid);
+    } else { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid); }
+    if job.flight.is_some() { job.steer_pending = true; }
+    if additive && !nudge && job.construction_required != Some(true) {
+        job.construction_required = None;
+    }
     let mut superseded_cancellable_flight = false;
     if nudge {
         let base = if !job.active_request.is_empty() { &job.active_request } else { &job.intent };
@@ -204,6 +216,24 @@ mod additive_steering_tests {
     use super::*;
 
     #[test]
+    fn active_work_refinements_preserve_goal_unless_explicitly_replaced() {
+        for text in [
+            "The house needs to be empty inside and I want furniture",
+            "The house needs to be empty inside and I went furniture",
+            "Make it taller", "Make the park five times larger", "Empty inside please",
+        ] {
+            assert!(additive_steering(text, true, false), "{text}");
+            assert!(!additive_steering(text, true, true), "{text}");
+        }
+        for text in ["instead build a tower", "stop", "cancel", "nevermind",
+            "never mind", "forget it", "scratch that", "start over", "Follow me",
+            "Build a tower", "What time is it?", "also start over"] {
+            assert!(!additive_steering(text, true, false), "{text}");
+        }
+        assert!(!additive_steering("Build a house", false, false));
+    }
+
+    #[test]
     fn classifies_additive_vs_replacement_cues() {
         for text in [
             "Add some trees and animals as well.",
@@ -211,7 +241,7 @@ mod additive_steering_tests {
             "and add some animals",
             "Add trees too",
         ] {
-            assert!(additive_steering(text), "{text}");
+            assert!(additive_steering(text, false, false), "{text}");
         }
         for text in [
             "Follow me now instead",
@@ -221,7 +251,7 @@ mod additive_steering_tests {
             "instead add trees as well",
             "Make the park five times larger",
         ] {
-            assert!(!additive_steering(text), "{text}");
+            assert!(!additive_steering(text, false, false), "{text}");
         }
     }
 }
