@@ -43,6 +43,9 @@ fn active_follow_stop_speaks_once_and_retires_without_slow_or_duplicate_stop() {
     receipt(&mut h,&id);
     let s = state(&h);
     assert!(s["active"].is_null());
+    assert!(s["goal"].is_null());
+    assert!(s["goal_snapshot"].is_null());
+    assert_eq!(s["goal_receipts"], json!([]));
     assert!(s["settled"]["flight"].is_null());
     assert_eq!(s["settled"]["correlation"],CORR);
     assert_eq!(h.models.len(),models);

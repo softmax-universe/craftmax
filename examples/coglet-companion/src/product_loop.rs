@@ -185,6 +185,16 @@ fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
         return None;
     }
     let id = flight["id"].as_str()?;
+    // A later steer can observe the same retiring flight. Only the transition
+    // into superseded owns cancellation; repeated Stop must not dispatch again.
+    if let Some(raw) = journal["input_files"]["/data/minecraft-product.json"].as_str() {
+        let before: Value = serde_json::from_slice(&hex::decode(raw).ok()?).ok()?;
+        if before["active"]["flight"]["id"] == id
+            && before["active"]["flight"]["superseded"] == true
+        {
+            return None;
+        }
+    }
     let op = flight["op"].as_str()?;
     if matches!(op, "mc.query" | "mc.stop" | "factory.request") {
         return None;
@@ -584,6 +594,21 @@ pub(crate) async fn observe(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn repeated_stop_only_schedules_cancellation_on_first_supersede() {
+        let checkpoint = |id: &str, superseded: bool| hex::encode(
+            json!({"active":{"flight":{"id":id,"op":"mc.follow","superseded":superseded}}}).to_string()
+        );
+        let mut journal = json!({"events":[{"kind":"user.steer"}],
+            "input_files":{"/data/minecraft-product.json":checkpoint("flight-1", false)},
+            "output_files":{"/data/minecraft-product.json":checkpoint("flight-1", true)}});
+        assert_eq!(superseded_steer_flight(&journal), Some(("flight-1".into(), "mc.follow".into())));
+        journal["input_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-1", true));
+        assert_eq!(superseded_steer_flight(&journal), None);
+        // A new flight still owns its own cancellation, even after an old stop.
+        journal["output_files"]["/data/minecraft-product.json"] = json!(checkpoint("flight-2", true));
+        assert_eq!(superseded_steer_flight(&journal), Some(("flight-2".into(), "mc.follow".into())));
+    }
     #[test]
     fn compact_receipt_caps_oversized_query_and_preserves_truncated_flag() {
         let blocks: Vec<Value> = (0..300)

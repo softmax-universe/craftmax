@@ -103,7 +103,7 @@ pub(super) fn migrate_checkpoint(s: &mut State) {
     goal_stack::backfill_uids(s);
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
-    if let Some(job) = &mut s.active {
+    if let Some(job) = s.active.as_mut().filter(|job| !job.cancel_requested) {
         if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
         if s.goal.is_none() {
             s.goal = Some(job.active_request.clone());
