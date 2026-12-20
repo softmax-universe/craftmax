@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- Steering: `cargo test --locked -p craftmax-minecraft-product --test goal_superseding`; receipt races must retain pending concierge request IDs. Resident cancellation observes the committed Fast `model.result` transition, not only ingress. Offline authored decisions are not live inference.
 - #1167: completed fills fenced (staged dispatch rechecked); only removed cells reopen them. `fill_replay`≠live L2.
 - Spatial queries (#1179): query-only collision footprints/sweeps use claimed + getChunkNow per cell, never live-level collision callbacks. Lava is unknown, not water; reach validates start and counts it toward budget. Voxel legends reserve special glyphs and stay <=64. Unit/Fabric fixtures are not live-world proof.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.

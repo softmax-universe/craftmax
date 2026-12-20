@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Fast steering classifies interruption; Slow composes goals from transcript/ledger. Refinements preserve active build identity and geometry (OPTIMIZE.md).
 - Single-block approaches allow four flight starts and ten seconds from the first start, including reflex interruptions.
 - Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.
 - PR #1028 correction: Minecraft planner declares append-only `completion_requirements` from `active_request`; unknown blocks construction done. Only verified complete changed-cell `to` registry IDs satisfy them; compacted `confirmed_blocks` and continuation retain evidence. Material presence is not geometry/live verifier acceptance; no intent keyword gate or scripted fallback.

@@ -599,9 +599,12 @@ impl Owner {
                         )
                     }
                     Command::Steer { turn, text } => {
-                        // Resident steering replaces the current goal, including
-                        // any native composite still dispatching under its flight.
-                        (turn, "user.steer", json!({"text":text,"supersede":true}))
+                        // Fast decides whether steering interrupts the active flight.
+                        let configured = |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL") && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"].into_iter().any(configured));
+                        (turn, "user.steer", json!({"text":text,"fast_concierge":fast}))
                     }
                     Command::Pause { turn, .. } => {
                         self.paused = true;
@@ -674,7 +677,7 @@ impl Owner {
                         && t.product["settled"]["correlation"] != turn
                     {
                         return Err("steering correlation is not active or settled".into());
-                    } else if !self.paused
+                    } else if payload["fast_concierge"] != true && !self.paused
                         && !craftmax_minecraft_product::is_pure_stop(payload["text"].as_str().unwrap_or(""))
                         && t.product["active"]["correlation"] == turn
                         && t.product["active"]["flight"]["op"]

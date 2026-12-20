@@ -19,6 +19,23 @@ D2 landing also
 requires its separate full35/both-class readiness gate. See
 [scope and commands](evals/gate/README.md).
 
+## Required Invariant: Fast steering, Slow goal composition
+
+Minecraft `user.steer` uses the configured `minecraft-concierge` Fast route to
+classify `cancel`, `refine`, `replace`, `question`, or `confirm` and issue one terse
+acknowledgement (or a direct evidence-grounded answer). Only cancel/replace
+interrupt the active flight. Refinement preserves the build plan, construction
+obligations, goal identity and confirmed geometry. Do not grow steering keyword
+allowlists/denylists. The Slow `minecraft-planner` receives the active request,
+steering text, recent user requests, goal ledger and receipts, and owns composing
+the authoritative next goal and `goal_title`. Malformed Fast output must not
+silently destroy active work. Legacy non-Fast ingress remains compatible.
+
+Suggested mechanism: `cargo test --locked -p craftmax-minecraft-product --test goal_superseding`
+and the acknowledgement cases in `--test concierge` exercise authored decisions
+through real guest wake/checkpoints; these offline tests are not live inference
+or Minecraft physical proof.
+
 ## Required Invariant: `coglet` Engine vs. `craftmax` Thin Target Boundary
 
 - `examples/flightdeck/` is strictly a **thin Minecraft UI + Fabric adapter host**, not a parallel agent engine.
