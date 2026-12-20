@@ -17,11 +17,11 @@ Suggested mechanisms: run `node scripts/check-send-site-membership.mjs` before e
 Required invariants:
 
 - Invalid/timed-out Vetter is no verdict; preserve holds/restrictions. Validator errors (`note_rationale.nonempty_strings`, `wait.typed_explicit_target_or_deadline`) do not authorize unchanged retries, cap raises, fabricated targets/deadlines or human escalation of internal routing. Never invent validator fields.
-- Cleared holds/timers/`auto_resolved` never amend explicit no-redispatch/no-mutation restrictions. Manual queue removal or routing failure is not re-enqueue authority: preserve head/approval/queue until explicit manager intent or canonical routing restoration.
+- Cleared holds/timers/`auto_resolved` never amend explicit restrictions, including no-redispatch/no-mutation restrictions. Manual queue removal or routing failure is not re-enqueue authority: preserve head/approval/queue until explicit manager intent or canonical routing restoration.
 - Merged/green is not settled. Preserve head/check receipts; stale DAG completion rejection goes to CP owner, not reopened PRs or repeated rejected completion.
 - Reconcile unknown `session.create` outcomes before resending. A new request ID, timeout or cleared hold is not an authoritative outcome; keep identity privately and do not equate missing reply with absence.
 - Save failure is not a product/disk/DB diagnosis. Read back WIP/PR/external effects before resend. No state deletion, unrelated kills or storage bypass. Process exclusion needs the writer path, live handles and why existing locks fail.
-- Repo-manager cannot `raise_caps`: inspect live progress accounting/holds and escalate exhausted authority. Reuse the same suite/base's fix-main owner, attaching evidence rather than duplicate repair. For `unknown_skill`, check the exact skill on the worker; pool/OS does not establish availability.
+- Repo-manager cannot `raise_caps`: inspect live progress accounting/holds and escalate exhausted authority. Reuse the same suite/base's fix-main owner, attaching evidence rather than duplicate repair. For `unknown_skill`, check the exact skill on the worker; pool/OS does not establish availability. No unchanged retry.
 
 Suggested mechanisms: reread latest directives and typed hold/wait state, reconcile authoritative side effects, then resume existing WIP/PR. Group by card/error: sampled labels/counts are not distinct causes or lock/disk proof; released/waiting is not a failed test. Genuine external pending conditions use typed waits; internal reconciliation goes to its existing owner. Quiz rubrics are preflight, not automated reconciliation; hosted reads have no <2s guarantee.
 
