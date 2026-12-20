@@ -34,7 +34,7 @@ final class HelperHud {
     }
 
     static String status(boolean active, String actionText, String externalStatus) {
-        return !externalStatus.isEmpty() ? externalStatus
+        return externalStatus.equalsIgnoreCase("off") ? "" : !externalStatus.isEmpty() ? externalStatus
             : (active && !actionText.isEmpty() ? actionText : "waiting for orders.");
     }
 
@@ -52,7 +52,7 @@ final class HelperHud {
     }
 
     static void renderSubtitle(Player owner, String text) {
-        owner.sendActionBar(text.isEmpty() ? Component.empty() : Component.text(text));
+        owner.sendActionBar(text.isEmpty() || text.equalsIgnoreCase("off") ? Component.empty() : Component.text(text));
     }
 
     static boolean handleCommand(CommandSender sender, String[] args, java.util.function.BiFunction<String, HelperMood, String> setStatus) {
@@ -63,7 +63,7 @@ final class HelperHud {
         HelperCommand.HudStatus status;
         try { status = HelperCommand.parseHud(args); }
         catch (IllegalArgumentException e) {
-            sender.sendMessage("helper: use hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>");
+            sender.sendMessage("helper: use hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear|off>");
             return true;
         }
         String err = setStatus.apply(status.text(), status.mood());

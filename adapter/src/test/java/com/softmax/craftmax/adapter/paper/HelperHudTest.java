@@ -10,6 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class HelperHudTest {
+    @Test void silentModeSuppressesWorkingAndClearRestoresIt() {
+        assertEquals("", HelperHud.status(true, "Working", "off"));
+        assertEquals("", HelperHud.status(false, "", "off"));
+        assertEquals("Working", HelperHud.status(true, "Working", ""));
+        assertEquals("Hello", HelperHud.status(true, "Working", "Hello"));
+    }
+
     private static Action action(String op, Map<String, Object> args) {
         return new Action("hud", op, "h_1", 5, args);
     }

@@ -15,7 +15,9 @@ import com.softmax.craftmax.adapter.fabric.mixin.TextDisplayAccess;
 final class FabricHud {
     static final Set<String> MOODS=Set.of("idle","listening","thinking","revising","working","snag","done");
     static final String IDLE="waiting for orders.";
-    record Request(String body,String mood,String text) {}
+    record Request(String body,String mood,String text,boolean silent) {
+        Request(String body,String mood,String text) {this(body,mood,text,false);}
+    }
     static Request parse(String raw) {
         String[] parts=raw.strip().split("\\s+",2);
         if(parts.length!=2)throw new IllegalArgumentException("hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>");
@@ -28,7 +30,7 @@ final class FabricHud {
         text=text.strip();
         if(text.equalsIgnoreCase("clear")) {text="";mood="idle";}
         if(text.codePointCount(0,text.length())>1000)throw new IllegalArgumentException("HUD text exceeds 1000 code points");
-        return new Request(parts[0],mood,text);
+        return new Request(parts[0],mood,text.equalsIgnoreCase("off")?"":text,text.equalsIgnoreCase("off"));
     }
     static String bubbleText(String status) {
         String text=status.replaceAll("[\\p{Cntrl}\\s]+"," ").trim();
@@ -66,7 +68,8 @@ final class FabricHud {
         this.body=body;language=new FabricBodyLanguage(body);
         factory=()->new FabricOwnerBubble(body.level(),body.helper.owner());
     }
-    void set(Request request) {actionBubbleUntil=Long.MIN_VALUE;lastActionText="";external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();}
+    boolean silent;
+    void set(Request request) {silent=request.silent();if(silent)removeBubble();actionBubbleUntil=Long.MIN_VALUE;lastActionText="";external=request.text();externalMood=request.mood().isEmpty()?inferMood(external):request.mood();}
     void renderSubtitle(ServerPlayer owner, String text) {
         var session = body.runtime.connection;
         if (owner.connection == null || session == null || !body.runtime.endpoint.connected(session)) return;
@@ -74,12 +77,13 @@ final class FabricHud {
     }
     void action(Action action) {actionId=action.id();actionText=describe(action);}
     boolean active() {return body.runner.activeId()!=null;}
-    String status() {return !external.isEmpty()?external:active()?(body.runner.activeId().equals(actionId)?actionText:"Working"):IDLE;}
+    String status() {return silent?"":!external.isEmpty()?external:active()?(body.runner.activeId().equals(actionId)?actionText:"Working"):IDLE;}
     String mood() {return !external.isEmpty()?externalMood:active()?"working":"idle";}
     void tick(long ticks) {
         ServerPlayer owner=body.owner();
         if(owner==null || !body.runtime.visible(body) || !body.runtime.current(body)
             || body.runtime.connection==null || !body.runtime.endpoint.connected(body.runtime.connection)) {clear();return;}
+        if(silent) {removeBubble();language.reset();return;}
         // Explicit Face presence owns its packet-only bubble and pose.
         if(!body.presence.text.isEmpty()) {removeBubble();language.reset();return;}
         String status=status();

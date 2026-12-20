@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
-mod face;
+pub(crate) mod face;
 mod habit;
 mod ingress;
 mod obs_sync;
@@ -952,9 +952,10 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let (face,face_host)=face::start(&pump_root,&telemetry,&events).await?;
+        let (face,face_host)=face::start(&pump_root,&telemetry,&events,rcon.clone()).await?;
         let face_pairing=telemetry.lock().map(|t|t.face_pairing.clone()).unwrap_or_default();
         let api=Api { face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        face::sync_hud(&api);
         if let Some((host,inbound))=face_host { face::spawn(api.clone(),host,inbound); }
         face::spawn_domain(api.clone());
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));

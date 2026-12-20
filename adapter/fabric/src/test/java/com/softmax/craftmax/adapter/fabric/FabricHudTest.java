@@ -20,6 +20,24 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Real native metadata types and owner-tracking veto; controlled server ports, not client proof. */
 class FabricHudTest {
+    @Test void silentModeClearsExplicitAndAutomaticStatusUntilClearOrText() {
+        var hud = body.hud;
+        work("silent-build");
+        hud.set(FabricHud.parse("h_pip --mood working Build a house"));
+        assertEquals("Build a house", hud.status());
+        hud.tick(1);
+        assertNotNull(hud.bubble);
+        hud.set(FabricHud.parse("h_pip --mood idle off"));
+        assertEquals("", hud.status());
+        hud.tick(2);
+        assertNull(hud.bubble);
+        hud.set(FabricHud.parse("h_pip --mood idle clear"));
+        assertEquals("Working", hud.status());
+        hud.set(FabricHud.parse("h_pip off"));
+        hud.set(FabricHud.parse("h_pip Hello"));
+        assertEquals("Hello", hud.status());
+    }
+
     @TempDir Path dir;
     NativePortTest f;
     FabricBody body;
