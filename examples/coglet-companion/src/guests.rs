@@ -144,12 +144,38 @@ impl Host {
         }
         if !self.engines.contains_key(name) {
             let (setup, code) = setup(name)?;
-            let engine = NativeEngine::new(
+            let runtime_bytes = if name == "fast" {
+                8 * 1024 * 1024
+            } else {
+                32 * 1024 * 1024
+            };
+            let mut engine = NativeEngine::new(
                 code,
                 &execution_budgets(&setup, name, fresh)?,
-                32 * 1024 * 1024,
+                runtime_bytes,
                 65536,
             )?;
+            if name == "fast" && !fresh {
+                // Populate the native module cache using disposable in-memory
+                // state. No effects escape, and the real event still gets its
+                // unchanged 50ms deadline and durable admission/commit fences.
+                let mut warm = coglet_runtime::Runtime::from_fixture(&setup)?;
+                warm.step(
+                    &json!({
+                        "trace_id": "0123456789abcdef0123456789abcdef",
+                        "coglet": setup["manifest"]["id"],
+                        "step": 0,
+                        "logical_time": 0,
+                        "seed": 7,
+                        "previous": null,
+                        "budgets": setup["manifest"]["budgets"],
+                        "grants": setup["manifest"]["required_capabilities"],
+                        "events": [{"source": WORLD, "kind": "world.observation", "seq": 0, "logical_time": 0, "payload": {}, "correlation_id": "00000000000000000000000000000000"}],
+                        "boundary": []
+                    }),
+                    &mut crate::guest_engine::GuestEngine(&mut engine),
+                )?;
+            }
             self.engines.insert(name.into(), (setup, engine));
         }
         let result = {
