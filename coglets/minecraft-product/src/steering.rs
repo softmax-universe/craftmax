@@ -56,6 +56,9 @@ pub(super) fn apply<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
+    if kind.is_none() {
+        push_turn(&mut s.recent_turns, "user", adjustment, snapshot.as_ref());
+    }
     if kind.is_none() && matches!(e.payload.get("fast_concierge"), Some(Cbor::Bool(true))) {
         return concierge::steer(ctx, s, job, e, snapshot);
     }
@@ -191,7 +194,7 @@ pub(super) fn apply<H: Host>(
                 .as_text()
                 .filter(|s| bounded(s, 1200))
                 .ok_or_else(bad)?;
-            say(ctx, reply, &job.correlation)?;
+            say(ctx, &mut s.recent_turns, reply, &job.correlation)?;
             job.concierge_reply = Some(reply.to_owned());
         }
     }
@@ -207,7 +210,7 @@ pub(super) fn apply<H: Host>(
         if let Some(target) = concurrent::should_launch_survey(&job, &s.observation) { concurrent::launch_survey(ctx, &mut job, target)?; }
     }
     if job.flight.as_ref().is_none_or(|f| f.survey || (f.op == "actor.assign_program" && !f.from_suspended && !nudge)) {
-        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+        request(ctx, &mut job, s)?;
     }
     report(ctx, &job, "steering")?;
     s.active = Some(job);
@@ -234,7 +237,7 @@ pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Jo
         } else { false }
     });
     let reply = if retiring { "Stopping." } else { "Stopped." };
-    say(ctx, reply, &job.correlation)?;
+    say(ctx, &mut s.recent_turns, reply, &job.correlation)?;
     job.last_reply = Some(reply.into());
     if retiring {
         report(ctx, &job, "steering")?;

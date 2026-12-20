@@ -256,7 +256,7 @@ fn incomplete_done_code_and_failure_evidence_stay_bounded() {
     let outcome = actor_outcome(
         "timed_out",
         Some("deadline"),
-        step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge),
+        step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &huge, vec![]),
     );
     assert!(outcome.to_string().len() < 1024);
     for note in ["😀".repeat(200), "\u{0001}".repeat(200)] {
@@ -264,7 +264,7 @@ fn incomplete_done_code_and_failure_evidence_stay_bounded() {
         let outcome = actor_outcome(
             "timed_out",
             Some("deadline"),
-            step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &inner),
+            step_failure_evidence(1, 3, 1, "mc.fill_area", 12, &inner, vec![]),
         );
         assert!(outcome.to_string().len() < 1024);
         assert_eq!(outcome["result"]["evidence"]["completed_cells"], 12);
@@ -744,4 +744,52 @@ fn oversized_removal_evidence_is_evicted_as_a_unit() {
         outcome["result"]["evidence"].get("removals"),
         Some(&Value::Null)
     );
+}
+
+#[test]
+fn step_failure_evidence_preserves_non_benign_skipped_cells_and_bounds_under_1024() {
+    let mut prior = BTreeSet::new();
+    prior.insert((-1, 93, 15));
+    let inner = json!({
+        "status": "done",
+        "code": "area_filled",
+        "evidence": {
+            "completed": 12,
+            "changed": (0..10).map(|i| change(i, "minecraft:oak_planks")).collect::<Vec<_>>(),
+            "skipped": [
+                {"pos": {"x": -3, "y": 93, "z": 15}, "code": "already_placed"},
+                {"pos": {"x": -1, "y": 93, "z": 15}, "code": "occupied"},
+                {"pos": {"x": -7, "y": 93, "z": 17}, "code": "occupied", "extra": "ignored"},
+                {"pos": {"x": -6, "y": 93, "z": 17}, "code": "occupied"},
+                {"pos": {"x": -5, "y": 93, "z": 17}, "code": "occupied"},
+                {"pos": {"x": -4, "y": 93, "z": 17}, "code": "occupied"},
+                {"pos": {"x": -2, "y": 93, "z": 17}, "code": "occupied"}
+            ]
+        }
+    });
+    let benign = ["already_air", "already_placed", "filtered"];
+    let skipped = non_benign_skipped("mc.fill_area", &inner, &benign, &prior);
+    assert_eq!(skipped.len(), 5);
+    assert_eq!(
+        skipped[0],
+        json!({"pos": {"x": -7, "y": 93, "z": 17}, "code": "occupied"})
+    );
+    let mut outcome = actor_outcome(
+        "needs_help",
+        Some("occupied"),
+        step_failure_evidence(1, 3, 1, "mc.fill_area", 35, &inner, skipped),
+    );
+    assert!(outcome.to_string().len() < 1024);
+    assert_eq!(outcome["result"]["evidence"]["skipped_count"], 5);
+    let kept_skipped = outcome["result"]["evidence"]["skipped"].as_array().unwrap();
+    assert_eq!(kept_skipped.len(), 4);
+    assert_eq!(kept_skipped[0]["pos"], json!({"x": -7, "y": 93, "z": 17}));
+    assert!(kept_skipped[0].get("extra").is_none());
+
+    // Even when padded near the limit, bound_actor_outcome trims skipped tail as last resort
+    // while preserving skipped_count and staying strictly < 1024 bytes.
+    outcome["result"]["evidence"]["pad"] = json!("p".repeat(650));
+    bound_actor_outcome(&mut outcome);
+    assert!(outcome.to_string().len() < 1024);
+    assert_eq!(outcome["result"]["evidence"]["skipped_count"], 5);
 }
