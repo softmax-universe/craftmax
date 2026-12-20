@@ -908,8 +908,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
-            let empty_clear = flight.args_json.contains("\"program\":\"clear_area\"") && receipt["result"]["evidence"]["completed_cells"].as_u64() == Some(0);
-            let actor_done = verified && concurrent::idle(&job) && !empty_clear && !job.steer_pending && flight.op == "actor.assign_program" && !flight.superseded && receipt["result"]["status"] == "done";
             let mut row = knowledge::failure_row(&flight.id, &flight.op, &flight.args_json, flight.superseded, &receipt, s.observation.as_deref());
             row["verified"] = json!(verified);
             goal_memory::record_receipt_by_uid(&mut s.goals, &job.correlation, &flight.op, &flight.args_json, flight.superseded, receipts::receipt_complete(&row), &receipt, job.goal_uid);
@@ -931,9 +929,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 concurrent::clear_pending(&mut job);
                 job.model = None;
             }
-            // Construction and unclassified tasks still need a spoken planner claim
-            // checked against receipt truth; Actor success alone cannot settle them.
-            if actor_done && receipts::receipt_complete(&row) && job.construction_required == Some(false) { goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid); report(ctx, &job, "done")?; s.settled = Some(job); return Ok(()); }
+            // Actor success completes a step, not the owner's whole goal. Return
+            // receipts to the planner for continuation or an explicit spoken completion.
             job.queue.clear();
             if job.rounds >= MAX_ROUNDS || job.placement_progress.rounds >= placement_progress::MAX_NON_PROGRESS_ROUNDS {
                 say(ctx, "I reached this request's action limit and stopped.", &job.correlation)?;
