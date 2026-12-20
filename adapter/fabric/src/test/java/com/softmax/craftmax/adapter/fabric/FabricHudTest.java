@@ -38,6 +38,23 @@ class FabricHudTest {
         assertEquals("Hello", hud.status());
     }
 
+    @Test void lifecycleClearResetsSilentModeAndReconnectCanReapplyIt() {
+        work("reconnect-build");
+        body.hud.set(FabricHud.parse("h_pip off"));
+        runtime.connection=null;
+        body.hud.tick(1);
+        assertFalse(body.hud.silent);
+        runtime.connection=session;
+        assertEquals("Working",body.hud.status());
+        body.hud.set(FabricHud.parse("h_pip off"));
+        body.hud.tick(2);
+        assertNull(body.hud.bubble);
+        assertEquals("",body.hud.status());
+        body.hud.set(FabricHud.parse("h_pip clear"));
+        body.hud.tick(3);
+        assertNotNull(body.hud.bubble);
+    }
+
     @TempDir Path dir;
     NativePortTest f;
     FabricBody body;

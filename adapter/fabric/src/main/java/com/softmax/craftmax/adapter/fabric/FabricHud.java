@@ -119,5 +119,5 @@ final class FabricHud {
     }
     void removeBubble() {actionBubbleUntil=Long.MIN_VALUE;lastActionText="";if(bubble!=null){body.runtime.retiredBubbles.add(bubble);bubble=null;}}
     boolean owns(net.minecraft.world.entity.Entity entity) {return bubble==entity;}
-    void clear() {external="";externalMood="idle";actionId="";actionText="";removeBubble();language.reset();}
+    void clear() {silent=false;external="";externalMood="idle";actionId="";actionText="";removeBubble();language.reset();}
 }

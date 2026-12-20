@@ -254,8 +254,6 @@ impl RconHud {
             return;
         }
         g.expires_at = None;
-        g.phases.clear();
-        g.order.clear();
         g.goal = None;
         g.goal_title = None;
         if let Some(body) = g.bound_body.clone() {
@@ -284,9 +282,6 @@ impl RconHud {
             Ok(g) => g,
             Err(_) => return,
         };
-        if guard.external_face {
-            return;
-        }
         if let Some(key) = normalize_turn(turn) {
             let prev = guard.phases.get(&key).copied();
             if let Some(prev) = prev {
@@ -306,6 +301,9 @@ impl RconHud {
                 guard.order.push(key.clone());
             }
             guard.phases.insert(key, phase);
+        }
+        if guard.external_face {
+            return;
         }
         let (mood, formatted) = format_hud(hud_state, text);
         let next = if phase == Phase::Clear {
@@ -520,6 +518,12 @@ async fn run_actor(
 ) {
     let mut conn: Option<TcpStream> = None;
     let mut req_id = 10i32;
+    // Adapter lifecycle resets can erase HUD state without changing the body ID.
+    // Reconcile the desired presentation periodically, also retrying failed writes
+    // and command refusals while the helper/owner is temporarily unavailable.
+    let mut refresh = tokio::time::interval(IO_TIMEOUT);
+    refresh.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    refresh.tick().await;
     loop {
         let (pending, expiry) = {
             let mut g = match state.lock() {
@@ -575,9 +579,23 @@ async fn run_actor(
                 tokio::select! {
                     _ = notify.notified() => {}
                     _ = tokio::time::sleep_until(deadline) => {}
+                    _ = refresh.tick() => {
+                        if let Ok(mut g) = state.lock() {
+                            if g.expires_at.is_none() && g.desired.as_ref().is_some_and(|d| d.text.is_empty())
+                                && g.last_sent == g.desired { g.last_sent = None; }
+                        }
+                    }
                 }
             }
-            None => notify.notified().await,
+            None => tokio::select! {
+                _ = notify.notified() => {}
+                _ = refresh.tick() => {
+                    if let Ok(mut g) = state.lock() {
+                            if g.expires_at.is_none() && g.desired.as_ref().is_some_and(|d| d.text.is_empty())
+                                && g.last_sent == g.desired { g.last_sent = None; }
+                        }
+                }
+            },
         }
     }
 }

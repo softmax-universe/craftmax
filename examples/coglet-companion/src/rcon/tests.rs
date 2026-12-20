@@ -74,6 +74,119 @@ async fn external_face_suppresses_voice_and_thought_until_departure() {
 }
 
 #[tokio::test]
+async fn face_transitions_preserve_cleared_turn_fences() {
+    let (hud, received) = goal_harness().await;
+    for clear_while_present in [false, true] {
+        let turn = if clear_while_present {
+            "during"
+        } else {
+            "before"
+        };
+        hud.update("h_pip", "listening", "", Some(turn));
+        if !clear_while_present {
+            hud.clear_turn("h_pip", Some(turn));
+        }
+        hud.set_external_face(Some("h_pip"), true);
+        if clear_while_present {
+            hud.clear_turn("h_pip", Some(turn));
+        }
+        settle().await;
+        hud.set_external_face(Some("h_pip"), false);
+        settle().await;
+        let count = received.lock().unwrap().len();
+        hud.update("h_pip", "final", "stale transcript", Some(turn));
+        settle().await;
+        assert_eq!(received.lock().unwrap().len(), count);
+    }
+}
+
+#[tokio::test]
+async fn adapter_reset_reconciles_same_body_silent_and_clear() {
+    let (hud, received) = goal_harness().await;
+    for present in [true, false] {
+        hud.set_external_face(Some("h_pip"), present);
+        settle().await;
+        // Simulate the adapter discarding its applied state on disconnect.
+        received.lock().unwrap().clear();
+        tokio::time::sleep(IO_TIMEOUT + Duration::from_millis(200)).await;
+        let commands = received.lock().unwrap();
+        let expected = if present { "off" } else { "clear" };
+        assert!(
+            commands.iter().any(|c| c.ends_with(expected)),
+            "{commands:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn departure_retries_refusal_and_transport_drop() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let received = Arc::new(Mutex::new(Vec::<String>::new()));
+    let rec = received.clone();
+    tokio::spawn(async move {
+        let mut clears = 0;
+        loop {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let (id, _, _) = read_packet(&mut sock).await.unwrap();
+            write_packet(&mut sock, id, 2, "").await.unwrap();
+            while let Ok((id, _, cmd)) = read_packet(&mut sock).await {
+                rec.lock().unwrap().push(cmd.clone());
+                if cmd.ends_with("clear") {
+                    clears += 1;
+                    if clears == 2 {
+                        break;
+                    } // Drop the transport before acknowledgement.
+                    let response = if clears == 1 {
+                        "helper: HUD body not found"
+                    } else {
+                        "helper: HUD updated"
+                    };
+                    write_packet(&mut sock, id, 0, response).await.unwrap();
+                } else {
+                    write_packet(&mut sock, id, 0, "helper: HUD updated")
+                        .await
+                        .unwrap();
+                }
+            }
+        }
+    });
+    let state = Arc::new(Mutex::new(HudState::new()));
+    let notify = Arc::new(Notify::new());
+    tokio::spawn(run_actor(
+        "127.0.0.1".into(),
+        port,
+        "pw".into(),
+        state.clone(),
+        notify.clone(),
+    ));
+    let hud = RconHud { state, notify };
+    hud.set_external_face(Some("h_pip"), true);
+    settle().await;
+    hud.set_external_face(Some("h_pip"), false);
+    tokio::time::sleep(IO_TIMEOUT * 3 + Duration::from_millis(500)).await;
+    assert!(
+        received
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|c| c.ends_with("clear"))
+            .count()
+            >= 3
+    );
+    assert_eq!(
+        hud.state
+            .lock()
+            .unwrap()
+            .last_sent
+            .as_ref()
+            .unwrap()
+            .command(),
+        "helper hud h_pip --mood idle clear"
+    );
+}
+
+#[tokio::test]
 async fn external_face_before_binding_and_rebinding() {
     let (hud, received) = goal_harness().await;
     hud.set_external_face(None, true);
