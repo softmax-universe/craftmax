@@ -287,7 +287,10 @@ pub(super) async fn start(
             if let Ok(mut t) = tel.lock() {
                 t.presence = data.clone();
                 if let Some(rcon) = &rcon {
-                    rcon.set_external_face(t.binding["body"].as_str().or_else(|| t.selected.as_str()), snapshot.face_present);
+                    rcon.set_external_face(
+                        t.binding["body"].as_str().or_else(|| t.selected.as_str()),
+                        snapshot.face_present,
+                    );
                 }
             }
             let _ = ev.send(json!({"type":"presence.changed","data":data}));

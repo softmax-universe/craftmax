@@ -36,9 +36,15 @@ for (const additive of [false, true]) test(`resident steering ${additive ? 'pres
       if (v.method === op) held.push(reply); else reply('done');
     }
   }));
-  let models = 0; const prompts = [];
+  let models = 0, classifications = 0; const prompts = [];
   const model = createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
+    const prompt = JSON.parse(JSON.parse(raw).messages.find(m => m.role === 'user').content);
+    if (prompt.steering_contract) {
+      classifications++;
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ steer_kind: additive ? 'refine' : 'replace', concierge_reply: null }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+    }
     if (raw.includes('Fast concierge')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: null }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } })); }
     models++;
     prompts.push(JSON.parse(JSON.parse(raw).messages.find(m => m.role === 'user').content));
@@ -54,7 +60,7 @@ for (const additive of [false, true]) test(`resident steering ${additive ? 'pres
   assert.equal((await once(init, 'exit'))[0], 0);
   const child = spawn(binary, ['--daemon', join(root, 'state'), '127.0.0.1:0'], {
     env: { ...process.env, CRAFTMAX_FABRIC_URL: `ws://127.0.0.1:${adapter.address().port}`, ADAPTER_TOKEN_FILE: token,
-      CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions`, CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_MODEL_KEY: 'fixture-token' },
+      CRAFTMAX_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions`, CRAFTMAX_MODEL: 'offline-fixture', CRAFTMAX_FAST_MODEL: 'offline-fast-fixture', CRAFTMAX_MODEL_KEY: 'fixture-token' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   t.after(() => child.kill());
@@ -82,6 +88,9 @@ for (const additive of [false, true]) test(`resident steering ${additive ? 'pres
   assert.equal(redirect.steering, true);
   assert.equal(redirect.correlation_id, admission.correlation_id);
   assert.equal(held.length, 1, 'a held receipt prevents a second parcel');
+  // Admission queues Fast classification; replacement is committed only when
+  // its cancellation reaches the adapter, not when /api/chat returns.
+  await until(() => classifications === 1 && (additive || calls.some(c => c.method === 'mc.stop')));
   held[0]('done');
   await until(async () => (await get('/api/overview')).status.busy === false);
   assert.equal(models, 2);
