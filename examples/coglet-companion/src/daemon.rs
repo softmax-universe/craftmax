@@ -675,6 +675,7 @@ impl Owner {
                     {
                         return Err("steering correlation is not active or settled".into());
                     } else if !self.paused
+                        && !craftmax_minecraft_product::is_pure_stop(payload["text"].as_str().unwrap_or(""))
                         && t.product["active"]["correlation"] == turn
                         && t.product["active"]["flight"]["op"]
                             .as_str()

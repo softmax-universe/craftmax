@@ -86,6 +86,11 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, observat
     Ok(())
 }
 
+/// An idle cancellation needs neither Fast nor Slow and must never inherit an admission ack.
+pub(super) fn stop<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, job: Job) -> Result<(), HostError> {
+    steering::stop(ctx, s, job)
+}
+
 pub(super) fn start<H: Host>(ctx: &mut Context<'_, H>, s: &State, job: &mut Job, e: &Event) -> Result<(), HostError> {
     if matches!(e.payload.get("fast_concierge"), Some(Cbor::Bool(true)))
         && job.concierge_reply.is_none() && !e.payload.contains_key("admission_reply") {
