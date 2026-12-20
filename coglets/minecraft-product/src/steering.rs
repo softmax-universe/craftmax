@@ -182,7 +182,7 @@ pub(super) fn apply<H: Host>(
     s.goal_receipts = job.receipts.clone();
     world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
     if adopt_gaze { job.command_owner_snapshot = snapshot; }
-    job.concierge_reply = concierge_reply(e)?;
+    job.concierge_reply = if kind.is_some() { e.payload.get("concierge_reply").and_then(|v| v.as_text()).map(str::to_owned) } else { concierge_reply(e)? };
     if job.concierge_reply.is_none() && !additive && !confirmation && superseded_cancellable_flight
         && !(tentative_push && goal_stack::looks_like_question(adjustment))
     {

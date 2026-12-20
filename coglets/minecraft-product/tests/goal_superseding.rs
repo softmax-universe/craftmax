@@ -84,10 +84,34 @@ fn fast_receipt_race_retains_classifier_and_question_keeps_flight() {
         assert_eq!(h.models.len(), model_count, "receipt must not replace Fast: {kind}");
         let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert_eq!(state["active"]["model"],fast_id);
-        plan(&mut h,json!({"steer_kind":kind,"concierge_reply":"Checking the inside."}));
+        plan(&mut h,json!({"steer_kind":kind,"concierge_reply":null}));
         if kind != "cancel" {
             assert_eq!(h.models.last().unwrap().model,"minecraft-planner");
             assert_eq!(prompt(&h)["steering_text"],"What about the inside?");
+        }
+    }
+}
+#[test]
+fn fast_pending_survives_third_unsuccessful_actor_receipt() {
+    let mut h = MemoryHost::default();
+    h.event(USER,"user.request",json!({"intent":"Clear this area","advertised_ops":["mc.clear_area"]}),CORR).unwrap();
+    {
+        plan(&mut h,json!({"action":{"skill":"clear_area","args_json":"{\"x\":0,\"y\":1,\"z\":0,\"x2\":1,\"y2\":4,\"z2\":1,\"floor_y\":0}"}}));
+        let id = h.actions.iter().rev().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+        // Seed the two prior failed attempts in the durable checkpoint.
+        let mut saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        saved["goals"][0]["failed_attempts"] = json!(2);
+        h.files.insert("/data/minecraft-product.json".into(),serde_json::to_vec(&saved).unwrap());
+        h.event(USER,"user.steer",json!({"text":"Make it wider","fast_concierge":true}),CORR).unwrap();
+        let model_id = h.models.last().unwrap().id.clone();
+        h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":"{\"source\":\"actor\",\"result\":{\"status\":\"failed\"}}"}),CORR).unwrap();
+        {
+            let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+            assert_eq!(state["goals"][0]["failed_attempts"],3);
+            assert_eq!(state["active"]["model"],model_id);
+            plan(&mut h,json!({"steer_kind":"refine","concierge_reply":null}));
+            assert_eq!(h.models.last().unwrap().model,"minecraft-planner");
+            assert_eq!(prompt(&h)["steering_text"],"Make it wider");
         }
     }
 }

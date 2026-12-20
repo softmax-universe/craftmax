@@ -932,13 +932,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
+            // Fast owns the pending model request even if this receipt stalls the old work.
+            if job.concierge_pending { s.active = Some(job); return Ok(()); }
             if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
                 job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
                 say(ctx, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
                 s.settled = Some(job); return Ok(());
             }
-            // A receipt racing Fast must not replace its request ID or dispatch stale work.
-            if job.concierge_pending { s.active = Some(job); return Ok(()); }
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
             if verified && receipt["result"]["status"] == "done" {
