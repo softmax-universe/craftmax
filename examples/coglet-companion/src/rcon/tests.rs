@@ -165,7 +165,25 @@ async fn departure_retries_refusal_and_transport_drop() {
     settle().await;
     hud.set_external_face(Some("h_pip"), false);
     hud.set_external_face(Some("h_rebound"), false);
-    tokio::time::sleep(IO_TIMEOUT * 4 + Duration::from_millis(500)).await;
+    // Refresh deliberately invalidates last_sent before retrying. Wait for the
+    // acknowledged rebound instead of sampling during that transient window.
+    tokio::time::timeout(IO_TIMEOUT * 6, async {
+        loop {
+            let rebound = hud
+                .state
+                .lock()
+                .unwrap()
+                .last_sent
+                .as_ref()
+                .is_some_and(|sent| sent.command() == "helper hud h_rebound --mood idle clear");
+            if rebound {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("rebound HUD acknowledged after refusal and transport retry");
     assert!(
         received
             .lock()

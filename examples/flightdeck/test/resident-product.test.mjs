@@ -44,7 +44,11 @@ test('resident overview/chat/trace execute native product and recover committed 
     models.push(JSON.parse(raw));
     if (models.at(-1).model === 'gpt-5.4-nano') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ route: 'plan', concierge_reply: 'I’ll check your inventory.' }) } }], usage: { prompt_tokens: 100, completion_tokens: 20 } }));
+      const prompt = JSON.parse(models.at(-1).messages.find(m => m.role === 'user').content);
+      const decision = prompt.steering_contract
+        ? { steer_kind: 'replace', concierge_reply: null }
+        : { route: 'plan', concierge_reply: 'I’ll check your inventory.' };
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 100, completion_tokens: 20 } }));
       return;
     }
     const decision = models.length === 2
@@ -119,8 +123,11 @@ test('resident overview/chat/trace execute native product and recover committed 
   const steering = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Use the nearby chest' }) })).json();
   assert.deepEqual(steering, { ok: true, accepted: true, steering: true, correlation_id: admission.correlation_id });
   releaseAction();
-  await until(() => models.length === 3);
-  const redirected = JSON.parse(models[2].messages.find(m => m.role === 'user').content);
+  await until(() => models.length === 4);
+  const classification = JSON.parse(models[2].messages.find(m => m.role === 'user').content);
+  assert.ok(classification.steering_contract);
+  assert.equal(classification.steering_text, 'Use the nearby chest');
+  const redirected = JSON.parse(models[3].messages.find(m => m.role === 'user').content);
   assert.equal(redirected.active_request, 'Use the nearby chest', 'resident steering supersedes the old flight goal instead of appending to it');
   assert.equal(redirected.owner_request, 'Use the nearby chest');
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
@@ -162,5 +169,5 @@ test('resident overview/chat/trace execute native product and recover committed 
   const duplicate = await (await fetch(d.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Repeat', steering: false, correlation_id: admission.correlation_id }) })).json();
   assert.equal(duplicate.ok, false, 'recovered requests retain no-replay admission');
   assert.deepEqual(await get(d.origin, '/api/trace'), trace);
-  assert.equal(models.length, 3); assert.equal(calls.length, 1, 'restart never replays work');
+  assert.equal(models.length, 4); assert.equal(calls.length, 1, 'restart never replays work');
 });
