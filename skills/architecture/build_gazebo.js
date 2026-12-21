@@ -7,11 +7,21 @@ async function run(ctx, params) {
   const material = (v, d) => typeof v === 'string' && /^minecraft:[a-z0-9_]+$/.test(v) && !['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'minecraft:water', 'minecraft:lava'].includes(v) ? v : d;
   let completed = 0;
   const anchor = {};
+  let lastReceipt = null;
+  let lastOp = null;
   const call = async (op, args) => {
     if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
     const receipt = await ctx.act(op, args);
-    if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
+    lastReceipt = receipt || null;
+    lastOp = op;
     if (bad(receipt)) throw { reason: 'action_failed', op, receipt: receipt || null };
+    if (op === 'mc.fill_area') {
+      const e = receipt.evidence;
+      if (!e || !Array.isArray(e.changed) || !Array.isArray(e.skipped) ||
+          e.skipped.some(s => s.code !== 'already_placed') ||
+          e.changed.length + e.skipped.length !== args.x2 - args.x + 1)
+        throw { reason: 'area_incomplete', op, receipt };
+    }
     return receipt;
   };
   try {
@@ -77,6 +87,7 @@ async function run(ctx, params) {
         await call('mc.place',args);
       } else await call('mc.fill_area',{x:c.x,y:c.y,z:c.z,x2:c.x2,y2:c.y,z2:c.z,block:c.block});
       completed++;
+      if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
     }
     const next=start+completed;
     return { ok:true, complete:next===plan.length, completed, total_steps:plan.length,
@@ -84,6 +95,6 @@ async function run(ctx, params) {
       continuation:next===plan.length ? null : {...p,...anchor,start_index:next} };
   } catch (failure) {
     return { ok:false, reason:failure.reason || 'execution_error', cancelled:failure.cancelled===true,
-      completed, anchor, next_index:null, op:failure.op || null, receipt:failure.receipt || null };
+      completed, anchor, next_index:null, op:failure.op || lastOp, receipt:failure.receipt || lastReceipt };
   }
 }

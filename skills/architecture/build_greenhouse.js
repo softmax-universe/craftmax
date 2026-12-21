@@ -7,11 +7,21 @@ async function run(ctx, params) {
   const material = (v, d) => typeof v === 'string' && /^minecraft:[a-z0-9_]+$/.test(v) && !['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'minecraft:water', 'minecraft:lava'].includes(v) ? v : d;
   let completed = 0;
   const anchor = {};
+  let lastReceipt = null;
+  let lastOp = null;
   const call = async (op, args) => {
     if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
     const receipt = await ctx.act(op, args);
-    if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
+    lastReceipt = receipt || null;
+    lastOp = op;
     if (bad(receipt)) throw { reason: 'action_failed', op, receipt: receipt || null };
+    if (op === 'mc.fill_area') {
+      const e = receipt.evidence;
+      if (!e || !Array.isArray(e.changed) || !Array.isArray(e.skipped) ||
+          e.skipped.some(s => s.code !== 'already_placed') ||
+          e.changed.length + e.skipped.length !== args.x2 - args.x + 1)
+        throw { reason: 'area_incomplete', op, receipt };
+    }
     return receipt;
   };
   try {
@@ -44,7 +54,7 @@ async function run(ctx, params) {
     box(0,0,0,w-1,0,d-1,block);
     for(let k=1;k<d-1;k++) for(let i=1;i<w-1;i++) {
       if(ctx.signal.aborted) throw {reason:'cancelled',cancelled:true};
-      add(i,1,k,i===mid?'minecraft:water':'minecraft:dirt');
+      add(i,1,k,i===mid && k>1?'minecraft:water':'minecraft:dirt');
     }
     for(let j=1;j<=h;j++) for(let k=0;k<d;k++) for(let i=0;i<w;i++) {
       if(ctx.signal.aborted) throw {reason:'cancelled',cancelled:true};
@@ -58,7 +68,7 @@ async function run(ctx, params) {
     }
 
     // Coalesce only adjacent X cells; short runs stay below body area caps.
-    const ordered = Array.from(cells.values()).sort((a,b) => a.y-b.y || a.z-b.z || a.x-b.x);
+    const ordered = Array.from(cells.values()).sort((a,b) => Number(a.block==='minecraft:water')-Number(b.block==='minecraft:water') || a.y-b.y || a.z-b.z || a.x-b.x);
     const plan = [];
     for (const c of ordered) {
       if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
@@ -80,6 +90,7 @@ async function run(ctx, params) {
         await call('mc.place',args);
       } else await call('mc.fill_area',{x:c.x,y:c.y,z:c.z,x2:c.x2,y2:c.y,z2:c.z,block:c.block});
       completed++;
+      if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
     }
     const next=start+completed;
     return { ok:true, complete:next===plan.length, completed, total_steps:plan.length,
@@ -87,6 +98,6 @@ async function run(ctx, params) {
       continuation:next===plan.length ? null : {...p,...anchor,start_index:next} };
   } catch (failure) {
     return { ok:false, reason:failure.reason || 'execution_error', cancelled:failure.cancelled===true,
-      completed, anchor, next_index:null, op:failure.op || null, receipt:failure.receipt || null };
+      completed, anchor, next_index:null, op:failure.op || lastOp, receipt:failure.receipt || lastReceipt };
   }
 }

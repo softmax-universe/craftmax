@@ -49,7 +49,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:38442b324f7cec89b8732419e9520211b518260155ac5e803f673f771db6bb4d"
+        "digest": "sha256:60d5a680ab788545458232be6ead492fddfb09cc6f1e693ca674ca4d5fe256cb"
       },
       "source_file": "architecture/build_dome.js",
       "category": "architecture",
@@ -124,7 +124,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:683e18b2fc0720d22892e88268a604f8171e951b35d376d18fb116909d219a58"
+        "digest": "sha256:7a31f7f03d1dceb9f2c44f35db3cc294464d0e8c0dd7d5332a92e7e8fa2cf054"
       },
       "source_file": "architecture/build_gable_roof.js",
       "category": "architecture",
@@ -194,7 +194,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:8702805c1f8c67336c1982e8158fdbf48bd335c67cc5c15991bf4db18eef8610"
+        "digest": "sha256:2be1a4acb4739cc5c20d481c106e019643add1daee481a2baaceff8b33278641"
       },
       "source_file": "architecture/build_archway.js",
       "category": "architecture",
@@ -269,7 +269,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:6affcb379d2ce7a58beac78b9a04b430bee18091faf8d29f248ff4adbab5919a"
+        "digest": "sha256:5dbeba0176593789cc7b8f40112f88e023f1082600ba8a51eee41bd9ff8d8cbc"
       },
       "source_file": "architecture/build_castle_wall.js",
       "category": "architecture",
@@ -334,7 +334,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:27619a50fc23cbc0a6c39b5c9c4cddfa4f8c4fd3aba42a16447fb65c60f067c6"
+        "digest": "sha256:377adb41d02621e4fba0da7905e471cf4ae57d044162c38883d3db1ea904df28"
       },
       "source_file": "architecture/build_corner_turret.js",
       "category": "architecture",
@@ -400,7 +400,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:03a118d362f5e6d45194f5c1adbbf7989e52eb1f466350744d3b03b85a7257b9"
+        "digest": "sha256:5c6f82ee4cc87e38ead291d394ae387da487c7086d965273f4154b7f6ac06f4f"
       },
       "source_file": "architecture/build_pyramid.js",
       "category": "architecture",
@@ -477,7 +477,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:3a758612fc70b6b66622ddf435f745ab44589c8d20abf2f15de654d06655e922"
+        "digest": "sha256:c5a5eb598c178e6107d5ef6d1a2957066de8edbc86df5a4737c7be4327235c49"
       },
       "source_file": "architecture/build_lighthouse.js",
       "category": "architecture",
@@ -542,7 +542,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d18853fb720f8dc7bfc5bf951c5e2ee989fe18db5251568e7656e76f88d36f0d"
+        "digest": "sha256:17ca07e08d3e76c4794f24e4ed5c85381f0ad2c5782287f15dfbddaf135b484f"
       },
       "source_file": "architecture/build_gazebo.js",
       "category": "architecture",
@@ -612,7 +612,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:52a315702492b4e9c7cb9c7ca24e5a425401c906268775293d4775121f62caf8"
+        "digest": "sha256:27e64116f2947bdaa0ad719c252e9641cdea8a9aa7cdc8044a4277c3011af3c7"
       },
       "source_file": "architecture/build_greenhouse.js",
       "category": "architecture",
@@ -682,7 +682,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:48434465f082040b94583520bb9aba82e16fde6370b6838d62fd2ac8ec852cdd"
+        "digest": "sha256:e71581da8c4348d9a76e5e083a4139b561058a774156f59cbc9d67a5428b588d"
       },
       "source_file": "architecture/build_barn.js",
       "category": "architecture",
@@ -737,7 +737,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:f2a844424efa7ab14bf8576c354e667b1696b88dd593f0be17e049939c343620"
+        "digest": "sha256:009426b31fb1e94a7a62689290278a1aeb29ed75c66cea4195d563cfa1a935f1"
       },
       "source_file": "architecture/build_well.js",
       "category": "architecture",
@@ -797,7 +797,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:8c76a6532c3d89f61521631fa245dd5bc4f3063f04b9e7e108ffbecf9161a119"
+        "digest": "sha256:93f6800a24ad8de952f5e8c1e829dd4c93830180d8236d0fd7ce0bdd5c48fbf9"
       },
       "source_file": "architecture/build_fountain.js",
       "category": "architecture",
@@ -857,7 +857,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:f50034c1685d3becf267d207a8e996c3eea8b21fa165ed230760fcbb310aba7c"
+        "digest": "sha256:84568825741ef6535d74d5e2023776ce371e83e711a57ab160842c92a4fe90db"
       },
       "source_file": "architecture/build_statue_pedestal.js",
       "category": "architecture",
@@ -927,7 +927,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:da08d3513fc67e4ac6b9d98885988d094dfae57ae192bd50f5c87e7e07b12451"
+        "digest": "sha256:a6015edb528d79ef8673fb96b49e6fcc41fa10323a393eb448869193f41a330b"
       },
       "source_file": "architecture/build_dock.js",
       "category": "architecture",
@@ -1010,7 +1010,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:dd987670faa0585a5a2db0d309d3bb6ce339982d30e749a67bcfb2f04108e7a6"
+        "digest": "sha256:c0e750ef71ab79ab85d2faead30b1f62d2200421f0f0792dc5d5426467403fa7"
       },
       "source_file": "architecture/texture_wall.js",
       "category": "architecture",
