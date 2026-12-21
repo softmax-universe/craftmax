@@ -150,3 +150,24 @@ fn cancelled_follow_allows_build_in_same_turn_without_clearing_history() {
     assert_eq!(h.actions.iter().filter(|a|a.capability=="actor.assign_program").count(),2);
     assert_eq!(h.models.len(),2);
 }
+#[test]
+fn staged_blocked_dispatch_counts_toward_recovery_budget() {
+    let mut h=MemoryHost::default();
+    install(&mut h,json!({"version":1,"policy":{"expected":{}},"slow_required":[],"set_aside":["mc.query"]}));
+    let req=h.request();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"actions":[
+        {"skill":"goto","args_json":"{\"x\":1,\"y\":64,\"z\":1}"},
+        {"skill":"query","args_json":"{\"what\":\"inventory\"}"}]}).to_string()}),CORR).unwrap();
+    let id=h.actions.iter().find(|a|a.capability=="minecraft.act").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{"status":"done"}}).to_string()}),CORR).unwrap();
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(state["active"]["guard_blocked_rounds"],1);
+    for _ in 0..2 {
+        let req=h.models.last().unwrap().id.clone();
+        h.plan(&req,json!({"skill":"query","args_json":"{\"what\":\"inventory\"}"}));
+    }
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"].is_null());
+    assert_eq!(h.models.len(),3);
+    assert_eq!(state["settled"]["validation_errors"].as_array().unwrap().last().unwrap()["code"],"SetAsideBounded");
+}

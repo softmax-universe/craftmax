@@ -102,9 +102,16 @@ pub(crate) fn pre_dispatch<H: Host>(ctx: &mut Context<'_, H>, turns: &mut Vec<Tu
 /// terminal, outstanding planning. `Some(job)` means nothing was pending; the caller continues.
 pub(crate) fn cascade<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<Option<Job>, HostError> {
     if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+        job.guard_blocked_rounds = 0;
         if let Some(text) = job.pending_say.take() { say(ctx, &mut s.recent_turns, &text, &job.correlation)?; }
         lookahead(ctx, s, &mut job)?;
         s.active = Some(job);
+        return Ok(None);
+    }
+    if job.guard_blocked {
+        clear_pending(&mut job);
+        job.model = None;
+        fast_policy::blocked(ctx, s, job)?;
         return Ok(None);
     }
     if let Some((reply, disposition)) = job.pending_reply.take() {
