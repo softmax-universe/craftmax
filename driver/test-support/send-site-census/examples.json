@@ -1,5 +1,27 @@
 {
-  "examples/coglet-companion/.source/coglet/sdk/factory-runtime/capsule.mjs": {
+  "examples/coglet-companion/factory-runtime/actor.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "83ef777d25309a0c71f4c5559ac9fff38acb0032481e9bef6b0e9fffa90c16a4",
+    "callsSignature": "0ab93f9ef898c9b0e0442fe60e8f8e222ca6de4293724c5d1835dbd354f24606",
+    "callCount": 49,
+    "sendSites": [
+      {
+        "context": "<module>/ActorRunner/assignProgram/done/act/operation",
+        "callee": "this.options.act",
+        "type": "CallExpression",
+        "signature": "44e9884b7cfe03c34c06528190b7a527150eed67ea6c0cb1b936e548edb41649"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.mjs",
+        "target": "examples/coglet-companion/factory-runtime/index.mjs",
+        "signature": "f36939c28fe99f6459bbb9e033eb42c07147a63994ee9a2692886637512486b0"
+      }
+    ]
+  },
+  "examples/coglet-companion/factory-runtime/capsule.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "577f50fb2850a13f9e77eda0969ebb96749307465a4401cd5d430aebb0fa6932",
     "callsSignature": "935019f8c031fc137967a379184f2e9d753cf27930575053faea0da1d74732db",
@@ -14,7 +36,7 @@
       }
     ]
   },
-  "examples/coglet-companion/.source/coglet/sdk/factory-runtime/index.mjs": {
+  "examples/coglet-companion/factory-runtime/index.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "ed19feea131c3f0da6039e1242700ee148f2c8ed3f8adfd95775b9667f241ba0",
     "callsSignature": "74f44b1eaddfb683c001483d76cbaa5c12434f5b0be8ae371c0085faed380dc7",
@@ -24,7 +46,7 @@
       {
         "kind": "ExportNamedDeclaration",
         "specifier": "./capsule.mjs",
-        "target": "examples/coglet-companion/.source/coglet/sdk/factory-runtime/capsule.mjs",
+        "target": "examples/coglet-companion/factory-runtime/capsule.mjs",
         "signature": "14b8fdeb759c9e53144cd3050dbf6a0b972c7d305b0a7ab4b479aab8b32bdf9d"
       },
       {
@@ -41,9 +63,36 @@
       }
     ]
   },
+  "examples/coglet-companion/factory-runtime/worker.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "3e41cf86cc0556203f36eca2a39168e91435044bbfd3355b0254c82e3500fae5",
+    "callsSignature": "c2fd9b047b07db8ec08b78d356856fca3d9db5efa9c30535bdef044b69e7d9e3",
+    "callCount": 35,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:vm",
+        "target": null,
+        "signature": "2c01db97f098c0745ffcbbc9ae3cb9ffb7d95c4d906a1a61ee43bf84b7603dec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:worker_threads",
+        "target": null,
+        "signature": "768fb4a0cf549f84cec742f173d51dab87eb8098fcedeedad89c06d244100054"
+      }
+    ]
+  },
   "examples/coglet-companion/skill-runtime.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4e4491e20b5cb8e9a2b90719db4e9504ec1cce5bba47951ba38bf015146dfd8c",
+    "executableSignature": "49bda924871eb05cd920050b43cedb4df711cf1d1e7167894b5304ce705e07b6",
     "callsSignature": "ba27089be495527fc8470b6741bb34017c4aed4f8c067f7c741dd2670d12e12f",
     "callCount": 104,
     "sendSites": [
@@ -57,9 +106,9 @@
     "imports": [
       {
         "kind": "ImportDeclaration",
-        "specifier": "./.source/coglet/sdk/factory-runtime/index.mjs",
-        "target": "examples/coglet-companion/.source/coglet/sdk/factory-runtime/index.mjs",
-        "signature": "b0f0bda66c97d7ad83de2790e6983a5cbd6e2d8dc2ec1f343f4bf7501edd3f4e"
+        "specifier": "./factory-runtime/index.mjs",
+        "target": "examples/coglet-companion/factory-runtime/index.mjs",
+        "signature": "2849002335c9e9d21bc592b3871af5a24843cc3bb477f9969d16f450352b863e"
       },
       {
         "kind": "ImportDeclaration",

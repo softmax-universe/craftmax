@@ -1,5 +1,5 @@
 // Host glue only: execution remains in the pinned Coglet factory-runtime.
-import {runSkill, trialSkill} from './.source/coglet/sdk/factory-runtime/index.mjs';
+import {runSkill, trialSkill} from './factory-runtime/index.mjs';
 import {createHash} from 'node:crypto';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
