@@ -71,3 +71,35 @@ fn heightmap_pad_boundaries_preserve_host_api() {
         }
     }
 }
+
+#[test]
+fn excavation_clear_area_above_floor_is_rejected_with_guidance() {
+    let mut h = MemoryHost::default();
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent": "Dig a 4 x 4 hole here seven levels deep", "advertised_ops": ["mc.clear_area"]}),
+        &"1".repeat(32),
+    ).unwrap();
+    let before = h.actions.len();
+    // Air-above-ground box (y=87..93) with floor_y=79 must be rejected before dispatch.
+    decide(&mut h, json!({
+        "action": {
+            "skill": "clear_area",
+            "args_json": json!({"x":-29,"y":87,"z":-3,"x2":-26,"y2":93,"z2":0,"floor_y":79}).to_string()
+        }
+    }));
+    assert_eq!(h.actions.len(), before, "air-above-floor excavation must not dispatch");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = prompt["plan_validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("clear_area_above_floor") && reason.contains("Set y=80"), "{reason}");
+
+    // Corrected box (y=80..86, floor_y=79) dispatches cleanly.
+    decide(&mut h, json!({
+        "action": {
+            "skill": "clear_area",
+            "args_json": json!({"x":-29,"y":80,"z":-3,"x2":-26,"y2":86,"z2":0,"floor_y":79}).to_string()
+        }
+    }));
+    assert_eq!(h.actions.len(), before + 1);
+}

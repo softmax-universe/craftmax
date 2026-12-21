@@ -793,3 +793,30 @@ fn step_failure_evidence_preserves_non_benign_skipped_cells_and_bounds_under_102
     assert!(outcome.to_string().len() < 1024);
     assert_eq!(outcome["result"]["evidence"]["skipped_count"], 5);
 }
+
+#[test]
+fn slice_clear_area_parcels_from_starts_nearest_helper_for_north_and_south_tunnels() {
+    let tunnel = json!({
+        "x": -29, "x2": -26,
+        "y": 80, "y2": 83,
+        "z": -41, "z2": -26,
+        "floor_y": 79
+    });
+    // Helper standing at the south entrance (z=-25) digging north (-z) must dig z=-33..-26 first.
+    let north = slice_clear_area_parcels_with_cap_from(&tunnel, 128, Some((-28.0, 80.0, -25.0)))
+        .expect("north tunnel parcels");
+    assert_eq!(north.len(), 2);
+    assert_eq!(north[0].1["z2"], -26);
+    assert_eq!(north[0].1["z"], -33);
+    assert_eq!(north[1].1["z2"], -34);
+    assert_eq!(north[1].1["z"], -41);
+
+    // Helper standing at the north entrance (z=-42) digging south (+z) must dig z=-41..-34 first.
+    let south = slice_clear_area_parcels_with_cap_from(&tunnel, 128, Some((-28.0, 80.0, -42.0)))
+        .expect("south tunnel parcels");
+    assert_eq!(south.len(), 2);
+    assert_eq!(south[0].1["z"], -41);
+    assert_eq!(south[0].1["z2"], -34);
+    assert_eq!(south[1].1["z"], -33);
+    assert_eq!(south[1].1["z2"], -26);
+}
