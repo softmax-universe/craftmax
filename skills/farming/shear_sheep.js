@@ -38,7 +38,8 @@ async function run(ctx, params) {
     if (moved.item !== wool_item || !Number.isInteger(moved.count) || moved.count <= 0 || moved.count > picked.count)
       return result('invalid_store_receipt');
     stored = moved.count;
-    return result(stored === picked.count ? null : 'partial_store');
+    // Recovering loose wool is useful partial progress, not a completed shear.
+    return result(stored === picked.count ? 'shear_unsupported' : 'partial_store');
   } catch (error) {
     return result(ctx.signal.aborted ? 'cancelled' : error.message || 'unsupported');
   }

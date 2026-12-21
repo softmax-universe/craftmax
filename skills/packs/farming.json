@@ -439,7 +439,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ba05b0261bec7b5c3913bde5255e13e39a0ec4b52eca43643d322f43e0ae820c"
+        "digest": "sha256:eae1afe33136af7e6893bd68f28bc2bde3b334ed29d00fab58cbe4742a6e17e6"
       },
       "source_file": "farming/shear_sheep.js",
       "required_ops": [
