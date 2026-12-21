@@ -1,7 +1,9 @@
 use super::*;
 #[test]
 fn all_restores_bound_eviction_before_sampling() {
-    let changes: Vec<Value> = (0..100).map(|x| json!({"pos":{"x":x,"y":2,"z":0},"from":"minecraft:stone","to":"minecraft:air"})).collect();
+    let changes: Vec<Value> = (0..100)
+        .map(|x| json!({"pos":{"x":x,"y":2,"z":0},"from":"minecraft:stone","to":"minecraft:air"}))
+        .collect();
     let bounds = restored_bounds(&changes);
     let outcome = actor_outcome(
         "done",
