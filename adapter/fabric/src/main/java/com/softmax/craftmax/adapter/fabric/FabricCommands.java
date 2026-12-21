@@ -76,7 +76,7 @@ final class FabricCommands {
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
                 String message;
                 switch(op) {
-                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all> | hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>":"");
+                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all> | hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear|off>":"");
                     case "claim" -> {
                         if(p==null) throw new IllegalArgumentException("player required");
                         r.state.claim(owner,new FabricState.Claim(p.level().dimension().identifier().toString(),p.blockPosition().getX(),p.blockPosition().getZ()));

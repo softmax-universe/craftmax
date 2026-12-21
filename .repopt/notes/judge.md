@@ -1,4 +1,5 @@
 ## Judge notes
+- Fast steering: test refine/question/confirm retain flight; cancel/replace interrupt only after Fast decision. Inspect full Slow transcript/ledger and receipt-before-Fast races; authored classification is not model-quality proof.
 
 ## Invariants
 
@@ -21,7 +22,7 @@ Linked requirements remain active; paths are repo-root-relative.
 
 - Native parity: 32 steps, optional brief, pump 64 rounds; separated invalid drafts recover, three consecutive stop. Follow retains player target, <=5s leg. Subscribe steering/Factory commit/not-dispatched.
 - Fast: wrong/missing predicates despite done Surprise; bans survive replan/rollback/SetAside. No additional Slow between batch actions. Native build order before sequential admission; creative-only approach/dependency barriers. Target-centre travel is not physical flight-distance proof.
-- Completion compaction/continuation retains construction requirements and changed-cell evidence; no early face.say. Receipts/bench plans/layers do not prove rear seat blocks or live inference. Synthetic tree scans accept full tapered foliage, reject crosses/stone; receipt symmetry is not current world/decorations/live inference.
+- Completion compaction/continuation retains construction requirements and changed-cell evidence; no early face.say. Receipts are not current world geometry or live inference proof.
 - Clear: bounded per-invocation evidence retains failure/Stop/transport progress and final receipts, rejects malformed skips; roof/null != confirmed surface; reversed overlaps/full-depth stone. Skills: state-near/query conflicts; harvest/smelt/sow-only retrieval.
 - Water: separate solid/fluid 64-block gaze; waterline respects 128-block visibility, claims, loaded chunks, 4096 cells. Waterlogged solids occlude; unavailable seabed absent. Mocks are not live-model island proof.
 - multi-body-cogent.test.mjs: held receipts, X/Z-disjoint parcels, landmark recall, Dot-only Stop/Come; parcel/normal retries after uncertainty, pending Stop, sibling progress. Release companion proves guest commitment, not Paper geometry/protection/reach.
@@ -52,5 +53,5 @@ Linked requirements remain active; paths are repo-root-relative.
 - Voice ACK <250ms with delayed model; thought != PTT HUD; missing stages null. Deck/voice/FSF: Flightdeck README/tests.
 - App Mini One: host auth != TCC/login/world bypass; static != scheduler/native/window-switch/install acceptance. Preserve #509 ownership/exact-head gates (docs/runbooks/craftmax-app-mini-one.md).
 - Image: ops/image/PRODUCT.md; real config-only backend/Paper, matching image IDs/hashes both placements; inventory/owner/claim/audit/receipts. Startup Stop != mid-job/rollback/no-lost-job. Recovery product-unreachable.
-- Checks: repopt doctor . --run-probes --quiz; exact-base scripts/check.sh fast; manifest subsystem commands. Require exact-head green PR CI and merge. NUCR: local JDK (evals/redteam/README.md).
+- Checks: repopt doctor . --run-probes --quiz; exact-base scripts/check.sh fast; manifest subsystem commands. Check [self-tests](../../evals/gate/README.md#commands) locally for gate edits. Require exact-head green PR CI and merge. NUCR: local JDK (evals/redteam/README.md).
 - Judge: reject fixes that replay mutating actions on timeout; require a regression that fails before the fix (coglets/minecraft-product/tests/fill_replay.rs).

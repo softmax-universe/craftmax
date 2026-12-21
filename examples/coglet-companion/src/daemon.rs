@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use std::{convert::Infallible, ffi::OsString, net::SocketAddr, path::PathBuf, time::Duration};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
-mod face;
+pub(crate) mod face;
 mod habit;
 mod ingress;
 mod obs_sync;
@@ -563,9 +563,20 @@ impl Owner {
                         )
                     }
                     Command::Steer { turn, text } => {
-                        // Resident steering replaces the current goal, including
-                        // any native composite still dispatching under its flight.
-                        (turn, "user.steer", json!({"text":text,"supersede":true}))
+                        // Fast decides whether steering interrupts the active flight.
+                        let configured =
+                            |key| std::env::var(key).is_ok_and(|v| !v.trim().is_empty());
+                        let fast = configured("CRAFTMAX_FAST_MODEL")
+                            || (!configured("CRAFTMAX_MODEL_URL")
+                                && !configured("OPENAI_BASE_URL")
+                                && ["OPENAI_API_KEY", "CRAFTMAX_MODEL_KEY", "OPENROUTER_API_KEY"]
+                                    .into_iter()
+                                    .any(configured));
+                        (
+                            turn,
+                            "user.steer",
+                            json!({"text":text,"fast_concierge":fast}),
+                        )
                     }
                     Command::Pause { turn, .. } => {
                         self.paused = true;
@@ -638,7 +649,11 @@ impl Owner {
                         && t.product["settled"]["correlation"] != turn
                     {
                         return Err("steering correlation is not active or settled".into());
-                    } else if !self.paused
+                    } else if payload["fast_concierge"] != true
+                        && !self.paused
+                        && !craftmax_minecraft_product::is_pure_stop(
+                            payload["text"].as_str().unwrap_or(""),
+                        )
                         && t.product["active"]["correlation"] == turn
                         && t.product["active"]["flight"]["op"]
                             .as_str()
@@ -916,10 +931,12 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let rcon = crate::rcon::RconHud::from_env();
         let listener=tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
-        let (face,face_host)=face::start(&pump_root,&telemetry,&events).await?;
+        let (face,face_host)=face::start(&pump_root,&telemetry,&events,rcon.clone()).await?;
         let face_pairing=telemetry.lock().map(|t|t.face_pairing.clone()).unwrap_or_default();
         let api=Api { face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        face::sync_hud(&api);
         if let Some((host,inbound))=face_host { face::spawn(api.clone(),host,inbound); }
+        face::spawn_domain(api.clone());
         tokio::spawn(crate::product_loop::observe(api.clone(),events.subscribe(),telemetry.clone()));
         tokio::spawn(crate::product_loop::pump(api.clone(),pump_root,effects_rx,telemetry,paused,fabric));
         let app=Router::new().route("/health",get(health)).route("/api/command",post(command))

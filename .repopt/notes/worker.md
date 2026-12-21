@@ -1,12 +1,12 @@
 # CraftMax worker notes
+- Steering: `cargo test --locked -p craftmax-minecraft-product --test goal_superseding`; receipt races must retain pending concierge request IDs. Resident cancellation observes the committed Fast `model.result` transition, not only ingress. Offline authored decisions are not live inference.
 - #1167: completed fills fenced (staged dispatch rechecked); only removed cells reopen them. `fill_replay`≠live L2.
 - Spatial queries (#1179): query-only collision footprints/sweeps use claimed + getChunkNow per cell, never live-level collision callbacks. Lava is unknown, not water; reach validates start and counts it toward budget. Voxel legends reserve special glyphs and stay <=64. Unit/Fabric fixtures are not live-world proof.
 - #1028: Cargo `cottage_features`/`completion_requirements`. Unknown blocks done; offline≠live.
-- Bench #917: `bench_plan`≠live proof.
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Grading: `evals/graders/README.md`; UI: `evals/owner/helper-ui.README.md`.
-Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`; Azalea: `driver/test-clients/azalea-owner/README.md`.
+Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher fixtures must set `SOFTMAX_HUB_ROOT` to a private test root; a Hub `config.json` opts interactive launches into socket retries even before `domains.sock` exists. Azalea: `driver/test-clients/azalea-owner/README.md`.
 
 - Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
 
@@ -29,11 +29,9 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 
 ## Product
 
-- Tree #1202: compact `build_plan.tree` includes red/yellow ornaments outside the radius-one crown, inside the grounded 5x5 footprint. Never replace cardinal foliage with decoration. `cargo test --locked -p craftmax-minecraft-product --test tree_plan` proves disjoint geometry and receipt admission, not live curriculum completion.
-
 - build_plan spatial macros compile in product `spatial.rs` into ordinary adapter ops; input remains 1..256, expansion <=512, part_id fans out to each child. `cargo test --locked -p craftmax-minecraft-product --test spatial_plan` checks offline geometry only. hollow_box uses y as floor and total exterior height; skip_floor/no floor preserves y during clearance. stairs clears all entry/tread headroom before any atomic place.
 
-- Actors: partial escalates; superseded is history. Fountain: floor/rim/pedestal, water last, needs closed rim (`--test fountain_containment`); partial fill != closure. Virtual-time upper-story != live L2; Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs` proves geometry, not curriculum. Fabric: `adapter/fabric/README.md`, `adapter/body-reflexes.md`; geometry: `geometry.rs`. Held-provider timing != Fabric.
+- Actors: partial escalates; superseded is history. Virtual-time upper-story != live L2; Fabric `driver/conformance/{bench,tree,fountain}-approach.test.mjs` proves geometry, not curriculum. Fabric: `adapter/fabric/README.md`, `adapter/body-reflexes.md`; geometry: `geometry.rs`. Held-provider timing != Fabric.
 - Pins: Cargo.toml/lock, `scripts/coglet_pin.py`; CONTRIBUTING.md builds R3 Wasm before host. Journal sharing preserves 50ms gate. Fast: `coglets/minecraft-product/FAST_POLICY.md` (32 MiB; rehearsal fail-closed).
 - Planner <=32 actions; brief/blueprints/knowledge advisory; unknown != air/support/permission. Valid plan resets invalid retries; stalls retain primitives/learned retirement. Regen: connector ci + `scripts/generate-product-knowledge.mjs`.
 - Completion: `construction_required` independent of brief; unknown blocks done, true sticks, build dispatch sets true. Require verified nonsuperseded typed changes; Actor completion replans; compact `construction_changed`. No Done before pending receipts. Completion/cottage/fountain tests != live geometry.
@@ -59,7 +57,7 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 - Chat/Voice tries Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides); admission_reply commits before Slow, concierge_reply already spoken. Model resilience: `docs/runbooks/native-model-resilience.md`; strict Decision has object action and encoded args_json.
 - Face waits bounded; timeout keeps Slow handoff. Stop aborts Face/pacing before guest cancel; PCM deadline releases busy lock. ASR names <=64 chars, rich scene post-STT; reject echoes (`connector/voice/README.md`).
 - Deck counts != ACKs; Errors visible. Transfer retires native context; publish after scoped selection. Disconnect clears session/roster/selection; retain drafts across SSE/saves, sanitize IDs; rejoin never resumes.
-- Setup: local units first; AGENTS.md has installs/dispatch. Node22+. CRAFTMAX_GATE_BASE=exact base; resident tests need COGLET_BIN.
-- Merge groups: full story baseline (`changes.full_suite=true`); PR smoke unchanged; `evals/test/merge-group-story-baseline.test.mjs`.
+- Setup: local units first; [Local setup](../../CONTRIBUTING.md#running-tests-locally). Node22+. CRAFTMAX_GATE_BASE=exact base; resident tests need COGLET_BIN.
+- PRs and queue entries record offline scores. Run [checker tests](../../evals/gate/README.md#commands) locally or via manual `demo.yml` evals. Paper stories use `paper-soak.yml`.
 - Census includes offline non-test modules. NUCR: 506 negatives, local JDK, append-only pin/original419 hash (`evals/test/nucr-lock.test.mjs`).
 - Observation timeout "action not retried" is a runner deadline, never license to replay a world-changing action; fix the product loop (validation::completed_fill), not the runner.

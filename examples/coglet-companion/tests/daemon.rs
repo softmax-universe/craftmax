@@ -1,4 +1,7 @@
 //! Black-box tests launch one real native daemon, not a replacement engine.
+#[cfg(unix)]
+#[path = "support/hub_domain.rs"]
+mod hub_domain;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::{
@@ -34,6 +37,21 @@ impl Daemon {
         Self::open(root, fabric)
     }
     fn open(root: &std::path::Path, fabric: Option<(&str, &std::path::Path)>) -> Self {
+        Self::open_hub(root, fabric, None)
+    }
+    fn open_hub(
+        root: &std::path::Path,
+        fabric: Option<(&str, &std::path::Path)>,
+        hub: Option<&std::path::Path>,
+    ) -> Self {
+        Self::open_hub_model(root, fabric, hub, None)
+    }
+    fn open_hub_model(
+        root: &std::path::Path,
+        fabric: Option<(&str, &std::path::Path)>,
+        hub: Option<&std::path::Path>,
+        model_url: Option<&str>,
+    ) -> Self {
         let mut cmd = Command::new(BIN);
         cmd.args(["--daemon"])
             .arg(root)
@@ -51,6 +69,7 @@ impl Daemon {
             .env_remove("RCON_PORT")
             .env_remove("RCON_PASSWORD")
             .env_remove("MC_HOST")
+            .env_remove("COGLET_HUB_DOMAINS_SOCK")
             .env_remove("SOFTMAX_DEVICE_ID")
             .env_remove("SOFTMAX_FACE_BIND")
             .env_remove("SOFTMAX_FACE_KEY_PATH")
@@ -59,6 +78,14 @@ impl Daemon {
         if let Some((url, file)) = fabric {
             cmd.env("CRAFTMAX_FABRIC_URL", url)
                 .env("ADAPTER_TOKEN_FILE", file);
+        }
+        if let Some(socket) = hub {
+            cmd.env("COGLET_HUB_DOMAINS_SOCK", socket);
+        }
+        if let Some(url) = model_url {
+            cmd.env("CRAFTMAX_MODEL_URL", url)
+                .env("CRAFTMAX_MODEL_KEY", "fixture-key")
+                .env("CRAFTMAX_FAST_MODEL", "fixture-fast");
         }
         let mut child = cmd.spawn().unwrap();
         let stdout = child.stdout.take().unwrap();
@@ -257,6 +284,33 @@ fn resident_hedge_uses_host_deadline_without_caller_timer() {
         "request":requests[1],"decision":{"face_reply":{"kind":"answer","text":"late"}}}}))["ok"],
         false
     );
+}
+#[test]
+fn idle_stop_has_one_reply_without_admission_or_model() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), None);
+    let r =
+        d.post(json!({"op":"chat","turn":"11111111111111111111111111111111","text":"Pip, Stop!"}));
+    assert_eq!(r["ok"], true, "{r}");
+    let j = &r["result"]["committed"]["journal"];
+    assert!(j["llm_requests"].as_array().unwrap().is_empty(), "{j}");
+    let replies: Vec<_> = j["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|a| a["capability"] == "face.say")
+        .map(|a| a["args"]["text"].clone())
+        .collect();
+    assert_eq!(replies, vec![json!("Stopped.")]);
+    let bytes = hex::decode(
+        j["output_files"]["/data/minecraft-product.json"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let state: Value = serde_json::from_slice(&bytes).unwrap();
+    assert!(state["active"].is_null());
+    assert!(state["settled"].is_object());
 }
 #[test]
 fn physical_stop_fences_matching_concierge_reply() {

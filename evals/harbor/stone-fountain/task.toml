@@ -1,0 +1,27 @@
+version = "1.0"
+
+[metadata]
+id = "stone-fountain"
+name = "stone-fountain"
+description = "L1 (Gaze Grounding & Small Objects): Build a round stone-brick fountain with a water basin, a central pedestal and a spout on top."
+type = "l1-gaze-small"
+category = "minecraft"
+mode = "offline_evidence_scorer"
+tags = ["craftmax", "curriculum", "l1-gaze-small"]
+requires = [{ type = "l0-reflex", min_pass_rate = 0.5, operator = "gt" }]
+reward_dir_env = "HARBOR_VERIFIER_LOG_DIR"
+required_env = ["CRAFTMAX_CURRICULUM_SCORECARD"]
+digest_deps = ["../_shared/score-curriculum-episode.mjs"]
+play_command = ["node", "scripts/pip-curriculum/run.mjs", "--episode", "stone-fountain", "--watch"]
+replay_command = ["node", "scripts/pip-curriculum/observer.mjs", "--episode", "{artifact_url}", "--out", "pip-scorecard"]
+
+[verifier]
+timeout_sec = 30
+
+[agent]
+timeout_sec = 300
+
+[environment]
+cpus = 1
+memory_mb = 1024
+storage_mb = 1024

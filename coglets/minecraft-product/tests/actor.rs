@@ -5,21 +5,30 @@ mod common;
 use common::MemoryHost;
 
 #[test]
-fn one_slow_decision_assigns_whole_volume_and_completion_never_replans() {
+fn clear_needs_help_returns_receipt_to_planner_for_explicit_completion() {
     let mut h=MemoryHost::default(); let corr="1".repeat(32);
     h.event(USER,"user.request",json!({"intent":"Clear the whole site","advertised_ops":["mc.clear_area"]}),&corr).unwrap();
     let req=h.models[0].id.clone();
     let params=json!({"x":0,"y":1,"z":0,"x2":31,"y2":4,"z2":31,"floor_y":0});
-    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"construction_required":false,"action":{"skill":"clear_area","args_json":params.to_string()}}).to_string()}),&corr).unwrap();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"construction_required":false,"disposition":"needs_help","reply":null,"action":{"skill":"clear_area","args_json":params.to_string()}}).to_string()}),&corr).unwrap();
     let a=h.actions.iter().find(|a| a.capability=="actor.assign_program").unwrap();
     let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
     assert_eq!(wire,json!({"program":"clear_area","params":params}));
     let id=a.id.clone();
     h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"actor","result":{"status":"done","completed":1024}}).to_string()}),&corr).unwrap();
-    assert_eq!(h.models.len(),1,"no mid-task or completion Slow call");
+    assert_eq!(h.models.len(),2,"actor completion must return to the planner");
     assert!(!h.actions.iter().any(|a| a.capability=="minecraft.act"));
     let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
-    assert!(state["active"].is_null());
+    assert!(state["active"].is_object());
+    assert!(state["settled"].is_null());
+    assert!(!h.actions.iter().any(|a| a.capability=="face.say"));
+    let prompt:Value=serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt.to_string().contains("completed"), "receipt is returned to the planner");
+    let req=h.models.last().unwrap().id.clone();
+    h.event(PLANNER,"model.result",json!({"request_id":req,"decision_json":json!({"reply":"Done.","action":null,"disposition":"done","construction_required":false,"completion_requirements":[]}).to_string()}),&corr).unwrap();
+    let report=h.actions.iter().rev().find(|a|a.capability=="product.report").unwrap();
+    assert_eq!(report.args["status"].as_text(),Some("answered"));
+    assert!(h.actions.iter().any(|a|a.capability=="face.say" && a.args["text"].as_text()==Some("Done.")));
 }
 
 #[test]
@@ -199,8 +208,8 @@ fn nested_step_objects_and_dig_are_supported_but_actions_inside_action_remain_st
     }
 }
 #[test]
-fn clear_only_build_plan_does_not_require_construction_and_empty_clear_replans() {
-    for (program, evidence, expect_replan) in [("clear_area",json!({"completed_cells":0}),true),("build_plan",json!({"completed_cells":4}),false)] {
+fn clear_only_build_plan_and_empty_clear_return_to_planner() {
+    for (program, evidence) in [("clear_area",json!({"completed_cells":0})),("build_plan",json!({"completed_cells":4}))] {
         let mut h=MemoryHost::default();let corr="1".repeat(32);
         h.event(USER,"user.request",json!({"intent":"clear this","advertised_ops":["mc.clear_area","mc.dig"]}),&corr).unwrap();
         let clear=json!({"x":0,"y":1,"z":0,"x2":1,"y2":2,"z2":1,"floor_y":0});
@@ -209,7 +218,7 @@ fn clear_only_build_plan_does_not_require_construction_and_empty_clear_replans()
         h.event(PLANNER,"model.result",json!({"request_id":id,"decision_json":json!({"construction_required":false,"action":{"skill":program,"args_json":args.to_string()}}).to_string()}),&corr).unwrap();
         let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
         h.event(BODY,"body.receipt",json!({"action_id":a,"outcome_json":json!({"source":"actor","result":{"status":"done","evidence":evidence}}).to_string()}),&corr).unwrap();
-        assert_eq!(h.models.len(),if expect_replan {2} else {1});
+        assert_eq!(h.models.len(),2);
     }
 }
 #[test]

@@ -104,6 +104,12 @@ fn summarize_receipt(raw: &str) -> String {
             line.push_str(&format!(" {label}={n}"));
         }
     }
+    if let Some(reachable) = evidence["reachable"].as_bool() {
+        line.push_str(&format!(" reachable={reachable}"));
+    }
+    if let Some(steps) = evidence.get("steps").and_then(|n| n.as_u64().or_else(|| n.as_array().map(|a| a.len() as u64))) {
+        line.push_str(&format!(" steps={steps}"));
+    }
     line.chars().take(320).collect()
 }
 /// Keep verifier facts separate from the lossy prose sent to the planner.
@@ -132,6 +138,15 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             for key in ["what", "found", "block_count", "bounds"] {
                 if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
             }
+            // can_reach: keep the verdict and a bounded step count, never the path itself.
+            if let Some(reachable) = e.get("reachable").filter(|r| r.is_boolean()) {
+                result["evidence"]["reachable"] = reachable.clone();
+            }
+            match e.get("steps") {
+                Some(n) if n.is_u64() => result["evidence"]["steps"] = n.clone(),
+                Some(list) if list.is_array() => result["evidence"]["steps"] = list.as_array().map_or(0, Vec::len).into(),
+                _ => {}
+            }
         }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
@@ -155,10 +170,8 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
             "confirmed_blocks":crate::requirements::confirmed_blocks(&v),
             "construction_changed":crate::status::constructed(&v),
-            "tree_invalidated":crate::status::tree_invalidated(&v),
             "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});
         if v["op"] == "actor.assign_program" {
-            row["tree_geometry"] = crate::status::tree_projection(&v);
             row["fill_geometry"] = crate::validation::fill_projection(&v);
         }
         if let Some(hash) = args_hash {
@@ -216,4 +229,34 @@ pub(crate) fn receipt_stalled(row: &Value) -> bool {
     if !receipt_done(row) || receipt_complete(row) || row["outcome"]["truncated"] == true { return false; }
     row["outcome"]["result"]["evidence"]["skipped"].as_array().is_some_and(|list| list.iter().all(|cell|
         matches!(cell["code"].as_str(), Some("already_air" | "already_placed" | "filtered" | "occupied" | "not_in_claim"))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn can_reach(i: usize, reachable: bool) -> String {
+        json!({"op":"mc.query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string(),
+            "outcome":{"source":"adapter","result":{"status":"done","code":"queried",
+                "evidence":{"what":"can_reach","reachable":reachable,"steps":12,"path":vec![0; 300]}}}}).to_string()
+    }
+
+    #[test]
+    fn compacted_can_reach_receipts_keep_reachable_and_steps() {
+        let mut receipts: Vec<String> = (0..FULL_RECEIPTS + 2).map(|i| can_reach(i, i % 2 == 0)).collect();
+        compact_receipts(&mut receipts);
+        assert!(receipts[0].starts_with("[summary]") && receipts[0].contains("reachable=true steps=12"), "{}", receipts[0]);
+        assert!(receipts[1].contains("reachable=false steps=12"), "{}", receipts[1]);
+        assert!(receipts[0].len() < 320);
+
+        let mut evidence: Vec<String> = (0..FULL_RECEIPTS + 2).map(|i| can_reach(i, i % 2 == 0)).collect();
+        compact_evidence(&mut evidence);
+        let first: Value = serde_json::from_str(&evidence[0]).unwrap();
+        let e = &first["outcome"]["result"]["evidence"];
+        assert_eq!((e["reachable"].as_bool(), e["steps"].as_u64()), (Some(true), Some(12)));
+        assert!(e.get("path").is_none(), "the bulky path is dropped");
+        let second: Value = serde_json::from_str(&evidence[1]).unwrap();
+        assert_eq!(second["outcome"]["result"]["evidence"]["reachable"], false);
+    }
 }

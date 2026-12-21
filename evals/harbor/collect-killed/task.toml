@@ -1,8 +1,14 @@
 version = "1.0"
 
 [metadata]
+id = "collect-killed"
 name = "collect-killed-offline"
 description = "Offline trusted-observation grading only; no Paper or production qualification"
+type = "saved-offline"
+category = "minecraft"
+mode = "offline_evidence_scorer"
+build_context = "repo_root"
+digest_deps = ["../../jobs/small-saved-score.mjs", "../../jobs/small-saved-tasks.json"]
 
 [verifier]
 timeout_sec = 10.0

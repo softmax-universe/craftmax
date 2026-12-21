@@ -43,6 +43,8 @@ export function mountKb({ document, kbData }) {
   const details = node('kb-details');
   const list = node('kb-list');
   const filter = node('kb-filter');
+  const cats = ['all', 'palette', 'mechanic', 'recipe', 'block'];
+  let activeCat = 'all';
   if (typeof document?.createElement !== 'function' || typeof list?.replaceChildren !== 'function') {
     return { render() {} };
   }
@@ -51,10 +53,11 @@ export function mountKb({ document, kbData }) {
     const query = String(term).trim().toLowerCase();
     const items = Array.isArray(kbData) ? kbData : [];
     const matches = items.filter(item =>
-      !query ||
-      String(item.title ?? '').toLowerCase().includes(query) ||
-      String(item.cat ?? '').toLowerCase().includes(query) ||
-      String(item.body ?? '').toLowerCase().includes(query)
+      (activeCat === 'all' || item.cat === activeCat) &&
+      (!query ||
+        String(item.title ?? '').toLowerCase().includes(query) ||
+        String(item.cat ?? '').toLowerCase().includes(query) ||
+        String(item.body ?? '').toLowerCase().includes(query))
     ).slice(0, 60);
     const cards = matches.map(item => {
       const card = document.createElement('div');
@@ -69,12 +72,21 @@ export function mountKb({ document, kbData }) {
     });
     if (!cards.length) {
       const empty = document.createElement('p');
-      empty.className = 'muted';
+      empty.className = 'muted empty';
       empty.textContent = 'No matching KB entries.';
       list.replaceChildren(empty);
       return;
     }
     list.replaceChildren(...cards);
+  }
+  for (const cat of cats) {
+    const btn = node(`kb-cat-${cat}`);
+    btn?.addEventListener?.('click', () => {
+      activeCat = cat;
+      for (const other of cats) node(`kb-cat-${other}`)?.setAttribute?.('aria-pressed', String(other === cat));
+      if (!rendered) rendered = true;
+      render(filter?.value ?? '');
+    });
   }
   if (!details || details.open) {
     rendered = true;

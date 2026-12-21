@@ -1,7 +1,7 @@
 //! Action emission and `product.report` helpers shared by the product policy.
 use crate::steering::STEER_REPLACE;
 use crate::receipts::receipt_done;
-use crate::{bad, clip_chars, intent_status, Job, ID};
+use crate::{bad, clip_chars, intent_status, push_turn, Job, TurnRecord, ID};
 use coglet_guest_rust::{Action, Context, Host, HostError};
 use serde_json::{json, Value};
 
@@ -21,14 +21,27 @@ pub(crate) fn emit<H: Host>(
     ctx.emit(&action)?;
     Ok(id)
 }
-pub(crate) fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(), HostError> {
+pub(crate) fn say<H: Host>(
+    ctx: &mut Context<'_, H>,
+    turns: &mut Vec<TurnRecord>,
+    reply: &str,
+    corr: &str,
+) -> Result<(), HostError> {
     if !reply.is_empty() {
         emit(ctx, "face.say", json!({"text":reply}), corr)?;
+        push_turn(turns, "assistant", reply, None);
     }
     Ok(())
 }
 pub(crate) fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     report_with_goal(ctx, job, status, None, None)
+}
+// Reuse progress metadata on existing action/thought events, without extra reports.
+pub(crate) fn mission_progress(job: &Job, phase: &str) -> Value {
+    let done = job.receipts.iter()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter(receipt_done).count();
+    json!({"done":done,"total":job.rounds.max(job.receipts.len() as u64),"unit":"steps","phase":phase})
 }
 pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str, goal_status: Option<&str>, reason: Option<&str>) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);

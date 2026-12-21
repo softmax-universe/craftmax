@@ -51,6 +51,16 @@ fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
     assert_eq!(h.models.len(), 1, "no planner call between batched steps");
     done(&mut h, &corr, "done");
     assert_eq!(h.models.len(), 2, "planner resumes once the batch drains");
+    let reports: Vec<_> = h.actions.iter().filter(|a| a.capability == "product.report").collect();
+    assert_eq!(reports.len(), 1, "dispatch and returning to planning must not repeat the mission report");
+    assert_eq!(reports[0].args["status"].as_text(), Some("planning"));
+    assert_eq!(reports[0].args["intent_status"].as_text(), Some("working"));
+    let progress: Vec<Value> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
+        .map(|a| serde_json::from_str::<Value>(&serde_json::to_string(&a.args).unwrap()).unwrap()).collect();
+    for (index, action) in progress.iter().enumerate() {
+        assert_eq!(action["progress"]["done"], index);
+        assert_eq!(action["progress"]["phase"], "acting");
+    }
     let ops: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
         .map(|a| a.args["args_json"].as_text().unwrap().to_string()).collect();
     for (x, args) in ops.iter().enumerate() {
@@ -132,11 +142,12 @@ fn compact_receipts_is_idempotent_and_bounds_prompt_size() {
 #[test]
 fn large_builds_are_not_cut_off_at_sixteen_rounds() {
     let (mut h, corr) = build_job();
-    for _ in 0..40 {
+    for x in 0..40 {
         let req = h.models.last().unwrap().id.clone();
-        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":place(0)}).to_string()}), &corr).unwrap();
-        done(&mut h, &corr, "done");
-        // distinct coordinates avoid the repeated-satisfied-action guard
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":place(x)}).to_string()}), &corr).unwrap();
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let receipt = json!({"source":"adapter","result":{"status":"done","code":"placed","evidence":{"changed":[{"x":x,"y":70,"z":0,"block":"minecraft:stone"}]}}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &corr).unwrap();
     }
     assert!(h.models.len() > 17);
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));

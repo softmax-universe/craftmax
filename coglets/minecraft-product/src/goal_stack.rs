@@ -31,6 +31,13 @@ pub(super) fn strip_vocatives(text: &str) -> String {
     }
     t.to_owned()
 }
+/// Exact safety cue only: compound directives and negation still need planning.
+pub fn is_pure_stop(text: &str) -> bool {
+    let t = strip_vocatives(text);
+    matches!(t.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | '!' | '?' | ',' | ';' | ':' | '…')),
+        "stop" | "stop now" | "stop it" | "stop that" | "stop please" | "please stop" |
+        "cancel" | "cancel that" | "cancel it" | "never mind" | "nevermind" | "forget it")
+}
 pub(super) fn is_hard_cancel(text: &str) -> bool {
     let t = strip_vocatives(text);
     ["stop", "cancel", "never mind", "nevermind", "forget it"].iter().any(|cue|
@@ -96,7 +103,7 @@ pub(super) fn migrate_checkpoint(s: &mut State) {
     goal_stack::backfill_uids(s);
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
-    if let Some(job) = &mut s.active {
+    if let Some(job) = s.active.as_mut().filter(|job| !job.cancel_requested) {
         if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
         if s.goal.is_none() {
             s.goal = Some(job.active_request.clone());
@@ -148,20 +155,20 @@ pub(super) fn handle_suspended_receipt<H: Host>(ctx: &mut Context<'_, H>, s: &mu
     if !cancelled && is_non_follow_mutating(&flight.op, &flight.args_json) {
         row["superseded"] = json!(true); job.receipts.push(row.to_string()); receipts::compact_evidence(&mut job.receipts);
     }
-    if !valid { say(ctx, "I couldn't confirm the interrupted work. I'll keep that uncertainty in mind.", &job.correlation)?; }
+    if !valid { say(ctx, &mut s.recent_turns, "I couldn't confirm the interrupted work. I'll keep that uncertainty in mind.", &job.correlation)?; }
     if job.rounds >= MAX_ROUNDS { clear(s, false); report(ctx, &job, "bounded")?; s.settled = Some(job); }
-    else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?; report(ctx, &job, "planning")?; s.active = Some(job); }
+    else { request(ctx, &mut job, s)?; report(ctx, &job, "planning")?; s.active = Some(job); }
     Ok(())
 }
 pub(super) fn finish_resume_answer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, decision: &Decision) -> Result<(), HostError> {
-    if let Some(reply) = &decision.reply { if job.last_reply.as_ref() != Some(reply) { say(ctx, reply, &job.correlation)?; } }
+    if let Some(reply) = &decision.reply { if job.last_reply.as_ref() != Some(reply) { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; } }
     goal_memory::mark_completed_by_uid(&mut s.goals, &job.correlation, job.goal_uid);
     report(ctx, &job, "answered")?;
     if !pop_resume(s, &mut job) { return Ok(()); }
     if job.rounds >= MAX_ROUNDS {
         clear(s, false); report(ctx, &job, "bounded")?; s.settled = Some(job); return Ok(());
     }
-    request(ctx, &mut job, &s.observation, &s.learned, &s.surprises, &s.goals, &s.goal_stack)?;
+    request(ctx, &mut job, s)?;
     report(ctx, &job, "planning")?;
     emit(ctx, "product.thought", json!({"text":"Resuming the suspended goal.","goal_title":job.active_request}), &job.correlation)?;
     s.active = Some(job); Ok(())

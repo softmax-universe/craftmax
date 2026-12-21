@@ -11,7 +11,7 @@ import { createHmac } from 'node:crypto';
 // Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
 test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
   const execute = promisify(execFile);
-  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired', 'auto-paired', 'isolated-smoke', 'paper-deck-failure']) {
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired', 'auto-paired', 'isolated-smoke', 'isolated-hub', 'hub', 'configured-hub', 'configured-hub-smoke', 'isolated-configured-hub', 'hub-smoke', 'paper-deck-failure']) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
     const put = (path, text) => {
       const file = join(dir, path);
@@ -39,7 +39,7 @@ import { createServer } from 'node:http';
 const log = value => appendFileSync(process.env.TEST_EVENTS, JSON.stringify(value) + '\\n');
 const args = process.argv.slice(2);
 log({ args, fabric: process.env.CRAFTMAX_FABRIC_URL, token: process.env.ADAPTER_TOKEN_FILE,
-  env: { device: process.env.SOFTMAX_DEVICE_ID, bind: process.env.SOFTMAX_FACE_BIND, key: process.env.SOFTMAX_FACE_KEY_PATH } });
+  env: { hub: process.env.COGLET_HUB_DOMAINS_SOCK, device: process.env.SOFTMAX_DEVICE_ID, bind: process.env.SOFTMAX_FACE_BIND, key: process.env.SOFTMAX_FACE_KEY_PATH } });
 if (args[0] === '--init') {
   if (process.env.TEST_MODE === 'init-failure') process.exit(7);
   if (args[1] !== '--approve-bootstrap' || existsSync(args[2])) process.exit(8);
@@ -79,6 +79,7 @@ while (!readFileSync(process.env.TEST_EVENTS, 'utf8').includes('"deck":')) {
   await new Promise(r => setTimeout(r, 10));
 }
 process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
+    if (mode.includes('configured-hub')) put('no-hub/config.json', '{}');
     try {
       // Reserve a free test port; the owned child must serve its own PID before UI launch.
       const { createServer } = await import('node:net');
@@ -90,8 +91,10 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       let status = 0;
       let output = '';
       try {
-        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode === 'isolated-smoke' ? ['--isolated'] : []), ...(mode === 'paired' ? ['--with-softmax'] : [])], {
+        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode.startsWith('isolated-') ? ['--isolated'] : []), ...(['paired', 'hub', 'configured-hub'].includes(mode) ? ['--with-softmax'] : [])], {
           cwd: dir, timeout: 10_000, env: { ...process.env,
+            SOFTMAX_HUB_ROOT: join(dir, 'no-hub'),
+            COGLET_HUB_DOMAINS_SOCK: !mode.includes('configured-hub') && (mode.includes('hub') || mode.includes('smoke')) ? '/ambient/domains.sock' : '',
             CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
             CRAFTMAX_SERVER_ADAPTER: mode.startsWith('paper') ? 'paper' : 'fabric', FABRIC_MC_PORT: '31001', PAPER_MC_PORT: '31002',
             SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : mode.includes('smoke') ? 'c'.repeat(64) : '', SOFTMAX_FACE_BIND: '127.0.0.1:9', SOFTMAX_FACE_KEY_PATH: '/nonexistent/key',
@@ -119,6 +122,8 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
         assert.ok(rows.some(row => row.stopped === rows[ui].pid));
         assert.equal(rows.filter(row => row.deck).length, 1, 'only one Flightdeck listener');
         const daemonEnv = rows[1].env;
+        assert.equal(daemonEnv.hub || '', mode === 'hub' ? '/ambient/domains.sock' : mode === 'configured-hub' ? join(dir, 'no-hub/domains.sock') : '');
+        if (mode === 'hub' || mode === 'configured-hub') assert.doesNotMatch(output, /Pair router/);
         if (mode.includes('paired')) {
           assert.equal(daemonEnv.device, 'b'.repeat(64));
           assert.equal(daemonEnv.bind, '127.0.0.1:9');
@@ -267,7 +272,7 @@ test('nonflat helper clearance rejects obstructions without editing them or hidi
 
 test('launcher world defaults keep smoke, CI and Paper flat, and respect explicit selection', () => {
   const source = readFileSync('scripts/demo-coglet.sh', 'utf8');
-  const selection = source.slice(source.indexOf('if [[ "$smoke" == 1 ||'), source.indexOf('export BIND='));
+  const selection = source.slice(source.indexOf('if [[ "$smoke" == 1 ||', source.indexOf('# Before downloads')), source.indexOf('export BIND='));
   for (const [arg, env, expected] of [['', {}, 'populated'], ['--smoke', {}, 'flat'], ['', { CI: 'true' }, 'flat'],
     ['', { CRAFTMAX_SERVER_ADAPTER: 'paper' }, 'flat'], ['--smoke', { CRAFTMAX_WORLD_PRESET: 'populated' }, 'populated']]) {
     const result = spawnSync('bash', ['-c', `smoke=0; [[ "$1" != --smoke ]] || smoke=1; ${selection}\necho "$CRAFTMAX_WORLD_PRESET"`, 'test', arg],

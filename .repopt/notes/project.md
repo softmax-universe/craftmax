@@ -1,9 +1,8 @@
 # CraftMax project notes
+- Fast steering classifies interruption; Slow composes goals from transcript/ledger. Refinements preserve active build identity and geometry (OPTIMIZE.md).
 - Single-block approaches allow four flight starts and ten seconds from the first start, including reflex interruptions.
 - Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.
 - PR #1028 correction: Minecraft planner declares append-only `completion_requirements` from `active_request`; unknown blocks construction done. Only verified complete changed-cell `to` registry IDs satisfy them; compacted `confirmed_blocks` and continuation retain evidence. Material presence is not geometry/live verifier acceptance; no intent keyword gate or scripted fallback.
-- Fountain #1009: compact `build_plan.fountain` geometry in `src/fountain.rs` (product crate) uses explicit raised rim strips, not a second solid platform; offline cell regression ≠ live flow/model proof.
-- Bench #917: build_plan bench compiles full seat/back layers; receipts alone do not prove geometry.
 - CraftMax.app native build/GUI acceptance uses authorized `daveey-mini-1` (Mini One), not another host-choice ask; `daveey-mini-0` remains excluded. Existing PR #509 owner is preserved. Current identity/health checks and TCC/login/world safeguards remain required: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Softmax paired voice/text: `scripts/softmax-pip.mjs`, Flightdeck README; upstream native presentation bridge only. `softmax*.test.mjs` separates HTTP fixture from real QUIC/helper proof (neither is acoustic/Paper acceptance).
@@ -61,7 +60,7 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 
 ## Suggested commands
 
-`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. Core and manual CI scope is in AGENTS.md. Install dependencies as in `.github/workflows/repopt.yml`. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
+`repopt doctor . --run-probes --quiz`; `bash scripts/check.sh fast` (always offline); full/physical scope: `evals/gate/README.md`. [Local checks and core CI](../../AGENTS.md#local-first-testing-and-core-ci) lists setup and manual suites. Flying Squid path smoke (`driver/flying-squid`, advisory CI in `.github/workflows/flying-squid.yml`) is never a gate/fidelity score: `npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund && npm --prefix driver/flying-squid test`. Do not add session history here; keep summaries small and put subsystem details in linked references.
 ## Runtime, recovery and product contracts
 
 - Slow confirmations keep the original goal; new goal/Stop retires it.
@@ -79,7 +78,4 @@ Read applicable sections before changing a subsystem. All detailed invariants re
 - Host `TaskAuthority` revisions fence `TaskRunner` effects. Claim writes, sessions and reload invalidate identical values; live PDC-owner/config/claim fingerprints detect edits. Changed PDC cannot authorize final Body owners; adoption creates a fresh revision.
 - Factory is target-configured upstream; CraftMax owns only Minecraft profile/state, metadata registration and adapter binding. Code stays host-side; guest metadata carries digest/schema. Keep native TryPrediction installation promotion and legacy static recipes.
 - Resident inspection endpoints project native product commits and current Fabric observations; model/action pumping is Minecraft transport wiring over the pinned guest and coglet-llm gateway. Unknown memory stays null; inspection never resumes retained effects.
-- Tree completion: effective construction classification is sticky true; full connected centered foliage tiers must narrow upward. Actor compaction retains bounded primitive geometry; unknown summaries grant no completion evidence.
-- Fountain audit window (#983): `validation::fountain_window` rejects fountain-job placements outside the train verifier's window (gaze x/z -3..+10, y +1..+11) before dispatch; the verifier refuses any solid cell on the window's outer face. Offline contract test in `fountain_clearance.rs`, not live acceptance.
-- Fountain pedestal (#1217): elevated water (y >= gaze y + 4) needs receipt-confirmed stone at y-2 and y-1 under every water cell, checked at plan validation (`fountain::validate_spouts`) and again before each queued dispatch, including every parcel in a group (`fountain::recheck_queued`) because a skipped stone fill still advances a direct batch. Only a removal that actually removed cells clears pedestal proof (`validation::removed_nothing`). Offline contract tests in `fountain_pedestal.rs`, not live.
 - Fill replay (#1237): transient-skip `done` fill gets one retry; a second identical unconfirmed run trips `fill_no_progress` (validation) so the planner re-plans.

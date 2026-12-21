@@ -207,7 +207,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const card = node('mission-card');
     if (cap === 'product.report' || args?.intent != null || args?.progress != null) {
       const phase = isRefused(data) ? 'blocked' : args?.progress?.phase ?? args?.phase ?? 'working';
-      if (node('mission-thought')) node('mission-thought').textContent = isRefused(data) ? refusalText(args).slice(0, 240) : '';
+      const thought = isRefused(data) ? refusalText(args).slice(0, 240) : '';
+      if (node('mission-thought')) {
+        node('mission-thought').textContent = thought;
+        node('mission-thought').title = thought;
+      }
       const done = args?.progress?.done, total = args?.progress?.total;
       const unit = args?.progress?.unit ?? 'steps';
       if (args?.intent && node('mission-intent')) node('mission-intent').textContent = String(args.intent);
@@ -221,14 +225,19 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         if (node('mission-step-label')) node('mission-step-label').textContent = '';
       }
       card?.setAttribute?.('data-idle', String(phase === 'idle'));
+      card?.setAttribute?.('data-state', phase === 'idle' ? 'idle' : phase === 'blocked' ? 'blocked' : 'working');
     }
     if (cap === 'product.thought' || args?.goal_title !== undefined) {
       const title = args?.goal_title, text = args?.text;
       if (typeof title === 'string' && title && node('mission-intent') && !node('mission-intent').textContent.includes(title)) {
         node('mission-intent').textContent = title;
       }
-      if (typeof text === 'string' && text && node('mission-thought')) node('mission-thought').textContent = text;
+      if (typeof text === 'string' && text && node('mission-thought')) {
+        node('mission-thought').textContent = text;
+        node('mission-thought').title = text;
+      }
       card?.setAttribute?.('data-idle', 'false');
+      card?.setAttribute?.('data-state', 'working');
     }
   }
 
@@ -263,6 +272,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     if (type === 'voice.hud' && typeof data?.text === 'string') {
       return { seq: sequence, layer: 'hud', tone: 'listening', label: 'HUD', text: data.text };
     }
+    // Routine progress belongs in Working On, not in the conversation history.
+    // Keep help, refusal and terminal reports (including legacy status-only payloads).
+    if (['action', 'build-plan'].includes(type) && cap === 'product.report' &&
+        (args.intent_status === 'working' || (!args.intent_status && ['working', 'planning', 'steering'].includes(args.status)))) return null;
     if (type === 'action') {
       if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
         return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
@@ -647,9 +660,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
       if (node('mission-phase')) node('mission-phase').textContent = 'idle';
       if (node('mission-step-label')) node('mission-step-label').textContent = '';
-      if (node('mission-thought')) node('mission-thought').textContent = '';
+      if (node('mission-thought')) { node('mission-thought').textContent = ''; node('mission-thought').title = ''; }
       if (node('mission-progress')) { node('mission-progress').max = 1; node('mission-progress').value = 0; }
       node('mission-card')?.setAttribute?.('data-idle', 'true');
+      node('mission-card')?.setAttribute?.('data-state', 'idle');
       renderHelperPill(); renderRosterChips();
       renderChatFeed(); renderMaterials(); renderFloorplan(); renderMemoryFeed(); renderEventFeed();
     },

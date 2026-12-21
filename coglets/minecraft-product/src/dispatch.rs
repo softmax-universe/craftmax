@@ -43,11 +43,6 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             job.validation_errors.push(json!({"source":"validation","message":message}));
             return Ok(false);
         }
-        if let Err(message) = fountain::recheck_queued(job, &next.op, &next.args_json) {
-            job.queue.clear();
-            job.validation_errors.push(json!({"source":"validation","message":message}));
-            return Ok(false);
-        }
         if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
             || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
                 .is_ok_and(|args| args["program"] == "build_plan" && args["params"]["steps"].as_array().is_some_and(|steps|
@@ -79,11 +74,6 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             let parcels = parcel_prefix(&next, &mut job.queue);
             if !parcels.is_empty() {
                 for parcel in &parcels {
-                    if let Err(message) = fountain::recheck_queued(job, &next.op, &parcel.to_string()) {
-                        job.queue.clear();
-                        job.validation_errors.push(json!({"source":"validation","message":message}));
-                        return Ok(false);
-                    }
                     if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
                         job.queue.clear();
                         job.validation_errors.push(json!({"source":"validation","message":message}));
@@ -105,10 +95,11 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                 next.args_json = historical.to_string();
             }
         }
-        report(ctx, job, "working")?;
+        // Piggyback status-bar progress on the real action, not a separate report.
+        args["progress"] = output::mission_progress(job, "acting");
         let cap = if next.op == "factory.request" { "factory.request" } else if next.op == "actor.assign_program" { "actor.assign_program" } else { "minecraft.act" };
         let id = emit(ctx, cap, args, &job.correlation)?;
-        job.flight = Some(Flight { id, op: next.op, args_json: next.args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions, survey: false });
+        job.flight = Some(Flight { origin_request: job.active_request.clone(), id, op: next.op, args_json: next.args_json, superseded: false, from_suspended: false, from_goal_uid: 0, predictions, survey: false });
         return Ok(true);
     }
     Ok(false)

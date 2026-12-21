@@ -3,7 +3,7 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 mod approach;
 mod follow;
 mod level;
-mod model_route;
+pub(crate) mod model_route;
 mod orbit;
 pub(crate) mod program;
 mod survey;
@@ -171,9 +171,12 @@ fn flight_settled(journal: &Value, id: &str) -> bool {
 }
 
 fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
-    let has_steer = journal["events"]
-        .as_array()
-        .is_some_and(|events| events.iter().any(|e| e["kind"] == "user.steer"));
+    // Fast steering commits the interruption on model.result, not user.steer.
+    let has_steer = journal["events"].as_array().is_some_and(|events| {
+        events
+            .iter()
+            .any(|e| matches!(e["kind"].as_str(), Some("user.steer" | "model.result")))
+    });
     if !has_steer {
         return None;
     }
@@ -185,6 +188,16 @@ fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
         return None;
     }
     let id = flight["id"].as_str()?;
+    // A later steer can observe the same retiring flight. Only the transition
+    // into superseded owns cancellation; repeated Stop must not dispatch again.
+    if let Some(raw) = journal["input_files"]["/data/minecraft-product.json"].as_str() {
+        let before: Value = serde_json::from_slice(&hex::decode(raw).ok()?).ok()?;
+        if before["active"]["flight"]["id"] == id
+            && before["active"]["flight"]["superseded"] == true
+        {
+            return None;
+        }
+    }
     let op = flight["op"].as_str()?;
     if matches!(op, "mc.query" | "mc.stop" | "factory.request") {
         return None;
@@ -203,6 +216,7 @@ pub(crate) async fn pump(
     let mut pending_stops: BTreeMap<String, tokio::task::JoinHandle<()>> = BTreeMap::new();
     let mut active_survey_flight: Option<(String, String)> = None;
     while let Some(journal) = rx.recv().await {
+        crate::daemon::face::sync_hud(&api);
         if let Some(rcon) = &api.rcon {
             let body = telemetry
                 .lock()
@@ -542,6 +556,7 @@ pub(crate) async fn observe(
             Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
         };
+        crate::daemon::face::sync_hud(&api);
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
             let (state, key) = match _t.lock() {
                 Ok(t) => {
@@ -584,6 +599,43 @@ pub(crate) async fn observe(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn repeated_stop_only_schedules_cancellation_on_first_supersede() {
+        let checkpoint = |id: &str, superseded: bool| {
+            hex::encode(
+                json!({"active":{"flight":{"id":id,"op":"mc.follow","superseded":superseded}}})
+                    .to_string(),
+            )
+        };
+        let mut journal = json!({"events":[{"kind":"user.steer"}],
+            "input_files":{"/data/minecraft-product.json":checkpoint("flight-1", false)},
+            "output_files":{"/data/minecraft-product.json":checkpoint("flight-1", true)}});
+        assert_eq!(
+            superseded_steer_flight(&journal),
+            Some(("flight-1".into(), "mc.follow".into()))
+        );
+        journal["input_files"]["/data/minecraft-product.json"] =
+            json!(checkpoint("flight-1", true));
+        assert_eq!(superseded_steer_flight(&journal), None);
+        // Fast's result owns the same cancellation transition as direct steering.
+        journal["events"] = json!([{"kind":"model.result"}]);
+        journal["input_files"]["/data/minecraft-product.json"] =
+            json!(checkpoint("flight-1", false));
+        assert_eq!(
+            superseded_steer_flight(&journal),
+            Some(("flight-1".into(), "mc.follow".into()))
+        );
+        journal["output_files"]["/data/minecraft-product.json"] =
+            json!(checkpoint("flight-1", false));
+        assert_eq!(superseded_steer_flight(&journal), None);
+        // A new flight still owns its own cancellation, even after an old stop.
+        journal["output_files"]["/data/minecraft-product.json"] =
+            json!(checkpoint("flight-2", true));
+        assert_eq!(
+            superseded_steer_flight(&journal),
+            Some(("flight-2".into(), "mc.follow".into()))
+        );
+    }
     #[test]
     fn compact_receipt_caps_oversized_query_and_preserves_truncated_flag() {
         let blocks: Vec<Value> = (0..300)

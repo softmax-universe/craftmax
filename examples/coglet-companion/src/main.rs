@@ -31,7 +31,7 @@ mod provision;
 mod rcon;
 mod telemetry;
 mod voice;
-const REVISION: &str = "85a5cd40da47b56f834bdf6723f4f402579db7b2";
+const REVISION: &str = "944e8dc97b00d1f74a1f8fa3d50c9c29e7e7ce81";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]

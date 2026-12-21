@@ -31,18 +31,39 @@ pub(super) fn bounds_arg(m: &Map<String, Value>, key: &str, builds: &[Value]) ->
     }
 }
 /// `anchor` faces: north=min z, south=max z, west=min x, east=max x, all at the
-/// build's base layer; top/bottom/center use the horizontal center.
-fn resolve(a: &Value, builds: &[Value]) -> Result<[i64; 3], HostError> {
+/// build's base layer; top/bottom/center use the horizontal center. Exception: for the
+/// min-corner skills (`MIN_CORNER`, whose x/z is their min corner) top/bottom default to the
+/// ref's min x/z so a stacked story lands flush on the one below. Optional `align`
+/// (top/bottom/center only) overrides: `min_corner` = ref's min x/z (cylinder: flush, cx=x+radius);
+/// `center` = ref's center, with min-corner skills offset so their footprint is centered on it.
+const MIN_CORNER: [&str; 3] = ["hollow_box", "pitched_roof", "perimeter_pattern"];
+fn resolve(a: &Value, builds: &[Value], skill: &str, m: &Map<String, Value>) -> Result<[i64; 3], HostError> {
     let o = a.as_object().ok_or_else(bad)?;
-    if o.keys().any(|k| !["ref", "face", "dx", "dy", "dz"].contains(&k.as_str())) { return Err(bad()); }
+    if o.keys().any(|k| !["ref", "face", "align", "dx", "dy", "dz"].contains(&k.as_str())) { return Err(bad()); }
     let (lo, hi) = bounds_of(o.get("ref").and_then(Value::as_str).ok_or_else(bad)?, builds)?;
     let c: [i64; 3] = std::array::from_fn(|i| lo[i] + (hi[i] - lo[i]) / 2);
-    let mut p = match o.get("face").and_then(Value::as_str).ok_or_else(bad)? {
+    let face = o.get("face").and_then(Value::as_str).ok_or_else(bad)?;
+    let stacked = matches!(face, "top" | "bottom");
+    let align = match o.get("align") {
+        None => if stacked && MIN_CORNER.contains(&skill) { "min_corner" } else { "default" },
+        Some(v) => v.as_str().filter(|s| ["min_corner", "center"].contains(s) && (stacked || face == "center")).ok_or_else(bad)?,
+    };
+    let mut p = match face {
         "north" => [c[0], lo[1], lo[2]], "south" => [c[0], lo[1], hi[2]],
         "west" => [lo[0], lo[1], c[2]], "east" => [hi[0], lo[1], c[2]],
         "top" => [c[0], hi[1], c[2]], "bottom" => [c[0], lo[1], c[2]], "center" => c,
         _ => return Err(bad()),
     };
+    match align {
+        "min_corner" => {
+            let r = if skill == "cylinder" { integer(m, "radius", 1, 12)? } else { 0 };
+            (p[0], p[2]) = (lo[0] + r, lo[2] + r);
+        }
+        "center" if MIN_CORNER.contains(&skill) => {
+            for (i, key) in [(0, "width"), (2, "depth")] { p[i] = c[i] - (integer(m, key, 1, 64)? - 1) / 2; }
+        }
+        _ => {}
+    }
     for (i, key) in ["dx", "dy", "dz"].into_iter().enumerate() {
         if o.contains_key(key) { p[i] += integer(o, key, -4096, 4096)?; }
     }
@@ -54,7 +75,7 @@ fn resolve(a: &Value, builds: &[Value]) -> Result<[i64; 3], HostError> {
 /// A point operand: raw `{x,y,z}` or `{anchor:{...}}`.
 pub(super) fn point_arg(v: &Value, builds: &[Value]) -> Result<[i64; 3], HostError> {
     match v.get("anchor") {
-        Some(a) if v.as_object().is_some_and(|o| o.len() == 1) => resolve(a, builds),
+        Some(a) if v.as_object().is_some_and(|o| o.len() == 1) => resolve(a, builds, "point", &Map::new()),
         Some(_) => Err(bad()),
         None => coords(v),
     }
@@ -68,6 +89,6 @@ pub(crate) fn resolve_origin(skill: &str, m: &Map<String, Value>, builds: &[Valu
     let a = out.remove("anchor").ok_or_else(bad)?;
     let keys = if skill == "cylinder" { ["cx", "y", "cz"] } else { ["x", "y", "z"] };
     if keys.iter().any(|k| out.contains_key(*k)) { return Err(bad()); }
-    for (k, n) in keys.into_iter().zip(resolve(&a, builds)?) { out.insert(k.into(), json!(n)); }
+    for (k, n) in keys.into_iter().zip(resolve(&a, builds, skill, &out)?) { out.insert(k.into(), json!(n)); }
     Ok(out)
 }

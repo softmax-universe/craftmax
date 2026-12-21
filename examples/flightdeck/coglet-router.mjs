@@ -259,6 +259,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const pill = $('presence-pill');
     if (pill && data && typeof data.face_present === 'boolean') {
       pill.textContent = data.face_present ? 'Face: present' : 'Face: absent';
+      pill.setAttribute?.('data-present', String(data.face_present));
     }
   };
   const clear = ({ paint = true } = {}) => {
@@ -274,6 +275,8 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     if (!el) return;
     el.textContent = msg;
     el.title = msg;
+    const state = /Disconnected|Invalid/i.test(msg) ? 'err' : /gap|incomplete/i.test(msg) ? 'warn' : /Connected/i.test(msg) ? 'ok' : 'init';
+    el.setAttribute?.('data-conn', state);
   };
   const gap = message => { bridge.lost(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
@@ -369,16 +372,18 @@ export function daemonHTML() {
 <title>CraftMax Flightdeck</title><style>${deckStyles}</style>
 <div class="craftmax-deck">
 <header class="topbar">
-<button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button>
+<div class="control-group" role="group" aria-label="Execution controls"><button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button></div>
 <div id="roster-chips" aria-label="Helper bodies"></div>
-<span id="presence-pill" class="pill" title="Read-only Face presence from the daemon" data-present="false">Face: absent</span>
-<span id="connection" class="badge" title="Connecting to resident Coglet daemon…">Connecting to resident Coglet daemon…</span>
+<div class="status-cluster">
+<span id="presence-pill" class="pill status-dot" title="Read-only Face presence from the daemon" data-present="false">Face: absent</span>
+<span id="connection" class="badge status-dot" data-conn="init" title="Connecting to resident Coglet daemon…">Connecting to resident Coglet daemon…</span>
 <span id="spend-total" class="pill" title="no priced cost receipt (token counts are not dollars)">Spend $ unknown</span>
+</div>
 </header>
 <div id="workspace">
 <section id="conversation" aria-label="Conversation">
-<div class="filter-strip"><span><strong>Conversation</strong></span><div class="row"><button type="button" id="filter-ops" aria-pressed="true">Ops</button><button type="button" id="filter-tools" aria-pressed="true">Tools</button><button type="button" id="filter-thoughts" aria-pressed="true">Thoughts</button><button type="button" id="filter-hud" aria-pressed="false">HUD</button></div></div>
-<div id="vitals"><span id="helper-pill">No helper telemetry</span><input id="body" list="body-list" placeholder="helper body id" aria-label="Helper body"><datalist id="body-list"></datalist></div>
+<div class="filter-strip"><span class="pane-title">Conversation</span><div class="seg-group" role="group" aria-label="Feed filters"><button type="button" id="filter-ops" aria-pressed="true">Ops</button><button type="button" id="filter-tools" aria-pressed="true">Tools</button><button type="button" id="filter-thoughts" aria-pressed="true">Thoughts</button><button type="button" id="filter-hud" aria-pressed="false">HUD</button></div></div>
+<div id="vitals"><span id="helper-pill">No helper telemetry</span><input id="body" list="body-list" placeholder="body id…" aria-label="Helper body"><datalist id="body-list"></datalist></div>
 <div id="chat-feed"></div>
 <div class="composer">
 <form id="chat-form"><select id="input-kind" aria-label="Command mode"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" placeholder="Ask, instruct, or steer… (Enter to send)" aria-label="Message" required><button class="primary">Send</button></form>
@@ -387,61 +392,56 @@ export function daemonHTML() {
 </section>
 <div id="splitter" role="separator" aria-label="Resize workspace panes"></div>
 <section id="instrument-rack" aria-label="Telemetry & Build">
-<div id="undo-tasks" hidden></div><div id="current-work"><div id="mission-card" data-idle="true"><div class="work-head"><span><strong>Working On:</strong> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
+<div id="undo-tasks" hidden></div><div id="current-work"><div id="mission-card" data-idle="true" data-state="idle"><div class="work-head"><span><span class="work-kicker">Mission</span> <span id="mission-intent">Idle · awaiting mission</span></span><span class="row"><span id="mission-phase" class="badge">idle</span><span id="mission-step-label"></span></span></div><progress id="mission-progress" max="1" value="0"></progress><p id="mission-thought" class="muted"></p></div></div>
 <div id="rack-tabs" role="tablist" aria-label="Telemetry views">
 <button type="button" role="tab" id="tab-build" aria-selected="true" aria-controls="panel-build">Build <span id="badge-build" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-memory" aria-selected="false" aria-controls="panel-memory" tabindex="-1">Memory <span id="badge-memory" class="rack-badge"></span></button>
 <button type="button" role="tab" id="tab-events" aria-selected="false" aria-controls="panel-events" tabindex="-1">Events <span id="badge-events" class="rack-badge"></span></button>
-<button type="button" role="tab" id="tab-kb" aria-selected="false" aria-controls="panel-kb" tabindex="-1">Minecraft KB</button>
+<button type="button" role="tab" id="tab-kb" class="tab-utility" aria-selected="false" aria-controls="panel-kb" tabindex="-1">KB</button>
 <button type="button" role="tab" id="tab-diagnostics" aria-selected="false" aria-controls="panel-diagnostics" tabindex="-1">Diagnostics</button>
-<button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">Model Settings</button>
+<button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">Models</button>
 </div>
 <div id="rack-content">
 <div id="panel-build" class="instrument-body" role="tabpanel" aria-labelledby="tab-build">
-<div class="card">
-<div class="row" style="justify-content:space-between"><h2>Build Plan · 3D &amp; Floorplan</h2><span id="build-summary" class="muted"></span></div>
-<div class="build-canvases"><div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas><div class="row" style="margin-top:6px"><button type="button" id="build-reset">Reset view</button><span class="muted">Drag to rotate · wheel zoom</span></div></div><div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas><div class="row" style="margin-top:6px"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto Y</button><span id="floor-y-label" class="muted"></span></div></div></div>
+<div class="panel-head"><h2>Build Plan</h2><span id="build-summary" class="muted"></span></div>
+<div class="build-canvases">
+<div class="subpane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
+<div class="subpane"><div class="subpane-bar"><h3>Floorplan</h3><div class="row"><span id="floor-y-label" class="muted"></span><div class="seg-group"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto</button></div></div></div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas></div>
+</div>
 <div id="material-list" class="chips"></div><div id="creative-undo" hidden></div>
 </div>
-</div>
-<div id="panel-memory" class="instrument-body" role="tabpanel" aria-labelledby="tab-memory" hidden>
-<div class="card">
-<div class="row" style="justify-content:space-between"><h2>Retained Memory</h2><div class="row"><span id="memory-window" class="muted"></span><button type="button" id="memory-reset">Reset timeline</button></div></div>
+<div id="panel-memory" class="instrument-body panel-fixed" role="tabpanel" aria-labelledby="tab-memory" hidden>
+<div class="panel-head"><h2>Retained Memory</h2><div class="row"><span id="memory-window" class="muted"></span><button type="button" id="memory-reset">Reset</button></div></div>
 <canvas id="memory-canvas" width="900" height="96" aria-label="Retained memory timeline"></canvas>
 <div id="memory-feed" class="feed-list"></div>
 </div>
-</div>
-<div id="panel-events" class="instrument-body" role="tabpanel" aria-labelledby="tab-events" hidden>
-<div class="card">
-<div class="row" style="justify-content:space-between"><h2>Daemon Event Bus</h2><div class="row"><button type="button" id="bus-all" aria-pressed="true">All</button><button type="button" id="bus-actions">Actions</button><button type="button" id="bus-plans">Plans</button><button type="button" id="bus-errors">Errors</button><button type="button" id="bus-state">State</button></div></div>
+<div id="panel-events" class="instrument-body panel-fixed" role="tabpanel" aria-labelledby="tab-events" hidden>
+<div class="panel-head"><h2>Daemon Events</h2><div class="seg-group" role="group" aria-label="Event filters"><button type="button" id="bus-all" aria-pressed="true">All</button><button type="button" id="bus-actions">Actions</button><button type="button" id="bus-plans">Plans</button><button type="button" id="bus-errors">Errors</button><button type="button" id="bus-state">State</button></div></div>
 <div id="event-feed" class="feed-list"></div>
 </div>
-</div>
-<div id="panel-kb" class="instrument-body" role="tabpanel" aria-labelledby="tab-kb" hidden>
-<div class="card">
-<h2>Minecraft KB Reference (read-only)</h2>
+<div id="panel-kb" class="instrument-body panel-fixed" role="tabpanel" aria-labelledby="tab-kb" hidden>
+<div class="panel-head"><h2>Minecraft KB</h2><div id="kb-cats" class="seg-group" role="group" aria-label="KB categories"><button type="button" id="kb-cat-all" aria-pressed="true">All</button><button type="button" id="kb-cat-palette" aria-pressed="false">Palettes</button><button type="button" id="kb-cat-mechanic" aria-pressed="false">Mechanics</button><button type="button" id="kb-cat-recipe" aria-pressed="false">Recipes</button><button type="button" id="kb-cat-block" aria-pressed="false">Blocks</button></div></div>
 <input id="kb-filter" placeholder="Filter palettes, mechanics, recipes, blocks…" aria-label="Filter KB">
 <div id="kb-list" class="kb-grid"></div>
 </div>
-</div>
 <div id="panel-settings" class="instrument-body" role="tabpanel" aria-labelledby="tab-settings" hidden>
-<div class="card"><h2>Model Settings</h2><p class="muted">Configure resident daemon models. Empty values use defaults. Provider availability is read-only.</p>
-<div id="settings-providers" class="chips" aria-label="Provider availability"></div>
+<div class="settings-shell">
+<div class="panel-head"><h2>Models</h2><div id="settings-providers" class="chips" aria-label="Provider availability"></div></div>
 <form id="settings-form">
-<div class="setting-row"><label for="setting-planner-model">Planner model</label><span id="setting-planner-model-badge" class="muted"></span><select id="setting-planner-model-preset" aria-label="Planner model preset" disabled></select><input id="setting-planner-model" aria-label="Planner model override" placeholder="Use default" disabled></div>
-<div class="setting-row"><label for="setting-realtime-stt-model">Realtime speech model</label><span id="setting-realtime-stt-model-badge" class="muted"></span><select id="setting-realtime-stt-model-preset" aria-label="Realtime speech model preset" disabled></select><input id="setting-realtime-stt-model" aria-label="Realtime speech model override" placeholder="Use default" disabled></div>
-<div class="setting-row"><label for="setting-wav-stt-model">Recorded speech model</label><span id="setting-wav-stt-model-badge" class="muted"></span><select id="setting-wav-stt-model-preset" aria-label="Recorded speech model preset" disabled></select><input id="setting-wav-stt-model" aria-label="Recorded speech model override" placeholder="Use default" disabled></div>
-<div class="row"><button id="settings-save" type="submit" class="primary" disabled>Save</button><button id="settings-reset" type="button" disabled>Reset to defaults</button></div>
-</form><p id="settings-status" role="status" aria-live="polite">Select this tab to load settings</p></div>
+<div class="setting-row"><div class="setting-meta"><label for="setting-planner-model-preset">Planner</label><span id="setting-planner-model-badge" class="state-tag"></span></div><div class="setting-control"><select id="setting-planner-model-preset" aria-label="Planner model preset" disabled></select><input id="setting-planner-model" aria-label="Planner model override" placeholder="Enter model ID…" hidden disabled></div></div>
+<div class="setting-row"><div class="setting-meta"><label for="setting-realtime-stt-model-preset">Realtime STT</label><span id="setting-realtime-stt-model-badge" class="state-tag"></span></div><div class="setting-control"><select id="setting-realtime-stt-model-preset" aria-label="Realtime speech model preset" disabled></select></div></div>
+<div class="setting-row"><div class="setting-meta"><label for="setting-wav-stt-model-preset">Recorded STT</label><span id="setting-wav-stt-model-badge" class="state-tag"></span></div><div class="setting-control"><select id="setting-wav-stt-model-preset" aria-label="Recorded speech model preset" disabled></select></div></div>
+<div class="settings-foot"><div class="row"><button id="settings-save" type="submit" class="primary" disabled>Save</button><button id="settings-reset" type="button" disabled>Reset defaults</button></div><p id="settings-status" class="muted" role="status" aria-live="polite">Select Models to load settings</p></div>
+</form>
+</div>
 </div>
 <div id="panel-diagnostics" class="instrument-body" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
-<div class="card">
-<div class="row" style="justify-content:space-between"><h2>Diagnostics &amp; Raw Logs</h2><button type="button" id="load-diagnostics">Load Overview &amp; Trace</button></div>
-<p class="muted">Pause/Stop cancel work. Resume permits new commands; it does not resume cancelled work.</p>
-<details open><summary>Spend &amp; Daemon Metadata</summary><pre id="spend"></pre><pre id="daemon" style="margin-top:6px"></pre></details>
-<details open><summary>Raw Build Plan &amp; Chat</summary><pre id="build-plan"></pre><pre id="chat" style="margin-top:6px"></pre></details>
-<details open><summary>Raw Memory &amp; Events</summary><pre id="memory-detail"></pre><pre id="memory" style="margin-top:6px"></pre><pre id="events" style="margin-top:6px"></pre></details>
-<details open><summary>Trace Summary</summary><pre id="trace-summary"></pre></details>
+<div class="panel-head"><h2>Diagnostics</h2><div class="row"><span class="muted">Pause/Stop cancel work; Resume admits new commands.</span><button type="button" id="load-diagnostics">Load Overview &amp; Trace</button></div></div>
+<div class="diag-grid">
+<details class="diag-card" open><summary>Spend &amp; Daemon Metadata</summary><pre id="spend"></pre><pre id="daemon"></pre></details>
+<details class="diag-card" open><summary>Raw Build Plan &amp; Chat</summary><pre id="build-plan"></pre><pre id="chat"></pre></details>
+<details class="diag-card" open><summary>Raw Memory &amp; Events</summary><pre id="memory-detail"></pre><pre id="memory"></pre><pre id="events"></pre></details>
+<details class="diag-card" open><summary>Trace Summary</summary><pre id="trace-summary"></pre></details>
 </div>
 </div>
 </div>

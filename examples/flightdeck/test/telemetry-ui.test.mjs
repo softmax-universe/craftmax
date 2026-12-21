@@ -84,6 +84,50 @@ for (const type of ['action', 'build-plan']) {
   }
 }
 
+test('producer-style action progress advances Working On without report rows', () => {
+  const ui = browser({ dom: true });
+  ui.event('action', { capability: 'product.report', args: { intent: 'Build wall', status: 'planning', intent_status: 'working', progress: { done: 0, total: 1, unit: 'steps', phase: 'planning' } } }, 1);
+  for (let index = 0; index < 3; index++) {
+    ui.event('action', { capability: 'minecraft.act', args: { op: 'mc.place', args_json: '{}', progress: { done: index, total: Math.max(1, index), unit: 'steps', phase: 'acting' } } }, index + 2);
+    assert.equal(ui.node('mission-phase').textContent, 'acting');
+    assert.equal(ui.node('mission-progress').value, index);
+  }
+  ui.event('action', { capability: 'product.thought', args: { text: 'Inspecting the wall', progress: { done: 3, total: 3, unit: 'steps', phase: 'planning' } } }, 5);
+  assert.equal(ui.node('mission-phase').textContent, 'planning');
+  assert.equal(ui.node('mission-progress').value, 3);
+  assert.equal(ui.node('mission-thought').textContent, 'Inspecting the wall');
+  ui.node('filter-ops').handlers.click();
+  ui.node('filter-ops').handlers.click();
+  assert.ok(ui.node('chat-feed').children.every(row => !row.textContent.includes('report #')));
+});
+
+for (const type of ['action', 'build-plan']) {
+  test(`${type} multi-action progress stays out of Conversation but updates Working On`, () => {
+    const ui = browser({ dom: true });
+    const report = (args, seq) => {
+      ui.event(type, { capability: 'product.report', args: { mission: 'mission-1', intent: 'Build tower', ...args } }, seq);
+      // Action ingestion precedes the next scheduled feed paint; explicitly repaint.
+      ui.node('filter-ops').handlers.click();
+      ui.node('filter-ops').handlers.click();
+    };
+    report({ status: 'planning', intent_status: 'working', progress: { phase: 'planning' } }, 1);
+    report({ status: 'working', intent_status: 'working', progress: { phase: 'acting' } }, 2);
+    report({ status: 'working', intent_status: 'working', progress: { phase: 'acting' } }, 3);
+    report({ status: 'planning', intent_status: 'working', progress: { phase: 'planning' } }, 4);
+    assert.equal(ui.node('chat-feed').children.filter(row => row.attributes?.['data-tone']).length, 0);
+    assert.match(ui.node('mission-phase').textContent, /planning/);
+    // Older daemon reports have no intent_status, but must not flood history either.
+    report({ status: 'working' }, 5);
+    report({ status: 'planning' }, 6);
+    assert.equal(ui.node('chat-feed').children.filter(row => row.attributes?.['data-tone']).length, 0);
+    for (const [index, status] of ['needs_help', 'snag', 'done', 'cancelled', 'failed', 'bounded', 'refused'].entries()) {
+      report({ status }, 7 + index);
+      assert.equal(ui.node('chat-feed').children.length, index + 1, `${status} must remain visible`);
+    }
+    assert.equal(ui.requests.length, 0);
+  });
+}
+
 test('served UI paints bounded spatial cubes, rotates and zooms without commands', () => {
   const ui = browser(), canvas = ui.node('build-canvas');
   const voxels = Array.from({ length: 4100 }, (_, index) => ({ x: index % 16, y: Math.floor(index / 256), z: Math.floor(index / 16) % 16, state: 'planned' }));
@@ -409,24 +453,38 @@ test('settings loads only on explicit tab selection, renders presets and saves/r
   assert.equal(ui.requests[0][0], '/api/settings');
   assert.equal(ui.node('panel-settings').hidden, false);
   assert.match(ui.node('settings-providers').textContent, /openai: available.*deepgram: unavailable/);
-  assert.match(ui.node('setting-planner-model-badge').textContent, /Default.*Active: planner-default/);
-  assert.match(ui.node('setting-realtime-stt-model-badge').textContent, /Override.*realtime-custom/);
+  assert.equal(ui.node('setting-planner-model-badge').textContent, 'Default');
+  assert.match(ui.node('setting-planner-model-badge').title, /Active: planner-default/);
+  assert.equal(ui.node('setting-realtime-stt-model-badge').textContent, 'Override');
+  assert.match(ui.node('setting-realtime-stt-model-badge').title, /Active: realtime-custom/);
   assert.equal(ui.node('setting-planner-model').value, '');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
+  // Persisted unknown STT override is synthesized into the select so unrelated saves never wipe it.
+  const rtSelect = ui.node('setting-realtime-stt-model-preset');
+  assert.equal(rtSelect.value, 'realtime-custom');
+  assert.ok(rtSelect.children.some(o => o.value === 'realtime-custom' && /current/.test(o.textContent)));
   const select = ui.node('setting-planner-model-preset');
   assert.equal(select.children.find(option => option.value === 'unavailable').disabled, true);
   select.value = 'planner-default'; select.handlers.change();
   assert.equal(ui.node('setting-planner-model').value, 'planner-default');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
   select.value = '__custom__'; select.handlers.change();
+  assert.equal(ui.node('setting-planner-model').hidden, false);
+  // Clearing custom input mid-edit keeps custom mode visible until another preset is chosen.
+  ui.node('setting-planner-model').value = '';
+  ui.node('setting-planner-model').handlers.input();
+  assert.equal(select.value, '__custom__');
+  assert.equal(ui.node('setting-planner-model').hidden, false);
   ui.node('setting-planner-model').value = ' custom-planner ';
   ui.node('setting-planner-model').handlers.input();
   assert.equal(select.value, '__custom__');
-  ui.node('setting-realtime-stt-model').value = '';
-  ui.node('setting-wav-stt-model').value = 'custom-wav';
+  rtSelect.value = '';
+  ui.node('setting-wav-stt-model-preset').value = 'whisper-1';
   await ui.node('settings-form').handlers.submit({ preventDefault() {} });
   assert.equal(ui.requests[1][1].method, 'POST');
   assert.equal(ui.requests[1][1].headers['content-type'], 'application/json');
   assert.deepEqual(JSON.parse(ui.requests[1][1].body), {
-    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'custom-wav'
+    planner_model: 'custom-planner', realtime_stt_model: null, wav_stt_model: 'whisper-1'
   });
   assert.equal(ui.node('settings-status').textContent, 'Settings saved');
   await ui.node('settings-reset').handlers.click();
@@ -436,6 +494,37 @@ test('settings loads only on explicit tab selection, renders presets and saves/r
   assert.equal(ui.node('settings-status').textContent, 'Defaults restored');
   await ui.node('tab-build').handlers.click(); await ui.node('tab-settings').handlers.click();
   assert.equal(ui.requests.length, 3, 'cached settings never add startup or repeated fetches');
+});
+
+test('settings groups OpenAI and OpenRouter planner presets and formats daemon provider pills', async () => {
+  const envelope = {
+    ok: true,
+    active: { planner_model: 'gpt-6.3-astra', realtime_stt_model: 'gpt-4o-transcribe', wav_stt_model: 'whisper-1' },
+    defaults: { planner_model: 'gpt-5.4', realtime_stt_model: 'gpt-4o-transcribe', wav_stt_model: 'whisper-1' },
+    overrides: { planner_model: 'gpt-6.3-astra', realtime_stt_model: null, wav_stt_model: null },
+    providers: {
+      custom_endpoint: false, has_any_key: true,
+      openai_configured: true, openrouter_configured: false,
+      realtime_stt_configured: true, wav_stt_configured: true
+    },
+    presets: {
+      planner_model: [
+        { id: 'gpt-6.3-astra', available: true },
+        { id: 'gpt-5.4', available: true },
+        { id: 'openai/gpt-6.3-astra', available: false },
+      ],
+      realtime_stt_model: [{ id: 'gpt-4o-transcribe', available: true }],
+      wav_stt_model: [{ id: 'whisper-1', available: true }],
+    }
+  };
+  const ui = browser({ dom: true, response: async () => ({ ok: true, status: 200, text: async () => JSON.stringify(envelope) }) });
+  await ui.node('tab-settings').handlers.click();
+  const providerChips = ui.node('settings-providers').children.map(c => c.textContent);
+  assert.deepEqual(providerChips, ['OpenAI', 'OpenRouter', 'Realtime STT', 'Recorded STT']);
+  const groups = ui.node('setting-planner-model-preset').children.filter(c => c.label);
+  assert.deepEqual(groups.map(g => g.label), ['OpenAI', 'OpenRouter']);
+  assert.equal(ui.node('setting-planner-model-preset').value, 'gpt-6.3-astra');
+  assert.equal(ui.node('setting-planner-model').hidden, true);
 });
 
 for (const text of ['', 'Not Found', '<html>Not Found</html>']) {
