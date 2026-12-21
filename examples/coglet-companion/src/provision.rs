@@ -319,7 +319,8 @@ mod tests {
         assert_eq!(initialize(&root).unwrap()["state"], "initialized");
         let mut companion = Companion::open(&root).unwrap();
         let (schema_version, schema_hash) = companion.db.schema_pin().unwrap();
-        let code_hash = digest(&companion.deployment.code);
+        let wasm = hex::decode(&companion.deployment.code["/code/bin/step.wasm"]).unwrap();
+        let code_hash = digest(&wasm);
         let admission = Admission {
             pins: Pins {
                 code_hash: code_hash.clone(),
