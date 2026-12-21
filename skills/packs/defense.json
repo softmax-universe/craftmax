@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/grid_light_area",
+        "description": "Place lights on a regular grid across an area to prevent hostile spawns.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 32
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 32
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:7b844efa33f194d80bd06451379b13cf1a4132569791e90b1c0c54f228eba571"
+      },
+      "source_file": "defense/grid_light_area.js",
+      "required_ops": [
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/light_tunnel",
+        "description": "Place torches on the right-hand wall at regular intervals through a tunnel.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:fc8bc917892620ad3f0618cf2203ea6cd9ac0c798bcaa00a34f576bce1161f1e"
+      },
+      "source_file": "defense/light_tunnel.js",
+      "required_ops": [
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/light_roof",
+        "description": "Sweep a roof and place lights across its surface to prevent mob spawns.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 32
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 32
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c6fdf4a0264255e6eae897478e288ab87179a0286afd8fb183b35f0d09eb14ff"
+      },
+      "source_file": "defense/light_roof.js",
+      "required_ops": [
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_moat",
+        "description": "Dig a two-deep perimeter moat and build a single bridge crossing.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 24
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 24
+            },
+            "bridge_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b722dbdb8aea74baff81cc37c83822a25631148e8443cc54940d8a1830861490"
+      },
+      "source_file": "defense/build_moat.js",
+      "required_ops": [
+        "mc.clear_area",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_perimeter_wall",
+        "description": "Build a three-block-high defensive wall around a base boundary.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 24
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 24
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:ca32b820bfb5f9c262799bf81353b0f0f2b6b8e064fb76f5364496d1f0c36900"
+      },
+      "source_file": "defense/build_perimeter_wall.js",
+      "required_ops": [
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_bunker",
+        "description": "Build a compact reinforced emergency shelter with a chest.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c9ff7f3d55869a95b230f3a590ee11bd2d1910a0fa56114abcfed22a0c373056"
+      },
+      "source_file": "defense/build_bunker.js",
+      "required_ops": [
+        "mc.fill_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_watchtower",
+        "description": "Build an elevated lookout tower with a signal campfire.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5b2d09e00965e68eb153a24c38b6653f4c25f705505f22c4d54f94ec8d8502e4"
+      },
+      "source_file": "defense/build_watchtower.js",
+      "required_ops": [
+        "mc.fill_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/clear_cobwebs",
+        "description": "Clear cobwebs from a dungeon area and place a light.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b4836f338ed89607e7646ba93d5a7890eaeb84371d13481ba1053ebeb22e05ac"
+      },
+      "source_file": "defense/clear_cobwebs.js",
+      "required_ops": [
+        "mc.clear_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_iron_golem",
+        "description": "Place an iron golem T and carved pumpkin to summon a base guard.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:347c3cca0862af33223c2ddddec2ed48c31d6a759a8543cae3728422dbdfdd4d"
+      },
+      "source_file": "defense/build_iron_golem.js",
+      "required_ops": [
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "defense/build_snow_golem_turret",
+        "description": "Build a fenced roofed turret and summon a snow golem inside.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:86984d54dcbb3f34c58a0b1607b98b25800071024aebabbb4a637f7299b66409"
+      },
+      "source_file": "defense/build_snow_golem_turret.js",
+      "required_ops": [
+        "mc.fill_area",
+        "mc.place"
+      ]
+    }
+  ]
+}
