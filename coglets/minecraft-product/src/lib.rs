@@ -32,7 +32,6 @@ pub const PLANNER: &str = "hub:ddddddddddddddddddddddddddddddddddddddddddddddddd
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 mod factory; mod geometry;
 use geometry::{AXES, integer, resource};
-mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
 const MAX_ROUNDS: u64 = 64;
@@ -54,10 +53,12 @@ struct State {
     active: Option<Job>,
     #[serde(default)]
     surprises: Vec<String>,
-    #[serde(default)]
-    learned: Vec<learned::Recipe>,
-    #[serde(default)]
-    factory_trial: Option<(String, Option<learned::Recipe>)>,
+    /// Legacy skill state retained only so existing product.wal checkpoints deserialize.
+    #[serde(default, skip_serializing)]
+    learned: Vec<Value>,
+    /// Legacy factory trial retained only so existing product.wal checkpoints deserialize.
+    #[serde(default, skip_serializing)]
+    factory_trial: Option<Value>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -277,7 +278,6 @@ fn request<H: Host>(
     s: &State,
 ) -> Result<(), HostError> {
     let observation = &s.observation;
-    let learned = &s.learned;
     let surprises = &s.surprises;
     let goals = &s.goals;
     let stack = &s.goal_stack;
@@ -301,11 +301,6 @@ fn request<H: Host>(
             Some("build_plan") => ["mc.place", "mc.fill_area", "mc.blueprint", "mc.dig"].iter().any(|op| job.supports(op)),
             _ => skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)),
         });
-    for recipe in learned {
-        if let Some(entry) = recipe.catalog(job) {
-            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(entry);
-        }
-    }
     let body = receipts::body_observation(observation);
     let prompt = json!({
         "instruction": concat!(
@@ -404,7 +399,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" | "factory.check" | "factory.rollback" | "factory.commit"
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel"
             | "fast_policy.install" | "fast_policy.rollback" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
@@ -419,48 +414,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     }
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
-        "host.bootstrap" => { ctx.write_file("/data/factory-install.json", b"")?; }
-        "factory.check" => {}
-        "factory.commit" => { s.factory_trial = None; }
-        "factory.rollback" => {
-            if s.active.is_some() {
-                return Err(HostError::Conflict);
-            }
-            s.factory_trial = None;
-            let id = text(e, "recipe_id")?;
-            s.learned.retain(|r| r.id != id);
-            let previous = text(e, "previous_json")?;
-            if !previous.is_empty() {
-                let recipe: learned::Recipe = serde_json::from_str(previous).map_err(|_| bad())?;
-                recipe.validate()?;
-                if recipe.id != id {
-                    return Err(bad());
-                }
-                s.learned.push(recipe);
-            }
-            ctx.write_file("/data/factory-install.json", previous.as_bytes())?;
-        }
+        "host.bootstrap" => {}
         "fast_policy.install" | "fast_policy.rollback" => {
             if s.active.is_some() { return Err(HostError::Conflict); }
             s.fast_policy.control(e)?;
-        }
-        "factory.patch" => {
-            if s.active.is_some() {
-                return Err(HostError::Conflict);
-            }
-            let recipe: learned::Recipe =
-                serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
-            recipe.validate()?;
-            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
-            if e.payload.get("trial").and_then(Cbor::as_bool) == Some(true) {
-                s.factory_trial = Some((recipe.id.clone(), s.learned.iter().find(|r| r.id == recipe.id).cloned()));
-            }
-            s.learned.retain(|r| r.id != recipe.id);
-            if s.learned.len() >= 32 {
-                return Err(HostError::ResourceExhausted);
-            }
-            s.learned.push(recipe);
-            ctx.write_file("/data/factory-install.json", text(e, "recipe_json")?.as_bytes())?;
         }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
@@ -483,12 +440,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         }
         "host.cancel" => {
             goal_stack::clear(s, true);
-            if let Some((id, previous)) = s.factory_trial.take() {
-                s.learned.retain(|r| r.id != id);
-                let bytes = previous.as_ref().map(serde_json::to_vec).transpose().map_err(|_| bad())?.unwrap_or_default();
-                if let Some(recipe) = previous { s.learned.push(recipe); }
-                ctx.write_file("/data/factory-install.json", &bytes)?;
-            }
             s.observation = None;
             s.surprises.clear();
             if let Some(job) = s.active.as_ref().or(s.settled.as_ref()) { goal_memory::mark_cancelled(&mut s.goals, &job.correlation); }
@@ -503,7 +454,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
         }
         "user.request" => {
-            if s.factory_trial.is_some() { return Err(HostError::Conflict); }
             let intent = text(e, "intent")?;
             if !bounded(intent, 4096) {
                 return Err(bad());
@@ -694,7 +644,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned, &s.builds, !s.goal_stack.is_empty());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.builds, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {

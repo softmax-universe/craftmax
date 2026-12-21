@@ -48,7 +48,7 @@ test('manifest structure, sha256 digests, and minecraft-product Recipe invariant
     assert.deepEqual(
       Object.keys(r).sort(),
       ['description', 'digest', 'id', 'kind', 'params_schema', 'target'],
-      `Recipe for ${r.id} must match learned.rs #[serde(deny_unknown_fields)]`
+      `Recipe for ${r.id} must match the installed skill schema`
     );
     assert.match(r.id, PATH_ID);
     assert.equal(entry.source_file, `${r.id}.js`);
