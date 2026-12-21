@@ -65,11 +65,16 @@ async function run(ctx, params) {
     if (!chest) return result('no_chest_visible');
     const { x, y, z } = chest;
     await act('mc.goto', { x, y, z, r: 3 });
-    const count = Math.min(surplus, (await stock()) - reserve);
-    if (count <= 0) return result('stock_changed');
-    const moved = await act('mc.store', { x, y, z, item, count });
-    if (moved.item !== item || !valid(moved.count, 1, count)) return result('invalid_store_receipt');
-    stored = moved.count;
+    let remaining = Math.min(surplus, (await stock()) - reserve);
+    if (remaining <= 0) return result('stock_changed');
+    while (remaining > 0) {
+      const batchCount = Math.min(64, remaining);
+      const moved = await act('mc.store', { x, y, z, item, count: batchCount });
+      if (moved.item !== item || !valid(moved.count, 1, batchCount)) return result('invalid_store_receipt');
+      stored += moved.count;
+      remaining -= moved.count;
+      if (moved.count < batchCount) break;
+    }
     return result(stored === surplus ? null : 'partial_store');
   } catch (error) {
     return result(ctx.signal.aborted ? 'cancelled' : error.message || 'unsupported');

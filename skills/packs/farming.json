@@ -315,7 +315,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:77a5ae397ad3fd47751d499d2d0f24b2283f4182e794996abca92cb7cf058dcc"
+        "digest": "sha256:21c388e894d4d813b3c2ddfd20537bf6ca47fae82fcc65eb896e5d1224987a59"
       },
       "source_file": "farming/harvest_and_replant.js",
       "required_ops": [
@@ -367,20 +367,6 @@
               "minimum": -29999998,
               "maximum": 29999998
             }
-          },
-          "dependentRequired": {
-            "gate_x": [
-              "gate_y",
-              "gate_z"
-            ],
-            "gate_y": [
-              "gate_x",
-              "gate_z"
-            ],
-            "gate_z": [
-              "gate_x",
-              "gate_y"
-            ]
           }
         },
         "target": "js-sandbox-v1",
