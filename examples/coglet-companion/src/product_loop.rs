@@ -50,7 +50,7 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(
+pub(crate) fn model(
     root: &Path,
     request: &Value,
     t: &Shared,
@@ -58,6 +58,7 @@ fn model(
     planner_model: String,
 ) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
+    let check = || current(t, paused, request.get("factory_action").unwrap_or(request), request.get("factory_action").is_none());
     // Runtime settings override only the Slow planner; Fast never inherits it.
     let explicit_model = if fast {
         model_route::explicit(true, nonempty_env)
@@ -123,12 +124,7 @@ fn model(
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            if fast {
-                "minecraft-concierge"
-            } else {
-                "minecraft-planner"
-            }
-            .into(),
+            request["model"].as_str().ok_or("model route absent")?.to_owned(),
             Route {
                 provider: "configured".into(),
                 ceiling,
@@ -145,10 +141,10 @@ fn model(
     )?;
     let mut text = None;
     gateway.dispatch_next_checked(
-        |_| current(t, paused, request, true),
+        |_| check(),
         |call| {
             let completion =
-                provider.complete_scoped(call, &mut || current(t, paused, request, true))?;
+                provider.complete_scoped(call, &mut || check())?;
             text = completion.reply["output"]["text"]
                 .as_str()
                 .map(str::to_owned);
@@ -343,6 +339,7 @@ pub(crate) async fn pump(
                     ))
                 });
             }
+            let factory_root = root.clone();
             let (action, t, p, f, api) = (
                 action.clone(),
                 telemetry.clone(),
@@ -364,6 +361,12 @@ pub(crate) async fn pump(
                     .ok()
                     .map(|t| t.binding["body"].clone())
                     .unwrap_or(Value::Null);
+                if action["capability"] == "factory.request" || op == "factory.request" {
+                    let outcome = crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root).await;
+                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    return;
+                }
                 if matches!(op, "skill.search" | "skill.read") {
                     let ops = t.lock().ok().map(|t|t.product["active"]["advertised_ops"].clone()).unwrap_or(Value::Null);
                     let result = {

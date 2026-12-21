@@ -30,6 +30,7 @@ mod product_loop;
 mod skill_memory;
 mod skills;
 mod skill_runner;
+mod skill_factory;
 mod provision;
 mod rcon;
 mod telemetry;

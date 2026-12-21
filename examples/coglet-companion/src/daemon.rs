@@ -77,6 +77,10 @@ enum Command {
         turn: String,
     },
     #[serde(skip)]
+    SkillInstall { skill: crate::skills::Skill, code: String },
+    #[serde(skip)]
+    FactoryStep { request: Value, reply: bool },
+    #[serde(skip)]
     Health,
     CreativeRestore {
         turn: String,
@@ -122,6 +126,13 @@ pub(crate) struct Api {
     face: face::Face,
 }
 impl Api {
+    pub(crate) async fn factory_step(&self, request: Value, reply: bool) -> Result<Value> {
+        self.submit(Command::FactoryStep { request, reply }).await
+    }
+    pub(crate) async fn install_skill(&self, skill: crate::skills::Skill, code: String) -> Result<Value> {
+        self.submit(Command::SkillInstall { skill, code }).await
+    }
+
     pub(crate) async fn product_event(
         &self,
         source: &str,
@@ -481,6 +492,26 @@ impl Owner {
             _ => (),
         }
         match command {
+            Command::FactoryStep { request, reply } => {
+                // Recoverable Factory errors must not consume Companion.
+                self.embedding.companion.as_mut().ok_or("not booted")?.capability(request, reply)
+            }
+            Command::SkillInstall { skill, code } => {
+                // Owner serialization covers revision preflight, blobs, guest commit,
+                // and projection refresh. Blobs alone never constitute admission.
+                let root = self.embedding.root.join("guests");
+                let owner = self.embedding.companion.as_mut().ok_or("not booted")?;
+                let index = owner.guest_host.skills_index(&root)?;
+                let payload = crate::skill_memory::preflight(&index, crate::skill_memory::record(&skill)?)?;
+                self.skills.lock().map_err(|_| "skills poisoned")?.admit_blobs(&skill, code.as_bytes())?;
+                let seq = self.seq.checked_add(1).ok_or("sequence overflow")?;
+                self.seq = seq;
+                owner.guest_host.event(&root, "skills", json!({"source":crate::guests::USER,"seq":seq,
+                    "logical_time":seq,"kind":"memory.command","correlation_id":&coglet_runtime::digest(skill.id().as_bytes())[..32],"payload":payload}))?;
+                let index = owner.guest_host.skills_index(&root)?;
+                self.skills.lock().map_err(|_| "skills poisoned")?.refresh(&index)?;
+                Ok(json!({"source":"factory","result":{"status":"done","evidence":{"installed_skill_id":skill.id()}}}))
+            }
             Command::ProductEvent {
                 source,
                 kind,

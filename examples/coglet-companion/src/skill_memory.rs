@@ -39,6 +39,24 @@ pub(super) fn preflight(index: &Index, payload: Value) -> Result<Value> {
     Ok(json!({"version":1,"command":{"op":"write","record":record,"expected_revision":expected_revision}}))
 }
 
+pub(super) fn record(skill: &crate::skills::Skill) -> Result<Value> {
+    let id = skill.id();
+    let name = id.strip_prefix("factory/").ok_or("factory skill id required")?;
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+        return Err("invalid factory skill name".into());
+    }
+    let prefix = format!("factory {name} | ");
+    let suffix = format!(" | digest={}",skill.digest());
+    let available = 384usize.checked_sub(prefix.len() + suffix.len()).ok_or("skill name too long")?;
+    let description = skill.recipe["description"].as_str().unwrap_or("");
+    let mut end = available.min(description.len());
+    while !description.is_char_boundary(end) { end -= 1; }
+    Ok(json!({"version":1,"command":{"op":"write","expected_revision":null,"record":{
+        "id":id,"text":format!("{prefix}{}{suffix}",&description[..end]),"revision":1,
+        "provenance":{"origin":"local","source_id":"factory","source_generation":1,"owner_principal":"owner","scope":"skills"}
+    }}}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
