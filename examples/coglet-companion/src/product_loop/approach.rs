@@ -212,7 +212,7 @@ fn is_self_overlap_occupied(
         && pos.is_some_and(|p| overlaps_cell(p, args))
 }
 
-pub(super) async fn call_with_approach(
+pub(crate) async fn call_with_approach(
     fabric: &Fabric,
     op: &str,
     body: &Value,

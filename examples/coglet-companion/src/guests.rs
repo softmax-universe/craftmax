@@ -9,7 +9,7 @@ pub(super) const WORLD: &str =
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-const NAMES: [&str; 6] = ["fast", "slow", "face", "memory", "coworld", "product"];
+const NAMES: [&str; 7] = ["fast", "slow", "face", "memory", "skills", "coworld", "product"];
 pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
         "product" => (
@@ -32,7 +32,7 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
             include_bytes!("../.build/coworld.wasm"),
             include_str!("../.source/coglet/coglets/memory/manifest.json"),
         ),
-        "memory" => (
+        "memory" | "skills" => (
             include_bytes!("../.build/memory.wasm"),
             include_str!("../.source/coglet/coglets/memory/manifest.json"),
         ),
@@ -109,7 +109,7 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     if name == "coworld" {
         put("/code/memory/coworld.json", json!({"coworld":"craftmax"}))?;
     }
-    if name == "memory" {
+    if matches!(name, "memory" | "skills") {
         files.insert(
             "/code/memory/seed.json".into(),
             hex::encode(br#"{"version":1,"records":[]}"#),
@@ -295,14 +295,14 @@ pub fn initialize(root: &Path) -> Result<()> {
     let mut inbox = crate::inbox::Host::new()?;
     let mut host = Host::default();
     for name in NAMES {
-        if matches!(name, "face" | "memory" | "coworld") {
+        if matches!(name, "face" | "memory" | "skills" | "coworld") {
             inbox.provision(&root, name, true)?;
             let (kind, payload) = if name == "coworld" {
                 (
                     "memory.command",
                     json!({"method":"memory.query","coworld":"craftmax","query":{"kind":"safety"}}),
                 )
-            } else if name == "memory" {
+            } else if matches!(name, "memory" | "skills") {
                 (
                     "memory.command",
                     json!({"version":1,"command":{"op":"query","text":"bootstrap","limit":1}}),

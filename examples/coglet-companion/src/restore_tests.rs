@@ -196,6 +196,8 @@ async fn exercise(cancel: &str) {
     }
     let (tx, mut rx) = crate::mailbox::channel();
     let api = Api {
+        skills: std::sync::Arc::new(std::sync::Mutex::new(crate::skills::Store::open().unwrap())),
+        skill_cancel: tokio::sync::watch::channel(0).0,
         face: Default::default(),
         settings: crate::daemon::settings::SettingsStore::open(root.path()),
         telemetry,

@@ -215,6 +215,7 @@ impl Host {
         })
     }
     pub fn provision(&mut self, root: &Path, name: &str, fresh: bool) -> Result<()> {
+        let fresh = fresh || (name == "skills" && !root.join("skills-receiver").exists());
         let unix = (self.clock)().ok_or("trusted time absent")?;
         if self.receivers.get(name).is_some_and(|r| unix < r.renew_at) {
             return Ok(());
@@ -394,6 +395,24 @@ impl Host {
         );
         Ok(())
     }
+    pub fn skills_index(&mut self, root: &Path) -> Result<coglet_memory::index::Index> {
+        self.provision(root, "skills", false)?;
+        let receiver = self.receivers.get("skills").ok_or("skills receiver missing")?;
+        let service = receiver.handler.share_service(&receiver.target).ok_or("skills service absent")?;
+        let locked = service.lock().map_err(|_| "skills service poisoned")?;
+        // Only committed output is authoritative. Never derive admission state
+        // from pending input, candidates, or a host projection.
+        for record in locked.records().iter().rev() {
+            if record["status"] != "committed" { continue; }
+            if let Some(encoded) = record["output_files"]["/data/memory-state.json"].as_str() {
+                let bytes = hex::decode(encoded).map_err(|e| e.to_string())?;
+                let state: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+                return coglet_memory::index::Index::decode(state["index"].as_str().ok_or("skills index absent")?.as_bytes())
+                    .map_err(|e| format!("skills index invalid: {e:?}"));
+            }
+        }
+        coglet_memory::index::Index::build(1, vec![]).map_err(|e| format!("empty skills index: {e:?}"))
+    }
     pub fn event(&mut self, root: &Path, name: &str, event: Value) -> Result<Value> {
         self.provision(root, name, false)?;
         let receiver = self.receivers.get_mut(name).ok_or("receiver missing")?;
@@ -522,7 +541,7 @@ mod tests {
         use std::sync::atomic::{AtomicU64, Ordering};
         let clock = Arc::new(AtomicU64::new(now().unwrap()));
         let root = tempfile::tempdir().unwrap();
-        for name in ["face", "memory", "coworld"] {
+        for name in ["face", "memory", "skills", "coworld"] {
             let mut host = Host::new().unwrap();
             let c = clock.clone();
             host.clock = Arc::new(move || Some(c.load(Ordering::SeqCst)));

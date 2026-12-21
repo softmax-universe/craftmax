@@ -27,6 +27,9 @@ mod mailbox;
 mod normalize;
 mod observation;
 mod product_loop;
+mod skill_memory;
+mod skills;
+mod skill_runner;
 mod provision;
 mod rcon;
 mod telemetry;
@@ -105,8 +108,10 @@ impl Companion {
         runtime.verify_database_application(&db, &deployment.manifest, &deployment.code)?;
         verify_complete_history(&runtime, &db)?;
         db.check_factory_ticket_source(&config.source)?;
+        let mut guest_host = inbox::Host::new()?;
+        guest_host.provision(&root.join("guests"), "skills", false)?;
         Ok(Self {
-            guest_host: inbox::Host::new()?,
+            guest_host,
             event_host: guests::Host::default(),
             runtime,
             db,
@@ -304,14 +309,29 @@ impl Embedding {
                 guest,
                 event,
             } => {
+                // Skills admission is recoverable and must precede the fatal
+                // native-event boundary, while holding the same owner lock.
+                let event = if guest == "skills" {
+                    if event["kind"] != "memory.command"
+                        || event["source"] != guests::USER
+                        || event["payload"]["command"]["op"] != "write"
+                    {
+                        return Err("skills inbox admits only bound writes; queries are host-local".into());
+                    }
+                    let owner = self.companion.as_mut().ok_or("not booted")?;
+                    let index = owner.guest_host.skills_index(&self.root.join("guests"))?;
+                    let mut event = event;
+                    event["payload"] = skill_memory::preflight(&index, event["payload"].clone())?;
+                    event
+                } else { event };
                 let owner = self.companion.as_mut().ok_or("not booted")?;
                 // Keep validation inside the result boundary: an invalid inbox
                 // kind/source must drop the owner just like a native step error.
                 let result = (|| {
-                    if matches!(guest.as_str(), "face" | "memory" | "coworld") {
+                    if matches!(guest.as_str(), "face" | "memory" | "skills" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
                             ("face", Some("face.say" | "face.presence" | "face.human_turn"))
-                            | ("memory" | "coworld", Some("memory.command")) => guests::USER,
+                            | ("memory" | "skills" | "coworld", Some("memory.command")) => guests::USER,
                             _ => return Err("unbound guest inbox kind".into()),
                         };
                         if event["source"] != expected {

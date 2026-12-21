@@ -882,6 +882,7 @@ dependencies = [
  "coglet-guest-rust",
  "coglet-hub",
  "coglet-llm",
+ "coglet-memory",
  "coglet-proto",
  "coglet-runtime",
  "coglet-types",

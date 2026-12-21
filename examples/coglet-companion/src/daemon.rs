@@ -106,6 +106,8 @@ struct Work {
 #[derive(Clone)]
 pub(crate) struct Api {
     pub(crate) settings: settings::SettingsStore,
+    pub(crate) skills: std::sync::Arc<std::sync::Mutex<crate::skills::Store>>,
+    pub(crate) skill_cancel: tokio::sync::watch::Sender<u64>,
     pub(super) telemetry: crate::telemetry::Shared,
     tx: crate::mailbox::OwnerTx<Work>,
     pub(super) events: broadcast::Sender<Value>,
@@ -173,6 +175,9 @@ impl Api {
     }
 
     pub(super) async fn submit(&self, command: Command) -> Result<Value> {
+        if matches!(&command, Command::Pause { .. } | Command::Stop { .. }) {
+            self.skill_cancel.send_modify(|generation| *generation = generation.wrapping_add(1));
+        }
         let (reply, rx) = oneshot::channel();
         let is_control = matches!(
             &command,
@@ -355,6 +360,7 @@ struct Owner {
     admission: std::sync::Arc<std::sync::atomic::AtomicBool>,
     telemetry: crate::telemetry::Shared,
     obs_sync: obs_sync::Tracker,
+    skills: std::sync::Arc<std::sync::Mutex<crate::skills::Store>>,
 }
 impl Owner {
     fn reopen_if_latched(&mut self) -> Result<()> {
@@ -612,6 +618,12 @@ impl Owner {
                     payload["timing"] = metadata["timing"].clone();
                 }
                 if matches!(kind, "user.request" | "user.steer") {
+                    let index = self.embedding.companion.as_mut().ok_or("not booted")?
+                        .guest_host.skills_index(&self.embedding.root.join("guests"))?;
+                    let mut skills = self.skills.lock().map_err(|_| "skills poisoned")?;
+                    skills.refresh(&index)?;
+                    payload["memory_context_json"] = json!(skills.summary());
+                    drop(skills);
                     let mut t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
                     if let Some(fence) = &fence {
                         if self.admission.load(std::sync::atomic::Ordering::SeqCst)
@@ -658,7 +670,7 @@ impl Owner {
                         && t.product["active"]["flight"]["op"]
                             .as_str()
                             .is_some_and(|op| {
-                                !matches!(op, "mc.query" | "mc.stop" | "factory.request")
+                                !matches!(op, "mc.query" | "mc.stop" | "factory.request" | "skill.search" | "skill.read")
                             })
                     {
                         payload["admission_reply"] = json!("On it now.");
@@ -816,6 +828,9 @@ pub fn run(args: &[OsString]) -> Result<()> {
         return Err("daemon binds loopback only".into());
     }
     let telemetry = crate::telemetry::Telemetry::open(&root)?;
+    let skills = std::sync::Arc::new(std::sync::Mutex::new(crate::skills::Store::open()?));
+    let owner_skills = skills.clone();
+    let (skill_cancel, _) = tokio::sync::watch::channel(0u64);
     let pump_root = root.clone();
     let owner_telemetry = telemetry.clone();
     let (effects_tx, effects_rx) = mpsc::unbounded_channel();
@@ -864,6 +879,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 admission,
                 telemetry: owner_telemetry.clone(),
                 obs_sync: Default::default(),
+                skills: owner_skills,
             };
             loop {
                 for result in owner.flight.fire_timers() {
@@ -933,7 +949,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         let actual=listener.local_addr().map_err(|e| e.to_string())?;
         let (face,face_host)=face::start(&pump_root,&telemetry,&events,rcon.clone()).await?;
         let face_pairing=telemetry.lock().map(|t|t.face_pairing.clone()).unwrap_or_default();
-        let api=Api { face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
+        let api=Api { skills, skill_cancel, face, settings: settings::SettingsStore::open(&pump_root), tx, events:events.clone(), fabric:fabric.clone(), rcon, last_hud_partial: Default::default(), authority:actual.to_string(), paused:paused.clone(), control:Default::default(), telemetry:telemetry.clone() };
         face::sync_hud(&api);
         if let Some((host,inbound))=face_host { face::spawn(api.clone(),host,inbound); }
         face::spawn_domain(api.clone());
