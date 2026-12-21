@@ -1,6 +1,6 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
   const dirMap = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
   const dir = dirMap[p.dir] ? p.dir : 'north';
   const [dx, dz] = dirMap[dir];
@@ -21,7 +21,8 @@ async function run(ctx, params) {
     const end = Math.min(len, offset + step - 1);
     const standX = sx + dx * Math.max(0, offset - 1);
     const standZ = sz + dz * Math.max(0, offset - 1);
-    await ctx.act('mc.goto', { x: standX, y: sy, z: standZ, r: 2 });
+    const mv = await ctx.act('mc.goto', { x: standX, y: sy, z: standZ, r: 2 });
+    if (failed(mv)) return { ok: false, reason: mv?.code || 'tunnel_approach_failed', dug, receipt: mv };
     if (ctx.signal.aborted) return { ok: false, cancelled: true, dug };
     const ax = sx + dx * offset - px * half;
     const az = sz + dz * offset - pz * half;

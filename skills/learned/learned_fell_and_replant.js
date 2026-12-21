@@ -1,6 +1,6 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
   const maxLogs = Math.max(1, Math.min(32, Math.trunc(Number(p.max_logs ?? 16))));
   const replant = p.replant !== false;
   const saplingFor = {
@@ -22,9 +22,11 @@ async function run(ctx, params) {
   let felled = 0;
   for (const log of logs.slice(0, maxLogs)) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, felled };
-    await ctx.act('mc.goto', { x: log.x, y: log.y, z: log.z, r: 3 });
+    const mv = await ctx.act('mc.goto', { x: log.x, y: log.y, z: log.z, r: 3 });
+    if (failed(mv)) return { ok: felled > 0, reason: mv?.code || 'approach_log_failed', felled };
     const d = await ctx.act('mc.dig', { x: log.x, y: log.y, z: log.z, expectedBlock: log.name });
-    if (!failed(d)) felled++;
+    if (failed(d)) return { ok: felled > 0, reason: d?.code || 'dig_log_failed', felled };
+    felled++;
   }
   let replanted = false;
   if (replant && felled > 0 && !ctx.signal.aborted) {

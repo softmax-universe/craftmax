@@ -39,7 +39,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:665a1f3aab905fe6cfe6616e2fe671046f6684ee2b153f50bf53fb55791c4235"
+        "digest": "sha256:38f357cf4bdaa455592723b10a7c111a7167566f767e8bc6b5ce13b8163c8a5c"
       },
       "source_file": "learned_dig_pit.js",
       "category": "excavation",
@@ -100,7 +100,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:976e0ffeb75e7c60e3d16978fb1083e324d0f3bd01dda07c0115ef23977f9081"
+        "digest": "sha256:dcf55bfc09ab67123c33bd600d3c83fec6d471337ef2d58d8d817ae2ed541ab8"
       },
       "source_file": "learned_dig_tunnel.js",
       "category": "excavation",
@@ -152,7 +152,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:b38c88bee200b3424abde9e725ed3a2d2a219879c21827d20385798f9b09a896"
+        "digest": "sha256:80ecb4d5a26fc40e28302520514ed5cb40d4b834b7830619be2ff6b07dcaeaa2"
       },
       "source_file": "learned_dig_staircase.js",
       "category": "excavation",
@@ -167,7 +167,7 @@
       "recipe": {
         "kind": "script",
         "id": "learned_clear_trees",
-        "description": "Clear all visible trees (logs and leaves across vanilla wood species) in a bounded radius and re-verify via nearest_blocks until clear.",
+        "description": "Clear all visible trees (logs and leaves across vanilla wood species) in a bounded radius and re-verify via nearest_blocks without blind zero-progress replays.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -188,7 +188,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:a5783d9c8fe75ae697cc77dbdcdcad0422fae5a831823617780cd85d98c7a6b9"
+        "digest": "sha256:466c0d7a76c16ef01b645e5d189aec37eb106ff8aa631400f886a14e46756818"
       },
       "source_file": "learned_clear_trees.js",
       "category": "excavation",
@@ -220,7 +220,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:a64752faf935d6ecf244f31b71c77a79e922dd31b5f4e72c66fe588ecaf2c967"
+        "digest": "sha256:f6f54307d72039cb25a3db11922755b477ca9e824d3a8875e168da2eca2761b2"
       },
       "source_file": "learned_fell_and_replant.js",
       "category": "excavation",
@@ -252,7 +252,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:32e6784fc177cdf9f475dc1f0075fe57f769b477bdc14508e0f5163eef0cac90"
+        "digest": "sha256:95e772ffb909bbe671076edb1f180dd92f2761fa5ea0eab3c4652bb2e1978e82"
       },
       "source_file": "learned_clear_foliage.js",
       "category": "excavation",
@@ -282,7 +282,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:96cf7ac07fb2ffaf24711e574911a9a71e7777a28467071a45f1ebcea8842862"
+        "digest": "sha256:9d879f5ad0ac90334315288fff3d796bf5fa84b3fba73f1413771ff695d9b822"
       },
       "source_file": "learned_vein_mine.js",
       "category": "excavation",
@@ -297,7 +297,7 @@
       "recipe": {
         "kind": "script",
         "id": "learned_build_road",
-        "description": "Build a surface-following road or path from start (x1,z1) to destination (x2,z2), querying live ground height along each segment and clearing 2-block headroom.",
+        "description": "Build a surface-following road or path from start (x1,z1) to destination (x2,z2), querying live ground height along each segment and laying a raised deck above ground.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -325,7 +325,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:f4b9c5627b670a3dd8275405c98e068b3ed35ee3dbc1fdcc77f927ea714383f0"
+        "digest": "sha256:f1f7f34462df6e2375637d89e77cd180787dacc701fd6e93a98a90ba30ea388a"
       },
       "source_file": "learned_build_road.js",
       "category": "infrastructure",
@@ -374,7 +374,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:16073fb496fbe6e31e7b7223474a9ff31cf243cf240a081205d025f6030a0848"
+        "digest": "sha256:3b7cfcde4d63d9872b0d008cf76083e81858152edb6a3a717f81d184465b1228"
       },
       "source_file": "learned_build_bridge.js",
       "category": "infrastructure",
@@ -414,7 +414,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d1d3d7110bdd1791ef15063b488754a0eec972dda94ce8d2420eadaa017dc171"
+        "digest": "sha256:44f85a29c15f81f8a5de19235eab41516c5a76049d73db63b2a860d14cef37f4"
       },
       "source_file": "learned_pillar_up.js",
       "category": "infrastructure",
@@ -428,7 +428,7 @@
       "recipe": {
         "kind": "script",
         "id": "learned_build_fence_pen",
-        "description": "Build a fenced pen around a live-tracked animal (e.g. cow/sheep) or explicit center by querying fresh entity coordinates first so walls never enclose empty ground.",
+        "description": "Build a fenced pen around a live-tracked animal (e.g. cow/sheep) or explicit center by querying fresh entity coordinates first and leaving an open cell for the gate.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -464,7 +464,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:f5e34b820c246efc3bb67aead8b110eb52ebd8f59c428e3ee39b6bb3b2c8c1bf"
+        "digest": "sha256:0e19aa15684988cec59afec9b1ad509e632da606d4a9da0c0e68af44da50ad12"
       },
       "source_file": "learned_build_fence_pen.js",
       "category": "infrastructure",
@@ -480,7 +480,7 @@
       "recipe": {
         "kind": "script",
         "id": "learned_build_cabin",
-        "description": "Build a guaranteed-hollow walkable cabin with floor, walls, roof, 2-block-tall open doorway, windows, and interior torches.",
+        "description": "Build a guaranteed-hollow walkable cabin starting above confirmed ground with floor, walls, roof, 2-block-tall open doorway, and interior torches.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -521,7 +521,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:1d333ca672ea725861b0837035c17d165eeea4cfd0b3ba83ee404e34dba2a0c9"
+        "digest": "sha256:7c97e50550a4d52a008cd8343ba017201956db892842e1dc57164c6984f89c30"
       },
       "source_file": "learned_build_cabin.js",
       "category": "architecture",
@@ -577,7 +577,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0e8fbbabaae3bf5133a8a56b06606648f0f6f06843f96ecfe8e360d6b6eadfa3"
+        "digest": "sha256:9d6cf7d708f1d034eeee1913c1c881d9b304d0f32c2bcf46a266d60437c8c6c3"
       },
       "source_file": "learned_build_tower.js",
       "category": "architecture",
@@ -628,7 +628,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0e22149d1fd73cb3a71e7c8230b313537928de4b16a31d2cd826816f9f6079df"
+        "digest": "sha256:21b8d6f8f18d15d3ec5de4204e01769461c8f50acb6d7384385b8d0db49f1322"
       },
       "source_file": "learned_build_fireplace.js",
       "category": "architecture",
@@ -669,7 +669,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:c367db3cea86bf27123aaeb1b7dc6871cbc666ae98978a64c600bc529a7c9681"
+        "digest": "sha256:eec0d4159ab99f79770c87e49081fed3424b7b2f9331abd68d505e60e83e56f4"
       },
       "source_file": "learned_furnish_room.js",
       "category": "architecture",
@@ -706,7 +706,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:10de50a8ad679cbcadc5b9d8607d3c974e9fcf86544ad389162c61aaa56e0e31"
+        "digest": "sha256:8df3d2be67e7060dee27ae16ca6c973ccc2e7692b229209ca18839cfeeb0968b"
       },
       "source_file": "learned_seal_liquid.js",
       "category": "survival",
@@ -721,7 +721,7 @@
       "recipe": {
         "kind": "script",
         "id": "learned_unstick",
-        "description": "Recover when wedged or trapped by probing ground and attempting up to 4 short upward and cardinal escape hops, confirming position delta.",
+        "description": "Recover when wedged or trapped by probing ground and attempting up to 5 short upward and cardinal escape hops, confirming done receipts.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -734,7 +734,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:1801decea9d8aff1088dae04795a24d78fe60f0f4f25797bff74567e50cd56e1"
+        "digest": "sha256:e9581633e483fc4ba21bfc1966dd3b5e02c85f3c09f1e3c8c884caa4d68d5bee"
       },
       "source_file": "learned_unstick.js",
       "category": "survival",
@@ -802,7 +802,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:37e94d59764f4a4a35033b6766e1e729611f92ba100c063e2d8de58c5334842f"
+        "digest": "sha256:f36d7ac98d4e8c70c8a7bb9b8609af7ddf3cd4b261f2d975907f3fb65f7facaa"
       },
       "source_file": "learned_haul_items.js",
       "category": "logistics",
@@ -811,7 +811,11 @@
         "mc.take",
         "mc.store"
       ],
-      "source_origin": "loopy:skills/cogent/haul.js;docs/ideas/skill-haul.md"
+      "source_origin": "loopy:skills/cogent/haul.js;docs/ideas/skill-haul.md",
+      "optional_ops": [
+        "mc.take",
+        "mc.store"
+      ]
     },
     {
       "recipe": {
@@ -830,7 +834,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:aa4baf3fe85acdbb322d99494b54647ba66ddccfbb094b01ef1c964e329c27c3"
+        "digest": "sha256:a6af97cbef9efc7d97eae6123c50ea26c2dbe527660bb6ccfb3cb68179267bbc"
       },
       "source_file": "learned_collect_drops.js",
       "category": "logistics",
@@ -839,7 +843,10 @@
         "mc.goto",
         "mc.pickup"
       ],
-      "source_origin": "loopy:recover-dropped-gear.js;docs/ideas/skill-small-jobs.md"
+      "source_origin": "loopy:recover-dropped-gear.js;docs/ideas/skill-small-jobs.md",
+      "optional_ops": [
+        "mc.pickup"
+      ]
     },
     {
       "recipe": {
@@ -887,7 +894,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:fdbf7a0b853ec15a3d03fb8f1e0b5a661d3c12073bc43f6011e95e6148695d85"
+        "digest": "sha256:14122c42869dfa6f04cd326b45ec61df04081c1ced77ad887e283ab498b1cff9"
       },
       "source_file": "learned_patrol_waypoints.js",
       "category": "movement",
@@ -925,7 +932,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:70c4b40585b6f38f9d4229fb646828c435dfb2339bfc3d0cb4fa92bf41dad4c4"
+        "digest": "sha256:34697e16922deab503cf2a7bfb7319feddf52e9a1df00d953bc5d95ec276dc1f"
       },
       "source_file": "learned_dance_bob.js",
       "category": "movement",

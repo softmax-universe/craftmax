@@ -1,6 +1,6 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
   const st = ctx.state() || {};
   const pos = st.pos || { x: 0, y: 64, z: 0 };
   const w = Math.max(1, Math.min(16, Math.trunc(Number(p.width ?? 4))));
@@ -23,7 +23,8 @@ async function run(ctx, params) {
   for (let top = surfaceY; top >= bottomY; top -= 2) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, clearedLayers };
     const bot = Math.max(bottomY, top - 1);
-    await ctx.act('mc.goto', { x: minX, y: top + 1, z: minZ, r: 2 });
+    const mv = await ctx.act('mc.goto', { x: minX, y: top + 1, z: minZ, r: 2 });
+    if (failed(mv)) return { ok: false, reason: mv?.code || 'approach_failed', clearedLayers, receipt: mv };
     if (ctx.signal.aborted) return { ok: false, cancelled: true, clearedLayers };
     const res = await ctx.act('mc.clear_area', {
       x: minX, y: bot, z: minZ, x2: maxX, y2: top, z2: maxZ, floor_y: bot - 1

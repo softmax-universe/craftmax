@@ -1,6 +1,6 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
   const step = Math.max(1, Math.min(4, Math.trunc(Number(p.step ?? 2))));
   const st0 = ctx.state() || {};
   const p0 = st0.pos || { x: 0, y: 64, z: 0 };

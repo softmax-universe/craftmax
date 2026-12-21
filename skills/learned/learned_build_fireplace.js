@@ -1,6 +1,7 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
+  const solid = (v, def) => (typeof v === 'string' && v.includes(':') && !/^minecraft:(cave_|void_)?air$/.test(v) ? v : def);
   const st = ctx.state() || {};
   const pos = st.pos || { x: 0, y: 64, z: 0 };
   const cx = Math.trunc(Number(p.x ?? Math.floor(pos.x)));
@@ -11,8 +12,9 @@ async function run(ctx, params) {
   const [fx, fz] = dirMap[facing];
   const [rx, rz] = fx !== 0 ? [0, 1] : [1, 0];
   const chimney = Math.max(2, Math.min(8, Math.trunc(Number(p.chimney_height ?? 4))));
-  const stone = typeof p.stone_block === 'string' && p.stone_block.includes(':') ? p.stone_block : 'minecraft:stone_bricks';
-  await ctx.act('mc.goto', { x: cx + fx * 2, y: cy, z: cz + fz * 2, r: 2 });
+  const stone = solid(p.stone_block, 'minecraft:stone_bricks');
+  const mv = await ctx.act('mc.goto', { x: cx + fx * 2, y: cy, z: cz + fz * 2, r: 2 });
+  if (failed(mv)) return { ok: false, reason: mv?.code || 'fireplace_goto_failed', receipt: mv };
   const placements = [
     { x: cx - rx, y: cy, z: cz - rz, block: stone },
     { x: cx + rx, y: cy, z: cz + rz, block: stone },
@@ -32,7 +34,8 @@ async function run(ctx, params) {
   for (const pl of placements) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, placed };
     const r = await ctx.act('mc.place', pl);
-    if (!failed(r)) placed++;
+    if (failed(r)) return { ok: placed > 0, reason: r?.code || 'fireplace_place_failed', placed, receipt: r };
+    placed++;
   }
   return { ok: placed > 0, placed, hearth: { x: cx, y: cy, z: cz }, facing };
 }

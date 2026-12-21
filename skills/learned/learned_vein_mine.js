@@ -1,7 +1,8 @@
 async function run(ctx, params) {
   const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || r.status === 'failed' || r.status === 'rejected' || r.status === 'cancelled';
-  const target = typeof p.block === 'string' && p.block.includes(':') ? p.block : 'minecraft:coal_ore';
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
+  const solid = (v, def) => (typeof v === 'string' && v.includes(':') && !/^minecraft:(cave_|void_)?air$/.test(v) ? v : def);
+  const target = solid(p.block, 'minecraft:coal_ore');
   const limit = Math.max(1, Math.min(32, Math.trunc(Number(p.max_blocks ?? 16))));
   let mined = 0;
   const visited = new Set();
@@ -18,9 +19,11 @@ async function run(ctx, params) {
     for (const cell of matches) {
       if (mined >= limit || ctx.signal.aborted) break;
       visited.add(`${cell.x},${cell.y},${cell.z}`);
-      await ctx.act('mc.goto', { x: cell.x, y: cell.y, z: cell.z, r: 3 });
+      const mv = await ctx.act('mc.goto', { x: cell.x, y: cell.y, z: cell.z, r: 3 });
+      if (failed(mv)) return { ok: mined > 0, reason: mv?.code || 'vein_approach_failed', mined };
       const d = await ctx.act('mc.dig', { x: cell.x, y: cell.y, z: cell.z, expectedBlock: target });
-      if (!failed(d)) mined++;
+      if (failed(d)) return { ok: mined > 0, reason: d?.code || 'vein_dig_failed', mined };
+      mined++;
     }
   }
   return { ok: true, block: target, mined };
