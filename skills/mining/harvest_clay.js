@@ -41,9 +41,12 @@ async function run(ctx, params) {
   // No underwater navigation: mine reachable riverbed from an observed dry bank.
   const breathing = async () => {
     const st = ctx.state() || {}, q = st.pos;
-    if (!q || !Number.isFinite(st.perception?.oxygen) || st.perception.oxygen < 250) return false;
+    // The adapter does not expose an oxygen counter. Stay completely dry
+    // rather than interpreting a missing telemetry field as breathable water.
+    if (!q || ![q.x,q.y,q.z].every(Number.isFinite)) return false;
+    const feet = await cell(Math.floor(q.x),Math.floor(q.y),Math.floor(q.z));
     const head = await cell(Math.floor(q.x),Math.floor(q.y)+1,Math.floor(q.z));
-    return air(head);
+    return air(feet) && air(head);
   };
   const visited = new Set();
   for (let round = 0; round < limit; round++) {

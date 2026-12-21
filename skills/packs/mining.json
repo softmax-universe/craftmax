@@ -260,7 +260,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:309a57845c4d06e3afd94a7aac6c2126d5ac02ee93db61b54943ebb4e3112de6"
+        "digest": "sha256:87c8bab1f381e85a252a1d8a8969f1d7dfcf76e736c4a7ed7faba3cd68e435b4"
       },
       "source_file": "mining/harvest_clay.js",
       "category": "mining",
