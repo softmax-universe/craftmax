@@ -580,6 +580,19 @@ pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receive
                     }
                 }
                 FaceInbound::ForegroundChanged { .. } => (),
+                FaceInbound::ConsumeUpdates {
+                    turn_id,
+                    generation,
+                    ..
+                } => {
+                    // Standalone mode has no Hub update inbox. Explicitly refuse
+                    // this newer protocol request instead of leaving its turn open.
+                    if let Some(handle) = &api.face.handle {
+                        if generation == handle.generation() && handle.is_face_present() {
+                            let _ = handle.fail_turn(&turn_id).await;
+                        }
+                    }
+                }
                 FaceInbound::Cancel { turn_id } => {
                     if bound_to(&api.face, &turn_id) {
                         if let Ok(mut b) = api.face.binding.lock() {
