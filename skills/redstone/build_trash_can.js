@@ -1,6 +1,7 @@
 async function run(ctx, params) {
   // Raised cactus disposal: no excavation below observed ground, no exposed lava.
-  const p = params || {};
+  const p = params == null ? {} : params;
+  if (typeof p !== 'object' || Array.isArray(p)) return { ok: false, reason: 'invalid_params' };
   const pos = (ctx.state() || {}).pos;
   if (!pos || ![pos.x, pos.y, pos.z].every(Number.isFinite)) {
     return { ok: false, reason: 'position_unknown' };
@@ -55,6 +56,7 @@ async function run(ctx, params) {
     if (r.evidence && r.evidence.skipped > 0) return { ok: false, reason: 'cells_skipped', completed, receipt: r };
     completed++;
   }
+  if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
   return { ok: true, completed, opening: { x, y: y + 3, z },
     instructions: 'Open the wooden trapdoor manually and drop unwanted items onto the cactus. Close it afterwards. Disposal is irreversible.' };
 }

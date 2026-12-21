@@ -24,9 +24,79 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:b192e07f2074da8ceb0fb04d8a1433b915741b38c877137667566b093314b753"
+        "digest": "sha256:e7b6dab5854072297a38f31a0e850df2760f209c0306682dfef0e6a8b4de33cb"
       },
       "source_file": "redstone/build_trash_can.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_automatic_door",
+        "description": "Build a framed iron doorway with explicit upper/lower halves and pressure plates on both sides. Requires native redstone physics and block-state placement support.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f944bd38bdc1a1c711c94b2699553720f3b771cdb08210f61527de7772f753af"
+      },
+      "source_file": "redstone/build_automatic_door.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_daylight_lamps",
+        "description": "Build a stone streetlamp topped with an inverted daylight detector. Requires an open sky, native daylight updates and block-state placement support.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:2f05797afa12f892b9e024cd5c3ba2bf9c6671731140c1658829321352a3e779"
+      },
+      "source_file": "redstone/build_daylight_lamps.js",
       "category": "redstone",
       "tier": "Core",
       "required_ops": [
