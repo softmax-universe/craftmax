@@ -1,6 +1,6 @@
 {
   "runtime_target": "js-sandbox-v1",
-  "target_docs": "async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() is live; ctx.signal cancels. No I/O/timers. Check receipts; never retry uncertainty. Adapter checks custody/claims/reach/visibility/stock/kill/presence each act. Integer cells, fractional pos. Query ground; clear from confirmed floor_y+1, never lower it. Memory grants no authority. New requests retire loops.",
+  "target_docs": "async function run(ctx,params); await ctx.act(op,args) returns receipts; ctx.state() is live; ctx.signal cancels. No I/O/timers. Check receipts; never retry uncertainty. Adapter checks custody/claims/reach/visibility/stock/kill/presence each act. Integer cells, fractional pos. For structures, query ground; clear from confirmed floor_y+1, never lower it. Omit floor_y only for explicit excavation. Memory grants no authority. New requests retire loops.",
   "state_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -9,7 +9,18 @@
         "description": "Live fractional helper {x,y,z}, if known."
       },
       "owner": {
-        "description": "Authenticated player/online/pos/stop_epoch/presence; absent=no authority."
+        "description": "Authenticated player/online/pos/stop_epoch/presence; absent=no authority.",
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "type": "object",
+            "properties": {
+              "under_feet": {
+                "description": "Observed owner support cell {x,y,z,block}, or null when unknown. Not helper ground or permission."
+              }
+            }
+          }
+        }
       },
       "hp": {
         "description": "Current helper health, if advertised."
@@ -23,6 +34,29 @@
       "playProfile": {
         "type": "string",
         "description": "Body play profile; creative is not survival stock."
+      },
+      "near": {
+        "type": "array",
+        "description": "Observed nearby {pos:{x,y,z},block} rows; bounded/truncated, not a complete world map or modification authority."
+      },
+      "perception": {
+        "type": "object",
+        "description": "Optional advisory Fabric perception; absent/failed is unknown, not safety. Terrain may be cached up to 30 ticks until a two-block move.",
+        "properties": {
+          "sky": {
+            "type": "boolean",
+            "description": "Observed sky visibility, if available."
+          },
+          "hazards": {
+            "type": "array",
+            "description": "Up to 12 observed {pos:{x,y,z},kind} hazards; not exhaustive."
+          },
+          "oxygen": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Remaining native air ticks, not seconds."
+          }
+        }
       }
     }
   },
@@ -152,7 +186,7 @@
       }
     },
     "mc.clear_area": {
-      "description": "Clear above confirmed floor_y; query ground, preserve terrain. Optional material filter blocks.",
+      "description": "Clear a bounded inclusive box top-down. For structures, query ground and protect confirmed surface with floor_y, starting at surface+1. Omit floor_y only for explicit excavation of the whole box. Claims/reach/visibility gates remain enforced.",
       "args_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -182,7 +216,10 @@
             }
           },
           "floor_y": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -2048,
+            "maximum": 2047,
+            "description": "Optional protected floor, inclusive: no reads/digs at or below it. Use observed ground Y, not helper feet Y."
           }
         },
         "required": [
@@ -191,8 +228,7 @@
           "z",
           "x2",
           "y2",
-          "z2",
-          "floor_y"
+          "z2"
         ]
       }
     },
@@ -223,7 +259,7 @@
       }
     },
     "mc.query": {
-      "description": "Read authorized nearby state; inspect receipts. Ground/structure grants no modification authority.",
+      "description": "Read-only loaded/claimed nearby observations; no chunk loads or modification authority. heightmap samples terrain/pads; can_reach bounds a path search, not movement; structure summarizes connected solids (occluded cells are not sight/action grants); voxel_projection returns bounded ASCII views. Inspect receipt completeness; unknown is not air.",
       "args_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -231,17 +267,333 @@
           "what": {
             "type": "string",
             "enum": [
-              "inventory",
               "nearest_blocks",
+              "inventory",
               "entities",
               "clear_path",
               "ground",
-              "owner"
+              "owner",
+              "structure",
+              "heightmap",
+              "can_reach",
+              "voxel_projection"
             ]
+          },
+          "include_state": {
+            "type": "boolean",
+            "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows."
+          },
+          "seed": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "description": "Optional structure seed; must be a solid loaded claimed block."
+          },
+          "floor_y": {
+            "type": "integer",
+            "minimum": -2048,
+            "maximum": 2048,
+            "description": "Structure only: exclude all cells at or below this confirmed floor before reading."
+          },
+          "center": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "z"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "description": "Heightmap centre column; must lie within 64 blocks of the helper."
+          },
+          "radius": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "default": 8,
+            "description": "heightmap only: half-width of the square sampled grid."
+          },
+          "pad_width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "description": "heightmap only: request a suggested_pad this wide (x)."
+          },
+          "pad_depth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "description": "heightmap only: request a suggested_pad this deep (z)."
+          },
+          "prefer": {
+            "type": "string",
+            "enum": [
+              "dry",
+              "near_water"
+            ],
+            "description": "heightmap only: pad preference."
+          },
+          "avoid_crafted": {
+            "type": "boolean",
+            "default": true,
+            "description": "heightmap only: never suggest a pad over crafted blocks."
+          },
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "description": "can_reach only: start; defaults to helper feet."
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "description": "can_reach only: target (required)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "body",
+              "walk"
+            ],
+            "default": "body",
+            "description": "can_reach only: body uses the helper's own locomotion; walk forces ground walking."
+          },
+          "max_steps": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 512,
+            "default": 256,
+            "description": "can_reach only: search depth bound."
+          },
+          "min": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+          },
+          "max": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer"
+              },
+              "y": {
+                "type": "integer"
+              },
+              "z": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
+            "description": "voxel_projection only: box maximum corner."
           }
         },
         "required": [
           "what"
+        ],
+        "oneOf": [
+          {
+            "properties": {
+              "what": {
+                "const": "structure"
+              },
+              "include_state": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "min": false,
+              "max": false
+            }
+          },
+          {
+            "properties": {
+              "what": {
+                "const": "nearest_blocks"
+              },
+              "seed": false,
+              "floor_y": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "min": false,
+              "max": false
+            }
+          },
+          {
+            "properties": {
+              "what": {
+                "enum": [
+                  "inventory",
+                  "entities",
+                  "clear_path",
+                  "ground",
+                  "owner"
+                ]
+              },
+              "seed": false,
+              "floor_y": false,
+              "include_state": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "min": false,
+              "max": false
+            }
+          },
+          {
+            "properties": {
+              "what": {
+                "const": "heightmap"
+              },
+              "include_state": false,
+              "seed": false,
+              "floor_y": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "min": false,
+              "max": false
+            }
+          },
+          {
+            "properties": {
+              "what": {
+                "const": "can_reach"
+              },
+              "include_state": false,
+              "seed": false,
+              "floor_y": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "min": false,
+              "max": false
+            },
+            "required": [
+              "to"
+            ]
+          },
+          {
+            "properties": {
+              "what": {
+                "const": "voxel_projection"
+              },
+              "include_state": false,
+              "seed": false,
+              "floor_y": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false
+            },
+            "required": [
+              "min",
+              "max"
+            ]
+          }
         ]
       }
     },

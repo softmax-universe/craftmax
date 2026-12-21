@@ -49,5 +49,6 @@ def validate(root=ROOT):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate the manifest and lockfile pin (also the default)")
     parser.parse_args()
     print(validate())

@@ -175,7 +175,7 @@ fn initialize_created(root: &Path) -> Result<Value> {
     let policy = json!({"owner":source,"reply_sender":capability::REPLY_SOURCE,"model":"minecraft-factory","target":target});
     // The generic Database ABI bounds every text cell, including reads.
     // SQLite itself would accept an unreadable policy and fail only at first use.
-    if policy.to_string().len() > 4096 {
+    if policy.to_string().len() > 65536 {
         return Err("Minecraft Factory policy exceeds Database text-cell limit".into());
     }
     rusqlite::Connection::open(db.path())
@@ -277,6 +277,91 @@ mod tests {
         let runtime = RuntimeService::open(&root.join("guests/fast.wal"), &setup, 4).unwrap();
         assert_eq!(runtime.records().len(), 1);
         assert_eq!(runtime.records()[0]["status"], "committed");
+    }
+
+    #[test]
+    fn expanded_target_policy_provisions_and_reads_through_database_abi() {
+        use coglet_db::{Admission, Cell, Mode};
+        use std::time::{Duration, Instant};
+
+        let target: Value = serde_json::from_str(include_str!("../minecraft-target.json")).unwrap();
+        let query = &target["primitives"]["mc.query"]["args_schema"];
+        for mode in ["heightmap", "can_reach", "structure", "voxel_projection"] {
+            assert!(
+                query["properties"]["what"]["enum"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(mode))
+            );
+        }
+        assert!(
+            !target["primitives"]["mc.clear_area"]["args_schema"]["required"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("floor_y"))
+        );
+        for field in ["sky", "hazards", "oxygen"] {
+            assert!(
+                target["state_schema"]["properties"]["perception"]["properties"]
+                    .get(field)
+                    .is_some()
+            );
+        }
+        assert!(target["state_schema"]["properties"].get("near").is_some());
+        assert!(
+            target["state_schema"]["properties"]["owner"]["properties"]["snapshot"]["properties"]
+                .get("under_feet")
+                .is_some()
+        );
+
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("state");
+        assert_eq!(initialize(&root).unwrap()["state"], "initialized");
+        let mut companion = Companion::open(&root).unwrap();
+        let (schema_version, schema_hash) = companion.db.schema_pin().unwrap();
+        let code_hash = digest(&companion.deployment.code);
+        let admission = Admission {
+            pins: Pins {
+                code_hash: code_hash.clone(),
+                schema_version,
+                schema_hash,
+                catalog_hash: companion.catalog.digest().unwrap(),
+                grants: Grants {
+                    read: true,
+                    write: false,
+                },
+                intent_kinds: Default::default(),
+            },
+            schema_min: schema_version,
+            schema_max: schema_version,
+            deadline: Instant::now() + Duration::from_secs(5),
+        };
+        let mut unit = companion
+            .db
+            .admit(&companion.catalog, &code_hash, admission)
+            .unwrap();
+        let page = unit
+            .statement(
+                "objects_get",
+                Mode::Read,
+                &[Cell::Text("factory-capability-policy".into())],
+                1,
+                65536,
+            )
+            .unwrap();
+        let policy = page.rows[0]
+            .iter()
+            .find_map(|cell| match cell {
+                Cell::Text(text) => serde_json::from_str::<Value>(text)
+                    .ok()
+                    .filter(|value| value.get("target").is_some())
+                    .map(|value| (text, value)),
+                _ => None,
+            })
+            .expect("full policy returned through Cell::Text");
+        assert!(policy.0.len() > 4096);
+        assert!(policy.0.len() <= 65536);
+        assert_eq!(policy.1["target"], target);
     }
 
     #[test]
