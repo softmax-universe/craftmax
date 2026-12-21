@@ -133,7 +133,7 @@ impl Store {
         let skill = self.skills.get(id).ok_or("unknown skill")?;
         if !skill.supported(ops) { return Err("skill required_ops unavailable".into()); }
         // Read paths are in-memory, with no durable query/event writes.
-        Ok(json!({"source":"actor","result":{"status":"done","evidence":{"skills":[skill]}}}))
+        Ok(json!({"source":"memory/skills","result":{"status":"done","evidence":{"skills":[skill]}}}))
     }
     pub fn code(&self, id: &str, ops: &Value) -> Result<(Skill, String)> {
         let skill = self.skills.get(id).ok_or("unknown skill")?;
@@ -167,7 +167,7 @@ impl Store {
         }).collect();
         scored.sort_by(|a,b| b.0.total_cmp(&a.0).then_with(||a.1.cmp(b.1)));
         let skills: Vec<Value> = scored.into_iter().take(8).map(|(_,id)|serde_json::to_value(&self.skills[id]).unwrap()).collect();
-        json!({"source":"actor","result":{"status":"done","evidence":{"skills":skills}}})
+        json!({"source":"memory/skills","result":{"status":"done","evidence":{"skills":skills}}})
     }
     pub fn outcome(&mut self, id: &str, done: bool) -> Result<()> {
         let mut next = self.outcomes.clone();
