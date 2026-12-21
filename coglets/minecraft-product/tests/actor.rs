@@ -50,21 +50,6 @@ fn actor_refusal_returns_to_brain_instead_of_claiming_done() {
     assert_eq!(h.models.len(),2);
 }
 #[test]
-fn factory_recipe_is_one_continuous_actor_assignment() {
-    let mut h = MemoryHost::default(); let corr = "1".repeat(32);
-    let steps: Vec<_> = (0..20).map(|x| json!({"skill":"goto","args_json":json!({"x":x,"y":70,"z":0}).to_string()})).collect();
-    h.event(USER,"factory.patch",json!({"recipe_json":json!({"id":"learned_dance","description":"Twenty grounded waypoints","steps":steps}).to_string()}),&corr).unwrap();
-    h.event(USER,"user.request",json!({"intent":"Dance","advertised_ops":["mc.goto"]}),&corr).unwrap();
-    let req=h.models[0].id.clone(); h.plan(&req,json!({"skill":"learned_dance","args_json":"{}"}));
-    let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
-    let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
-    assert_eq!(wire["program"],"learned_dance");
-    assert_eq!(wire["params"]["steps"].as_array().unwrap().len(),20);
-    assert_eq!(wire["params"]["steps"][19]["args"]["x"],19);
-    assert!(!h.actions.iter().any(|a|a.capability=="minecraft.act"));
-}
-
-#[test]
 fn clear_area_blocks_reject_duplicates_without_hashset() {
     let args = |blocks| json!({"x":0,"y":1,"z":0,"x2":1,"y2":1,"z2":1,"floor_y":0,"blocks":blocks}).to_string();
     let step = |blocks| Step{skill:"clear_area".into(),args_json:args(blocks)};

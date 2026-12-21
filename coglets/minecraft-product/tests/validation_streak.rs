@@ -28,10 +28,27 @@ fn successful_round_resets_validation_streak_but_consecutive_errors_still_abort(
     assert_eq!(report.args["status"].as_text(), Some("refused"));
 }
 #[test]
+fn legacy_wal_tombstones_deserialize() {
+    let mut h = MemoryHost::default();
+    let legacy = json!({
+        "seen": {},
+        "requests": [],
+        "observation": null,
+        "active": null,
+        "surprises": [],
+        "learned": [{"id": "learned_old", "description": "legacy", "steps": [{"skill": "goto", "args_json": "{}"}]}],
+        "factory_trial": ["learned_old", null],
+        "settled": null
+    });
+    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&legacy).unwrap());
+    h.event(craftmax_minecraft_product::USER, "user.request", json!({"intent": "Check inventory"}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+}
+#[test]
 fn manifest_binds_every_handled_event() {
     let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
     let source = include_str!("../src/lib.rs");
-    for event in ["user.steer", "factory.commit", "body.not_dispatched"] {
+    for event in ["user.steer", "body.not_dispatched"] {
         assert!(source.contains(&format!("\"{event}\"")));
         assert!(manifest["subscriptions"].as_array().unwrap().contains(&json!(event)));
     }

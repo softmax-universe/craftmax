@@ -43,7 +43,7 @@ fn clears_cells(op: &str) -> bool {
     matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")
 }
 
-pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], _has_suspended: bool)
+pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], _has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
@@ -66,7 +66,7 @@ pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds
     if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
-    let call = calls(job, &decision, learned, builds)?;
+    let call = calls(job, &decision, builds)?;
     completed_fill(job, &call)?;
     floor_targets(job, &call)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
@@ -95,7 +95,6 @@ pub(crate) fn query_only(calls: &[(&'static str, Value)]) -> bool {
 fn calls(
     job: &Job,
     decision: &Decision,
-    learned: &[learned::Recipe],
     builds: &[Value],
 ) -> Result<Vec<(&'static str, Value)>, String> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
@@ -105,23 +104,7 @@ fn calls(
         (None, Some(_)) => return Err(format!("Decision.actions: at most {MAX_BATCH} steps")),
         (None, None) => vec![],
     };
-    let actor_recipe = if steps.len() == 1 { learned.iter().find(|r| r.id == steps[0].skill) } else { None };
-    let mut expanded = Vec::new();
-    for step in steps {
-        if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
-            if recipe.is_script() {
-                recipe.call(&step.args_json)?;
-                expanded.push(step);
-                continue;
-            }
-            if step.args_json != "{}" {
-                return Err(format!("skill {}: learned recipe args_json must be {{}}", step.skill));
-            }
-            expanded.extend(recipe.steps.iter());
-        } else {
-            expanded.push(step);
-        }
-    }
+    let expanded = steps;
     if expanded.len() > MAX_BATCH {
         return Err(format!("Decision.actions: expanded recipes exceed {MAX_BATCH} steps"));
     }
@@ -168,9 +151,6 @@ fn calls(
     let calls: Vec<_> = expanded
         .into_iter()
         .map(|step| {
-            if let Some(script) = learned.iter().find(|r| r.id == step.skill && r.is_script()) {
-                return Ok(("learned.script", script.call(&step.args_json)?));
-            }
             let mut call = geometry::validate_skill_with_memory(step, builds).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
@@ -208,14 +188,6 @@ fn calls(
             }
         })
         .collect::<Result<_, _>>()?;
-    // A validated installed recipe is one asynchronous Body program, not a new
-    // planner round per primitive. Keep nonphysical/local recipes on their path.
-    if let Some(recipe) = actor_recipe {
-        if calls.iter().all(|(op, _)| op.starts_with("mc.")) {
-            let steps: Vec<_> = calls.into_iter().map(|(op, args)| json!({"op":op,"args":args})).collect();
-            return Ok(vec![("actor.assign_program", json!({"program":recipe.id,"params":{"steps":steps}}))]);
-        }
-    }
     Ok(calls)
 }
 

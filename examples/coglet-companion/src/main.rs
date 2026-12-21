@@ -18,7 +18,6 @@ mod creative_undo;
 mod daemon;
 mod fabric;
 mod flight;
-mod gate;
 mod guest_engine;
 mod guests;
 mod habits;
@@ -176,12 +175,6 @@ fn verify_complete_history(runtime: &RuntimeService, db: &Database) -> Result<()
 #[derive(Deserialize)]
 #[serde(tag = "op", deny_unknown_fields)]
 enum Request {
-    #[serde(rename = "gate.admit")]
-    GateAdmit {
-        id: Value,
-        recipe: Value,
-        prediction: Option<coglet_hub::gate::prediction::TryPrediction>,
-    },
     #[serde(rename = "gate.score")]
     GateScore {
         id: Value,
@@ -266,11 +259,6 @@ impl Embedding {
             return Err("voice-only companion".into());
         }
         match request {
-            Request::GateAdmit {
-                id: _,
-                recipe,
-                prediction,
-            } => gate::admit(recipe, prediction),
             Request::GateScore {
                 id: _,
                 prediction,
