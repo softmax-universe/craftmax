@@ -7,7 +7,7 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
     completed++;
@@ -43,7 +43,7 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const r=n(p.radius,4,2,15), dep=n(p.depth,3,1,8);
+    const r=n(p.radius,2,2,3), dep=n(p.depth,1,1,2);
     const basin=[];
     for(let x=-r;x<=r;x++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
@@ -55,7 +55,7 @@ async function run(ctx, params) {
     }
     // Line the whole basin before adding source water.
     for(const row of basin) await area("mc.fill_area",...row,{block:"minecraft:water"});
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};

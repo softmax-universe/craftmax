@@ -7,7 +7,7 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
     completed++;
@@ -39,7 +39,7 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const w=n(p.width,8,3,16), d=n(p.depth,8,3,16), h=n(p.height,5,3,12), floor=o.y-h-1;
+    const w=n(p.width,4,3,6), d=n(p.depth,4,3,5), h=n(p.height,3,3,4), floor=o.y-h-1;
     const arch = x => Math.max(2,Math.round(h*Math.sqrt(1-Math.pow((x-(w-1)/2)/(w/2),2))));
     // Open the front face from the surface down, then advance into it one slice at a time.
     await clear(o.x,floor+1,o.z-2,o.x+w-1,o.y,o.z-1);
@@ -60,7 +60,7 @@ async function run(ctx, params) {
     const lanternY=floor+arch(Math.floor(w/2));
     await area("mc.fill_area",cx,floor+1,cz,cx,lanternY-1,cz,{block:"minecraft:stone_bricks"});
     await act("mc.place",{x:cx,y:lanternY,z:cz,block:"minecraft:lantern"});
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};

@@ -7,7 +7,7 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
     completed++;
@@ -23,7 +23,7 @@ async function run(ctx, params) {
     const seabed=ground.seabed_y ?? g?.y;
     if (!Number.isInteger(seabed)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:seabed,z:Math.floor(q.z)};
-    const r=n(p.radius,3,2,4), height=n(p.height,3,1,12);
+    const r=2, height=n(p.height,2,1,4);
     const map=await act("mc.query",{what:"heightmap",center:{x:o.x,z:o.z},radius:r});
     if(map.truncated || !map.origin || !Array.isArray(map.heights) || !Array.isArray(map.surfaces)) {
       return {ok:false,reason:"water_unknown",completed};
@@ -33,7 +33,10 @@ async function run(ctx, params) {
 
     // Heightmap reports the top water block. A one-column-wide projection
     // supplies an unoccluded vertical section through each row of the footprint.
-    const low=Math.max(o.y-2,top-23);
+    const low=top-4;
+    const floorBlocks=new Set(["minecraft:stone","minecraft:dirt","minecraft:gravel",
+      "minecraft:sand","minecraft:red_sand","minecraft:clay","minecraft:deepslate",
+      "minecraft:sandstone","minecraft:red_sandstone","minecraft:mud"]);
     for(let z=-r;z<=r;z++) {
       const span=Math.floor(Math.sqrt(r*r-z*z));
       const wz=o.z+z, x0=o.x-span, x1=o.x+span;
@@ -53,7 +56,7 @@ async function run(ctx, params) {
         const blockAt = y => section.legend[section.side_view[top-y]?.[x-x0]];
         while(bed>=low && blockAt(bed)==="minecraft:water") bed--;
         const support=bed>=low && blockAt(bed);
-        if(bed===top || !support || !support.startsWith("minecraft:") || support==="minecraft:lava") {
+        if(bed===top || !support || !floorBlocks.has(support)) {
           return {ok:false,reason:"seabed_unknown",completed};
         }
         const distance=Math.ceil(Math.hypot(x-o.x,z));
@@ -64,7 +67,7 @@ async function run(ctx, params) {
         await act("mc.fill_area",{...column(top+rise,top+rise),block:"minecraft:"+(p.top||"grass_block")});
       }
     }
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};

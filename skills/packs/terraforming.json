@@ -6,7 +6,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/smooth_terrain",
-        "description": "Bounded terraforming operation: smooth_terrain.",
+        "description": "Smooth small variations in natural ground. Requires the Fabric heightmap query.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -14,12 +14,13 @@
             "radius": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 5
+              "maximum": 3,
+              "default": 2
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d662ac934409ebcecaa2deb3178f1cedcd39574194216c6ef3d24328bfed0495"
+        "digest": "sha256:36340be456c8c00e23c248e72db2c44cf6d6f88c2c06bd64d844ea7f961cf06a"
       },
       "source_file": "terraforming/smooth_terrain.js",
       "category": "terraforming",
@@ -35,7 +36,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/build_terrace",
-        "description": "Bounded terraforming operation: build_terrace.",
+        "description": "Cut and build a small stepped terrace from the observed ground level.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -43,17 +44,20 @@
             "width": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 16
+              "maximum": 6,
+              "default": 4
             },
             "depth": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 16
+              "maximum": 6,
+              "default": 4
             },
             "levels": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 6
+              "maximum": 3,
+              "default": 2
             },
             "wall": {
               "type": "string",
@@ -65,7 +69,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:541f5981afb7b7f1ded6b1c914aab8216b304754adf1a2ffcf4112561d4a7121"
+        "digest": "sha256:8395a444e9ca749b15c18a74b0dddacb04b3a55619b261d649dd5c00135ebf64"
       },
       "source_file": "terraforming/build_terrace.js",
       "category": "terraforming",
@@ -81,7 +85,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/dig_pond",
-        "description": "Bounded terraforming operation: dig_pond.",
+        "description": "Excavate and line a small round basin, then fill it with source water. Requires creative area work.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -89,12 +93,14 @@
             "radius": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 15
+              "maximum": 3,
+              "default": 2
             },
             "depth": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 8
+              "maximum": 2,
+              "default": 1
             },
             "liner": {
               "type": "string",
@@ -107,7 +113,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:64a886b1f89cca015a9b9a35cf696116efec04c9caf9380fe5c0c5cdb493b0c4"
+        "digest": "sha256:6cbbbf584d1457ae164b6b9055e166425aa8c986e8013ff47c9e2e68a1109e9d"
       },
       "source_file": "terraforming/dig_pond.js",
       "category": "terraforming",
@@ -123,7 +129,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/dig_canal",
-        "description": "Bounded terraforming operation: dig_canal.",
+        "description": "Excavate a short straight or L-shaped channel, lining its bed and banks before adding source water. Requires creative area work.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -131,12 +137,15 @@
             "length": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 24
+              "maximum": 6,
+              "default": 5,
+              "description": "Straight length when no endpoint is supplied on the x axis."
             },
             "width": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 6
+              "maximum": 2,
+              "default": 1
             },
             "liner": {
               "type": "string",
@@ -150,18 +159,18 @@
               "type": "integer",
               "minimum": -29999900,
               "maximum": 29999900,
-              "description": "Endpoint x within 24 blocks of the helper on this axis."
+              "description": "Endpoint x within 5 blocks of the helper on this axis."
             },
             "end_z": {
               "type": "integer",
               "minimum": -29999900,
               "maximum": 29999900,
-              "description": "Endpoint z within 24 blocks of the helper on this axis."
+              "description": "Endpoint z within 5 blocks of the helper on this axis."
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:864d7be15980413cc5b7736a9efddff06d95ffc6f80f5839c1a5dcdb8135a39b"
+        "digest": "sha256:32bca982dd99e56ccb3adddd850b98928a81c8887bf8e40accde3369a45b1f94"
       },
       "source_file": "terraforming/dig_canal.js",
       "category": "terraforming",
@@ -177,7 +186,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/drain_water",
-        "description": "Bounded terraforming operation: drain_water.",
+        "description": "Seal and drain a shallow square of level water down to a confirmed solid floor, leaving the perimeter in place. Requires Fabric heightmap and voxel_projection queries and creative area replacement.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -185,12 +194,15 @@
             "width": {
               "type": "integer",
               "minimum": 3,
-              "maximum": 16
+              "maximum": 5,
+              "default": 4
             },
             "depth": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 12
+              "maximum": 3,
+              "default": 2,
+              "description": "Maximum number of water blocks above the confirmed floor in any column."
             },
             "barrier": {
               "type": "string",
@@ -203,7 +215,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:c1c3e193e024110145855c6096642ce357c798b8193301dbaa87821b6cc72ec1"
+        "digest": "sha256:d6f18ab0223f48dde524101a56e12a6c135c1f487e6cdefaf02f59dfbd7920ba"
       },
       "source_file": "terraforming/drain_water.js",
       "category": "terraforming",
@@ -219,7 +231,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/fill_crater",
-        "description": "Bounded terraforming operation: fill_crater.",
+        "description": "Raise observed empty depressions to the surrounding natural rim height. Requires Fabric heightmap and voxel_projection queries.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -227,12 +239,15 @@
             "radius": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 12
+              "maximum": 3,
+              "default": 2
             },
             "depth": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 8
+              "maximum": 3,
+              "default": 2,
+              "description": "Maximum permitted deficit below the rim height."
             },
             "surface": {
               "type": "string",
@@ -244,15 +259,14 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:9db1259f9ba86d0f9e1c6a41d6c0cabc4fe6e32de3fba3abd7bae9236d7b478e"
+        "digest": "sha256:a488b5de7f0cd7bdae94d4dc6fa7e2709cbfc5446480fe5c0656bcc087fa6770"
       },
       "source_file": "terraforming/fill_crater.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
         "mc.query",
-        "mc.fill_area",
-        "mc.clear_area"
+        "mc.fill_area"
       ],
       "optional_ops": []
     },
@@ -260,7 +274,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/raise_island",
-        "description": "Bounded terraforming operation: raise_island.",
+        "description": "Build a small island from a confirmed seabed under up to four blocks of water. Requires Fabric heightmap and voxel_projection queries.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -268,13 +282,15 @@
             "radius": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 4
+              "maximum": 2,
+              "default": 2
             },
             "height": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 12,
-              "description": "Maximum height in blocks above the observed top water block."
+              "maximum": 4,
+              "description": "Maximum height in blocks above the observed top water block.",
+              "default": 2
             },
             "top": {
               "type": "string",
@@ -293,7 +309,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:3a73628002b9358620bea58a022304d60c432fc70268e49cb8a49965a58bbe96"
+        "digest": "sha256:9f4c905f83c4f593788ad384b74bc5e7c79d42fed09d96c730944b6b1f6c1e02"
       },
       "source_file": "terraforming/raise_island.js",
       "category": "terraforming",
@@ -309,7 +325,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/clear_snow",
-        "description": "Bounded terraforming operation: clear_snow.",
+        "description": "Clear snow layers, ice, and frosted ice near the observed ground level.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -317,12 +333,13 @@
             "radius": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 16
+              "maximum": 4,
+              "default": 2
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:a6ce6855f54447186d10ee6062e5da4422d011f10c16a5d4909b61318b03a964"
+        "digest": "sha256:5caebc3161834abba2df15c9f80ed514daba89834ff089a060c1357598ce674a"
       },
       "source_file": "terraforming/clear_snow.js",
       "category": "terraforming",
@@ -337,7 +354,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/plant_garden",
-        "description": "Bounded terraforming operation: plant_garden.",
+        "description": "Place small ornamental plants and blocks on a patch near the helper.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -345,17 +362,19 @@
             "radius": {
               "type": "integer",
               "minimum": 2,
-              "maximum": 16
+              "maximum": 3,
+              "default": 2
             },
             "count": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 32
+              "maximum": 16,
+              "default": 8
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:db195c9adf6bc11970be218d296d4f1730a0e65ae391ed2b8f4e9d6b550b3316"
+        "digest": "sha256:cbaacc70f6ce557ef8d1ca138e377cc82650c17ad2d578c2881105460e86f27b"
       },
       "source_file": "terraforming/plant_garden.js",
       "category": "terraforming",
@@ -370,7 +389,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/carve_cave_room",
-        "description": "Bounded terraforming operation: carve_cave_room.",
+        "description": "Open a small arched room below the observed ground level and add a lantern.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -378,22 +397,25 @@
             "width": {
               "type": "integer",
               "minimum": 3,
-              "maximum": 16
+              "maximum": 6,
+              "default": 4
             },
             "depth": {
               "type": "integer",
               "minimum": 3,
-              "maximum": 16
+              "maximum": 5,
+              "default": 4
             },
             "height": {
               "type": "integer",
               "minimum": 3,
-              "maximum": 12
+              "maximum": 4,
+              "default": 3
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:2a876a81924196b867e19b77ff15225c1c4fa2978fcde70e79bb2da9d4c718af"
+        "digest": "sha256:2a340c579474333b2a1539374e2d3b95313bdba69eb63a0887966280f0cbe727"
       },
       "source_file": "terraforming/carve_cave_room.js",
       "category": "terraforming",

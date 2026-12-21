@@ -1,73 +1,86 @@
 async function run(ctx, params) {
-  const p = params && typeof params === "object" ? params : {};
+  const p = params || {};
   let completed = 0;
-  const plan=[];
-  let executing=false;
   const act = async (op, args) => {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
-    if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
-    const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
-    const evidence=r.evidence || {};
-    if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++;
+    const receipt = await ctx.act(op, args);
     if (ctx.signal.aborted) throw {reason: "cancelled"};
+    if (receipt?.status !== "done" || receipt.ok === false) throw {reason: receipt?.code || "action_failed"};
+    const evidence = receipt.evidence || {};
+    const allowedSkips = op === "mc.clear_area" ? ["already_air", "filtered"] : ["already_placed"];
+    if (evidence.skipped?.some(s => !allowedSkips.includes(s.reason || s.code))) {
+      throw {reason: "partial_action"};
+    }
+    completed++;
     return evidence;
   };
-  const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
-  // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
-  const area = async (op,x,y,z,x2,y2,z2,extra) => {
-    const pending=[[x,y,z,x2,y2,z2]];
-    while(pending.length) {
-      if(ctx.signal.aborted) throw {reason:"cancelled"};
-      const b=pending.pop(), dx=b[3]-b[0]+1,dy=b[4]-b[1]+1,dz=b[5]-b[2]+1;
-      if(dx*dy*dz<=96) {
-        await act(op,{x:b[0],y:b[1],z:b[2],x2:b[3],y2:b[4],z2:b[5],...extra});
-      } else {
-        const axis=dy>1?1:(dx>=dz?0:2), mid=Math.floor((b[axis]+b[axis+3])/2);
-        const low=b.slice(), high=b.slice(); low[axis+3]=mid; high[axis]=mid+1;
-        if(axis===1 && op==="mc.clear_area") pending.push(low,high);
-        else pending.push(high,low);
+  const water = "minecraft:water";
+  // Voxel projections expose block IDs, without fluid state or solidity.
+  // Only accept floor IDs known to be solid and incapable of waterlogging.
+  const floorBlocks = new Set(["minecraft:stone", "minecraft:dirt", "minecraft:gravel",
+    "minecraft:sand", "minecraft:red_sand", "minecraft:clay", "minecraft:deepslate",
+    "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:grass_block",
+    "minecraft:cobblestone", "minecraft:stone_bricks"]);
+  try {
+    const q = ctx.state()?.pos;
+    if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) return {ok:false, reason:"position_unknown"};
+    const x0 = Math.floor(q.x), z0 = Math.floor(q.z);
+    const width = p.width ?? 4, depth = p.depth ?? 2;
+    if (!Number.isInteger(width) || width < 3 || width > 5 ||
+        !Number.isInteger(depth) || depth < 1 || depth > 3) return {ok:false, reason:"dimensions_out_of_range"};
+    const radius = Math.ceil((width - 1) / 2), offset = Math.floor((width - 1) / 2);
+    const map = await act("mc.query", {what:"heightmap", center:{x:x0+offset, z:z0+offset}, radius});
+    if (map.truncated || !map.origin) throw {reason:"water_unknown"};
+    const top = map.heights?.[z0-map.origin.z]?.[x0-map.origin.x];
+    if (!Number.isInteger(top)) throw {reason:"water_unknown"};
+    const low = top - depth;
+    const readRow = async (x, x2, z, bottom) => {
+      const section = await act("mc.query", {what:"voxel_projection", min:{x,y:bottom,z}, max:{x:x2,y:top,z}});
+      if (section.truncated || !section.legend || section.side_view?.length !== top-bottom+1 ||
+          section.side_view.some(row => typeof row !== "string" || row.length !== x2-x+1)) {
+        throw {reason:"water_volume_unknown"};
+      }
+      return section.side_view.map(row => Array.from(row, glyph => section.legend[glyph]));
+    };
+
+    const perimeter = [], interior = [];
+    // A one-block-thick section keeps every cell visible in side_view.
+    for (let j = 0; j < width; j++) {
+      const z = z0+j, row = await readRow(x0, x0+width-1, z, low);
+      for (let i = 0; i < width; i++) {
+        const x = x0+i, rz = z-map.origin.z, cx = x-map.origin.x;
+        if (map.surfaces?.[rz]?.[cx] !== "W" || map.heights?.[rz]?.[cx] !== top) {
+          throw {reason:"uneven_or_unknown_water"};
+        }
+        let layers = 0;
+        while (layers < row.length && row[layers][i] === water) layers++;
+        if (layers > depth) throw {reason:"water_too_deep"};
+        if (!layers || !floorBlocks.has(row[layers][i])) throw {reason:"pure_water_or_floor_unconfirmed"};
+        const column = {x,y:top-layers+1,z,x2:x,y2:top,z2:z};
+        const edge = i === 0 || j === 0 || i === width-1 || j === width-1;
+        (edge ? perimeter : interior).push(column);
       }
     }
-  };
-  try {
-    const s=ctx.state()||{}, q=s.pos;
-    if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.y) || !Number.isFinite(q.z)) return {ok:false,reason:"position_unknown"};
-    const ground=await act("mc.query",{what:"ground"});
-    const g=ground.ground && ground.ground.pos;
-    if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
-    const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const w=n(p.width,8,3,16), d=n(p.depth,4,1,12);
-    const radius=Math.ceil((w-1)/2), cx=o.x+Math.floor((w-1)/2),cz=o.z+Math.floor((w-1)/2);
-    const map=await act("mc.query",{what:"heightmap",center:{x:cx,z:cz},radius});
-    if(map.truncated || !map.origin || !Array.isArray(map.heights) || !Array.isArray(map.surfaces)) return {ok:false,reason:"water_unknown",completed};
-    let top=null;
-    for(let x=0;x<w;x++) for(let z=0;z<w;z++) {
-      if(ctx.signal.aborted) throw {reason:"cancelled"};
-      const ix=o.x+x-map.origin.x,iz=o.z+z-map.origin.z;
-      if(!map.surfaces[iz] || map.surfaces[iz][ix]!=="W" || !Number.isInteger(map.heights[iz]?.[ix])) return {ok:false,reason:"not_water",completed};
-      const h=map.heights[iz][ix];
-      if(top!==null && top!==h) return {ok:false,reason:"uneven_water",completed}; top=h;
+
+    // Replace the proved water immediately so adjacent sources cannot refill
+    // a cleared perimeter between separate clear and fill actions.
+    for (const column of perimeter) {
+      await act("mc.fill_area", {...column, block:"minecraft:"+(p.barrier || "sand"), mode:"replace_natural"});
     }
-    const y=top-d+1;
-    // Filtered clears never excavate the seabed or unrelated structures.
-    const seal=async(x,z,x2,z2)=>{
-      await area("mc.clear_area",x,y,z,x2,top,z2,{blocks:["minecraft:water"]});
-      await area("mc.fill_area",x,y,z,x2,top,z2,{block:"minecraft:"+(p.barrier||"sand")});
-    };
-    await seal(o.x,o.z,o.x+w-1,o.z);
-    await seal(o.x,o.z+w-1,o.x+w-1,o.z+w-1);
-    await seal(o.x,o.z+1,o.x,o.z+w-2);
-    await seal(o.x+w-1,o.z+1,o.x+w-1,o.z+w-2);
-    // Leave the perimeter in place and clear only water inside it.
-    await area("mc.clear_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{blocks:["minecraft:water"]});
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
-    executing=true;
-    for(const [op,args] of plan) {
-      if(ctx.signal.aborted) throw {reason:"cancelled"};
-      await act(op,args);
+    for (const column of interior) {
+      await act("mc.clear_area", {...column, blocks:[water]});
     }
-    return {ok:true,completed};
-  } catch(e) { return {ok:false,reason:e.reason||"execution_failed",completed,cancelled:ctx.signal.aborted}; }
+    for (let j = 1; j < width-1; j++) {
+      const z = z0+j, columns = interior.filter(column => column.z === z);
+      const row = await readRow(x0+1, x0+width-2, z, Math.min(...columns.map(column => column.y)));
+      for (let i = 0; i < columns.length; i++) {
+        for (let y = columns[i].y; y <= top; y++) {
+          if (row[top-y][i] !== "air") throw {reason:"interior_not_dry"};
+        }
+      }
+    }
+    return {ok:true, completed};
+  } catch (e) {
+    return {ok:false, reason:e.reason || "execution_failed", completed, cancelled:ctx.signal.aborted};
+  }
 }

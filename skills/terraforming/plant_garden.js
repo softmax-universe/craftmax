@@ -7,10 +7,12 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++; return evidence;
+    completed++;
+    if (ctx.signal.aborted) throw {reason: "cancelled"};
+    return evidence;
   };
   const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
   // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
@@ -41,14 +43,14 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const r=n(p.radius,6,2,16), count=Math.min(n(p.count,8,1,32),(2*r+1)*(2*r+1));
+    const r=n(p.radius,2,2,3), count=Math.min(n(p.count,8,1,16),(2*r+1)*(2*r+1));
     const palette=["dandelion","poppy","azalea","oak_leaves","mossy_cobblestone","oxeye_daisy"];
     for(let i=0;i<count;i++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
       const index=(i*2) % ((2*r+1)*(2*r+1)), x=index%(2*r+1)-r,z=Math.floor(index/(2*r+1))-r;
       await act("mc.place",{x:o.x+x,y:o.y+1,z:o.z+z,block:"minecraft:"+palette[i%palette.length]});
     }
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};

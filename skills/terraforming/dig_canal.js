@@ -7,7 +7,7 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
     completed++;
@@ -38,8 +38,8 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const len=n(p.length,12,2,24), width=n(p.width,2,1,6);
-    const ex=n(p.end_x,o.x+len-1,o.x-24,o.x+24), ez=n(p.end_z,o.z,o.z-24,o.z+24);
+    const len=n(p.length,5,2,6), width=n(p.width,1,1,2);
+    const ex=n(p.end_x,o.x+len-1,o.x-5,o.x+5), ez=n(p.end_z,o.z,o.z-5,o.z+5);
     if ((Number.isFinite(p.end_x) && p.end_x!==ex) || (Number.isFinite(p.end_z) && p.end_z!==ez)) return {ok:false,reason:"endpoint_out_of_range",completed};
     const channel=new Set(), bed=new Set();
     const key=(x,z)=>x+","+z;
@@ -75,7 +75,7 @@ async function run(ctx, params) {
     await rows(bed,o.y-2,o.y-2,"mc.fill_area",lining);
     await rows(banks,o.y-1,o.y,"mc.fill_area",lining);
     await rows(channel,o.y-1,o.y,"mc.fill_area",{block:"minecraft:water"});
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};

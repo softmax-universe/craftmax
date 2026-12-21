@@ -7,10 +7,12 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     if(op!=="mc.query" && !executing) {plan.push([op,args]); return {};}
     const r = await ctx.act(op, args);
-    if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
+    if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++; return evidence;
+    completed++;
+    if (ctx.signal.aborted) throw {reason: "cancelled"};
+    return evidence;
   };
   const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
   // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
@@ -41,7 +43,7 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const w=n(p.width,6,2,16), d=n(p.depth,8,2,16), levels=Math.min(d,n(p.levels,3,1,6));
+    const w=n(p.width,4,2,6), d=n(p.depth,4,2,6), levels=Math.min(d,n(p.levels,2,1,3));
     for(let l=0;l<levels;l++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
       const z=o.z+Math.floor(l*d/levels), z2=o.z+Math.floor((l+1)*d/levels)-1,y=o.y+l;
@@ -49,7 +51,7 @@ async function run(ctx, params) {
       await fill(o.x,o.y,z,o.x+w-1,y,z2,"dirt");
       await fill(o.x,o.y,z,o.x+w-1,y,z,p.wall||"stone_bricks");
     }
-    if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
+    if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
