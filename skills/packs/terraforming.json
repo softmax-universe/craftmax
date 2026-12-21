@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/smooth_terrain",
+        "description": "Smooth small variations in natural ground. Requires the Fabric heightmap query.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:36340be456c8c00e23c248e72db2c44cf6d6f88c2c06bd64d844ea7f961cf06a"
+      },
+      "source_file": "terraforming/smooth_terrain.js",
+      "category": "terraforming",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/build_terrace",
+        "description": "Cut and build a small stepped terrace from the observed ground level.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6,
+              "default": 4
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6,
+              "default": 4
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            },
+            "wall": {
+              "type": "string",
+              "enum": [
+                "stone_bricks",
+                "cobblestone"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:8395a444e9ca749b15c18a74b0dddacb04b3a55619b261d649dd5c00135ebf64"
+      },
+      "source_file": "terraforming/build_terrace.js",
+      "category": "terraforming",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/dig_pond",
+        "description": "Excavate and line a small round basin, then fill it with source water. Requires creative area work.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3,
+              "default": 2
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "default": 1
+            },
+            "liner": {
+              "type": "string",
+              "enum": [
+                "sand",
+                "clay",
+                "gravel"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0ffe3861aee0f57815481154c262e20945a1700d423ca7063738538424a787d6"
+      },
+      "source_file": "terraforming/dig_pond.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/dig_canal",
+        "description": "Excavate a short straight or L-shaped channel, lining its bed and banks before adding source water. Requires creative area work.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "length": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6,
+              "default": 5,
+              "description": "Straight length when no endpoint is supplied on the x axis."
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "default": 1
+            },
+            "liner": {
+              "type": "string",
+              "enum": [
+                "sand",
+                "clay",
+                "gravel"
+              ]
+            },
+            "end_x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900,
+              "description": "Endpoint x within 5 blocks of the helper on this axis."
+            },
+            "end_z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900,
+              "description": "Endpoint z within 5 blocks of the helper on this axis."
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:32bca982dd99e56ccb3adddd850b98928a81c8887bf8e40accde3369a45b1f94"
+      },
+      "source_file": "terraforming/dig_canal.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/drain_water",
+        "description": "Seal and drain a shallow square of level water down to a confirmed solid floor, leaving the perimeter in place. Requires Fabric heightmap and voxel_projection queries.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5,
+              "default": 4
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2,
+              "description": "Maximum number of water blocks above the confirmed floor in any column."
+            },
+            "barrier": {
+              "type": "string",
+              "enum": [
+                "sand",
+                "gravel",
+                "sponge"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b7000bf4d3e721371984f609610c16c275d2e23f9b284d026bfc3c37448fd0fa"
+      },
+      "source_file": "terraforming/drain_water.js",
+      "category": "terraforming",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/fill_crater",
+        "description": "Raise observed empty depressions to the surrounding natural rim height. Requires Fabric heightmap and voxel_projection queries.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2,
+              "description": "Maximum permitted deficit below the rim height."
+            },
+            "surface": {
+              "type": "string",
+              "enum": [
+                "grass_block",
+                "dirt"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a488b5de7f0cd7bdae94d4dc6fa7e2709cbfc5446480fe5c0656bcc087fa6770"
+      },
+      "source_file": "terraforming/fill_crater.js",
+      "category": "terraforming",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/raise_island",
+        "description": "Build a small island from a confirmed seabed under up to four blocks of water. Requires Fabric heightmap and voxel_projection queries.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 2,
+              "default": 2
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "Maximum height in blocks above the observed top water block.",
+              "default": 2
+            },
+            "top": {
+              "type": "string",
+              "enum": [
+                "grass_block",
+                "dirt"
+              ]
+            },
+            "fill": {
+              "type": "string",
+              "enum": [
+                "dirt",
+                "stone"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9f4c905f83c4f593788ad384b74bc5e7c79d42fed09d96c730944b6b1f6c1e02"
+      },
+      "source_file": "terraforming/raise_island.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.fill_area",
+        "mc.clear_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/clear_snow",
+        "description": "Clear snow layers, ice, and frosted ice near the observed ground level.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "default": 2
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5caebc3161834abba2df15c9f80ed514daba89834ff089a060c1357598ce674a"
+      },
+      "source_file": "terraforming/clear_snow.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/plant_garden",
+        "description": "Place small ornamental plants and blocks on a patch near the helper.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3,
+              "default": 2
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16,
+              "default": 8
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a32ecf997ba782feedd54e1aaff990bc6e65af5de048d31d3b06f1732114b5b0"
+      },
+      "source_file": "terraforming/plant_garden.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "terraforming/carve_cave_room",
+        "description": "Open a small arched room below the observed ground level and add a lantern.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 6,
+              "default": 4
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5,
+              "default": 4
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 4,
+              "default": 3
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:2a340c579474333b2a1539374e2d3b95313bdba69eb63a0887966280f0cbe727"
+      },
+      "source_file": "terraforming/carve_cave_room.js",
+      "category": "terraforming",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.place",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
