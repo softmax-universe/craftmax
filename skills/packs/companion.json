@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/scout_perimeter",
+        "description": "Fly bounded expanding squares around the online owner, return to origin and report observed landmarks, water, villagers and hazards (not exhaustive village detection).",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 32
+            },
+            "rings": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c548c5ea0589ca8cd251a21e534010239d65a70fc98f1eee7ea181d387176052"
+      },
+      "source_file": "companion/scout_perimeter.js",
+      "category": "companion",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/find_flat_build_site",
+        "description": "Survey five heightmaps for the largest observed perfectly flat natural dry rectangle meeting a requested footprint, then fly to it. Unknown/crafted/water columns are excluded.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:4a8fd44a88cb476f41ec3a46b9f22abe1310a3460f6fa67960529d4ab7512b52"
+      },
+      "source_file": "companion/find_flat_build_site.js",
+      "category": "companion",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/guard_owner",
+        "description": "Bounded owner guard: follow within r, intercept unambiguous nearby allowlisted hostiles with optional mc.attack, stop and return an owner alert on low helper HP.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "r": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "low_hp": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 19
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:830c7a5a260c2c7f1c92a0abe1f510cfd3989535512638a262f3c18079eafb0e"
+      },
+      "source_file": "companion/guard_owner.js",
+      "category": "companion",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.reply",
+        "mc.query",
+        "mc.follow",
+        "mc.attack"
+      ],
+      "optional_ops": [
+        "mc.attack",
+        "mc.reply"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/escort_to_coords",
+        "description": "Lead the online owner to coordinates in short walk-checked legs; pause using bounded follow slices until the owner catches up. Returns incomplete if the step budget expires.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "leg": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "max_lag": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 12
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5750d094658d755d9440007bcf6bec933e8a7fd8c4dba3205b6d6e2cb6ecb38b"
+      },
+      "source_file": "companion/escort_to_coords.js",
+      "category": "companion",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.follow",
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/guide_to_surface",
+        "description": "Ascend a bounded visible staircase until perception.sky is true. Dig only observed stable natural blocks with dry known adjacent/overhead cells; refuse unknowns, fluids and falling blocks.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "east",
+                "west",
+                "north",
+                "south"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5e21719fd9475b30be601f823e2b7ddb2df0fa180960fc584ec6b2b1b932e763"
+      },
+      "source_file": "companion/guide_to_surface.js",
+      "category": "companion",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.dig",
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/build_pixel_art",
+        "description": "Place a 1..5 by 1..5 upright billboard or flat map art in wool/concrete. Pixels are 0..15 Minecraft dye indices (white to black); rows start at bottom or origin z. Defaults to red/white checkerboard.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "orientation": {
+              "type": "string",
+              "enum": [
+                "upright",
+                "flat"
+              ]
+            },
+            "material": {
+              "type": "string",
+              "enum": [
+                "wool",
+                "concrete"
+              ]
+            },
+            "pixels": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:eee83d0f2ccf7098302c85bde444008870d3e22a172995d64018018db7ea5f3c"
+      },
+      "source_file": "companion/build_pixel_art.js",
+      "category": "companion",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/build_parkour_course",
+        "description": "Build a start pad, 1..10 rising jumps and gold goal: 3x3 floating platforms, one-block rises and 1..2-block gaps. Adapter stock/support/claim rules still apply.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "jumps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "gap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "east",
+                "west",
+                "north",
+                "south"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5db6fb8a067fd552ff674e73ed1cfbba0521129bcd148f182a4a14db54f64a85"
+      },
+      "source_file": "companion/build_parkour_course.js",
+      "category": "companion",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "companion/build_firework_stage",
+        "description": "Build a 3..5-wide redstone-lamp floor, wool trim and empty dispenser/torch rim. Decorative stage only: does not load, activate, or launch fireworks; lamps are unpowered.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999000,
+              "maximum": 29999000
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0affd6280741faf64328261f49505af0c8088513a62f427ac9477e3efd179a63"
+      },
+      "source_file": "companion/build_firework_stage.js",
+      "category": "companion",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area",
+        "mc.place"
+      ]
+    }
+  ]
+}
