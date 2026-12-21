@@ -28,7 +28,7 @@ impl Progress {
             if *repeats >= 2 {
                 return Some(json!({"source":"local.validation","code":"noop_placement","reason":NOOP,"op":op}));
             }
-        } else if verified && result["status"] == "done" && op != "mc.query" && !op.starts_with("kb.")
+        } else if verified && result["status"] == "done" && !crate::is_readonly_lookup(op)
             && changed.map_or(!placement, |cells| !cells.is_empty())
             && !["completed_cells", "completed", "completed_steps", "removed_cells"].iter().any(|key| result["evidence"][key].as_u64() == Some(0)) {
             // Missing placement evidence is unknown, never evidence of progress.

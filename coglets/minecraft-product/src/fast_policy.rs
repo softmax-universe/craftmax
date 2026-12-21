@@ -137,7 +137,7 @@ impl Guard {
             // Actor programs share one wire operation, but their receipts and
             // failure modes are independent. Keep the default policy lookup
             // compatible while giving every program its own rule identity.
-            let scoped = (op == "actor.assign_program").then(|| parsed["program"].as_str()).flatten()
+            let scoped = match op { "actor.assign_program" => parsed["program"].as_str(), "skill.run" => parsed["id"].as_str(), _ => None }
                 .map(|program| format!("{op}:{program}"));
             scoped.as_deref().and_then(|rule| p.policy.expected.get(rule))
                 .or_else(|| p.policy.expected.get(op))
@@ -145,7 +145,7 @@ impl Guard {
         })
             .unwrap_or(ExpectedResult::Equals { pointer:"/result/status".into(), value:json!("done") });
         let parsed_args: Value = serde_json::from_str(args).map_err(|_| bad())?;
-        let rule = (op == "actor.assign_program").then(|| parsed_args["program"].as_str()).flatten()
+        let rule = match op { "actor.assign_program" => parsed_args["program"].as_str(), "skill.run" => parsed_args["id"].as_str(), _ => None }
             .map(|program| format!("{op}:{program}"))
             .unwrap_or_else(|| op.to_string());
         let prediction = Prediction { kind:op.into(), rule, args:parsed_args.as_object().cloned().ok_or_else(bad)?, expected };

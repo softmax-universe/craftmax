@@ -33,8 +33,7 @@ pub(crate) fn supersede(receipts: &mut Vec<String>) {
     receipts.retain_mut(|raw| {
         let Ok(mut value) = serde_json::from_str::<Value>(raw) else { return true; };
         let op = value["op"].as_str().unwrap_or("");
-        if op == "mc.query"
-            || op.starts_with("kb.")
+        if crate::is_readonly_lookup(op)
             || is_follow_op(op, value["args_json"].as_str().unwrap_or(""))
         {
             return false;
@@ -181,6 +180,12 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
     }
 }
 
+/// Project every receipt to a bounded one-line value for the Fast Concierge prompt.
+/// This deliberately does not retain raw params_schema or multi-KB evidence.
+pub(crate) fn compact_all(receipts: &[String]) -> Vec<String> {
+    receipts.iter().map(|raw| summarize_receipt(raw)).collect()
+}
+
 /// Keep full detail only for the newest `FULL_RECEIPTS`; older ones collapse to
 /// one line. Idempotent: summaries are not JSON objects and stay unchanged.
 pub fn compact_receipts(receipts: &mut [String]) {
@@ -193,6 +198,8 @@ pub fn compact_receipts(receipts: &mut [String]) {
 }
 pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serde_json::Value) -> bool {
     let source_ok = if op == "factory.request" { receipt["source"] == "factory" }
+        else if op == "skill.run" { receipt["source"] == "actor" }
+        else if matches!(op, "skill.search" | "skill.read") { receipt["source"] == "memory/skills" }
         else if op == "actor.assign_program" { receipt["source"] == "actor" }
         else if op.starts_with("kb.") { receipt["source"] == "memory/minecraft" }
         else { receipt["source"] == "adapter" || (parcel_workers && matches!(op, "mc.fill_area" | "mc.clear_area") && receipt["source"] == "coordinator") };
@@ -202,7 +209,7 @@ pub(super) fn valid_source_status(op: &str, parcel_workers: bool, receipt: &serd
 
 pub(crate) fn receipt_done(row: &Value) -> bool {
     if row["verified"] == false { return false; }
-    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor")) && row["outcome"]["result"]["status"] == "done"
+    matches!(row["outcome"]["source"].as_str(), Some("adapter" | "coordinator" | "actor" | "memory/skills" | "factory")) && row["outcome"]["result"]["status"] == "done"
 }
 /// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
 pub(crate) fn receipt_complete(row: &Value) -> bool {

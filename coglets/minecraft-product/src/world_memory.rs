@@ -123,7 +123,7 @@ fn remember_named(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation
         evict_cleared(builds, evicted, op, &args, receipt);
         return;
     }
-    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program") { return; }
+    if !matches!(op, "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run") { return; }
     let (mut b, mut mats) = (None, Vec::new());
     if !sampled && op != "actor.assign_program" { collect_build_step(op, &args, &mut b, &mut mats); }
     if b.is_none() {

@@ -49,7 +49,7 @@ pub(super) fn looks_like_question(text: &str) -> bool {
         .any(|cue| t.strip_prefix(cue).is_some_and(|rest| rest.starts_with(char::is_whitespace)))
 }
 pub(super) fn is_non_follow_mutating(op: &str, args_json: &str) -> bool {
-    !matches!(op, "mc.query" | "mc.stop" | "factory.request") && !op.starts_with("kb.")
+    !matches!(op, "mc.stop" | "factory.request") && !crate::is_readonly_lookup(op)
         && !receipts::is_follow_op(op, args_json)
 }
 pub(super) fn snapshot_job(job: &Job) -> SuspendedGoal {

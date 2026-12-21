@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_bridge",
+        "description": "Build a directional flat bridge across air or water step-by-step from Pip's side with optional side railings.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "block": {
+              "type": "string"
+            },
+            "rail_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:3b7cfcde4d63d9872b0d008cf76083e81858152edb6a3a717f81d184465b1228"
+      },
+      "source_file": "architecture/build_bridge.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.fill_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_cabin",
+        "description": "Build a guaranteed-hollow walkable cabin starting above confirmed ground with floor, walls, roof, 2-block-tall open doorway, and interior torches.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 12
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 8
+            },
+            "wall_block": {
+              "type": "string"
+            },
+            "floor_block": {
+              "type": "string"
+            },
+            "roof_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:7c97e50550a4d52a008cd8343ba017201956db892842e1dc57164c6984f89c30"
+      },
+      "source_file": "architecture/build_cabin.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.dig",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_fence_pen",
+        "description": "Build a fenced pen around a live-tracked animal (e.g. cow/sheep) or explicit center by querying fresh entity coordinates first and leaving an open cell for the gate.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entity_type": {
+              "type": "string"
+            },
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "fence_block": {
+              "type": "string"
+            },
+            "gate_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0e19aa15684988cec59afec9b1ad509e632da606d4a9da0c0e68af44da50ad12"
+      },
+      "source_file": "architecture/build_fence_pen.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_fireplace",
+        "description": "Build a framed interior hearth/fireplace with stone surround, campfire hearth, and chimney stack facing inward.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "facing": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "chimney_height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "stone_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:21b8d6f8f18d15d3ec5de4204e01769461c8f50acb6d7384385b8d0db49f1322"
+      },
+      "source_file": "architecture/build_fireplace.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_road",
+        "description": "Build a surface-following road or path from start (x1,z1) to destination (x2,z2), querying live ground height along each segment and laying a raised deck above ground.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x1": {
+              "type": "integer"
+            },
+            "z1": {
+              "type": "integer"
+            },
+            "x2": {
+              "type": "integer"
+            },
+            "z2": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f1f7f34462df6e2375637d89e77cd180787dacc701fd6e93a98a90ba30ea388a"
+      },
+      "source_file": "architecture/build_road.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_tower",
+        "description": "Build a multi-story hollow tower with walkable interior floors, ground entrance doorway, and ladder shaft openings between stories.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 10
+            },
+            "stories": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "story_height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5
+            },
+            "wall_block": {
+              "type": "string"
+            },
+            "floor_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9d6cf7d708f1d034eeee1913c1c881d9b304d0f32c2bcf46a266d60437c8c6c3"
+      },
+      "source_file": "architecture/build_tower.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area",
+        "mc.dig",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/furnish_room",
+        "description": "Furnish an interior room perimeter with crafting table, furnace, chest, bookshelves, and lighting while keeping the center walkable.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:eec0d4159ab99f79770c87e49081fed3424b7b2f9331abd68d505e60e83e56f4"
+      },
+      "source_file": "architecture/furnish_room.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/pillar_up",
+        "description": "Build a vertical pillar/column upward block-by-block up to height 16 from Pip's current or specified base cell.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:44f85a29c15f81f8a5de19235eab41516c5a76049d73db63b2a860d14cef37f4"
+      },
+      "source_file": "architecture/pillar_up.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ]
+    }
+  ]
+}

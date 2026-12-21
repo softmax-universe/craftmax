@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "excavation/dig_pit",
+        "description": "Dig a rectangular vertical pit or shaft downward from confirmed ground surface, slicing layer-by-layer from Pip's side and stopping on hazards.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "surface_y": {
+              "type": "integer"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:38f357cf4bdaa455592723b10a7c111a7167566f767e8bc6b5ce13b8163c8a5c"
+      },
+      "source_file": "excavation/dig_pit.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "excavation/dig_staircase",
+        "description": "Dig a walkable descending or ascending staircase with 3-block headroom step-by-step and optional stair treads.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "down",
+                "up"
+              ]
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "stair_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:80ecb4d5a26fc40e28302520514ed5cb40d4b834b7830619be2ff6b07dcaeaa2"
+      },
+      "source_file": "excavation/dig_staircase.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.clear_area",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "excavation/dig_tunnel",
+        "description": "Dig a directional horizontal tunnel (north/south/east/west) segment-by-segment from Pip's current side forward, stepping inside each cleared slice.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "start_x": {
+              "type": "integer"
+            },
+            "start_y": {
+              "type": "integer"
+            },
+            "start_z": {
+              "type": "integer"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:dcf55bfc09ab67123c33bd600d3c83fec6d471337ef2d58d8d817ae2ed541ab8"
+      },
+      "source_file": "excavation/dig_tunnel.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "excavation/vein_mine",
+        "description": "Mine a connected vein of a specified block or ore type using bounded visible nearest_blocks scans and expectedBlock safety checks.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "block": {
+              "type": "string"
+            },
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9d879f5ad0ac90334315288fff3d796bf5fa84b3fba73f1413771ff695d9b822"
+      },
+      "source_file": "excavation/vein_mine.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.dig"
+      ]
+    }
+  ]
+}

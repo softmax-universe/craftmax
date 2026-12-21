@@ -68,6 +68,9 @@ pub(crate) fn validate_skill_with_memory(step: &Step, builds: &[Value]) -> Resul
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
         "kb_read" => ("kb.read", &["id"]),
+        "skill_search" => ("skill.search", &["query", "prefix", "limit"]),
+        "skill_read" => ("skill.read", &["id"]),
+        "skill_run" => ("skill.run", &["id", "params"]),
         _ => return Err(bad().into()),
     };
     if op == "factory.request" {
@@ -116,6 +119,16 @@ pub(crate) fn validate_skill_with_memory(step: &Step, builds: &[Value]) -> Resul
                 .is_some_and(|t| t.len() <= max && !t.chars().any(char::is_control))
         })
     };
+    if step.skill == "skill_search" && (!short("query", 128) || !short("prefix", 48)
+        || m.get("limit").is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=8).contains(&n)))) {
+        return Err(bad().into());
+    }
+    if matches!(step.skill.as_str(), "skill_read" | "skill_run") {
+        if !m.get("id").and_then(Value::as_str).is_some_and(valid_path_id)
+            || m.get("params").is_some_and(|v| !v.is_object() || v.to_string().len() > 4096) {
+            return Err(bad().into());
+        }
+    }
     if (step.skill == "kb_search"
         && (!short("q", 200)
             || !short("category", 24)
@@ -158,6 +171,15 @@ pub(crate) fn validate_skill_with_memory(step: &Step, builds: &[Value]) -> Resul
         return Err(bad().into());
     }
     Ok((op, args))
+}
+/// Installed skill IDs have two or three bounded lowercase path components.
+pub(crate) fn valid_path_id(id: &str) -> bool {
+    let parts: Vec<_> = id.split('/').collect();
+    (2..=3).contains(&parts.len()) && parts.iter().enumerate().all(|(i, part)| {
+        let max = if i == 0 { 32 } else { 64 };
+        !part.is_empty() && part.len() <= max && part.as_bytes()[0].is_ascii_lowercase()
+            && part.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    })
 }
 use serde::{Deserialize, Serialize};
 
