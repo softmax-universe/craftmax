@@ -57,6 +57,18 @@ class SpatialQueryFabricTest {
         fixture.body.query("blocks",args);
         verify(fixture.level).clip(any());
     }
+    @Test void blockRayFencesNativeExtensionBehindBoundaryEye() {
+        when(fixture.entity.blockPosition()).thenReturn(new BlockPos(16,64,0));
+        when(fixture.entity.position()).thenReturn(new net.minecraft.world.phys.Vec3(16,64,.5));
+        when(fixture.entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(16,65,.5));
+        when(fixture.level.getChunkSource().getChunkNow(0,0)).thenReturn(null);
+        var args=Map.<String,Object>of("min",Map.of("x",17,"y",64,"z",0),"max",Map.of("x",17,"y",64,"z",0));
+        assertEquals(List.of("unknown"),fixture.body.query("blocks",args).get("palette"));
+        verify(fixture.level,never()).clip(any());
+        when(fixture.level.getChunkSource().getChunkNow(0,0)).thenReturn(mock(net.minecraft.world.level.chunk.LevelChunk.class));
+        fixture.body.query("blocks",args);
+        verify(fixture.level).clip(any());
+    }
     @Test void nearestOpenFencesCollisionFootprintAndSupportBeforeNativeReads() {
         doReturn(new com.softmax.craftmax.adapter.core.Vec3(7,65,7)).when(fixture.body).position();
         var cell=new com.softmax.craftmax.adapter.core.StructureQuery.Cell(7,65,7);
@@ -88,6 +100,13 @@ class SpatialQueryFabricTest {
         doReturn(Blocks.OAK_SLAB.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,64,0));
         doReturn(Blocks.DIRT.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,63,0));
         assertEquals("minecraft:oak_slab",fixture.body.perception().get("standing_on"));
+        when(fixture.entity.onGround()).thenReturn(true);
+        when(fixture.entity.getX()).thenReturn(1.1);
+        fixture.entity.mainSupportingBlockPos=java.util.Optional.of(new BlockPos(0,64,0));
+        assertEquals("minecraft:oak_slab",fixture.body.perception().get("standing_on"));
+        assertEquals(64.5,fixture.body.perception().get("surface_y"));
+        doReturn(false).when(fixture.body).claimed(new BlockPos(0,64,0));
+        assertFalse(fixture.body.perception().containsKey("standing_on"));
     }
     @Test void heightmapReadsNaturalSurfaceAndNeverMutates() {
         var r=fixture.body.query("heightmap",Map.of("radius",1));

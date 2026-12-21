@@ -609,9 +609,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                     public boolean visible(StructureQuery.Cell c) {
                         BlockPos p=new BlockPos(c.x(),c.y(),c.z());
                         // Fence every chunk the native ray may traverse, including diagonal corners.
-                        BlockPos eye=BlockPos.containing(entity.getEyePosition());
-                        for(int x=Math.min(eye.getX(),p.getX())>>4;x<=Math.max(eye.getX(),p.getX())>>4;x++)
-                            for(int z=Math.min(eye.getZ(),p.getZ())>>4;z<=Math.max(eye.getZ(),p.getZ())>>4;z++)
+                        var from=entity.getEyePosition();
+                        var to=net.minecraft.world.phys.Vec3.atCenterOf(p);
+                        // Native BlockGetter traversal extends both endpoints by 1e-7 of the ray.
+                        var delta=to.subtract(from).scale(1.0e-7);
+                        BlockPos start=BlockPos.containing(from.subtract(delta));
+                        BlockPos end=BlockPos.containing(to.add(delta));
+                        for(int x=Math.min(start.getX(),end.getX())>>4;x<=Math.max(start.getX(),end.getX())>>4;x++)
+                            for(int z=Math.min(start.getZ(),end.getZ())>>4;z<=Math.max(start.getZ(),end.getZ())>>4;z++)
                                 if(level().getChunkSource().getChunkNow(x,z)==null) return false;
                         return FabricBody.this.visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,16);
                     }
@@ -679,8 +684,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         result.put("oxygen",Math.max(0,entity.getAirSupply()));
         // Local contact sensations only: no heightmap scan through unseen terrain.
         result.put("in_fluid",entity.isInWater() || entity.isInLava());
-        // Epsilon below the contact plane handles full blocks and bottom/top slabs alike.
-        BlockPos support=BlockPos.containing(entity.getX(),entity.getY()-1.0e-5,entity.getZ());
+        // The tracked support also handles contact at an edge with the center over air.
+        BlockPos support=entity.onGround() && entity.mainSupportingBlockPos!=null
+            && entity.mainSupportingBlockPos.isPresent() ? entity.mainSupportingBlockPos.get()
+            : BlockPos.containing(entity.getX(),entity.getY()-1.0e-5,entity.getZ());
         var supportChunk=level().getChunkSource().getChunkNow(support.getX()>>4,support.getZ()>>4);
         if(supportChunk!=null && claimed(support)) {
             result.put("standing_on",blockId(supportChunk.getBlockState(support)));
