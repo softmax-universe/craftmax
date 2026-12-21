@@ -14,7 +14,9 @@ export function policy(o, m) {
   else spec = collect(o, /^minecraft:(iron_ore|deepslate_iron_ore)$/, Math.max(1, goal.want - raw - ingot));
   if (!spec) {
     if ((m.search = (m.search || 0) + 1) > 4) return { failed: 'none_found: no exposed iron after bounded search' };
-    spec = { kind: 'explore', goal: o.own.pos.y > 16 ? 'descend' : 'search', y: 16, distance: 8, timeout: 60 };
+    // Surface search only: no cave descent or target-height promise. Never reset
+    // the task-wide attempt budget when ore appears or inventory changes.
+    spec = { kind: 'explore', seconds: 10, dir: ['east', 'south', 'west', 'north'][m.search - 1], distance: 16, timeout: 15 };
   }
   return step(o, m.a ||= {}, spec);
 }

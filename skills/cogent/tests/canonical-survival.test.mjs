@@ -45,12 +45,14 @@ test('mixed mine-iron strategy can smelt current stock using canonical registrat
   const acts = io.calls.filter(c => c.method === 'act');
   assert.equal(acts.length, 1); assert.equal(acts[0].name, fullConfig.operations['mc.smelt']);
 });
-test('mixed mine-iron strategy still refuses unrepresentable descent before dispatch', async () => {
+test('mixed mine-iron strategy uses bounded canonical surface search, not descent', async () => {
   const io = new SurvivalAide(); io.blocks.clear(); io.items['minecraft:stone_pickaxe'] = 1;
-  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'need-descent', skill: 'mine-iron', params: { smelt: true, count: 2 } } });
-  assert.equal((await runner.tick()).status, 'failed');
-  assert.match(runner.state.error, /unsupported mc.explore argument/);
-  assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
+  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'surface-search', skill: 'mine-iron', params: { smelt: true, count: 2 } } });
+  assert.equal((await runner.tick()).status, 'running');
+  const acts = io.calls.filter(c => c.method === 'act');
+  assert.equal(acts.length, 1);
+  assert.equal(acts[0].name, fullConfig.operations['mc.explore']);
+  assert.deepEqual(acts[0].payload.args, { seconds: 10, dir: 'east', distance: 16 });
 });
 test('capability revocation during awaited pre-dispatch save sends nothing and never replays', async () => {
   const { options, count } = runnerFor('mc.attack', { mob: 'minecraft:zombie' }, { status: 'done', code: 'attacked', note: '', evidence: { mob: 'minecraft:zombie', killed: false } });
