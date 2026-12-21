@@ -29,7 +29,10 @@ async function run(ctx, params) {
   }]);
   // Floor, raised sand pedestal and cactus; every horizontal neighbour of the
   // cactus remains air. The solid lid is one block above its top.
-  jobs.push(['mc.clear_area', { x: x - 2, y, z: z - 4, x2: x + 2, y2: y + 4, z2: z + 2, floor_y: ground }]);
+  for (let k=-4;k<=2;k++) {
+    if (ctx.signal.aborted) return {ok:false,cancelled:true};
+    jobs.push(['mc.clear_area',{x:x-2,y,z:z+k,x2:x+2,y2:y+4,z2:z+k,floor_y:ground}]);
+  }
   fill(-2, 0, -4, 2, 0, 2, 'stone_bricks');
   fill(0, 1, 0, 0, 1, 0, 'sand');
   fill(-2, 1, -2, 2, 3, -2, 'stone_bricks');
@@ -38,8 +41,8 @@ async function run(ctx, params) {
   fill(2, 1, -1, 2, 3, 1, 'stone_bricks');
   jobs.push(['mc.place', { x, y: y + 2, z, block: 'minecraft:cactus' }]);
   // Four lid strips leave a single covered disposal opening.
-  fill(-2, 3, -1, -1, 3, 1, 'stone_bricks');
-  fill(1, 3, -1, 2, 3, 1, 'stone_bricks');
+  fill(-1, 3, -1, -1, 3, 1, 'stone_bricks');
+  fill(1, 3, -1, 1, 3, 1, 'stone_bricks');
   fill(0, 3, -1, 0, 3, -1, 'stone_bricks');
   fill(0, 3, 1, 0, 3, 1, 'stone_bricks');
   jobs.push(['mc.place', { x, y: y + 3, z, block: 'minecraft:oak_trapdoor', face: 'north' }]);
@@ -53,7 +56,12 @@ async function run(ctx, params) {
     if (!r || r.ok === false || r.status !== 'done') {
       return { ok: false, reason: 'build_stopped', completed, op, receipt: r || null };
     }
-    if (r.evidence && r.evidence.skipped > 0) return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    const skipped = r.evidence && r.evidence.skipped;
+    if ((Array.isArray(skipped) && skipped.some(cell =>
+      !['already_air', 'already_placed'].includes(cell.code))) ||
+      (typeof skipped === 'number' && skipped > 0)) {
+      return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    }
     completed++;
   }
   if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };

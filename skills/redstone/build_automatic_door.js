@@ -27,11 +27,14 @@ async function run(ctx, params) {
     state: 'minecraft:' + block + '[' + properties + ']'
   }]);
   // Stone wall conceals the iron door edges; both halves are explicit for Paper.
-  jobs.push(['mc.clear_area', { x: x - 2, y, z: z - 2, x2: x + 2, y2: y + 4, z2: z + 2, floor_y: ground }]);
+  for (let k=-2;k<=2;k++) {
+    if (ctx.signal.aborted) return {ok:false,cancelled:true};
+    jobs.push(['mc.clear_area',{x:x-2,y,z:z+k,x2:x+2,y2:y+4,z2:z+k,floor_y:ground}]);
+  }
   fill(-2, 0, -2, 2, 0, 2, 'stone_bricks');
   fill(-2, 1, 0, -1, 3, 0, 'stone_bricks');
   fill(1, 1, 0, 2, 3, 0, 'stone_bricks');
-  fill(-2, 3, 0, 2, 3, 0, 'stone_bricks');
+  fill(0, 3, 0, 0, 3, 0, 'stone_bricks');
   place(0, 1, 0, 'iron_door', 'facing=north,half=lower,hinge=left,open=false,powered=false');
   place(0, 2, 0, 'iron_door', 'facing=north,half=upper,hinge=left,open=false,powered=false');
   place(0, 1, -1, 'stone_pressure_plate', 'powered=false');
@@ -41,7 +44,12 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
     const r = await ctx.act(op, args);
     if (!r || r.ok === false || r.status !== 'done') return { ok: false, reason: 'build_stopped', completed, op, receipt: r || null };
-    if (r.evidence && r.evidence.skipped > 0) return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    const skipped = r.evidence && r.evidence.skipped;
+    if ((Array.isArray(skipped) && skipped.some(cell =>
+      !['already_air', 'already_placed'].includes(cell.code))) ||
+      (typeof skipped === 'number' && skipped > 0)) {
+      return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    }
     completed++;
   }
   if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };

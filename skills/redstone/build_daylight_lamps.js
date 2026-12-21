@@ -37,7 +37,12 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
     const r = await ctx.act(op, args);
     if (!r || r.ok === false || r.status !== 'done') return { ok: false, reason: 'build_stopped', completed, op, receipt: r || null };
-    if (r.evidence && r.evidence.skipped > 0) return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    const skipped = r.evidence && r.evidence.skipped;
+    if ((Array.isArray(skipped) && skipped.some(cell =>
+      !['already_air', 'already_placed'].includes(cell.code))) ||
+      (typeof skipped === 'number' && skipped > 0)) {
+      return { ok: false, reason: 'cells_skipped', completed, receipt: r };
+    }
     completed++;
   }
   if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
