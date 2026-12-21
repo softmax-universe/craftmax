@@ -13,6 +13,7 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher f
 - Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
 
 - Fabric subzones: `FabricSubzonesTest` covers two bodies against mocked native ports; `mc.claim_subzone` fences sibling mutations and releases on terminal area jobs/Stop/body loss. Never treat these tests as live L6 proof.
+- Flying lava escape: `FabricReflexesTest` drives real TaskRunner/reflex/movement ports on a mocked lava column; upward hops may traverse lava but retain collision, claim, water, loaded-cell and cancellation guards. This is not native fluid-physics/live-world proof.
 
 ## Required invariants
 

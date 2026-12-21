@@ -20,10 +20,11 @@ final class FabricReflexes {
     FabricReflexes(FabricBody body) { this.body=body; }
     private BlockPos at(Vec3 p) { return BlockPos.containing(p.x(),p.y(),p.z()); }
     private boolean loaded(BlockPos p) { return body.level().isInWorldBounds(p) && body.level().hasChunkAt(p); }
-    private boolean dangerous(BlockPos p) {
+    private boolean dangerous(BlockPos p) { return dangerous(p,false); }
+    private boolean dangerous(BlockPos p,boolean escapingLava) {
         if(!loaded(p))return true;
         var s=body.level().getBlockState(p);
-        return s==null || s.getFluidState().is(FluidTags.LAVA) || s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE)
+        return s==null || (!escapingLava && s.getFluidState().is(FluidTags.LAVA)) || s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE)
             || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE);
     }
     String observe() {
@@ -37,7 +38,16 @@ final class FabricReflexes {
         if(now<next || !active.getAsBoolean())return;
         next=now+100;
         Vec3 p=body.position();
-        if(reason.equals("drowning") || reason.equals("treadWater")) {
+        if(reason.equals("lava") && !body.walks()) {
+            // Rise directly instead of sliding along the lava/wall. Movement uses
+            // guarded snapTo, so native lava drag cannot swallow the ascent.
+            if(safeMove(p.add(0,.3,0),active,true,true))return;
+            for(int[] d:DIRS)
+                if(safeMove(p.add(d[0]*.3,.3,d[1]*.3),active,true,true))return;
+            // A low roof can block ascent while a safe lateral exit is open.
+            for(int[] d:DIRS)
+                if(safeMove(p.add(d[0]*.3,0,d[1]*.3),active,true))return;
+        } else if(reason.equals("drowning") || reason.equals("treadWater")) {
             if(safeMove(p.add(0,.2,0),active,false))return;
             for(int[] d:DIRS) if(safeMove(p.add(d[0]*.2,.1,d[1]*.2),active,false))return;
         } else if(reason.equals("unstuck")) {
@@ -52,12 +62,15 @@ final class FabricReflexes {
     }
     /** Sweep the whole body; never skip a wall or step onto a hazard/unloaded cell. */
     private boolean safeMove(Vec3 to,BooleanSupplier active,boolean dry) {
+        return safeMove(to,active,dry,false);
+    }
+    private boolean safeMove(Vec3 to,BooleanSupplier active,boolean dry,boolean escapingLava) {
         Vec3 from=body.position();
         for(int i=1;i<=4;i++) {
             double t=i/4.; Vec3 p=from.add((to.x()-from.x())*t,(to.y()-from.y())*t,(to.z()-from.z())*t);
             BlockPos c=at(p);
             BlockPos origin=at(from);
-            if((!c.equals(origin) && (dangerous(c) || dangerous(c.above()) || dangerous(c.below()))) || body.blocked(p))return false;
+            if((!c.equals(origin) && (dangerous(c,escapingLava) || dangerous(c.above(),escapingLava) || dangerous(c.below(),escapingLava))) || body.blocked(p))return false;
             if(dry && (!loaded(c) || body.level().getFluidState(c)==null || body.level().getFluidState(c).is(FluidTags.WATER)))return false;
         }
         if(!active.getAsBoolean())return false;
