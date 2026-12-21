@@ -21,6 +21,7 @@ pub mod architecture;
 mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
+mod operations; use operations::{is_memory_lookup, is_readonly_lookup};
 mod placement_progress;
 #[cfg(test)] mod skill_contract_tests;
 pub use receipts::compact_receipts;
@@ -201,23 +202,6 @@ struct Flight {
     superseded: bool,
     #[serde(default)]
     survey: bool,
-}
-pub(crate) fn is_memory_lookup(op: &str) -> bool {
-    op.starts_with("kb.") || matches!(op, "skill.search" | "skill.read")
-}
-pub(crate) fn is_readonly_lookup(op: &str) -> bool {
-    op == "mc.query" || is_memory_lookup(op)
-}
-
-impl Job {
-    fn supports(&self, op: &str) -> bool {
-        // Memory lookups and skill execution are product-local contracts, not body capabilities.
-        is_memory_lookup(op) || op == "skill.run" || op == "actor.assign_program" || op == "factory.request"
-            || self.advertised_ops.as_ref().map_or_else(
-                || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
-                |ops| ops.iter().any(|advertised| advertised == op),
-            )
-    }
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
