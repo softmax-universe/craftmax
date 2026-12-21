@@ -33,6 +33,8 @@ public interface BodyPort {
     /** Fresh adapter-captured owner command context; null when unavailable. */
     default java.util.Map<String,Object> ownerSnapshot() { return null; }
     boolean canRoam(Vec3 to);
+    /** Non-loading cell availability for local navigation observations. */
+    default boolean availableRoamCell(StructureQuery.Cell cell) { return false; }
     /** Fail closed unless the host supplies a claim check without reading a block. */
     default boolean claimedBlock(AreaWork.Cell cell) { return false; }
     /** Maximum cells allowed in a single composite area action (default 96). */

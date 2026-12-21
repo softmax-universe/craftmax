@@ -90,9 +90,13 @@
       "description": "Extensions enabled by the first successful hello. Omitted when none are enabled.",
       "type": "array",
       "minItems": 1,
-      "maxItems": 2,
+      "maxItems": 3,
       "items": {
-        "enum": ["owner_snapshot_v1", "world_identity_v1"]
+        "enum": [
+          "owner_snapshot_v1",
+          "world_identity_v1",
+          "local_geometry_v1"
+        ]
       }
     },
     "capabilities": {

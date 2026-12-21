@@ -33,7 +33,9 @@
             "structure",
             "heightmap",
             "can_reach",
-            "voxel_projection"
+            "voxel_projection",
+            "blocks",
+            "nearest_open"
           ]
         },
         "include_state": {
@@ -72,7 +74,7 @@
           "minimum": 1,
           "maximum": 12,
           "default": 8,
-          "description": "heightmap only: half-width of the square sampled grid."
+          "description": "heightmap: half-width 1..12, default 8; nearest_open: Manhattan radius 1..6, default 3."
         },
         "pad_width": {
           "type": "integer",
@@ -125,11 +127,14 @@
         },
         "min": {
           "$ref": "../defs.json#/$defs/pos",
-          "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+          "description": "voxel_projection box minimum; blocks inclusive minimum, <=512 total cells, within 16 blocks."
         },
         "max": {
           "$ref": "../defs.json#/$defs/pos",
-          "description": "voxel_projection only: box maximum corner."
+          "description": "Inclusive box maximum."
+        },
+        "near": {
+          "$ref": "../defs.json#/$defs/pos"
         }
       },
       "required": [
@@ -153,7 +158,8 @@
             "mode": false,
             "max_steps": false,
             "min": false,
-            "max": false
+            "max": false,
+            "near": false
           }
         },
         {
@@ -174,7 +180,8 @@
             "mode": false,
             "max_steps": false,
             "min": false,
-            "max": false
+            "max": false,
+            "near": false
           }
         },
         {
@@ -202,7 +209,8 @@
             "mode": false,
             "max_steps": false,
             "min": false,
-            "max": false
+            "max": false,
+            "near": false
           }
         },
         {
@@ -218,7 +226,8 @@
             "mode": false,
             "max_steps": false,
             "min": false,
-            "max": false
+            "max": false,
+            "near": false
           }
         },
         {
@@ -236,7 +245,8 @@
             "prefer": false,
             "avoid_crafted": false,
             "min": false,
-            "max": false
+            "max": false,
+            "near": false
           },
           "required": [
             "to"
@@ -259,11 +269,67 @@
             "from": false,
             "to": false,
             "mode": false,
-            "max_steps": false
+            "max_steps": false,
+            "near": false
           },
           "required": [
             "min",
             "max"
+          ]
+        },
+        {
+          "properties": {
+            "include_state": false,
+            "seed": false,
+            "floor_y": false,
+            "center": false,
+            "radius": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "near": false,
+            "what": {
+              "const": "blocks"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "properties": {
+            "include_state": false,
+            "seed": false,
+            "floor_y": false,
+            "center": false,
+            "pad_width": false,
+            "pad_depth": false,
+            "prefer": false,
+            "avoid_crafted": false,
+            "from": false,
+            "to": false,
+            "mode": false,
+            "max_steps": false,
+            "min": false,
+            "max": false,
+            "what": {
+              "const": "nearest_open"
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 3
+            }
+          },
+          "required": [
+            "near"
           ]
         }
       ]
@@ -309,7 +375,9 @@
                 "structure",
                 "heightmap",
                 "can_reach",
-                "voxel_projection"
+                "voxel_projection",
+                "blocks",
+                "nearest_open"
               ]
             },
             "blocks": {
@@ -596,6 +664,45 @@
                 "type": "string",
                 "maxLength": 24
               }
+            },
+            "palette": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 513,
+              "items": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            "dims": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 512
+              }
+            },
+            "cells": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 512,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 512
+              }
+            },
+            "pos": {
+              "oneOf": [
+                {
+                  "$ref": "../defs.json#/$defs/pos"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -631,7 +738,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "blocks"
@@ -666,7 +777,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "inventory"
@@ -701,7 +816,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "entities"
@@ -736,7 +855,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "clear"
@@ -771,7 +894,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "ground"
@@ -806,7 +933,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "owner_snapshot"
@@ -841,7 +972,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "found",
@@ -924,7 +1059,11 @@
                 "steps": false,
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "origin",
@@ -963,7 +1102,11 @@
                 "steps": {},
                 "legend": false,
                 "top_view": false,
-                "side_view": false
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "reachable"
@@ -998,13 +1141,93 @@
                 "steps": false,
                 "legend": {},
                 "top_view": {},
-                "side_view": {}
+                "side_view": {},
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "pos": false
               },
               "required": [
                 "truncated",
                 "legend",
                 "top_view",
                 "side_view"
+              ]
+            },
+            {
+              "properties": {
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "reachable": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false,
+                "pos": false,
+                "what": {
+                  "const": "blocks"
+                }
+              },
+              "required": [
+                "palette",
+                "dims",
+                "cells"
+              ]
+            },
+            {
+              "properties": {
+                "blocks": false,
+                "inventory": false,
+                "entities": false,
+                "clear": false,
+                "ground": false,
+                "owner_snapshot": false,
+                "found": false,
+                "bounds": false,
+                "block_count": false,
+                "truncated": false,
+                "materials": false,
+                "roof_y": false,
+                "water_surface_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "origin": false,
+                "radius": false,
+                "heights": false,
+                "surfaces": false,
+                "suggested_pad": false,
+                "steps": false,
+                "legend": false,
+                "top_view": false,
+                "side_view": false,
+                "palette": false,
+                "dims": false,
+                "cells": false,
+                "what": {
+                  "const": "nearest_open"
+                }
+              },
+              "required": [
+                "pos",
+                "reachable"
               ]
             }
           ]

@@ -3213,7 +3213,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": {},
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3223,6 +3225,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3248,7 +3252,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3258,6 +3264,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3283,7 +3291,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": {},
                 "found": false,
                 "ground": false,
@@ -3293,6 +3303,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3318,7 +3330,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": {},
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3328,6 +3342,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3353,7 +3369,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": {},
@@ -3363,6 +3381,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3388,7 +3408,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3398,6 +3420,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": {},
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3466,7 +3490,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": {},
                 "blocks": false,
                 "bounds": {},
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": {},
                 "ground": false,
@@ -3476,6 +3502,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": {},
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": {},
@@ -3506,7 +3534,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3516,6 +3546,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": {},
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": {},
                 "reachable": false,
                 "roof_y": false,
@@ -3545,7 +3577,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3555,6 +3589,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": {},
                 "roof_y": false,
@@ -3580,7 +3616,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "block_count": false,
                 "blocks": false,
                 "bounds": false,
+                "cells": false,
                 "clear": false,
+                "dims": false,
                 "entities": false,
                 "found": false,
                 "ground": false,
@@ -3590,6 +3628,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "materials": false,
                 "origin": false,
                 "owner_snapshot": false,
+                "palette": false,
+                "pos": false,
                 "radius": false,
                 "reachable": false,
                 "roof_y": false,
@@ -3611,6 +3651,82 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "legend",
                 "top_view",
                 "side_view"
+              ]
+            },
+            {
+              "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "clear": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "heights": false,
+                "inventory": false,
+                "legend": false,
+                "materials": false,
+                "origin": false,
+                "owner_snapshot": false,
+                "pos": false,
+                "radius": false,
+                "reachable": false,
+                "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
+                "truncated": false,
+                "water_surface_y": false,
+                "what": {
+                  "const": "blocks"
+                }
+              },
+              "required": [
+                "palette",
+                "dims",
+                "cells"
+              ]
+            },
+            {
+              "properties": {
+                "block_count": false,
+                "blocks": false,
+                "bounds": false,
+                "cells": false,
+                "clear": false,
+                "dims": false,
+                "entities": false,
+                "found": false,
+                "ground": false,
+                "heights": false,
+                "inventory": false,
+                "legend": false,
+                "materials": false,
+                "origin": false,
+                "owner_snapshot": false,
+                "palette": false,
+                "radius": false,
+                "roof_y": false,
+                "sea_level": false,
+                "seabed_y": false,
+                "side_view": false,
+                "steps": false,
+                "suggested_pad": false,
+                "surfaces": false,
+                "top_view": false,
+                "truncated": false,
+                "water_surface_y": false,
+                "what": {
+                  "const": "nearest_open"
+                }
+              },
+              "required": [
+                "pos",
+                "reachable"
               ]
             }
           ],
@@ -3669,8 +3785,28 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 }
               ]
             },
+            "cells": {
+              "items": {
+                "maximum": 512,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 512,
+              "minItems": 1,
+              "type": "array"
+            },
             "clear": {
               "type": "boolean"
+            },
+            "dims": {
+              "items": {
+                "maximum": 512,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
             },
             "entities": {
               "items": {
@@ -3810,6 +3946,25 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 }
               ]
             },
+            "palette": {
+              "items": {
+                "maxLength": 256,
+                "type": "string"
+              },
+              "maxItems": 513,
+              "minItems": 1,
+              "type": "array"
+            },
+            "pos": {
+              "oneOf": [
+                {
+                  "$ref": "../defs.json#/$defs/pos"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "radius": {
               "maximum": 12,
               "minimum": 1,
@@ -3911,7 +4066,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "structure",
                 "heightmap",
                 "can_reach",
-                "voxel_projection"
+                "voxel_projection",
+                "blocks",
+                "nearest_open"
               ],
               "type": "string"
             }
@@ -3951,6 +4108,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "max_steps": false,
             "min": false,
             "mode": false,
+            "near": false,
             "pad_depth": false,
             "pad_width": false,
             "prefer": false,
@@ -3971,6 +4129,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "max_steps": false,
             "min": false,
             "mode": false,
+            "near": false,
             "pad_depth": false,
             "pad_width": false,
             "prefer": false,
@@ -3993,6 +4152,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "max_steps": false,
             "min": false,
             "mode": false,
+            "near": false,
             "pad_depth": false,
             "pad_width": false,
             "prefer": false,
@@ -4019,6 +4179,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "max_steps": false,
             "min": false,
             "mode": false,
+            "near": false,
             "seed": false,
             "to": false,
             "what": {
@@ -4034,6 +4195,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "include_state": false,
             "max": false,
             "min": false,
+            "near": false,
             "pad_depth": false,
             "pad_width": false,
             "prefer": false,
@@ -4056,6 +4218,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "include_state": false,
             "max_steps": false,
             "mode": false,
+            "near": false,
             "pad_depth": false,
             "pad_width": false,
             "prefer": false,
@@ -4069,6 +4232,61 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
           "required": [
             "min",
             "max"
+          ]
+        },
+        {
+          "properties": {
+            "avoid_crafted": false,
+            "center": false,
+            "floor_y": false,
+            "from": false,
+            "include_state": false,
+            "max_steps": false,
+            "mode": false,
+            "near": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": false,
+            "seed": false,
+            "to": false,
+            "what": {
+              "const": "blocks"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ]
+        },
+        {
+          "properties": {
+            "avoid_crafted": false,
+            "center": false,
+            "floor_y": false,
+            "from": false,
+            "include_state": false,
+            "max": false,
+            "max_steps": false,
+            "min": false,
+            "mode": false,
+            "pad_depth": false,
+            "pad_width": false,
+            "prefer": false,
+            "radius": {
+              "default": 3,
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "seed": false,
+            "to": false,
+            "what": {
+              "const": "nearest_open"
+            }
+          },
+          "required": [
+            "near"
           ]
         }
       ],
@@ -4111,7 +4329,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         },
         "max": {
           "$ref": "../defs.json#/$defs/pos",
-          "description": "voxel_projection only: box maximum corner."
+          "description": "Inclusive box maximum."
         },
         "max_steps": {
           "default": 256,
@@ -4122,7 +4340,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         },
         "min": {
           "$ref": "../defs.json#/$defs/pos",
-          "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+          "description": "voxel_projection box minimum; blocks inclusive minimum, <=512 total cells, within 16 blocks."
         },
         "mode": {
           "default": "body",
@@ -4132,6 +4350,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "walk"
           ],
           "type": "string"
+        },
+        "near": {
+          "$ref": "../defs.json#/$defs/pos"
         },
         "pad_depth": {
           "description": "heightmap only: request a suggested_pad this deep (z).",
@@ -4155,7 +4376,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         },
         "radius": {
           "default": 8,
-          "description": "heightmap only: half-width of the square sampled grid.",
+          "description": "heightmap: half-width 1..12, default 8; nearest_open: Manhattan radius 1..6, default 3.",
           "maximum": 12,
           "minimum": 1,
           "type": "integer"
@@ -4179,7 +4400,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "structure",
             "heightmap",
             "can_reach",
-            "voxel_projection"
+            "voxel_projection",
+            "blocks",
+            "nearest_open"
           ],
           "type": "string"
         }
@@ -7499,6 +7722,16 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "cancelled": {
           "$ref": "defs.json#/$defs/action_id_or_null"
         },
+        "cells": {
+          "items": {
+            "maximum": 512,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 512,
+          "minItems": 1,
+          "type": "array"
+        },
         "changed": {
           "oneOf": [
             {
@@ -7529,6 +7762,16 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "maximum": 16,
           "minimum": 0,
           "type": "integer"
+        },
+        "dims": {
+          "items": {
+            "maximum": 512,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
         },
         "entities": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
@@ -7593,6 +7836,29 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
           "type": "string"
         },
+        "nearest_open": {
+          "additionalProperties": false,
+          "properties": {
+            "pos": {
+              "oneOf": [
+                {
+                  "$ref": "defs.json#/$defs/pos"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reachable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pos",
+            "reachable"
+          ],
+          "type": "object"
+        },
         "offers": {
           "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
         },
@@ -7605,11 +7871,27 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
+        "palette": {
+          "items": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "maxItems": 513,
+          "minItems": 1,
+          "type": "array"
+        },
         "placed": {
           "type": "boolean"
         },
         "pos": {
-          "$ref": "defs.json#/$defs/pos"
+          "oneOf": [
+            {
+              "$ref": "defs.json#/$defs/pos"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "preview": {
           "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
@@ -7676,6 +7958,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "surfaces": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/surfaces"
+        },
+        "target_block": {
+          "description": "local_geometry_v1 only; visible claimed target ID or unknown.",
+          "type": "string"
         },
         "top_view": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/top_view"

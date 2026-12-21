@@ -48,6 +48,7 @@ public final class Endpoint extends WebSocketServer {
 		boolean ownerSnapshot;
         boolean worldIdentity;
         boolean serverHealth;
+        boolean localGeometry;
 		volatile boolean ready;
 		volatile long lastSeen = System.currentTimeMillis();
 
@@ -246,7 +247,7 @@ public final class Endpoint extends WebSocketServer {
 				var action = codec.action(call);
 				serverThread.execute(() -> {
                     if (active.get() == c && publishing == c && c.ready && c.ws.isOpen())
-                        c.session.submit(action, result -> send(c, codec.result(action.id(), result)));
+                        c.session.submit(action, result -> send(c, codec.sessionResult(action.id(), result, c.localGeometry)));
                 });
 			}
 		}
@@ -269,6 +270,7 @@ public final class Endpoint extends WebSocketServer {
 		c.greeted = true;
 		c.ownerSnapshot = h.ownerSnapshot();
         c.worldIdentity = h.worldIdentity();
+        c.localGeometry = h.localGeometry();
         c.serverHealth = serverHealth && h.serverHealth();
 		c.ready = true;
 		Conn old = active.getAndSet(c);
@@ -294,10 +296,11 @@ public final class Endpoint extends WebSocketServer {
 		var result = (com.fasterxml.jackson.databind.node.ObjectNode) hello.get("result");
 		result.put("session", c.session.nonce());
         if (c.serverHealth) result.putArray("capabilities").add("server.health");
-		if (c.ownerSnapshot || c.worldIdentity) {
+		if (c.ownerSnapshot || c.worldIdentity || c.localGeometry) {
             var extensions = result.putArray("extensions");
             if (c.ownerSnapshot) extensions.add(Codec.OWNER_SNAPSHOT_V1);
             if (c.worldIdentity) extensions.add("world_identity_v1");
+            if (c.localGeometry) extensions.add("local_geometry_v1");
         }
 		send(c, hello);
 	}
@@ -332,7 +335,7 @@ public final class Endpoint extends WebSocketServer {
                 data = new java.util.LinkedHashMap<>(data); data.remove("world_id");
             }
             var frame = codec.sessionEvent(method, c.session.nextSeq(), System.currentTimeMillis(), body,
-                data, c.ownerSnapshot, cfg.stateBytesMax());
+                data, c.ownerSnapshot, c.localGeometry, cfg.stateBytesMax());
             if (frame != null) send(c, frame);
         }
     }

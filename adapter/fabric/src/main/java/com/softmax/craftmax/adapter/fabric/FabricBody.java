@@ -201,6 +201,20 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ()));
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
+    @Override public boolean availableRoamCell(StructureQuery.Cell cell) {
+        BlockPos p=new BlockPos(cell.x(),cell.y(),cell.z());
+        // Native collision iteration includes neighboring cells for overhanging shapes.
+        // Fence the entire read footprint, not merely the candidate feet cell.
+        var box=entity.getBoundingBox();
+        int margin=(int)Math.ceil(Math.max(box.getXsize(),box.getZsize())/2)+1;
+        int height=(int)Math.ceil(box.getYsize())+1;
+        for(int x=p.getX()-margin;x<=p.getX()+margin;x++) for(int z=p.getZ()-margin;z<=p.getZ()+margin;z++) {
+            if(level().getChunkSource().getChunkNow(x>>4,z>>4)==null) return false;
+            for(int y=p.getY()-2;y<=p.getY()+height;y++)
+                if(!claimed(new BlockPos(x,y,z))) return false;
+        }
+        return true;
+    }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
     @Override public boolean fastTravel() { return runtime.creativeHelper && !runtime.enforceClaims; }
     @Override public void prepareTravel(Vec3 target) {
@@ -583,6 +597,35 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return evidence;
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (what.equals("blocks")) {
+            BlockPos feet=entity.blockPosition();
+            return LocalGeometryQuery.blocks(new StructureQuery.Cell(feet.getX(),feet.getY(),feet.getZ()),args,
+                new LocalGeometryQuery.Port() {
+                    public boolean available(StructureQuery.Cell c) {
+                        BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+                        return level().isInWorldBounds(p) && level().hasChunkAt(p) && claimed(p)
+                            && level().getChunkSource().getChunkNow(c.x()>>4,c.z()>>4)!=null;
+                    }
+                    public boolean visible(StructureQuery.Cell c) {
+                        BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+                        // Fence every chunk the native ray may traverse, including diagonal corners.
+                        var from=entity.getEyePosition();
+                        var to=net.minecraft.world.phys.Vec3.atCenterOf(p);
+                        // Native BlockGetter traversal extends both endpoints by 1e-7 of the ray.
+                        var delta=to.subtract(from).scale(1.0e-7);
+                        BlockPos start=BlockPos.containing(from.subtract(delta));
+                        BlockPos end=BlockPos.containing(to.add(delta));
+                        for(int x=Math.min(start.getX(),end.getX())>>4;x<=Math.max(start.getX(),end.getX())>>4;x++)
+                            for(int z=Math.min(start.getZ(),end.getZ())>>4;z<=Math.max(start.getZ(),end.getZ())>>4;z++)
+                                if(level().getChunkSource().getChunkNow(x,z)==null) return false;
+                        return FabricBody.this.visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,16);
+                    }
+                    public String block(StructureQuery.Cell c) {
+                        var chunk=level().getChunkSource().getChunkNow(c.x()>>4,c.z()>>4);
+                        return chunk==null?null:blockId(chunk.getBlockState(new BlockPos(c.x(),c.y(),c.z())));
+                    }
+                });
+        }
         if (FabricSpatialQueries.supports(what)) return FabricSpatialQueries.query(this,what,args);
         if (!what.equals("structure")) return query(what);
         BlockPos feet=entity.blockPosition();
@@ -638,7 +681,19 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(level().hasChunkAt(feet)) {
             result.put("light",level().getMaxLocalRawBrightness(feet));result.put("sky",level().canSeeSky(feet));
         }
-        result.put("oxygen",Math.max(0,entity.getAirSupply()));return result;
+        result.put("oxygen",Math.max(0,entity.getAirSupply()));
+        // Local contact sensations only: no heightmap scan through unseen terrain.
+        result.put("in_fluid",entity.isInWater() || entity.isInLava());
+        // The tracked support also handles contact at an edge with the center over air.
+        BlockPos support=entity.onGround() && entity.mainSupportingBlockPos!=null
+            && entity.mainSupportingBlockPos.isPresent() ? entity.mainSupportingBlockPos.get()
+            : BlockPos.containing(entity.getX(),entity.getY()-1.0e-5,entity.getZ());
+        var supportChunk=level().getChunkSource().getChunkNow(support.getX()>>4,support.getZ()>>4);
+        if(supportChunk!=null && claimed(support)) {
+            result.put("standing_on",blockId(supportChunk.getBlockState(support)));
+            if(entity.onGround()) result.put("surface_y",entity.getY());
+        }
+        return result;
     }
     void rememberContainer(List<BlockPos> cells,Container contents) {
         try {
