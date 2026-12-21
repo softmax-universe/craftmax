@@ -334,6 +334,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if (!active.getAsBoolean()) return new Result("failed","interrupted","authority changed",Map.of());
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
+        // Snapshot attribution only after callback/custody fences, before mutation clears the ledger.
+        String dugProvenance = dig && provenance != null ? receiptProvenance(provenance.by(b)) : null;
         // Survival breaking updates neighbours, so sand falls and the other half of a door goes too.
         if(dig) b.setType(material,broken!=null);
         else b.setBlockData(placement, false);
@@ -353,7 +355,17 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 viewer.sendEquipmentChange(entity,EquipmentSlot.HAND,hand());
         Map<String,Object> evidence=new LinkedHashMap<>();
         evidence.put("changed",List.of(Map.of("pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),"from",old.getType().getKey().toString(),"to",material.getKey().toString())));
+        if (dugProvenance != null) evidence.put("provenance", dugProvenance);
         evidence.put("held",held()); return new Result("done",dig?"broken":"placed","",evidence);
+    }
+    private String receiptProvenance(String by) {
+        if (by == null) return "unknown";
+        String ownerId = ownerPlayerId();
+        if (ownerId != null && by.equals(Provenance.human(ownerId))) return "owner";
+        if (by.startsWith("human:")) return "human";
+        if (by.startsWith("helper:"))
+            return bodyId != null && ownerId != null && by.equals(Provenance.helper(bodyId, ownerId)) ? "self" : "helper";
+        return "unknown";
     }
     private static int cobblestone(ItemStack[] slots) {
         return Arrays.stream(slots).filter(s -> s != null && s.getType() == Material.COBBLESTONE).mapToInt(ItemStack::getAmount).sum();

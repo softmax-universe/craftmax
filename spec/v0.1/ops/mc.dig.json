@@ -79,6 +79,17 @@
             },
             "held": {
               "$ref": "../defs.json#/$defs/held_or_null"
+            },
+            "provenance": {
+              "description": "Optional pre-break attribution, relative to this helper and owner; never a player identity.",
+              "type": "string",
+              "enum": [
+                "self",
+                "helper",
+                "owner",
+                "human",
+                "unknown"
+              ]
             }
           }
         }
