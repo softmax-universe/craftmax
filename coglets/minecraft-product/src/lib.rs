@@ -260,12 +260,7 @@ mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
 pub use goal_stack::is_pure_stop;
-fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
-    e.payload.get("concierge_reply").map(|v| {
-        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
-        Ok(reply.to_owned())
-    }).transpose()
-}
+use concierge::concierge_reply;
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
 }
@@ -281,9 +276,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 mod steering;
 use steering::apply_steer;
 pub use geometry::{skill, skill_with_memory};
-pub(crate) fn max_args_bytes(skill: &str) -> usize {
-    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
-}
+pub(crate) use validation::max_args_bytes;
 mod output;
 use output::{emit, is_world_state, report, report_with_goal, say};
 
@@ -570,6 +563,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
+            s.fast_policy.fresh_turn();
             let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let nudge = confirmation::is_incomplete_nudge(intent);
@@ -810,19 +804,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 concurrent::lookahead(ctx, s, &mut job)?;
                 s.active = Some(job);
             } else if job.guard_blocked {
-                let op = job.validation_errors.last()
-                    .and_then(|error| error["op"].as_str()).map(str::to_owned);
-                if job.guard_blocked_op == op { job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1); }
-                else { job.guard_blocked_op = op; job.guard_blocked_rounds = 1; }
-                if job.guard_blocked_rounds >= 3 {
-                    job.validation_errors.push(json!({"source":"fast_policy","code":"SetAsideBounded",
-                        "reason":"Fast policy declined this operation three times; stopping Slow Planner retries. Provide new evidence or choose a different program."}));
-                    report(ctx, &job, "needs_help")?;
-                    s.settled = Some(job);
-                } else {
-                    request(ctx, &mut job, s)?;
-                    s.active = Some(job);
-                }
+                fast_policy::blocked(ctx, s, job)?;
             } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).

@@ -111,22 +111,41 @@ impl Guard {
         self.drive(None, None, Some(update))?;
         Ok(())
     }
+    /// A new admitted user request starts a new Minecraft receipt episode.
+    /// Keep owner-installed policy and authenticated SetAside statements intact.
+    pub(super) fn fresh_turn(&mut self) {
+        self.surface = SurfaceState {
+            set_aside_ids: self.surface.set_aside_ids.clone(),
+            tick: self.surface.tick,
+            inbox_cursor: self.surface.inbox_cursor,
+            inbox_offset: self.surface.inbox_offset,
+            policy_version_high_water: self.surface.policy_version_high_water,
+            ..SurfaceState::default()
+        };
+    }
     pub(super) fn predict(&self, op: &str, args: &str) -> Result<Option<Prediction>, HostError> {
         let mut probe = self.clone();
         probe.bootstrap()?;
+        // Preserve operation-wide explicit controls after introducing program
+        // rule identities. The SDK still checks program-specific rule controls.
+        if probe.policy.current().is_some_and(|p| p.set_aside.iter().any(|id| id == op))
+            || probe.surface.set_aside_ids.iter().any(|id| id == op) {
+            return Ok(None);
+        }
         let expected = probe.policy.current().and_then(|p| {
             let parsed: Value = serde_json::from_str(args).ok()?;
             // Actor programs share one wire operation, but their receipts and
             // failure modes are independent. Keep the default policy lookup
             // compatible while giving every program its own rule identity.
-            let scoped = parsed["program"].as_str().map(|program| format!("{op}:{program}"));
+            let scoped = (op == "actor.assign_program").then(|| parsed["program"].as_str()).flatten()
+                .map(|program| format!("{op}:{program}"));
             scoped.as_deref().and_then(|rule| p.policy.expected.get(rule))
                 .or_else(|| p.policy.expected.get(op))
                 .cloned()
         })
             .unwrap_or(ExpectedResult::Equals { pointer:"/result/status".into(), value:json!("done") });
         let parsed_args: Value = serde_json::from_str(args).map_err(|_| bad())?;
-        let rule = parsed_args["program"].as_str()
+        let rule = (op == "actor.assign_program").then(|| parsed_args["program"].as_str()).flatten()
             .map(|program| format!("{op}:{program}"))
             .unwrap_or_else(|| op.to_string());
         let prediction = Prediction { kind:op.into(), rule, args:parsed_args.as_object().cloned().ok_or_else(bad)?, expected };
@@ -162,4 +181,21 @@ impl Guard {
             let _ = self.drive(None, Some(&obs), None);
         }
     }
+}
+/// Minecraft planner recovery is bounded even if Slow repeats a withheld op.
+pub(super) fn blocked<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
+    let op = job.validation_errors.last()
+        .and_then(|error| error["op"].as_str()).map(str::to_owned);
+    if job.guard_blocked_op == op { job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1); }
+    else { job.guard_blocked_op = op; job.guard_blocked_rounds = 1; }
+    if job.guard_blocked_rounds >= 3 {
+        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAsideBounded",
+            "reason":"Fast policy declined this operation three times; stopping Slow Planner retries. Provide new evidence or choose a different program."}));
+        report(ctx, &job, "needs_help")?;
+        s.settled = Some(job);
+    } else {
+        request(ctx, &mut job, s)?;
+        s.active = Some(job);
+    }
+    Ok(())
 }

@@ -250,3 +250,9 @@ mod tests {
         assert_eq!(condense_plan_ack("  \n "), "On it.");
     }
 }
+pub(super) fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
+    e.payload.get("concierge_reply").map(|v| {
+        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
+        Ok(reply.to_owned())
+    }).transpose()
+}
