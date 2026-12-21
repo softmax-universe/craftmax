@@ -221,7 +221,7 @@
       "recipe": {
         "kind": "script",
         "id": "logistics/manage_villager_hall",
-        "description": "Build covered trading stalls with workstations, beds in rear alcoves and two-high vertical trapdoor fronts. Does not transport villagers. Requires clear supported pad and explicit block-state placement.",
+        "description": "Build covered trading stalls with workstations, rear bed alcoves and two-high vertical trapdoor fronts. Reserves bed slots; does not install beds or transport villagers. Requires clear supported pad and explicit block-state placement.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -272,7 +272,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:522d30af16cb3b4a8877aea87cb51563a38e6d9699a900599cd6b03612b050fa"
+        "digest": "sha256:6b2d821d79eb53fec6de2e288f533212c3a1c7f5f982f884b019f8e5d3853278"
       },
       "source_file": "logistics/manage_villager_hall.js",
       "category": "logistics",

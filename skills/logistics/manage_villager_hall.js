@@ -44,12 +44,10 @@ async function run(ctx, params) {
         place(x + dx, 2, 0, 'oak_trapdoor', '[facing=north,open=true,half=bottom]');
       }
       place(x + 2, 1, 1, 'lantern');
-      place(x + 2, 1, 2, 'red_bed', '[facing=south,part=foot]');
-      place(x + 2, 1, 3, 'red_bed', '[facing=south,part=head]');
       bedSlots.push({x:o.x+x+2,y:o.y+1,z:o.z+2,head_z:o.z+3});
       workstationSlots.push({x:o.x+x+1,y:o.y+1,z:o.z+1});
     }
-    const details = { stalls: n, bedSlots, workstationSlots, requires: 'Clear level supported pad, no entities inside construction bounds. Beds installed; villagers not transported. Keep trapdoor barriers vertical.' };
+    const details = { stalls: n, bedSlots, workstationSlots, requires: 'Clear level supported pad, no entities inside construction bounds. Bed alcoves reserved; beds and villagers not installed. Keep trapdoor barriers vertical.' };
     for (const a of plan) {
       if (ctx.signal.aborted) throw { reason: 'cancelled', cancelled: true };
       await call('mc.goto', { x: a.x, y: a.y, z: a.z - 2, r: 2 });
