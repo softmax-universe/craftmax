@@ -36,3 +36,38 @@ fn manifest_binds_every_handled_event() {
         assert!(manifest["subscriptions"].as_array().unwrap().contains(&json!(event)));
     }
 }
+#[test]
+fn query_field_diagnostics_reach_first_retry_and_corrected_plan_dispatches() {
+    for (args, expected) in [
+        (json!({"what":"heightmap","center":{"x":-11,"z":30},"pad_width":14,"pad_depth":24,"prefer":"dry","avoid_crafted":true}),
+         "heightmap.pad_depth=24 out of range 1..=16"),
+        (json!({"what":"heightmap","pad_width":0}), "heightmap.pad_width=0 out of range 1..=16"),
+        (json!({"what":"heightmap","pad_depth":"24"}), "heightmap.pad_depth=\"24\" must be an integer in 1..=16"),
+        (json!({"what":"heightmap","radius":13}), "heightmap.radius=13 out of range 1..=12"),
+        (json!({"what":"heightmap","center":{"x":30000001,"z":0}}), "heightmap.center.x=30000001 out of range"),
+        (json!({"what":"can_reach","to":{"x":0,"y":70,"z":0},"max_steps":513}), "can_reach.max_steps=513 out of range 16..=512"),
+    ] {
+        let mut h = MemoryHost::default(); h.request();
+        let before = h.actions.len();
+        decide(&mut h, json!({"action":{"skill":"query","args_json":args.to_string()}}));
+        assert_eq!(h.models.len(), 2);
+        assert_eq!(h.actions.len(), before, "invalid geometry must not dispatch");
+        let prompt: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+        let reason = prompt["plan_validation_errors"][0]["reason"].as_str().unwrap();
+        assert!(reason.starts_with(&format!("skill query: {expected}")), "{reason}");
+        assert!(reason.chars().count() <= 800);
+        decide(&mut h, json!({"action":{"skill":"query","args_json":json!({"what":"heightmap","center":{"x":-11,"z":30},"pad_width":14,"pad_depth":16,"prefer":"dry","avoid_crafted":true}).to_string()}}));
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+    }
+}
+
+#[test]
+fn heightmap_pad_boundaries_preserve_host_api() {
+    use craftmax_minecraft_product::{Step, skill};
+    for field in ["pad_width", "pad_depth"] {
+        for n in [0, 1, 16, 17, 24] {
+            let step = Step { skill: "query".into(), args_json: json!({"what":"heightmap",field:n}).to_string() };
+            assert_eq!(skill(&step).is_ok(), (1..=16).contains(&n), "{field}={n}");
+        }
+    }
+}

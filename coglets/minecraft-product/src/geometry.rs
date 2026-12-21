@@ -3,12 +3,43 @@ use super::{HostError, Map, Value, bad, Step, architecture, factory, geometry, a
 
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
-pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> { skill_with_memory(step, &[]) }
+pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
+    skill_with_memory(step, &[])
+}
+
+/// Keep planner diagnostics separate from the guest host's fixed error vocabulary.
+#[derive(Debug)]
+pub(crate) enum ValidationError { Host(HostError), Field(String) }
+impl From<HostError> for ValidationError {
+    fn from(error: HostError) -> Self { Self::Host(error) }
+}
+impl std::fmt::Display for ValidationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self { Self::Host(error) => write!(f, "invalid arguments ({error:?})"), Self::Field(reason) => f.write_str(reason) }
+    }
+}
+fn field_error(reason: String) -> ValidationError { ValidationError::Field(reason) }
+fn shown(value: Option<&Value>) -> String {
+    value.map_or_else(|| "<missing>".into(), |v| super::clip_chars(&v.to_string(), 80))
+}
+fn checked_integer(args: &Map<String, Value>, key: &str, low: i64, high: i64) -> Result<i64, ValidationError> {
+    let value = args.get(key);
+    let n = value.and_then(Value::as_i64).ok_or_else(|| field_error(format!("{key}={} must be an integer in {low}..={high}", shown(value))))?;
+    if !(low..=high).contains(&n) { return Err(field_error(format!("{key}={n} out of range {low}..={high}"))); }
+    Ok(n)
+}
 
 /// Like `skill`, resolving named build anchors against remembered `builds`.
 pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str, Value), HostError> {
+    validate_skill_with_memory(step, builds).map_err(|error| match error {
+        ValidationError::Host(error) => error,
+        ValidationError::Field(_) => bad(),
+    })
+}
+
+pub(crate) fn validate_skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str, Value), ValidationError> {
     if step.args_json.len() > super::max_args_bytes(&step.skill) {
-        return Err(bad());
+        return Err(bad().into());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
@@ -37,13 +68,13 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
         "kb_read" => ("kb.read", &["id"]),
-        _ => return Err(bad()),
+        _ => return Err(bad().into()),
     };
     if op == "factory.request" {
         factory::validate(m)?;
     }
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
-        return Err(bad());
+        return Err(bad().into());
     }
     if matches!(step.skill.as_str(), "dig" | "place" | "take" | "store" | "view_container") || (step.skill == "goto" && m.contains_key("x")) {
         for (key, low, high) in AXES {
@@ -55,7 +86,7 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
         let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
         if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3)
             || (step.skill == "goto" && selectors == 0 && coordinates == 0) {
-            return Err(bad());
+            return Err(bad().into());
         }
         for key in ["entity", "player"] {
             if let Some(v) = m.get(key) {
@@ -64,7 +95,7 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
                     else { id.starts_with("e_") || id.starts_with("h_") };
                 if !prefix_ok || id.len() < 3 || id.len() > 72
                     || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
-                    return Err(bad());
+                    return Err(bad().into());
                 }
             }
         }
@@ -94,7 +125,7 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
         || (step.skill == "kb_read"
             && (!m.get("id").is_some_and(|v| v.is_string()) || !short("id", 120)))
     {
-        return Err(bad());
+        return Err(bad().into());
     }
     if m.get("r")
         .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=8).contains(&n)))
@@ -124,7 +155,7 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
                 .contains(&v.as_str().unwrap_or(""))
         })
     {
-        return Err(bad());
+        return Err(bad().into());
     }
     Ok((op, args))
 }
@@ -234,33 +265,33 @@ pub(super) fn resource(v: Option<&Value>) -> bool {
     })
 }
 /// Extra wire arguments remain data; the adapter validates native properties and authority.
-pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), HostError> {
+pub(super) fn extras(skill: &str, m: &Map<String, Value>) -> Result<(), ValidationError> {
     match skill {
-        "take" | "store" if !resource(m.get("item")) => return Err(bad()),
+        "take" | "store" if !resource(m.get("item")) => return Err(bad().into()),
         "place" => {
             if let Some(value) = m.get("orient") {
                 let orient = value.as_object().filter(|o| o.len() == 1).ok_or_else(bad)?;
                 if m.get("state").and_then(Value::as_str).is_some_and(|s| s.contains("facing=")) {
-                    return Err(bad());
+                    return Err(bad().into());
                 }
                 if let Some(dir) = orient.get("ascend") {
                     if !["north", "south", "east", "west"].contains(&dir.as_str().unwrap_or(""))
                         || !m.get("block").and_then(Value::as_str).is_some_and(|s| s.ends_with("_stairs")) {
-                        return Err(bad());
+                        return Err(bad().into());
                     }
                 } else {
                     let pos = orient.get("face_toward").or_else(|| orient.get("face_away_from"))
                         .and_then(Value::as_object).filter(|p| p.len() == 3).ok_or_else(bad)?;
                     for (key, low, high) in AXES { integer(pos, key, low, high)?; }
-                    if pos.get("x") == m.get("x") && pos.get("z") == m.get("z") { return Err(bad()); }
+                    if pos.get("x") == m.get("x") && pos.get("z") == m.get("z") { return Err(bad().into()); }
                 }
             }
             if m.get("state").is_some_and(|v| !v.as_str().is_some_and(|s|
                 !s.is_empty() && s.len() <= 512 && !s.chars().any(char::is_control))) {
-                return Err(bad());
+                return Err(bad().into());
             }
         }
-        "query" => query_args(m)?,
+        "query" => query_args(m).map_err(|e| field_error(format!("{}.{}", m.get("what").and_then(Value::as_str).unwrap_or("query"), e)))?,
         _ => {}
     }
     Ok(())
@@ -380,7 +411,7 @@ mod placement_tests {
 }
 
 /// Per-`what` strict field sets for `mc.query`; fields from other queries are rejected.
-fn query_args(m: &Map<String, Value>) -> Result<(), HostError> {
+fn query_args(m: &Map<String, Value>) -> Result<(), ValidationError> {
     let what = m.get("what").and_then(Value::as_str).unwrap_or("");
     let allowed: &[&str] = match what {
         "structure" => &["what", "seed", "floor_y"],
@@ -389,40 +420,44 @@ fn query_args(m: &Map<String, Value>) -> Result<(), HostError> {
         "voxel_projection" => &["what", "min", "max"],
         _ => &["what"],
     };
-    if m.keys().any(|k| !allowed.contains(&k.as_str())) { return Err(bad()); }
-    let point = |v: &Value, y: bool| -> Result<(), HostError> {
-        let o = v.as_object().filter(|o| o.len() == if y { 3 } else { 2 }).ok_or_else(bad)?;
-        for (key, low, high) in AXES { if y || key != "y" { integer(o, key, low, high)?; } }
+    if let Some(key) = m.keys().find(|k| !allowed.contains(&k.as_str())) {
+        return Err(field_error(format!("{key}: field not allowed")));
+    }
+    let point = |key: &str, v: &Value, y: bool| -> Result<(), ValidationError> {
+        let o = v.as_object().filter(|o| o.len() == if y { 3 } else { 2 }).ok_or_else(|| field_error(format!("{key}={} must be an object with exactly {}", shown(Some(v)), if y { "x,y,z" } else { "x,z" })))?;
+        for (axis, low, high) in AXES { if y || axis != "y" { checked_integer(o, axis, low, high).map_err(|e| field_error(format!("{key}.{e}")))?; } }
         Ok(())
     };
     match what {
         "structure" => {
-            if m.contains_key("floor_y") { integer(m, "floor_y", -2048, 2048)?; }
-            if let Some(seed) = m.get("seed") { point(seed, true)?; }
+            if m.contains_key("floor_y") { checked_integer(m, "floor_y", -2048, 2048)?; }
+            if let Some(seed) = m.get("seed") { point("seed", seed, true)?; }
         }
         "heightmap" => {
-            if let Some(c) = m.get("center") { point(c, false)?; }
-            if m.contains_key("radius") { integer(m, "radius", 1, 12)?; }
-            for k in ["pad_width", "pad_depth"] { if m.contains_key(k) { integer(m, k, 1, 16)?; } }
-            if m.get("prefer").is_some_and(|v| !matches!(v.as_str(), Some("dry" | "near_water"))) { return Err(bad()); }
-            if m.get("avoid_crafted").is_some_and(|v| !v.is_boolean()) { return Err(bad()); }
+            if let Some(c) = m.get("center") { point("center", c, false)?; }
+            if m.contains_key("radius") { checked_integer(m, "radius", 1, 12)?; }
+            for k in ["pad_width", "pad_depth"] { if m.contains_key(k) { checked_integer(m, k, 1, 16)?; } }
+            if m.get("prefer").is_some_and(|v| !matches!(v.as_str(), Some("dry" | "near_water"))) { return Err(field_error(format!("prefer={} must be dry or near_water", shown(m.get("prefer"))))); }
+            if m.get("avoid_crafted").is_some_and(|v| !v.is_boolean()) { return Err(field_error(format!("avoid_crafted={} must be a boolean", shown(m.get("avoid_crafted"))))); }
         }
         "can_reach" => {
-            point(m.get("to").ok_or_else(bad)?, true)?;
-            if let Some(f) = m.get("from") { point(f, true)?; }
-            if m.get("mode").is_some_and(|v| !matches!(v.as_str(), Some("body" | "walk"))) { return Err(bad()); }
-            if m.contains_key("max_steps") { integer(m, "max_steps", 16, 512)?; }
+            point("to", m.get("to").ok_or_else(|| field_error("to: required x,y,z point".into()))?, true)?;
+            if let Some(f) = m.get("from") { point("from", f, true)?; }
+            if m.get("mode").is_some_and(|v| !matches!(v.as_str(), Some("body" | "walk"))) { return Err(field_error(format!("mode={} must be body or walk", shown(m.get("mode"))))); }
+            if m.contains_key("max_steps") { checked_integer(m, "max_steps", 16, 512)?; }
         }
         "voxel_projection" => {
-            let (lo, hi) = (m.get("min").ok_or_else(bad)?, m.get("max").ok_or_else(bad)?);
-            point(lo, true)?; point(hi, true)?;
-            let (mut volume, mut ok) = (1i64, true);
+            let (lo, hi) = (m.get("min").ok_or_else(|| field_error("min: required x,y,z point".into()))?, m.get("max").ok_or_else(|| field_error("max: required x,y,z point".into()))?);
+            point("min", lo, true)?; point("max", hi, true)?;
+            let mut volume = 1i64;
             for k in ["x", "y", "z"] {
                 let span = hi[k].as_i64().unwrap_or(0) - lo[k].as_i64().unwrap_or(0) + 1;
-                ok &= (1..=24).contains(&span);
-                volume = volume.saturating_mul(span.max(1));
+                if !(1..=24).contains(&span) {
+                    return Err(field_error(format!("{k} span={span} out of range 1..=24 (max.{k}-min.{k}+1)")));
+                }
+                volume = volume.saturating_mul(span);
             }
-            if !ok || volume > 8192 { return Err(bad()); }
+            if volume > 8192 { return Err(field_error(format!("volume={volume} out of range 1..=8192"))); }
         }
         _ => {}
     }
