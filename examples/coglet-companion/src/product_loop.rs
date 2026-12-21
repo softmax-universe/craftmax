@@ -457,6 +457,20 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
     if outcome.to_string().len() <= MAX_RECEIPT_BYTES {
         return outcome;
     }
+    // Local block grids are atomic: dropping cells would break dims/index alignment.
+    // The adapter bounds their evidence to < 7 KiB. Shed unrelated envelope detail first.
+    if outcome
+        .pointer("/result/evidence/what")
+        .and_then(Value::as_str)
+        == Some("blocks")
+    {
+        let compact = json!({"source":outcome["source"],"truncated":true,"result":{
+            "status":outcome["result"]["status"],"code":outcome["result"]["code"],
+            "note":"","evidence":outcome["result"]["evidence"]}});
+        if compact.to_string().len() <= MAX_RECEIPT_BYTES {
+            return compact;
+        }
+    }
     outcome["truncated"] = json!(true);
     if let Some(evidence) = outcome
         .pointer_mut("/result/evidence")
@@ -636,6 +650,16 @@ mod tests {
             superseded_steer_flight(&journal),
             Some(("flight-2".into(), "mc.follow".into()))
         );
+    }
+    #[test]
+    fn compact_receipt_preserves_atomic_local_block_grid() {
+        let evidence = json!({"what":"blocks","palette":["unknown","minecraft:air"],
+            "dims":[8,8,8],"cells":vec![1;512]});
+        let outcome = json!({"source":"adapter","irrelevant":"x".repeat(9000),"result":{
+            "status":"done","code":"queried","note":"","evidence":evidence}});
+        let compact = compact_receipt(outcome);
+        assert!(compact.to_string().len() <= MAX_RECEIPT_BYTES);
+        assert_eq!(compact["result"]["evidence"], evidence);
     }
     #[test]
     fn compact_receipt_caps_oversized_query_and_preserves_truncated_flag() {

@@ -62,7 +62,7 @@ public final class Codec {
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
 			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
 					hasExtension(params, OWNER_SNAPSHOT_V1), hasExtension(params, "world_identity_v1"),
-					"server.health".equals(params.path("capabilities").path(0).asText()), params.path("policyRevision").asText(""));
+					"server.health".equals(params.path("capabilities").path(0).asText()), hasExtension(params, "local_geometry_v1"), params.path("policyRevision").asText(""));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);
@@ -181,7 +181,14 @@ public final class Codec {
 
     ObjectNode sessionEvent(String method, long seq, long at, String body, Map<String, Object> data,
                             boolean ownerSnapshot, int stateCap) {
+        return sessionEvent(method,seq,at,body,data,ownerSnapshot,false,stateCap);
+    }
+    ObjectNode sessionEvent(String method, long seq, long at, String body, Map<String,Object> data,
+                            boolean ownerSnapshot, boolean localGeometry, int stateCap) {
         ObjectNode frame = event(method, seq, at, body, data);
+        if (method.equals("mc.state") && !localGeometry && frame.path("params").path("data").get("perception") instanceof ObjectNode perception) {
+            perception.remove("surface_y"); perception.remove("standing_on"); perception.remove("in_fluid");
+        }
         if (!ownerSnapshot) {
             ObjectNode payload = (ObjectNode) frame.path("params").path("data");
             switch (method) {
@@ -201,6 +208,15 @@ public final class Codec {
             }
         }
         return method.equals("mc.state") ? capState(frame, stateCap) : frame;
+    }
+
+    ObjectNode sessionResult(String id, Result result, boolean localGeometry) {
+        ObjectNode frame=result(id,result);
+        if (!localGeometry) {
+            var evidence=(ObjectNode)frame.path("result").path("evidence");
+            evidence.remove("target_block"); evidence.remove("nearest_open");
+        }
+        return frame;
     }
 
     private static boolean legacyOwnerPosition(JsonNode position) {

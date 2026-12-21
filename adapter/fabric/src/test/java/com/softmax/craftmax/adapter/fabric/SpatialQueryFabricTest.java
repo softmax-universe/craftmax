@@ -25,6 +25,23 @@ class SpatialQueryFabricTest {
         });
     }
     @AfterEach void cleanup() throws Exception {fixture.cleanup();}
+    @Test void blocksDoNotReadBehindWallOrOutsideLoadedClaim() {
+        var target=new BlockPos(2,64,0);
+        when(fixture.level.clip(any())).thenReturn(new net.minecraft.world.phys.BlockHitResult(
+            new net.minecraft.world.phys.Vec3(1,64.5,.5),net.minecraft.core.Direction.WEST,new BlockPos(1,64,0),false));
+        var args=Map.<String,Object>of("min",Map.of("x",2,"y",64,"z",0),"max",Map.of("x",2,"y",64,"z",0));
+        assertEquals(List.of(0),fixture.body.query("blocks",args).get("cells"));
+        verify(fixture.level,never()).getBlockState(target);
+        clearInvocations(fixture.level);
+        doReturn(false).when(fixture.body).claimed(any());
+        assertEquals(List.of("unknown"),fixture.body.query("blocks",args).get("palette"));
+        verify(fixture.level,never()).clip(any());
+        verify(fixture.level,never()).getBlockState(any());
+        doReturn(true).when(fixture.body).claimed(any());
+        when(fixture.level.hasChunkAt(target)).thenReturn(false);
+        assertEquals(List.of(0),fixture.body.query("blocks",args).get("cells"));
+        verify(fixture.level,never()).clip(any());
+    }
     @Test void heightmapReadsNaturalSurfaceAndNeverMutates() {
         var r=fixture.body.query("heightmap",Map.of("radius",1));
         assertEquals("heightmap",r.get("what"));

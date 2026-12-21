@@ -191,20 +191,46 @@
           "description": "Optional client-body placement evidence, not a second-view audit or modification authority. Presence counts only retained cells freshly readable in their recorded dimension; other dimensions and unloaded/evicted cells are not counted.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["blocks_placed", "placed_blocks_present", "last_placement"],
+          "required": [
+            "blocks_placed",
+            "placed_blocks_present",
+            "last_placement"
+          ],
           "properties": {
-            "blocks_placed": { "type": "integer", "minimum": 0 },
-            "placed_blocks_present": { "type": "integer", "minimum": 0, "maximum": 4096 },
+            "blocks_placed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "placed_blocks_present": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4096
+            },
             "last_placement": {
               "oneOf": [
-                { "type": "null" },
                 {
-                  "type": "object", "additionalProperties": false,
-                  "required": ["dimension", "pos", "block"],
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "dimension",
+                    "pos",
+                    "block"
+                  ],
                   "properties": {
-                    "dimension": { "type": "string", "minLength": 1, "maxLength": 128 },
-                    "pos": { "$ref": "../defs.json#/$defs/pos" },
-                    "block": { "$ref": "../defs.json#/$defs/resource_id" }
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "block": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    }
                   }
                 }
               ]
@@ -328,6 +354,18 @@
             "oxygen": {
               "type": "integer",
               "minimum": 0
+            },
+            "surface_y": {
+              "type": "number",
+              "description": "local_geometry_v1: current contact surface height, only while grounded."
+            },
+            "standing_on": {
+              "type": "string",
+              "description": "local_geometry_v1: claimed loaded support block ID."
+            },
+            "in_fluid": {
+              "type": "boolean",
+              "description": "local_geometry_v1: native water or lava contact."
             }
           }
         },

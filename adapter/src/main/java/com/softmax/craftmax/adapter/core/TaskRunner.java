@@ -9,7 +9,7 @@ import java.util.function.LongSupplier;
 
 /** One movement task per body. Clock is monotonic milliseconds, supplied by the host/tests. */
 public final class TaskRunner {
-    private static final Set<String> SPATIAL = Set.of("heightmap", "can_reach", "voxel_projection");
+    private static final Set<String> SPATIAL = Set.of("heightmap", "can_reach", "voxel_projection", "blocks", "nearest_open");
     public interface Events { void stuck(String task, Map<String, Object> pos); }
     private final BodyPort body;
     private final LongSupplier clock;
@@ -52,6 +52,10 @@ public final class TaskRunner {
     public TaskRunner(BodyPort body, LongSupplier clock, Events events) {
         this.body = body; this.clock = clock; this.events = events;
     }
+    private Map<String,Object> nearestOpenQuery(Map<String,Object> args) {
+        var result = new LinkedHashMap<>(LocalGeometryQuery.nearestOpen(body,args));
+        result.put("what","nearest_open");return result;
+    }
     public String activeId() { return task == null ? null : task.action.id(); }
     public static Map<String, Object> pos(Vec3 p) {
         return Map.of("x", (int) Math.floor(p.x()), "y", (int) Math.floor(p.y()), "z", (int) Math.floor(p.z()));
@@ -86,7 +90,7 @@ public final class TaskRunner {
             String what = (String)args.get("what");
             if (body.blocks().unsupportedQuery(what)) { done.accept(Result.rejected("unsupported", "query not available on this host")); return; }
             try {
-                done.accept(new Result("done", "queried", "", body.blocks().query(what, args)));
+                done.accept(new Result("done", "queried", "", what.equals("nearest_open") ? nearestOpenQuery(args) : body.blocks().query(what, args)));
             } catch (IllegalArgumentException e) {
                 if (!SPATIAL.contains(what)) throw e;
                 done.accept(Result.rejected("bad_args", String.valueOf(e.getMessage())));
@@ -451,6 +455,25 @@ public final class TaskRunner {
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
         if (t.recipe != null) t.recipe.cancel();
-        t.done.accept(new Result(status, code, note, t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+        Map<String,Object> evidence = new java.util.LinkedHashMap<>(t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence());
+        if (code.equals("no_path") && t.action.op().equals("mc.goto")) {
+            Vec3 target=target(t.action);
+            if(target!=null && target.distance(body.position())<=16) {
+                var cell=new StructureQuery.Cell((int)Math.floor(target.x()),(int)Math.floor(target.y()),(int)Math.floor(target.z()));
+                evidence.put("nearest_open",LocalGeometryQuery.nearestOpen(body,cell,3));
+                if(body.blocks()!=null && !body.blocks().unsupportedQuery("blocks")) {
+                    // Advisory evidence must never swallow the terminal navigation receipt.
+                    try {
+                        var grid=body.blocks().query("blocks",Map.of("min",cell.wire(),"max",cell.wire()));
+                        var palette=(java.util.List<?>)grid.get("palette");
+                        var cells=(java.util.List<?>)grid.get("cells");
+                        evidence.put("target_block",palette.get(((Number)cells.get(0)).intValue()));
+                    } catch (IllegalArgumentException unavailable) {
+                        evidence.put("target_block","unknown");
+                    }
+                }
+            }
+        }
+        t.done.accept(new Result(status, code, note, evidence));
     }
 }

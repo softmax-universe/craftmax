@@ -24,16 +24,22 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["server.health"]
+        "enum": [
+          "server.health"
+        ]
       }
     },
     "extensions": {
       "description": "Requested session extensions. Omit for legacy event payloads.",
       "type": "array",
       "minItems": 0,
-      "maxItems": 2,
+      "maxItems": 3,
       "items": {
-        "enum": ["owner_snapshot_v1", "world_identity_v1"]
+        "enum": [
+          "owner_snapshot_v1",
+          "world_identity_v1",
+          "local_geometry_v1"
+        ]
       }
     },
     "policyRevision": {

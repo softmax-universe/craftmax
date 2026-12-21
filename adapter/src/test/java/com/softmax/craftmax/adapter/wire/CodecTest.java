@@ -12,6 +12,22 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class CodecTest {
+    @Test void localGeometryIsNegotiatedImmutableAndSheddable() {
+        var perception=Map.<String,Object>of("sky",true,"surface_y",64.0,"standing_on","minecraft:stone","in_fluid",false);
+        var data=Map.<String,Object>of("perception",perception,"scan",List.of(),"entities",List.of(),"near",List.of(),"pos",Map.of("x",0,"y",64,"z",0));
+        var legacy=CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,false,65536);
+        assertFalse(legacy.at("/params/data/perception").has("standing_on"));
+        assertFalse(legacy.at("/params/data/perception").has("surface_y"));
+        assertFalse(legacy.at("/params/data/perception").has("in_fluid"));
+        assertTrue(legacy.at("/params/data/perception/sky").asBoolean());
+        assertTrue(CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,true,65536).at("/params/data/perception").has("standing_on"));
+        assertTrue(perception.containsKey("standing_on"));
+        assertFalse(CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,true,240).at("/params/data").has("perception"));
+        var result=new Result("failed","no_path","",Map.of("target_block","unknown","nearest_open",Map.of("pos",Map.of("x",0,"y",64,"z",0),"reachable",true)));
+        assertTrue(CODEC.sessionResult("q",result,false).at("/result/evidence").isEmpty());
+        assertTrue(CODEC.sessionResult("q",result,true).at("/result/evidence").has("target_block"));
+    }
+
 	static final Schemas SCHEMAS = SpecExamplesTest.SCHEMAS;
 	static final Codec CODEC = SpecExamplesTest.CODEC;
 
