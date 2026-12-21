@@ -1,0 +1,629 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/build_enchanting_room",
+        "description": "Place an enchanting table with exactly fifteen horseshoe bookshelves at a one-block air gap. Requires a clear supported 5x5 pad, including the gap.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:cc4e87b419d872ae42ae854a25a287f40aa7852fa2d5ec69e2a1aa6de96a0e07"
+      },
+      "source_file": "logistics/build_enchanting_room.js",
+      "category": "logistics",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/build_crafting_hub",
+        "description": "Place a compact ten-station crafting bay with lit aisle on a clear supported pad.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9ba9169fa20898e1bbd497a9b8ba64f97bb187889cad2545da31ffd139082402"
+      },
+      "source_file": "logistics/build_crafting_hub.js",
+      "category": "logistics",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/build_storage_wall",
+        "description": "Build rows of spaced north-facing double chests, transparent shelves, aisle lanterns and reserved sign/item-frame slots. Requires clear supported pad and explicit block-state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:d889605faf160af940a87356fb1e5651dc60814a33ba91f2711ddd71a655798b"
+      },
+      "source_file": "logistics/build_storage_wall.js",
+      "category": "logistics",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/build_super_smelter",
+        "description": "Build N furnaces with separate top input and rear fuel chests/hoppers, west-flowing bottom output chain and collection chest. Requires clear supported pad and explicit block-state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b0ee888b4fa66b379727341aed0e843369c88e7bca65d3398ffce9adb875b519"
+      },
+      "source_file": "logistics/build_super_smelter.js",
+      "category": "logistics",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/manage_villager_hall",
+        "description": "Build covered trading stalls with workstations, rear bed alcoves and two-high vertical trapdoor fronts. Reserves bed slots; does not install beds or transport villagers. Requires clear supported pad and explicit block-state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "workstation": {
+              "enum": [
+                "lectern",
+                "composter",
+                "barrel",
+                "smithing_table",
+                "blast_furnace",
+                "smoker",
+                "cartography_table",
+                "fletching_table"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:6b2d821d79eb53fec6de2e288f533212c3a1c7f5f982f884b019f8e5d3853278"
+      },
+      "source_file": "logistics/manage_villager_hall.js",
+      "category": "logistics",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/sort_chests",
+        "description": "Inspect up to eight nearby non-adjacent storage inventories, infer wood/stone/ore/food/tools categories and consolidate into the first matching destination, tracking actual transfer counts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_transfers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:2be2f816c365d542f4dda65fa60eb18aa0d8ee124b2ef6a3674d00fc54845f14"
+      },
+      "source_file": "logistics/sort_chests.js",
+      "category": "logistics",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.view_container",
+        "mc.take",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.view_container",
+        "mc.take",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/restock_builder",
+        "description": "Haul a bounded bill of materials from up to eight specified storage chests to a distinct worksite drop chest, reporting shortages and partial deliveries without replay.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sources": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -29999000,
+                    "maximum": 29999000
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -2000,
+                    "maximum": 2000
+                  },
+                  "z": {
+                    "type": "integer",
+                    "minimum": -29999000,
+                    "maximum": 29999000
+                  }
+                }
+              }
+            },
+            "destination": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            },
+            "shopping_list": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "item",
+                  "count"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "string",
+                    "pattern": "^minecraft:[a-z0-9_]+$",
+                    "maxLength": 128
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 512
+                  }
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:137479e7877e527aaafec5d1ede849d12a7c8cd431e0fb0012689b662be1cf08"
+      },
+      "source_file": "logistics/restock_builder.js",
+      "category": "logistics",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.view_container",
+        "mc.take",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.view_container",
+        "mc.take",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/dump_inventory",
+        "description": "Deposit carried wood, stone and ore into nearby matching category storage; keep all tools, food, lights, unknown items and an explicit keep-list.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "keep": {
+              "type": "array",
+              "maxItems": 32,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^minecraft:[a-z0-9_]+$",
+                "maxLength": 128
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a2a1044e413dc7849cbf9aced920e192c231d3533b2be4eebc61c0f7eaf98456"
+      },
+      "source_file": "logistics/dump_inventory.js",
+      "category": "logistics",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.view_container",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.view_container",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/bulk_smelt",
+        "description": "Use owned empty nearby furnaces to smelt carried raw ore, sand or cobblestone with carried coal/charcoal and store actual collected output in the specified chest. Native mc.smelt owns load/fuel/wait/collect.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "enum": [
+                "minecraft:raw_iron",
+                "minecraft:raw_gold",
+                "minecraft:raw_copper",
+                "minecraft:sand",
+                "minecraft:cobblestone"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "destination": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:42721f903e5779f1d609dedaaf9bc6b779a3ad803c64630cef4891d34cf8a78b"
+      },
+      "source_file": "logistics/bulk_smelt.js",
+      "category": "logistics",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.smelt",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.smelt",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/craft_tool_kit",
+        "description": "Craft a replacement stone/iron/diamond pickaxe, axe, shovel, sword and four torches from carried or specified chest stock. Requires nine material, eight pre-made sticks, one coal and an authorized crafting table.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "material": {
+              "enum": [
+                "stone",
+                "iron",
+                "diamond"
+              ]
+            },
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            },
+            "table": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2000,
+                  "maximum": 2000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -29999000,
+                  "maximum": 29999000
+                }
+              }
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:739371582aa2198211165b7aa48dbdc2f0ebb449befe86028dff429d29a3a392"
+      },
+      "source_file": "logistics/craft_tool_kit.js",
+      "category": "logistics",
+      "tier": "Optional",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.take",
+        "mc.craft"
+      ],
+      "optional_ops": [
+        "mc.take",
+        "mc.craft"
+      ]
+    }
+  ]
+}
