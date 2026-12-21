@@ -7,6 +7,7 @@ import subprocess
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_REVISION = '7ee2761c94652744543405727af7e1c6558879d1'
 
 
 def validate(root=ROOT):
@@ -14,6 +15,7 @@ def validate(root=ROOT):
     workspace = manifest['workspace']
     pin = workspace['metadata']['coglet']
     assert re.fullmatch(r'[0-9a-f]{40}', pin['revision']), 'full Coglet SHA required'
+    assert pin['revision'] == EXPECTED_REVISION, f"unexpected Coglet revision: {pin['revision']}"
     for name, dep in workspace['dependencies'].items():
         if name.startswith('coglet-'):
             assert dep.get('git') == pin['repository'], name
@@ -49,5 +51,6 @@ def validate(root=ROOT):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate the manifest and lockfile pin (also the default)")
     parser.parse_args()
     print(validate())
