@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_trash_can",
+        "description": "Build a raised, enclosed cactus disposal pit with covered trapdoor opening and approach steps above observed ground. Drop items manually; disposal is irreversible.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999990,
+              "maximum": 29999990
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999990,
+              "maximum": 29999990
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c0fcd7d20c4ebeebd371d0607c8b24ea4022e1b6d329982650c516084ff7a84a"
+      },
+      "source_file": "redstone/build_trash_can.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_automatic_door",
+        "description": "Build a framed iron doorway with explicit upper/lower halves and pressure plates on both sides. Requires native redstone physics and block-state placement support.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:5187f91fb644cd5186467405281872290cb10dabec33939f20f1b9f9f3c8206a"
+      },
+      "source_file": "redstone/build_automatic_door.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_daylight_lamps",
+        "description": "Build a stone streetlamp topped with an inverted daylight detector. Requires an open sky, native daylight updates and block-state placement support.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:4f2e05195ee074e9e22552518b671859641eb4ff3b4b45ab7d64d2200f04e40c"
+      },
+      "source_file": "redstone/build_daylight_lamps.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_sugarcane_harvester",
+        "description": "Build a three-plant observer/piston sugar cane harvester with a contained water stream draining east into a hopper and chest (no minecart). Requires native crop/redstone/fluid updates and state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:cc8d29f8263aede9adc44df79cde6d3a7e825a710ab4bc189c754eea4a254657"
+      },
+      "source_file": "redstone/build_sugarcane_harvester.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_cobble_generator",
+        "description": "Build a contained four-cell water/drain/cobble/lava generator with a north standing ledge, protected lava and collection hopper. Mining is manual; requires native fluid updates and state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f061ea7a83d57ac10b94fb6cd08690dbdf0e14f5054f20153a46bd4751fa266b"
+      },
+      "source_file": "redstone/build_cobble_generator.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_mob_grinder_tower",
+        "description": "Build an elevated four-platform dark-room mob tower, four water channels, central dry drop chute and hopper collection access. Native spawning and fluid physics required; no promised spawn rate.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c84f121d62cad90e36969bec4225327e7d06de512cdc1645d472f99867fa80d7"
+      },
+      "source_file": "redstone/build_mob_grinder_tower.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_bell_alarm",
+        "description": "Build an entrance lever, ascending dust staircase, bell and elevated redstone lamp beacon. Rings on a rising edge; requires native redstone updates and state placement.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:08e2c715aab99026a14ba97c982998290acae7736ef60c5fc1eefb471bca2ba5"
+      },
+      "source_file": "redstone/build_bell_alarm.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
