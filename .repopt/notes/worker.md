@@ -10,6 +10,8 @@ Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher f
 
 - Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
 
+- Fabric subzones: `FabricSubzonesTest` covers two bodies against mocked native ports; `mc.claim_subzone` fences sibling mutations and releases on terminal area jobs/Stop/body loss. Never treat these tests as live L6 proof.
+
 ## Required invariants
 
 - Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown-write reconciliation: `session-gotchas.md`. Never reconstruct tapes, repair recordings or count `notRun` as passing.

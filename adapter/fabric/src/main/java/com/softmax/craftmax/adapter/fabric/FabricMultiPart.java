@@ -61,7 +61,7 @@ final class FabricMultiPart {
 
     private static String custody(FabricBody b, BlockPos c) {
         if (!b.level().isInWorldBounds(c) || !b.claimed(c) || !b.nativeInteraction(c)) return "not_in_claim";
-        return null;
+        return b.runtime.subzones.fence(b,c);
     }
 
     static String checkPlace(FabricBody b, BlockPos p, BlockState after) {

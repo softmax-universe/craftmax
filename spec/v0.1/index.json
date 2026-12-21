@@ -219,6 +219,11 @@
       "file": "ops/mc.dig_down.json",
       "kind": "task",
       "done_code": "descended"
+    },
+    "mc.claim_subzone": {
+      "file": "ops/mc.claim_subzone.json",
+      "kind": "instant",
+      "done_code": "subzone_claimed"
     }
   },
   "events": {

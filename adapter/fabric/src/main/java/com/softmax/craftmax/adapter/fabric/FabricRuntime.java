@@ -78,7 +78,7 @@ final class FabricRuntime implements ActionHandler {
         awayMillis=Long.parseLong(config.getProperty("away.max-seconds","300"))*1000L;
         awayActions=Integer.parseInt(config.getProperty("away.max-actions","100"));
         if(awayMillis<=0 || awayMillis>86_400_000 || awayActions<1 || awayActions>10000) throw new IOException("invalid away caps");
-        var ops=new ArrayList<>(OPS);ops.add("menu.open");
+        var ops=new ArrayList<>(OPS);ops.addAll(List.of("menu.open","mc.claim_subzone"));
         if(creativeHelper) ops.add("mc.spawn_entity");
         if(Boolean.parseBoolean(config.getProperty("optional-area-acts","false"))) ops.addAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint"));
         if(Boolean.parseBoolean(config.getProperty("optional-survival-acts","false"))) ops.addAll(List.of("mc.interact","mc.harvest","mc.seal_liquid","mc.escape_liquid","mc.dig_down","mc.vein_mine","mc.smelt"));
@@ -102,6 +102,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread();villagers.quit(player);
         for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID())) {b.presenceEpoch=UUID.randomUUID().toString();b.presence.clear();b.hud.clear();}
     }
+    final FabricSubzones subzones = new FabricSubzones();
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
     boolean claimed(UUID owner,String dimension,Vec3 target) { return host.claims().allows(owner.toString(),dimension,target); }
@@ -291,6 +292,7 @@ final class FabricRuntime implements ActionHandler {
             b.refreshOwner(); String refusal=requireOwnerOnline ? (a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit()) : null;
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
+        if(a.op().equals("mc.claim_subzone")) { terminal.accept(subzones.claim(b,a)); return; }
         if(a.op().equals("mc.spawn_entity")) { terminal.accept(FabricEntitySpawn.spawn(b,a)); return; }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }

@@ -255,6 +255,13 @@
         },
         "side_view": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/side_view"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "released": {
+          "type": "boolean"
         }
       }
     }
@@ -305,7 +312,8 @@
             "spawned",
             "sealed",
             "escaped",
-            "descended"
+            "descended",
+            "subzone_claimed"
           ]
         }
       }
@@ -354,7 +362,8 @@
             "no_blocks",
             "unsafe",
             "no_exit",
-            "hazard"
+            "hazard",
+            "subzone_conflict"
           ]
         }
       }

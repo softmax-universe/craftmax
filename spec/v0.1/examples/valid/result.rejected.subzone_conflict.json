@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.claim_subzone",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "zone",
+    "result": {
+      "status": "rejected",
+      "code": "subzone_conflict",
+      "note": "overlap",
+      "evidence": {}
+    }
+  }
+}
