@@ -167,6 +167,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
+| `mc.claim_subzone` | Instant; Fabric only, idle body: `name`, inclusive integer `min`/`max` AABB, or `name` and `release:true` | Soft sibling reservation (`subzone_claimed`); duplicate name/overlap is `subzone_conflict` | `name`, `released` |
 | `mc.spawn_entity` | Instant; Fabric creative-sandbox only: passive `entity`, `count` 1..8, integer `x,y,z`, grounded inside claim and sandbox radius | Animals admitted (`spawned`) | `spawned`: entity IDs, kind, centered positions |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
@@ -440,13 +441,24 @@ claims, reach, both inventory snapshots, cancellation and deadline before one
 main-thread commit. A veto or changed snapshot is `failed` / `interrupted`.
 Standard task-slot, Stop/disconnect and connection-local idempotent receipts apply.
 
+Fabric `mc.claim_subzone` reserves disjoint named boxes per owner and dimension.
+Names match `[A-Za-z][A-Za-z0-9_-]{0,47}`; each body holds at most 16 boxes, each
+with spans at most 96 and volume at most 32768 cells. Admission checks every cell
+against loaded chunks, world bounds and native claim/interaction policy. The
+reservation grants no authority and never loads chunks. Same-body identical
+retries are idempotent. Sibling block/container mutations are fenced, including
+multipart companion cells; own and unreserved cells retain ordinary policy.
+Reservations release on terminal area builds (`mc.fill_area`, `mc.clear_area`,
+`mc.blueprint`), explicit name release, Stop, disconnect or body loss. They are
+volatile coordination, not persisted protection against other owners or players.
+
 ## Status and reason codes
 
 `status` is one of `done`, `failed`, `rejected`, `cancelled`, `timed_out`. `rejected` means the action never started. `code` is stable; `note` is for people and may change.
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended`, `vein_mined` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended`, `vein_mined`, `subzone_claimed` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
@@ -462,6 +474,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `busy` | Another task is running |
 | `rejected` | `rate_limited` | Rolling-second connection or body budget exhausted; positive `evidence.retry_after_ms` tells when capacity can next open |
 | `rejected` | `not_in_claim` | The position is outside the owner's claim |
+| `rejected` | `subzone_conflict` | A sibling reserves these cells or the owner already uses this subzone name |
 | `rejected` | `invalid_region` | Composite envelope exceeds configured area-max-cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |

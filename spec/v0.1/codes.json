@@ -40,7 +40,8 @@
       "spawned",
       "sealed",
       "escaped",
-      "descended"
+      "descended",
+      "subzone_claimed"
     ],
     "rejected": [
       "bad_args",
@@ -79,7 +80,8 @@
       "no_blocks",
       "unsafe",
       "no_exit",
-      "hazard"
+      "hazard",
+      "subzone_conflict"
     ],
     "failed": [
       "no_path",
@@ -143,7 +145,8 @@
     "mc.spawn_entity": "spawned",
     "mc.seal_liquid": "sealed",
     "mc.escape_liquid": "escaped",
-    "mc.dig_down": "descended"
+    "mc.dig_down": "descended",
+    "mc.claim_subzone": "subzone_claimed"
   },
   "jsonrpc_errors": [
     {

@@ -31,6 +31,18 @@ admission is not proof that every requested animal spawned. Product skill
 `spawn_entity` routes through the native Minecraft catalog; retired Flightdeck JS
 orchestration is not restored.
 
+`mc.claim_subzone` coordinates multiple owned helpers with disjoint named inclusive
+AABBs. It fences sibling mutations, not players/other owners, and never grants
+claim permission. Limits: 16 zones/body, 96 cells/axis, 32768 cells/zone.
+Use `{name,min:{x,y,z},max:{x,y,z}}` or `{name,release:true}`; same-box retries
+are idempotent, duplicate names/overlap return `subzone_conflict`. Reservations
+release on terminal area build, Stop, disconnect or body loss. Block writers also
+leave a conservative one-cell shell around sibling zones to avoid immediate native
+attachment updates across a boundary; leave space between concurrent parcels.
+Container transfers check both double-chest halves, including after callbacks.
+These soft reservations do not isolate arbitrary world simulation (redstone,
+fluids, gravity or player changes). See wire.md.
+
 Claims are OFF by default (`enforce-claims=false`): helpers may work throughout
 the loaded world without `/helper claim`, subject to native world bounds, border,
 protection callbacks and any registered host claim policy. Only explicit

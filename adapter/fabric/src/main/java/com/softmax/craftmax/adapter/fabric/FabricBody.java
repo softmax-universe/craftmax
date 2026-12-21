@@ -86,6 +86,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(admitting) admissionCancellation=reason;
         // Publish the owner fence before cancellation can deliver a task receipt.
         if(ownerStop) runtime.emit("body.stopped",this,Map.of("reason","owner_stop","stop_epoch",stopEpoch));
+        runtime.subzones.release(this);
         runner.cancel(reason);
     }
     long generation() { return generation; }
@@ -113,6 +114,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             hud.clear();
             generation++;
             if(admitting) admissionCancellation="stopped";
+            runtime.subzones.release(this);
             runner.submit(action,done);
             return;
         }
@@ -122,6 +124,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         admitting=true; admissionCancellation=null;
         try {
             runner.submit(action,result->{
+                if(Set.of("mc.fill_area","mc.clear_area","mc.blueprint").contains(action.op())
+                    && !result.status().equals("rejected")) runtime.subzones.release(this);
                 if(admitting && generation!=admittedGeneration)
                     done.accept(new Result("cancelled",admissionCancellation,"admission invalidated",Map.of()));
                 else done.accept(result);
@@ -301,6 +305,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     String accessFrom(BlockPos p,net.minecraft.world.phys.Vec3 feet) {
         String policy = workRefusal(); if (policy != null) return policy;
         if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
+        String subzone=runtime.subzones.fence(this,p); if(subzone!=null)return subzone;
         return visibleFrom(feet,net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
     }
     static boolean simple(BlockState s) { Identifier id = BuiltInRegistries.BLOCK.getKey(s.getBlock()); return id.getNamespace().equals("minecraft") && SIMPLE.contains(id.getPath()); }
@@ -501,6 +506,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
+        String subzone=runtime.subzones.blockFence(this,p);
+        if(subzone==null && companion!=null)subzone=runtime.subzones.blockFence(this,companion);
+        if(subzone!=null)return interrupted(subzone);
         List<Map<String,Object>> changed = new ArrayList<>();
         if (companion == null) {
             if (!level().setBlock(p, after, Block.UPDATE_ALL)) return interrupted("world refused change");
@@ -724,6 +732,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // A later half's policy may lock or add pending loot to an earlier half.
         for(BlockPos part:positions) if(!claimed(part)) return "not_in_claim";
         for(BlockPos part:positions) {
+            gate=runtime.subzones.fence(this,part); if(gate!=null)return gate;
+        }
+        for(BlockPos part:positions) {
             gate=containerCheck(part); if(gate!=null) return gate;
             if(positions.size()==2) {
                 BlockState s=level().getBlockState(part);
@@ -848,6 +859,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         c=containerAccess(p).contents();
         // The final policy/snapshot pass is callback-capable, just like OPEN/TRANSFER.
         if(!active.getAsBoolean()) return interrupted("cancelled during validation");
+        for(BlockPos part:original.positions()) {
+            gate=runtime.subzones.fence(this,part); if(gate!=null)return interrupted(gate);
+        }
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); cargo.write(nextCargo);
         rememberContainer(original.positions(),c);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",requested); evidence.put("count",moved); evidence.put("held",held());

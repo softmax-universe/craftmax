@@ -323,6 +323,163 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 }
 ```
 
+### mc.claim_subzone
+
+Fabric soft per-owner named inclusive integer AABB. Reserves against sibling mutations; grants no claim authority. Release by name, or automatically on terminal area build, Stop, or body loss. Max 16 zones/body, 96 cells/axis and 32768 cells/zone. Same body/name/bounds retry is idempotent; other duplicate names or overlaps conflict.
+
+Kind: instant. Done code: `subzone_claimed`. Source: `spec/v0.1/ops/mc.claim_subzone.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "subzone_claimed"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "released": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "released"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.claim_subzone.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fabric soft per-owner named inclusive integer AABB. Reserves against sibling mutations; grants no claim authority. Release by name, or automatically on terminal area build, Stop, or body loss. Max 16 zones/body, 96 cells/axis and 32768 cells/zone. Same body/name/bounds retry is idempotent; other duplicate names or overlaps conflict.",
+  "properties": {
+    "args": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                },
+                "y": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                },
+                "z": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "type": "object"
+            },
+            "min": {
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                },
+                "y": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                },
+                "z": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "type": "object"
+            },
+            "name": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "min",
+            "max"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "release": {
+              "const": true
+            }
+          },
+          "required": [
+            "name",
+            "release"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.claim_subzone params",
+  "type": "object"
+}
+```
+
 ### mc.clear_area
 
 Clear an inclusive normalized box bounded by configured area-max-cells (default 96, maximum 2000), top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
@@ -6118,6 +6275,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.attack": "attacked",
     "mc.blueprint": "blueprint_built",
     "mc.breed": "bred",
+    "mc.claim_subzone": "subzone_claimed",
     "mc.clear_area": "area_cleared",
     "mc.collect": "collected",
     "mc.craft": "crafted",
@@ -6245,7 +6403,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "spawned",
       "sealed",
       "escaped",
-      "descended"
+      "descended",
+      "subzone_claimed"
     ],
     "failed": [
       "no_path",
@@ -6290,7 +6449,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "no_blocks",
       "unsafe",
       "no_exit",
-      "hazard"
+      "hazard",
+      "subzone_conflict"
     ],
     "timed_out": [
       "deadline"
@@ -7177,7 +7337,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "spawned",
             "sealed",
             "escaped",
-            "descended"
+            "descended",
+            "subzone_claimed"
           ]
         },
         "status": {
@@ -7226,7 +7387,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "no_blocks",
             "unsafe",
             "no_exit",
-            "hazard"
+            "hazard",
+            "subzone_conflict"
           ]
         },
         "status": {
@@ -7427,6 +7589,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "name": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+          "type": "string"
+        },
         "offers": {
           "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
         },
@@ -7453,6 +7619,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "reachable": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/reachable"
+        },
+        "released": {
+          "type": "boolean"
         },
         "replanted": {
           "maximum": 64,

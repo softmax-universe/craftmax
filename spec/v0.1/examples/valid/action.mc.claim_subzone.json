@@ -1,0 +1,27 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "op": "mc.claim_subzone",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "zone",
+    "method": "mc.claim_subzone",
+    "params": {
+      "body": "h_test",
+      "deadline_s": 5,
+      "args": {
+        "name": "left",
+        "min": {
+          "x": 1,
+          "y": 64,
+          "z": 0
+        },
+        "max": {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        }
+      }
+    }
+  }
+}

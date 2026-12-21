@@ -109,6 +109,10 @@ for (const name of hazardExtensions) {
   documented.actions.add(name);
 }
 
+assert.ok(read('docs/demo/wire.md').includes('`mc.claim_subzone`'));
+assert.ok(read('adapter/fabric/README.md').includes('`mc.claim_subzone`'));
+documented.actions.add('mc.claim_subzone'); // Fabric-only coordination, not frozen partner surface.
+
 test('T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas', () => {
   const index = JSON.parse(read('spec/v0.1/index.json'));
   for (const name of [...Object.keys(index.ops), ...Object.keys(index.events), ...documented.actions]) {
@@ -140,7 +144,7 @@ test('names checker distinguishes events and actions across all Operations group
   const changed = interfaceNames(read('docs/interface.md')
     .replaceAll('\n|', '\n  |').replaceAll('\n', '\r\n')
     .replace('`mc.take`, `mc.store` | `item`', '`mc.take`, `mc.store` | `item|count`'));
-  assert.deepEqual(sorted([...changed.actions, ...hazardExtensions]), sorted(documented.actions));
+  assert.deepEqual(sorted([...changed.actions, ...hazardExtensions, 'mc.claim_subzone']), sorted(documented.actions));
   assert.deepEqual(sorted(changed.required), sorted(documented.required));
   assert.deepEqual(cells('| `x|y` | escaped \\| pipe |'), ['`x|y`', 'escaped \\| pipe']);
 });
