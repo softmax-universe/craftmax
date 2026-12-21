@@ -22,7 +22,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:95e772ffb909bbe671076edb1f180dd92f2761fa5ea0eab3c4652bb2e1978e82"
+        "digest": "sha256:258b6715fd514abf833da71af2df479617c51b82db89c90c21d3b906c493e82a"
       },
       "source_file": "survival/clear_foliage.js",
       "required_ops": [
@@ -55,7 +55,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:466c0d7a76c16ef01b645e5d189aec37eb106ff8aa631400f886a14e46756818"
+        "digest": "sha256:5ad69895035ece524cf9710b22b4aea4577ce1fba43bf46193000ebc306659c3"
       },
       "source_file": "survival/clear_trees.js",
       "required_ops": [

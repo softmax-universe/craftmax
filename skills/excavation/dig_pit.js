@@ -13,7 +13,7 @@ async function run(ctx, params) {
   const ev = gq.evidence || gq.data || {};
   const surfaceY = Number.isInteger(p.surface_y)
     ? p.surface_y
-    : (Number.isInteger(ev.ground_y) ? ev.ground_y : (Number.isInteger(ev.y) ? ev.y : Math.floor(pos.y) - 1));
+    : (Number.isInteger(ev.ground?.pos?.y) ? ev.ground.pos.y : Math.floor(pos.y) - 1);
   const minX = cx - Math.floor(w / 2);
   const maxX = minX + w - 1;
   const minZ = cz - Math.floor(d / 2);

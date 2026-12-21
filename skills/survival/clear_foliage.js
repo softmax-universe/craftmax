@@ -16,7 +16,7 @@ async function run(ctx, params) {
   const gq = await ctx.act('mc.query', { what: 'ground' });
   if (failed(gq)) return { ok: false, reason: 'ground_query_failed', receipt: gq };
   const gev = gq.evidence || gq.data || {};
-  const floorY = Number.isInteger(gev.ground_y) ? gev.ground_y : Math.floor(pos.y) - 1;
+  const floorY = Number.isInteger(gev.ground?.pos?.y) ? gev.ground.pos.y : Math.floor(pos.y) - 1;
   const res = await ctx.act('mc.clear_area', {
     x: cx - radius, y: floorY + 1, z: cz - radius,
     x2: cx + radius, y2: floorY + 3, z2: cz + radius,

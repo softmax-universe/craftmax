@@ -17,7 +17,7 @@ async function run(ctx, params) {
   const gev = gq.evidence || gq.data || {};
   const floorY = Number.isInteger(p.floor_y)
     ? p.floor_y
-    : (Number.isInteger(gev.ground_y) ? gev.ground_y : Math.floor(pos.y) - 1);
+    : (Number.isInteger(gev.ground?.pos?.y) ? gev.ground.pos.y : Math.floor(pos.y) - 1);
   const minX = cx - radius, maxX = cx + radius, minZ = cz - radius, maxZ = cz + radius;
   const minY = floorY + 1, maxY = floorY + 18;
   let passes = 0;
