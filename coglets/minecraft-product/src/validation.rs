@@ -1,6 +1,10 @@
 //! Pre-dispatch validation and bounded, actionable planner feedback.
 use super::*;
 
+pub(crate) fn max_args_bytes(skill: &str) -> usize {
+    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
+}
+
 fn skill_contract(id: &str) -> String {
     let catalog: Value = serde_json::from_str(CATALOG).unwrap_or(Value::Null);
     catalog["skills"].as_array().into_iter().flatten().find(|s| s["id"] == id)

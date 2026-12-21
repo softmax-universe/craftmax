@@ -90,6 +90,11 @@ struct Job {
     before_receipt: Value,
     #[serde(default)]
     guard_blocked: bool,
+    /// Prevent an opaque fast-policy refusal from re-requesting Slow forever.
+    #[serde(default)]
+    guard_blocked_rounds: u8,
+    #[serde(default)]
+    guard_blocked_op: Option<String>,
     #[serde(default)]
     steer_pending: bool,
     #[serde(default)]
@@ -255,12 +260,7 @@ mod concierge;
 mod confirmation;
 pub use confirmation::is_confirmation;
 pub use goal_stack::is_pure_stop;
-fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
-    e.payload.get("concierge_reply").map(|v| {
-        let reply = v.as_text().filter(|s| bounded(s, 1200)).ok_or_else(bad)?;
-        Ok(reply.to_owned())
-    }).transpose()
-}
+use concierge::concierge_reply;
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
 }
@@ -276,9 +276,7 @@ fn bounded(s: &str, cap: usize) -> bool {
 mod steering;
 use steering::apply_steer;
 pub use geometry::{skill, skill_with_memory};
-pub(crate) fn max_args_bytes(skill: &str) -> usize {
-    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
-}
+pub(crate) use validation::max_args_bytes;
 mod output;
 use output::{emit, is_world_state, report, report_with_goal, say};
 
@@ -565,6 +563,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
+            s.fast_policy.fresh_turn();
             let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
             let nudge = confirmation::is_incomplete_nudge(intent);
@@ -595,6 +594,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 goal_uid,
                 before_receipt: Value::Null,
                 guard_blocked: false,
+                guard_blocked_rounds: 0,
+                guard_blocked_op: None,
                 steer_pending: false, cancel_requested: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
@@ -798,11 +799,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             concurrent::pre_dispatch(ctx, &mut s.recent_turns, &mut job)?;
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+                job.guard_blocked_rounds = 0;
                 concurrent::lookahead(ctx, s, &mut job)?;
                 s.active = Some(job);
             } else if job.guard_blocked {
-                request(ctx, &mut job, s)?;
-                s.active = Some(job);
+                fast_policy::blocked(ctx, s, job)?;
             } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
