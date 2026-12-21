@@ -44,7 +44,7 @@ pub(crate) fn needs_construction_nudge(job: &Job, disposition: Option<&Dispositi
         && job.rounds < crate::MAX_ROUNDS
         && !rows.is_empty()
         && !rows.iter().any(|row| matches!(row["op"].as_str(),
-            Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")))
+            Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")))
 }
 pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
@@ -97,12 +97,14 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
 /// world. Queries, stops, moves and zero-change placements are not fresh construction (#956).
 pub(crate) fn constructed(row: &Value) -> bool {
     row["superseded"] != true
-        && matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program"))
+        && matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run"))
         && row["verified"] == true
         && receipt_complete(row)
         && (row["construction_changed"] == true || row["outcome"]["result"]["evidence"]["changed"]
             .as_array().is_some_and(|cells| !cells.is_empty() && cells.iter().all(|cell|
-                ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))))
+                ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))
+                && (row["op"] != "skill.run" || cells.iter().any(|cell| cell["to"].as_str()
+                    .is_some_and(|block| !matches!(block, "air" | "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air") && !block.is_empty())))))
 }
 
 #[cfg(test)]

@@ -76,8 +76,7 @@ pub(super) fn apply<H: Host>(
         serde_json::from_str::<Value>(raw).is_ok_and(|r| {
             r["superseded"] != true
                 && r["op"].as_str().is_some_and(|op| {
-                    !matches!(op, "mc.query" | "mc.follow")
-                        && !op.starts_with("kb.")
+                    op != "mc.follow" && !crate::is_readonly_lookup(op)
                         && !receipts::is_follow_op(op, r["args_json"].as_str().unwrap_or(""))
                 })
         })

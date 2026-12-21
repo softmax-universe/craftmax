@@ -2,7 +2,7 @@
 use super::*;
 
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
-    if skill == "build_plan" { 8192 } else { MAX_ARGS_BYTES }
+    if skill == "build_plan" { 8192 } else if skill == "skill_run" { 4352 } else { MAX_ARGS_BYTES }
 }
 
 fn skill_contract(id: &str) -> String {
@@ -40,7 +40,7 @@ where D: serde::Deserializer<'de> {
 
 /// Ops that can remove or replace blocks, so an earlier `occupied` refusal may no longer hold.
 fn clears_cells(op: &str) -> bool {
-    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")
+    matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")
 }
 
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe], builds: &[Value], _has_suspended: bool)
@@ -88,7 +88,7 @@ pub(crate) const MAX_QUERY_ROUNDS: u64 = 6;
 
 /// A non-empty batch made only of `mc.query` calls.
 pub(crate) fn query_only(calls: &[(&'static str, Value)]) -> bool {
-    !calls.is_empty() && calls.iter().all(|(op, _)| *op == "mc.query")
+    !calls.is_empty() && calls.iter().all(|(op, _)| crate::is_readonly_lookup(op))
 }
 
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
@@ -134,14 +134,14 @@ fn calls(
     for raw in job.receipts.iter().rev() {
         let Ok(receipt) = serde_json::from_str::<Value>(raw) else { break; };
         let op = receipt["op"].as_str().unwrap_or("");
-        if op == "mc.query" && receipt["outcome"]["result"]["status"] == "done" {
+        if matches!(op, "mc.query" | "skill.search" | "skill.read") && receipt["outcome"]["result"]["status"] == "done" && receipt["verified"] == true && receipt["compact"] != true && receipt["prompt_summary"].is_null() {
             if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
-                fresh_queries.push(args);
+                fresh_queries.push((op.to_owned(), args));
             }
-        } else if op != "mc.query" && !op.starts_with("kb.") { break; }
+        } else if !crate::is_readonly_lookup(op) { break; }
     }
     // A live world flight is intervening work for look-ahead planning.
-    if job.flight.as_ref().is_some_and(|f| !f.survey && f.op != "mc.query") { fresh_queries.clear(); }
+    if job.flight.as_ref().is_some_and(|f| !f.survey && !crate::is_readonly_lookup(&f.op)) { fresh_queries.clear(); }
     // Placements the adapter already refused as `occupied`. Replaying the identical cell cannot
     // succeed, so the planner must report the obstruction or choose another target instead.
     // Any later world-changing work may have cleared the cell, so it forgets the refusals.
@@ -192,12 +192,12 @@ fn calls(
             }
             if clears_cells(call.0) { occupied.clear(); interrupted.clear(); }
             building |= build_op(call.0);
-            if call.0 == "mc.query" {
-                if fresh_queries.contains(&call.1) {
+            if matches!(call.0, "mc.query" | "skill.search" | "skill.read") {
+                if fresh_queries.contains(&(call.0.to_owned(), call.1.clone())) {
                     return Err("duplicate_fresh_query: use the successful query receipt for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
                 }
-                fresh_queries.push(call.1.clone());
-            } else if call.0.starts_with("mc.") { fresh_queries.clear(); }
+                fresh_queries.push((call.0.to_owned(), call.1.clone()));
+            } else if !crate::is_readonly_lookup(call.0) { fresh_queries.clear(); }
             if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
                 // Local planners consume one round and cannot share a physical batch.

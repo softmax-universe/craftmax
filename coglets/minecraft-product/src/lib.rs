@@ -21,7 +21,9 @@ pub mod architecture;
 mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
+mod operations; use operations::is_readonly_lookup;
 mod placement_progress;
+#[cfg(test)] mod skill_contract_tests;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
@@ -201,17 +203,6 @@ struct Flight {
     #[serde(default)]
     survey: bool,
 }
-impl Job {
-    fn supports(&self, op: &str) -> bool {
-        // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op == "actor.assign_program" || op == "factory.request"
-            || op.starts_with("kb.")
-            || self.advertised_ops.as_ref().map_or_else(
-                || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
-                |ops| ops.iter().any(|advertised| advertised == op),
-            )
-    }
-}
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Decision {
@@ -327,7 +318,7 @@ fn request<H: Host>(
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
             "Door placement: placing half=lower automatically places both halves. Never emit a second mc.place for half=upper (it returns changed: []). If voxel_projection already shows the door in the doorway, verify/settle instead of re-placing it. A done/placed receipt with changed: [] is not world progress; inspect why, accept existing blocks for a repair, or report obstruction rather than repeating identical placement. ",
             "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose jump, hop, bounce, bob, spin, circle, orbit, dance, flying away and back directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For jump up and down five times, alternate mc.goto(x,y+3,z) and mc.goto(x,y,z) for five receipt-confirmed up/down pairs from the observed origin (use r:1 and a three-block rise so arrival tolerance cannot stop short below a two-block excursion); for fly away and bounce, first fly at least 5 horizontal blocks from the starting spot before running all five vertical bounces at that spot. Dance: six alternating left/right waypoints two blocks either side of the helper's observed starting position, then return to that starting position; retain this origin across rounds: helper_start_position is that fixed origin (not the current mc.state position), so compute every left/right waypoint and the final return from it in every round, even after earlier waypoints have been summarized. Once all requested steps (by default six alternating waypoints and return, or five up/down bounce pairs) have done/arrived receipts, immediately finish with action: null and disposition: done. Use safe altitude and respect obstacles/permissions. Exceed arrival tolerance (r:1): arrived receipts are not proof of visible motion. Continue batches across rounds only if the owner requested more than one batch or some steps have not yet run; batch size is not a total request limit. Other body classes must respect their observed movement capabilities. ",
-            "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
+            "For a named helper such as Dot, or a mob/animal/player, use the installed follow skill with its observed entity ID (or player ID), not follow_owner. If the identity is missing, query entities and match the observed name; ask for clarification if absent or ambiguous. Never substitute owner follow for a named target. Continue follow in receipt-confirmed slices of at most 5 seconds while that request remains active and within the turn's action budget; Stop or a new request retires it. If the action budget ends, report that follow has paused rather than claiming indefinite following. Do not file a capability ticket for following supported by the installed follow skill. Before request_capability, use skill_search to find a reusable installed skill, skill_read for its contract, then skill_run to execute it. When a factory receipt contains installed_skill_id, run that installed skill to fulfill the original request. Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives or installed skills, call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely confirm that a Factory ticket was filed. Never speak ticket IDs or hashes; those belong only in structured events and the Factory panel. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "When fresh owner.snapshot coordinates are already in context, do not emit mc.query {what:owner} redundantly; start grounded build actions on round 1. Query only missing or stale facts. Auto-approach only recovers reach/distance refusals, never occupied/protected blocks; do not loop goto on those refusals. ",
             "For come here, come to me or come beside me, use come with args_json {}: the adapter resolves the live authenticated body owner. This does not require looking_at or a command-time gaze target; do not ask the owner to point, invent coordinates or substitute continuous follow. An acknowledgement alone does not satisfy a movement request: dispatch come and wait for its adapter receipt before claiming arrival. If the adapter refuses or cannot reach the owner, report that actual blocker. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. looking_at.y is the hit block, not the first empty construction cell. For a new object on a confirmed top surface at surface_y, put its lowest above-ground layer at surface_y + 1, not inside the surface. Do not bury supports or replace terrain unless explicitly requested. Query missing support and clearance before placing; gaze alone does not establish the whole footprint. ",
@@ -721,7 +712,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             };
             if validation::query_only(&call) { job.query_rounds += 1; } else { job.query_rounds = 0; }
             let resume_answer = !s.goal_stack.is_empty() && decision.resume_suspended == Some(true) && call.is_empty() && matches!(decision.disposition, Some(Disposition::Done));
-            let readonly_lookup_for_resume = !s.goal_stack.is_empty() && !call.is_empty() && call.iter().all(|(op, _)| *op == "mc.query" || op.starts_with("kb."));
+            let readonly_lookup_for_resume = !s.goal_stack.is_empty() && !call.is_empty() && call.iter().all(|(op, _)| is_readonly_lookup(op));
             if resume_answer { return goal_stack::finish_resume_answer(ctx, s, job, &decision); }
             if !readonly_lookup_for_resume { goal_stack::clear(s, false); }
             if job.construction_required != Some(true) {
@@ -896,7 +887,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return report(ctx, &job, "uncertain");
             }
             let verified = receipts::verify(&mut s.fast_policy, flight, &job.before_receipt, &receipt)?;
-            if flight.op == "factory.request" && verified && receipt["result"]["status"] == "done" {
+            let installed_skill = flight.op == "factory.request" && verified && receipt["result"]["status"] == "done"
+                && receipt["result"]["evidence"]["installed_skill_id"].as_str().is_some_and(geometry::valid_path_id);
+            if flight.op == "factory.request" && verified && receipt["result"]["status"] == "done" && !installed_skill {
                 let evidence = &receipt["result"]["evidence"];
                 let _ticket = evidence["ticket_id"]
                     .as_str()
@@ -945,21 +938,27 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
-            // Fast owns the pending model request even if this receipt stalls the old work.
-            if job.concierge_pending { s.active = Some(job); return Ok(()); }
-            if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
-                job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
-                say(ctx, &mut s.recent_turns, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
-                s.settled = Some(job); return Ok(());
-            }
-            // A bounded batch continues in the Fast Loop only after a confirmed
-            // `done`; any other terminal status drops the rest back to the planner.
-            if verified && receipt["result"]["status"] == "done" {
-                match concurrent::cascade(ctx, s, job)? { Some(back) => job = back, None => return Ok(()) }
-            } else {
-                job.queue.clear();
-                concurrent::clear_pending(&mut job);
+            if installed_skill {
+                job.queue.clear(); concurrent::clear_pending(&mut job);
+                if job.concierge_pending { s.active = Some(job); return Ok(()); }
                 job.model = None;
+            } else {
+                // Fast owns the pending model request even if this receipt stalls the old work.
+                if job.concierge_pending { s.active = Some(job); return Ok(()); }
+                if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
+                    job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
+                    say(ctx, &mut s.recent_turns, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
+                    s.settled = Some(job); return Ok(());
+                }
+                // A bounded batch continues in the Fast Loop only after a confirmed
+                // `done`; any other terminal status drops the rest back to the planner.
+                if verified && receipt["result"]["status"] == "done" {
+                    match concurrent::cascade(ctx, s, job)? { Some(back) => job = back, None => return Ok(()) }
+                } else {
+                    job.queue.clear();
+                    concurrent::clear_pending(&mut job);
+                    job.model = None;
+                }
             }
             // Actor success completes a step, not the owner's whole goal. Return
             // receipts to the planner for continuation or an explicit spoken completion.

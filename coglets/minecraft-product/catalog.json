@@ -642,6 +642,24 @@
       "version": 1,
       "op": "mc.pickup",
       "description": "Pick up visible authorized dropped items within eight blocks when cargo fits. args_json must be {}. Receipt reports actual moved count."
+    },
+    {
+      "id": "skill_search",
+      "version": 1,
+      "op": "skill.search",
+      "description": "Search installed path-ID skills. args_json: {query?:string<=128,prefix?:string<=48,limit?:1..8}."
+    },
+    {
+      "id": "skill_read",
+      "version": 1,
+      "op": "skill.read",
+      "description": "Read one installed path-ID skill recipe. args_json: {id:path_id}."
+    },
+    {
+      "id": "skill_run",
+      "version": 1,
+      "op": "skill.run",
+      "description": "Run one installed path-ID skill. args_json: {id:path_id,params?:object<=4096B}."
     }
   ]
 }

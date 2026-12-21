@@ -61,6 +61,18 @@
     }
   },
   "primitives": {
+    "skill.call": {
+      "description": "Run an installed path-ID skill through the bounded skill sandbox.",
+      "args_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}(/[a-z][a-z0-9_-]{0,63}){1,2}$" },
+          "params": { "type": "object" }
+        },
+        "required": ["id"]
+      }
+    },
     "mc.follow": {
       "description": "Follow owner or visible entity in <=5s slices; loop with live state until abort. Never resume after preemption.",
       "args_schema": {

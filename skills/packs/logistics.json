@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/collect_drops",
+        "description": "Scan nearby visible dropped items, fly to each drop cluster, and pick them up with mc.pickup.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_sweeps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a6af97cbef9efc7d97eae6123c50ea26c2dbe527660bb6ccfb3cb68179267bbc"
+      },
+      "source_file": "logistics/collect_drops.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.pickup"
+      ],
+      "optional_ops": [
+        "mc.pickup"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "logistics/haul_items",
+        "description": "Haul items between two distinct non-adjacent containers in <=64-item trips, tracking actual moved counts and refusing adjacent double-chest aliases.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "destination": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 512
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f36d7ac98d4e8c70c8a7bb9b8609af7ddf3cd4b261f2d975907f3fb65f7facaa"
+      },
+      "source_file": "logistics/haul_items.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.take",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.take",
+        "mc.store"
+      ]
+    }
+  ]
+}

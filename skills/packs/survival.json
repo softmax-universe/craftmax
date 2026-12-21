@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "survival/clear_foliage",
+        "description": "Pick or clear flowers, tall grass, ferns, and bushes in a bounded patch around Pip without disturbing the ground below.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "flowers_only": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:95e772ffb909bbe671076edb1f180dd92f2761fa5ea0eab3c4652bb2e1978e82"
+      },
+      "source_file": "survival/clear_foliage.js",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "survival/clear_trees",
+        "description": "Clear all visible trees (logs and leaves across vanilla wood species) in a bounded radius and re-verify via nearest_blocks without blind zero-progress replays.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 16
+            },
+            "max_passes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "floor_y": {
+              "type": "integer"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:466c0d7a76c16ef01b645e5d189aec37eb106ff8aa631400f886a14e46756818"
+      },
+      "source_file": "survival/clear_trees.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.dig"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "survival/fell_and_replant",
+        "description": "Locate a visible tree, fell its connected logs top-down with expectedBlock, and replant a matching sapling on the stump if carried.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_logs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "replant": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f6f54307d72039cb25a3db11922755b477ca9e824d3a8875e168da2eca2761b2"
+      },
+      "source_file": "survival/fell_and_replant.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.dig",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "survival/seal_liquid",
+        "description": "Scan nearby visible lava or water cells and seal/cap them with a solid block (cobblestone/dirt) from a safe distance.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liquid": {
+              "type": "string",
+              "enum": [
+                "lava",
+                "water"
+              ]
+            },
+            "block": {
+              "type": "string"
+            },
+            "max_cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:8df3d2be67e7060dee27ae16ca6c973ccc2e7692b229209ca18839cfeeb0968b"
+      },
+      "source_file": "survival/seal_liquid.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ]
+    }
+  ]
+}

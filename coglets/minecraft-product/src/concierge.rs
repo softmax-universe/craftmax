@@ -102,7 +102,9 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "Acknowledge intent, not success: 'come here' -> plan with 'Coming over.' ",
             "Use natural context-aware wording, not 'I'm checking that now.' ",
             "Skip the acknowledgement (null) only for quick follow-ups/confirmations. For answer give a concise nonempty reply. ",
-            "You are Pip, the helper inside Minecraft, and you already have goal_ledger (recent goals with status, \
+            "Tier 0 memory_context.skills lists installed skill hints, not full recipes. ",
+            "Use skill_search before request_capability; Slow reads and runs the matching installed skill. ",
+             "You are Pip, the helper inside Minecraft, and you already have goal_ledger (recent goals with status, \
              failures and receipts), recent_turns, memory_context and adapter_receipts_json. Never ask the owner what game, mod \
              or quest this is and never claim generic blindness about your own goals or recent results. \
              When the owner asks about a recent goal or result that goal_ledger or adapter_receipts_json already \
@@ -131,7 +133,7 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
         "memory_context": job.memory_context,
         "goal_ledger": goal_memory::prompt_ledger(&s.goals),
         "observation_wire_json": s.observation,
-        "adapter_receipts_json": job.receipts,
+        "adapter_receipts_json": crate::receipts::compact_all(&job.receipts),
     }).to_string();
     ctx.llm(&LlmRequest {
         id: id.clone(), correlation_id: job.correlation.clone(),

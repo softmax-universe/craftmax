@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "movement/dance_bob",
+        "description": "Perform an embodied vertical bob (up and down N times) or horizontal side-to-side dance around Pip's safe live position and return to start.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "bob",
+                "dance"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "amplitude": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:34697e16922deab503cf2a7bfb7319feddf52e9a1df00d953bc5d95ec276dc1f"
+      },
+      "source_file": "movement/dance_bob.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "movement/patrol_waypoints",
+        "description": "Visit an explicit list of 1..32 integer waypoints in order for 1..10 laps (or until cancelled), checking ctx.signal between legs.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "waypoints": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer"
+                  },
+                  "y": {
+                    "type": "integer"
+                  },
+                  "z": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              }
+            },
+            "laps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "r": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:14122c42869dfa6f04cd326b45ec61df04081c1ced77ad887e283ab498b1cff9"
+      },
+      "source_file": "movement/patrol_waypoints.js",
+      "required_ops": [
+        "mc.goto"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "movement/unstick",
+        "description": "Recover when wedged or trapped by probing ground and attempting up to 5 short upward and cardinal escape hops, confirming done receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:e9581633e483fc4ba21bfc1966dd3b5e02c85f3c09f1e3c8c884caa4d68d5bee"
+      },
+      "source_file": "movement/unstick.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ]
+    }
+  ]
+}

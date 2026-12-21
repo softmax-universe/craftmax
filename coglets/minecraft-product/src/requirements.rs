@@ -53,7 +53,7 @@ pub(crate) fn retain(job: &mut Job, proposed: Option<Vec<BlockRequirement>>) {
 
 pub(crate) fn confirmed_blocks(row: &Value) -> Vec<String> {
     if row["superseded"] == true || row["verified"] != true || !receipt_complete(row)
-        || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program")) {
+        || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")) {
         return vec![];
     }
     if let Some(retained) = row["confirmed_blocks"].as_array() {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -8,8 +8,22 @@ import vm from 'node:vm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LIB_DIR = join(HERE, '..');
-const REPO_ROOT = resolve(LIB_DIR, '..', '..');
-const MANIFEST = JSON.parse(readFileSync(join(LIB_DIR, 'manifest.json'), 'utf8'));
+const REPO_ROOT = resolve(LIB_DIR, '..');
+const PACKS = readdirSync(join(LIB_DIR, 'packs')).filter(n => n.endsWith('.json')).sort()
+  .map(n => JSON.parse(readFileSync(join(LIB_DIR, 'packs', n), 'utf8')));
+const MANIFEST = { version: 1, runtime_target: 'js-sandbox-v1', skills: PACKS.flatMap(p => p.skills) };
+const PATH_ID = /^[a-z][a-z0-9_-]{0,31}(\/[a-z][a-z0-9_-]{0,63}){1,2}$/;
+// Fail closed before trial registration, including duplicates across different packs.
+const seen = new Set();
+for (const pack of PACKS) {
+  assert.equal(pack.version, 1);
+  assert.equal(pack.runtime_target, 'js-sandbox-v1');
+  for (const {recipe} of pack.skills) {
+    assert.match(recipe.id, PATH_ID);
+    assert.ok(!seen.has(recipe.id), `duplicate id ${recipe.id}`);
+    seen.add(recipe.id);
+  }
+}
 const TARGET_PROFILE = JSON.parse(
   readFileSync(join(REPO_ROOT, 'examples/coglet-companion/minecraft-target.json'), 'utf8')
 );
@@ -26,7 +40,7 @@ const RUNTIME = RUNTIME_PATH ? await import(pathToFileURL(RUNTIME_PATH).href) : 
 test('manifest structure, sha256 digests, and minecraft-product Recipe invariants', () => {
   assert.equal(MANIFEST.version, 1);
   assert.equal(MANIFEST.runtime_target, 'js-sandbox-v1');
-  assert.ok(Array.isArray(MANIFEST.skills) && MANIFEST.skills.length >= 16);
+  assert.equal(MANIFEST.skills.length, 21);
   assert.ok(MANIFEST.skills.length <= 32, 'must fit within minecraft-product 32-skill cap');
 
   const ids = new Set();
@@ -37,8 +51,8 @@ test('manifest structure, sha256 digests, and minecraft-product Recipe invariant
       ['description', 'digest', 'id', 'kind', 'params_schema', 'target'],
       `Recipe for ${r.id} must match learned.rs #[serde(deny_unknown_fields)]`
     );
-    assert.match(r.id, /^learned_[a-z_]+$/);
-    assert.ok(r.id.length <= 64);
+    assert.match(r.id, PATH_ID);
+    assert.equal(entry.source_file, `${r.id}.js`);
     assert.ok(!ids.has(r.id), `duplicate id ${r.id}`);
     ids.add(r.id);
     assert.equal(r.kind, 'script');
@@ -87,6 +101,7 @@ for (const entry of MANIFEST.skills) {
           primitives,
           initialState: { pos: { x: 10, y: 64, z: 10 }, hp: 20, playProfile: 'creative_sandbox' },
           params: {},
+
           maxActs: 64,
           timeoutMs: 1500,
         }
@@ -94,6 +109,46 @@ for (const entry of MANIFEST.skills) {
       assert.equal(report.ok, true, `${entry.recipe.id} trialSkill failed: ${report.error}`);
       assert.ok(report.actsObserved > 0, `${entry.recipe.id} emitted 0 acts`);
       assert.equal(report.cancelledCleanly, true);
+      // trialSkill deliberately owns its generic mock act. Use runSkill's actual
+      // act hook as a second bounded trial so nested calls are validated, not ignored.
+      let calls = 0;
+      await RUNTIME.runSkill({ ...entry.recipe, code }, {
+        primitives, params: {}, maxActs: 64, timeoutMs: 1500,
+        state: () => ({ pos: { x: 10, y: 64, z: 10 }, hp: 20, playProfile: 'creative_sandbox' }),
+        act: async (op, args) => {
+          assert.ok(++calls <= 64);
+          if (op === 'skill.call') {
+            assert.match(args.id, PATH_ID);
+            assert.ok(seen.has(args.id), 'nested skill must be installed');
+            assert.ok(args.params === undefined || (args.params !== null && typeof args.params === 'object' && !Array.isArray(args.params)));
+            assert.ok(Buffer.byteLength(JSON.stringify(args.params || {})) <= 4096);
+          }
+          return { ok: true, status: 'done', evidence: { completed: 1 } };
+        },
+      });
+      assert.ok(calls > 0);
     }
   );
 }
+// Exercise the nested handler even though the starter scripts are currently leaves.
+test('nested skill.call hook rejects unknown IDs and oversized parameters', {skip: !RUNTIME}, async () => {
+  const code = 'async function run(ctx, params) { await ctx.act("skill.call", params); }';
+  const artifact = {kind: 'script', target: 'js-sandbox-v1', code,
+    digest: `sha256:${createHash('sha256').update(code).digest('hex')}`};
+  let observed = 0;
+  const run = params => RUNTIME.runSkill(artifact, {
+    primitives: TARGET_PROFILE.primitives, params, maxActs: 1, timeoutMs: 1500,
+    act: async (op, args) => {
+      observed++;
+      assert.equal(op, 'skill.call');
+      assert.match(args.id, PATH_ID);
+      assert.ok(seen.has(args.id), 'nested skill must be installed');
+      assert.ok(Buffer.byteLength(JSON.stringify(args.params || {})) <= 4096, 'nested params too large');
+      return {status: 'done'};
+    },
+  });
+  await run({id: 'movement/dance_bob', params: {}});
+  await assert.rejects(run({id: 'movement/missing', params: {}}));
+  await assert.rejects(run({id: 'movement/dance_bob', params: {x: 'x'.repeat(4096)}}));
+  assert.equal(observed, 3);
+});
