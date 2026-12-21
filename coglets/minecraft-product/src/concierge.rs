@@ -161,14 +161,20 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     let value = e.payload.get("decision_json").and_then(|v| v.as_text())
         .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
     let kind = value.as_ref().and_then(|v| serde_json::from_value::<SteerKind>(v["steer_kind"].clone()).ok());
+    let valid_reply = value.as_ref().is_some_and(|v| match v.get("concierge_reply") {
+        Some(Value::Null) => true,
+        Some(Value::String(r)) => bounded(r, 1200) && !r.trim().is_empty(),
+        _ => false,
+    });
     let reply = value.as_ref().and_then(|v| v["concierge_reply"].as_str())
         .filter(|r| bounded(r, 1200) && !r.trim().is_empty());
     let turn = job.steering_turn.take().ok_or_else(bad)?;
     job.steering_text = Some(turn.text.clone());
     // Invalid Fast output is non-destructive. Slow sees the whole transcript and
     // flight context, rather than a keyword classifier silently replacing the goal.
-    let kind = kind.unwrap_or(SteerKind::Unclassified);
-    if kind == SteerKind::Question {
+    let kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
+    let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
+    if kind == SteerKind::Question || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
         if let Some(reply) = reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;

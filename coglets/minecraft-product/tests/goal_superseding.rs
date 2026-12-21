@@ -303,11 +303,14 @@ fn fast_build_steer_retires_follow_owner_even_when_classified_refine() {
 }
 #[test]
 fn follow_fast_questions_confirmations_and_invalid_output_keep_flight() {
-    for (kind, text) in [
-        ("question", "Are you following me?"),
-        ("confirm", "Yes"),
-        ("invalid", "Build a 10 x 20 cabin"),
-        ("unclassified", "Build a 10 x 20 cabin"),
+    for (kind, text, reply) in [
+        ("question", "Are you following me?", json!(null)),
+        ("confirm", "Yes", json!(null)),
+        ("invalid", "Build a 10 x 20 cabin", json!(null)),
+        ("unclassified", "Build a 10 x 20 cabin", json!(null)),
+        ("refine", "Build a 10 x 20 cabin", json!({"bad":true})),
+        ("replace", "Build a 10 x 20 cabin", json!("")),
+        ("cancel", "Stop", json!(42)),
     ] {
         let mut h = MemoryHost::default();
         h.event(
@@ -330,13 +333,15 @@ fn follow_fast_questions_confirmations_and_invalid_output_keep_flight() {
             CORR,
         )
         .unwrap();
-        plan(&mut h, json!({"steer_kind":kind,"concierge_reply":null}));
+        plan(&mut h, json!({"steer_kind":kind,"concierge_reply":reply}));
         let state: Value =
             serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         assert_eq!(
             state["active"]["flight"], before["active"]["flight"],
             "{kind}"
         );
+        assert_eq!(state["active"]["intent"], before["active"]["intent"], "Actor authorization must keep the captured intent");
+        assert_eq!(state["active"]["active_request"], before["active"]["active_request"]);
         assert_eq!(state["active"]["goal_uid"], before["active"]["goal_uid"]);
         assert!(
             !h.actions
