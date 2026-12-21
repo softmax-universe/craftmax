@@ -67,6 +67,24 @@ class FabricReflexesTest {
         assertEquals(.5,position.get().x(),1e-9); assertEquals(.5,position.get().z(),1e-9);
     }
 
+    @Test void lowCeilingStillAllowsGuardedHorizontalExit() {
+        position.set(new Vec3(.6,64.2,.5));
+        when(fixture.entity.isInLava()).thenAnswer(i -> position.get().x()<1.175);
+        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenAnswer(i ->
+            ((AABB)i.getArgument(1)).maxY<=65);
+        when(fixture.level.getBlockState(any())).thenAnswer(i -> {
+            BlockPos p=i.getArgument(0);
+            return (p.getY()==65 ? Blocks.STONE : p.getY()==64 && p.getX()==0
+                ? Blocks.LAVA : Blocks.AIR).defaultBlockState();
+        });
+        when(fixture.level.getFluidState(any())).thenAnswer(i ->
+            fixture.level.getBlockState((BlockPos)i.getArgument(0)).getFluidState());
+        var reflexes=new FabricReflexes(body);
+        for(int tick=0;tick<10 && fixture.entity.isInLava();tick++)reflexes.reflex("lava",tick*100,()->true);
+        assertFalse(fixture.entity.isInLava(),"must use open lateral exit when the roof blocks ascent");
+        assertEquals(64.2,position.get().y(),1e-9,"must not pass through the roof");
+    }
+
     @Test void ceilingAndWallsPreventEscapeRatherThanTeleportingThroughThem() {
         when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenReturn(false);
         Vec3 start=position.get(); new FabricReflexes(body).reflex("lava",0,()->true);

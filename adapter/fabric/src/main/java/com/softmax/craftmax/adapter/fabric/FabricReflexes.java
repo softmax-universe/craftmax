@@ -44,6 +44,9 @@ final class FabricReflexes {
             if(safeMove(p.add(0,.3,0),active,true,true))return;
             for(int[] d:DIRS)
                 if(safeMove(p.add(d[0]*.3,.3,d[1]*.3),active,true,true))return;
+            // A low roof can block ascent while a safe lateral exit is open.
+            for(int[] d:DIRS)
+                if(safeMove(p.add(d[0]*.3,0,d[1]*.3),active,true))return;
         } else if(reason.equals("drowning") || reason.equals("treadWater")) {
             if(safeMove(p.add(0,.2,0),active,false))return;
             for(int[] d:DIRS) if(safeMove(p.add(d[0]*.2,.1,d[1]*.2),active,false))return;
