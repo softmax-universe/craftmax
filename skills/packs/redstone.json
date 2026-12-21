@@ -129,7 +129,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:abaf106c5da58095cb0cc0b9d1f367c5829a36bbc4bf16009f04ad5706500a67"
+        "digest": "sha256:cc8d29f8263aede9adc44df79cde6d3a7e825a710ab4bc189c754eea4a254657"
       },
       "source_file": "redstone/build_sugarcane_harvester.js",
       "category": "redstone",
@@ -164,7 +164,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:15b6f2a31f1a7ef50dd6912c312ef654b79a2f8ab6ccadfb78ce9ed1c018ce15"
+        "digest": "sha256:f061ea7a83d57ac10b94fb6cd08690dbdf0e14f5054f20153a46bd4751fa266b"
       },
       "source_file": "redstone/build_cobble_generator.js",
       "category": "redstone",
@@ -199,7 +199,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:36dd76a2967415bdfb467ef3dd43478cf3e94434fd91925427f42bb3eeed5ef0"
+        "digest": "sha256:c84f121d62cad90e36969bec4225327e7d06de512cdc1645d472f99867fa80d7"
       },
       "source_file": "redstone/build_mob_grinder_tower.js",
       "category": "redstone",
@@ -234,7 +234,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:134b380ff3652c47d7371c44785b72663e7904e74534c2e324231f4d217780a7"
+        "digest": "sha256:08e2c715aab99026a14ba97c982998290acae7736ef60c5fc1eefb471bca2ba5"
       },
       "source_file": "redstone/build_bell_alarm.js",
       "category": "redstone",

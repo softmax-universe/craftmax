@@ -69,11 +69,6 @@ async function run(ctx, params) {
   fill(2,25,-4,5,25,-1,'stone_bricks');
   fill(-4,25,2,-1,25,5,'stone_bricks');
   fill(2,25,2,5,25,5,'stone_bricks');
-  // Roof has slabs above to prevent exterior spawning.
-  fill(-5,29,-5,6,29,0,'stone_bricks');
-  fill(-5,29,1,6,29,6,'stone_bricks');
-  fill(-5,30,-5,6,30,0,'stone_slab');
-  fill(-5,30,1,6,30,6,'stone_slab');
   // Open gates stop water at the mouth but let mobs fall into the dry chute.
   for (let i=0;i<2;i++) {
     if (ctx.signal.aborted) return {ok:false,cancelled:true};
@@ -88,6 +83,11 @@ async function run(ctx, params) {
     place(i,25,-4,'water','level=0');
     place(i,25,5,'water','level=0');
   }
+  // Roof has slabs above to prevent exterior spawning.
+  fill(-5,29,-5,6,29,0,'stone_bricks');
+  fill(-5,29,1,6,29,6,'stone_bricks');
+  fill(-5,30,-5,6,30,0,'stone_slab');
+  fill(-5,30,1,6,30,6,'stone_slab');
   let completed = 0;
   for (const [op, args] of jobs) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };

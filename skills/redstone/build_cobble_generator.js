@@ -34,8 +34,9 @@ async function run(ctx, params) {
   fill(-1,0,-1,1,0,1,'stone_bricks');
   fill(3,0,-1,4,0,1,'stone_bricks');
   fill(2,0,-1,2,0,-1,'stone_bricks');
-  fill(2,0,1,2,0,1,'stone_bricks');
-  place(2,0,0,'chest','facing=north,type=single,waterlogged=false');
+  place(2,0,2,'chest','facing=south,type=single,waterlogged=false');
+  place(2,0,1,'hopper','facing=south,enabled=true');
+  place(2,0,0,'hopper','facing=south,enabled=true');
   place(2,1,0,'hopper','facing=down,enabled=true');
   fill(-1,1,-1,4,2,-1,'stone_bricks');
   fill(-1,1,1,4,2,1,'stone_bricks');
@@ -62,5 +63,5 @@ async function run(ctx, params) {
     completed++;
   }
   if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
-  return { ok: true, completed, origin: { x, y, z }, instructions: 'Mine only the generated cobblestone at offset (2,2,0) from the origin, standing on the north ledge. Keep lava capped and the drain open. Hopper collects drops after mining; this is not an automatic miner. Access the chest from below/front; verify native fluid ticks before use.' };
+  return { ok: true, completed, origin: { x, y, z }, instructions: 'Mine only the generated cobblestone at offset (2,2,0) from the origin, standing on the north ledge. Keep lava capped and the drain open. Hopper collects drops after mining; this is not an automatic miner. Access the exposed chest at offset (2,0,2) from the south; verify native fluid ticks before use.' };
 }

@@ -41,7 +41,13 @@ async function run(ctx, params) {
   fill(4,1,-1,4,2,0,'stone_bricks');
   fill(-1,1,-1,-1,1,0,'stone_bricks');
   fill(0,1,0,2,1,0,'sand');
-  fill(0,1,1,2,2,2,'stone_bricks');
+  fill(0,1,2,2,2,2,'stone_bricks');
+  fill(0,2,1,2,2,1,'stone_bricks');
+  // Independent, contained hydration before planting; no fluid-tick race.
+  for (let i=0;i<3;i++) {
+    if (ctx.signal.aborted) return {ok:false,cancelled:true};
+    place(i,1,1,'stone_slab','type=bottom,waterlogged=true');
+  }
   fill(-1,2,-2,4,5,-2,'glass');
   fill(-1,2,0,-1,5,1,'glass');
   fill(3,2,0,3,5,1,'glass');
@@ -52,7 +58,7 @@ async function run(ctx, params) {
     place(i,3,1,'piston','facing=north,extended=false');
     fill(i,3,2,i,3,2,'stone_bricks');
     place(i,4,1,'observer','facing=north,powered=false');
-    place(i,4,2,'redstone_wire','power=0');
+    place(i,4,2,'redstone_wire','power=0,north=side,south=side,east=side,west=side');
   }
   // Contained water is installed only after all channel walls and collection.
   place(0,1,-1,'water','level=0');

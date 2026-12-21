@@ -34,11 +34,12 @@ async function run(ctx, params) {
   fill(2,1,0,2,1,0,'stone_bricks');
   fill(3,1,0,4,2,1,'stone_bricks');
   place(4,3,0,'redstone_lamp','lit=false');
-  place(3,3,1,'bell','attachment=floor,facing=north,powered=false');
+  // Bell is attached to the solid step directly powered by the final dust.
+  place(3,2,-1,'bell','attachment=single_wall,facing=north,powered=false');
   // Exposed ascending dust has headroom at each step, no vertical wire fiction.
-  place(1,1,0,'redstone_wire','power=0');
-  place(2,2,0,'redstone_wire','power=0');
-  place(3,3,0,'redstone_wire','power=0');
+  place(1,1,0,'redstone_wire','power=0,west=side,east=up,north=none,south=none');
+  place(2,2,0,'redstone_wire','power=0,west=side,east=up,north=none,south=none');
+  place(3,3,0,'redstone_wire','power=0,west=side,east=side,north=none,south=none');
   place(0,1,0,'lever','face=floor,facing=east,powered=false');
   let completed = 0;
   for (const [op, args] of jobs) {
