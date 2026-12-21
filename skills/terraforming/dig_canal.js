@@ -29,7 +29,10 @@ async function run(ctx, params) {
       }
     }
   };
-  const fill = (x,y,z,x2,y2,z2,b) => area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b,mode:"replace_natural"});
+  const fill = async (x,y,z,x2,y2,z2,b) => {
+    await area("mc.clear_area",x,y,z,x2,y2,z2,{});
+    await area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b});
+  };
   const clear = (x,y,z,x2,y2,z2) => area("mc.clear_area",x,y,z,x2,y2,z2,{});
   try {
     const s=ctx.state()||{}, q=s.pos;

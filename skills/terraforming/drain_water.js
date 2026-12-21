@@ -29,7 +29,10 @@ async function run(ctx, params) {
       }
     }
   };
-  const fill = (x,y,z,x2,y2,z2,b) => area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b,mode:"replace_natural"});
+  const fill = async (x,y,z,x2,y2,z2,b) => {
+    await area("mc.clear_area",x,y,z,x2,y2,z2,{});
+    await area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b});
+  };
   const clear = (x,y,z,x2,y2,z2) => area("mc.clear_area",x,y,z,x2,y2,z2,{});
   try {
     const s=ctx.state()||{}, q=s.pos;
@@ -38,16 +41,31 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const w=n(p.width,8,3,16), d=n(p.depth,4,1,12), y=o.y+1, top=o.y+d;
-    // Leave the continuous perimeter in place: removing it would reflood the site.
-    await fill(o.x,y,o.z,o.x+w-1,top,o.z,p.barrier||"sand");
-    await fill(o.x,y,o.z+w-1,o.x+w-1,top,o.z+w-1,p.barrier||"sand");
-    await fill(o.x,y,o.z+1,o.x,top,o.z+w-2,p.barrier||"sand");
-    await fill(o.x+w-1,y,o.z+1,o.x+w-1,top,o.z+w-2,p.barrier||"sand");
-    if(w>2) {
-      await fill(o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,"sand");
-      await clear(o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2);
+    const w=n(p.width,8,3,16), d=n(p.depth,4,1,12);
+    const radius=Math.ceil((w-1)/2), cx=o.x+Math.floor((w-1)/2),cz=o.z+Math.floor((w-1)/2);
+    const map=await act("mc.query",{what:"heightmap",center:{x:cx,z:cz},radius});
+    if(map.truncated || !map.origin || !Array.isArray(map.heights) || !Array.isArray(map.surfaces)) return {ok:false,reason:"water_unknown",completed};
+    let top=null;
+    for(let x=0;x<w;x++) for(let z=0;z<w;z++) {
+      if(ctx.signal.aborted) throw {reason:"cancelled"};
+      const ix=o.x+x-map.origin.x,iz=o.z+z-map.origin.z;
+      if(!map.surfaces[iz] || map.surfaces[iz][ix]!=="W" || !Number.isInteger(map.heights[iz][ix])) return {ok:false,reason:"not_water",completed};
+      const h=map.heights[iz][ix];
+      if(top!==null && top!==h) return {ok:false,reason:"uneven_water",completed}; top=h;
     }
+    const y=top-d+1;
+    // Filtered clears never excavate the seabed or unrelated structures.
+    const seal=async(x,z,x2,z2)=>{
+      await area("mc.clear_area",x,y,z,x2,top,z2,{blocks:["minecraft:water"]});
+      await area("mc.fill_area",x,y,z,x2,top,z2,{block:"minecraft:"+(p.barrier||"sand")});
+    };
+    await seal(o.x,o.z,o.x+w-1,o.z);
+    await seal(o.x,o.z+w-1,o.x+w-1,o.z+w-1);
+    await seal(o.x,o.z+1,o.x,o.z+w-2);
+    await seal(o.x+w-1,o.z+1,o.x+w-1,o.z+w-2);
+    await area("mc.clear_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{blocks:["minecraft:water"]});
+    await area("mc.fill_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{block:"minecraft:sand"});
+    await area("mc.clear_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{blocks:["minecraft:sand"]});
     if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {

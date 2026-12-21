@@ -19,7 +19,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:df19da7037c4af2062c5ef0543dfaf33fdd39b354ba16f64ed2bf14b5af3d6d8"
+        "digest": "sha256:5c831d197bdc90a3bee3bf717d3fb17cbf8748c2b5798db261a1ee7e987be70b"
       },
       "source_file": "terraforming/smooth_terrain.js",
       "category": "terraforming",
@@ -64,7 +64,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:e90381ea0c05699268fba1cbf7e696b6e2ecac8366a83d66119f14369763f376"
+        "digest": "sha256:541f5981afb7b7f1ded6b1c914aab8216b304754adf1a2ffcf4112561d4a7121"
       },
       "source_file": "terraforming/build_terrace.js",
       "category": "terraforming",
@@ -105,7 +105,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ae113607a8bdfa420cf7a4b8014e927488919e7577e714225acabb0000058360"
+        "digest": "sha256:441c24b29773621634f5fa90125a28f27b6e9e7d4f03b0d965cbd4e31748abec"
       },
       "source_file": "terraforming/dig_pond.js",
       "category": "terraforming",
@@ -156,7 +156,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:b15c03d6e74d67c4e3d8714597ad52d46063ef1bc800f6f27acb18051cc04706"
+        "digest": "sha256:999e70c455b2fe094f91b89c18b08840e6725f471c16b95865962fd49d19ba84"
       },
       "source_file": "terraforming/dig_canal.js",
       "category": "terraforming",
@@ -197,7 +197,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:8bc92ca06f843e7d4303cfb7946d9b66ebc58735bc1832c4f9e0ef317552f45d"
+        "digest": "sha256:231aeae750f135d73a306a0479912db1976d71bfd9cca55043b386de12711858"
       },
       "source_file": "terraforming/drain_water.js",
       "category": "terraforming",
@@ -220,7 +220,7 @@
             "radius": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 16
+              "maximum": 12
             },
             "depth": {
               "type": "integer",
@@ -237,14 +237,15 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:bd8ad7f72aa921a573b3f358f39ba2a2a41957f865c1175a97c99844fb0382c3"
+        "digest": "sha256:9db1259f9ba86d0f9e1c6a41d6c0cabc4fe6e32de3fba3abd7bae9236d7b478e"
       },
       "source_file": "terraforming/fill_crater.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
         "mc.query",
-        "mc.fill_area"
+        "mc.fill_area",
+        "mc.clear_area"
       ]
     },
     {
@@ -283,14 +284,15 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:464ac377b3600478893c6d5d1c55e30d7f9a3cea3c35cb34a00ecdff0abed48b"
+        "digest": "sha256:611e5e2b2d60a1e4bfb51864a8273f809ea22d06ce3bbf84672f5c5ad435af03"
       },
       "source_file": "terraforming/raise_island.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
         "mc.query",
-        "mc.fill_area"
+        "mc.fill_area",
+        "mc.clear_area"
       ]
     },
     {
@@ -310,7 +312,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ba3d47715e3a720350e8b11ab85dd3ccca8bfda41efe68c47cbecf33f388ee7e"
+        "digest": "sha256:a6ce6855f54447186d10ee6062e5da4422d011f10c16a5d4909b61318b03a964"
       },
       "source_file": "terraforming/clear_snow.js",
       "category": "terraforming",
@@ -342,7 +344,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:4e59292c35de092581bc449c4f3a8e75146620093e3cb99c62eacdc239572deb"
+        "digest": "sha256:db195c9adf6bc11970be218d296d4f1730a0e65ae391ed2b8f4e9d6b550b3316"
       },
       "source_file": "terraforming/plant_garden.js",
       "category": "terraforming",
@@ -379,7 +381,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:19e9112d799f0dd6cf880963c871b3f8aa1528b593142e999a5367aa0cfb730f"
+        "digest": "sha256:71f0e1a909db70d449f33e0cd6150654f962c669b80ba73bcdea5f3502a6a8ef"
       },
       "source_file": "terraforming/carve_cave_room.js",
       "category": "terraforming",

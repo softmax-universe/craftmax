@@ -29,7 +29,10 @@ async function run(ctx, params) {
       }
     }
   };
-  const fill = (x,y,z,x2,y2,z2,b) => area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b,mode:"replace_natural"});
+  const fill = async (x,y,z,x2,y2,z2,b) => {
+    await area("mc.clear_area",x,y,z,x2,y2,z2,{});
+    await area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b});
+  };
   const clear = (x,y,z,x2,y2,z2) => area("mc.clear_area",x,y,z,x2,y2,z2,{});
   try {
     const s=ctx.state()||{}, q=s.pos;
@@ -38,7 +41,7 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const r=n(p.radius,3,1,16), dep=n(p.depth,3,1,8);
+    const r=n(p.radius,3,1,12), dep=n(p.depth,3,1,8);
     const rim=await act("mc.query",{what:"heightmap",center:{x:o.x,z:o.z},radius:r});
     if(rim.truncated || !Array.isArray(rim.heights) || !Array.isArray(rim.surfaces)) return {ok:false,reason:"heightmap_incomplete",completed};
     const edge=[];
