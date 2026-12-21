@@ -92,7 +92,11 @@ pub(super) fn apply<H: Host>(
                 .as_ref()
                 .is_some_and(|(op, args)| receipts::is_follow_op(op, args)));
     let additive = !was_cancelled && match kind {
-        Some(concierge::SteerKind::Refine | concierge::SteerKind::Confirm) => true,
+        // A continuous follow cannot remain underneath a new planning turn.
+        // Restart even a follow refinement so Slow applies its updated parameters;
+        // questions/confirmations and malformed Fast output keep the flight.
+        Some(concierge::SteerKind::Refine) => !follow_active,
+        Some(concierge::SteerKind::Confirm | concierge::SteerKind::Unclassified) => true,
         Some(_) => false,
         None => !explicit_supersede && additive_steering(adjustment),
     };

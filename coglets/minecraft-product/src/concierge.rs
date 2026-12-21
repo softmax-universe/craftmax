@@ -4,7 +4,7 @@ use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum SteerKind { Cancel, Refine, Replace, Question, Confirm }
+pub(super) enum SteerKind { Cancel, Refine, Replace, Question, Confirm, #[serde(skip)] Unclassified }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct SteeringTurn {
@@ -99,7 +99,9 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "This is mid-mission steering. Return JSON with steer_kind: cancel|refine|replace|question|confirm, ",
             "and concierge_reply. Classify meaning using active_request, goal_ledger, recent_turns, recent_user_requests, ",
             "steering_text and adapter_receipts_json, not magic words. Refinements keep unfinished obligations. ",
-            "Cancel stops work; replace abandons it for unrelated work. Only cancel/replace interrupt a flight. ",
+            "Cancel stops work; replace abandons it for unrelated work. ",
+            "When the active goal is follow / follow_owner, a substantive build, clear, level or unrelated task is replace, not refine: supersede and interrupt following rather than keeping it underneath the new task. ",
+            "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
             "For question answer directly from evidence; otherwise acknowledge in 2-6 words. ",
             "The Slow planner alone composes authoritative next goals and goal_title from the transcript."
         )) } else { None },
@@ -165,7 +167,7 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     job.steering_text = Some(turn.text.clone());
     // Invalid Fast output is non-destructive. Slow sees the whole transcript and
     // flight context, rather than a keyword classifier silently replacing the goal.
-    let kind = kind.unwrap_or(SteerKind::Refine);
+    let kind = kind.unwrap_or(SteerKind::Unclassified);
     if kind == SteerKind::Question {
         if let Some(reply) = reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
         if job.flight.is_none() {

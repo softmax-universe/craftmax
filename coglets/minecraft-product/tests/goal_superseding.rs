@@ -254,6 +254,130 @@ fn non_additive_steer_during_follow_owner_supersedes_reports_new_goal_and_speaks
     assert_eq!(p["adapter_receipts_json"], json!([]), "retired follow_owner receipt must stay out of replacement prompt");
 }
 #[test]
+fn fast_build_steer_retires_follow_owner_even_when_classified_refine() {
+    for kind in ["refine", "replace"] {
+        let mut h = MemoryHost::default();
+        h.event(USER,"user.request",json!({"intent":"Follow","advertised_ops":["mc.follow","mc.stop","mc.place","mc.clear_area"]}),CORR).unwrap();
+        plan(
+            &mut h,
+            json!({"action":{"skill":"follow_owner","args_json":"{\"dist\":3}"}}),
+        );
+        let follow_id = h
+            .actions
+            .iter()
+            .rfind(|a| a.capability == "actor.assign_program")
+            .unwrap()
+            .id
+            .clone();
+        h.event(
+            USER,
+            "user.steer",
+            json!({"text":"Build a 10 x 20 cabin","fast_concierge":true}),
+            CORR,
+        )
+        .unwrap();
+        assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+        plan(&mut h, json!({"steer_kind":kind,"concierge_reply":null}));
+        let state: Value =
+            serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert_eq!(state["active"]["active_request"], "Build a 10 x 20 cabin");
+        assert_eq!(state["active"]["flight"]["superseded"], true);
+        assert_eq!(
+            state["goal_stack"],
+            json!([]),
+            "follow must not resume after the cabin"
+        );
+        h.event(BODY,"body.receipt",json!({"action_id":follow_id,"outcome_json":"{\"source\":\"actor\",\"result\":{\"status\":\"cancelled\"}}"}),CORR).unwrap();
+        let p = prompt(&h);
+        assert_eq!(p["active_request"], "Build a 10 x 20 cabin");
+        assert_eq!(p["owner_request"], p["active_request"]);
+        assert_eq!(p["adapter_receipts_json"], json!([]));
+        assert_eq!(
+            h.actions
+                .iter()
+                .filter(|a| a.capability == "actor.assign_program")
+                .count(),
+            1
+        );
+    }
+}
+#[test]
+fn follow_fast_questions_confirmations_and_invalid_output_keep_flight() {
+    for (kind, text) in [
+        ("question", "Are you following me?"),
+        ("confirm", "Yes"),
+        ("invalid", "Build a 10 x 20 cabin"),
+        ("unclassified", "Build a 10 x 20 cabin"),
+    ] {
+        let mut h = MemoryHost::default();
+        h.event(
+            USER,
+            "user.request",
+            json!({"intent":"Follow","advertised_ops":["mc.follow","mc.stop"]}),
+            CORR,
+        )
+        .unwrap();
+        plan(
+            &mut h,
+            json!({"action":{"skill":"follow_owner","args_json":"{\"dist\":3}"}}),
+        );
+        let before: Value =
+            serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        h.event(
+            USER,
+            "user.steer",
+            json!({"text":text,"fast_concierge":true}),
+            CORR,
+        )
+        .unwrap();
+        plan(&mut h, json!({"steer_kind":kind,"concierge_reply":null}));
+        let state: Value =
+            serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert_eq!(
+            state["active"]["flight"], before["active"]["flight"],
+            "{kind}"
+        );
+        assert_eq!(state["active"]["goal_uid"], before["active"]["goal_uid"]);
+        assert!(
+            !h.actions
+                .iter()
+                .any(|a| a.capability == "actor.cancel_program")
+        );
+    }
+}
+#[test]
+fn follow_distance_refinement_replans_instead_of_leaving_old_actor_running() {
+    let mut h = MemoryHost::default();
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent":"Follow","advertised_ops":["mc.follow","mc.stop"]}),
+        CORR,
+    )
+    .unwrap();
+    plan(
+        &mut h,
+        json!({"action":{"skill":"follow_owner","args_json":"{\"dist\":3}"}}),
+    );
+    h.event(
+        USER,
+        "user.steer",
+        json!({"text":"Follow at a distance of 5 blocks","fast_concierge":true}),
+        CORR,
+    )
+    .unwrap();
+    plan(
+        &mut h,
+        json!({"steer_kind":"refine","concierge_reply":null}),
+    );
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(state["active"]["flight"]["superseded"], true);
+    assert_eq!(
+        prompt(&h)["active_request"],
+        "Follow at a distance of 5 blocks"
+    );
+}
+#[test]
 fn superseded_cancelled_non_follow_receipt_does_not_block_done() {
     let mut h = MemoryHost::default();
     h.event(USER,"user.request",json!({"intent":"Cut down five trees.","advertised_ops":["mc.dig","mc.place","mc.stop"]}),CORR).unwrap();
