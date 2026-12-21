@@ -60,3 +60,29 @@ fn factory_install_preserves_pending_fast_steer() {
     assert_eq!(h.models.last().unwrap().model,"minecraft-planner");
     assert_eq!(h.models.len(),count+1);
 }
+#[test]
+fn compacted_skill_read_can_be_reread() {
+    let mut h=MemoryHost::default(); let req=h.request(); let corr="1".repeat(32);
+    let read_args = "{\"id\":\"architecture/build_cabin\"}";
+    // 1. Initial skill_read succeeds and dispatches minecraft.act
+    h.plan(&req,json!({"skill":"skill_read","args_json":read_args}));
+    let act_id=h.actions.last().unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":act_id,"outcome_json":json!({"source":"memory/skills","result":{"status":"done","evidence":{"params_schema":{"width":"int"}}}}).to_string()}),&corr).unwrap();
+    // 2. Immediate duplicate skill_read while fresh is rejected (no new minecraft.act dispatched)
+    let before_actions=h.actions.len();
+    let dup_req=h.models.last().unwrap().id.clone();
+    h.plan(&dup_req,json!({"skill":"skill_read","args_json":read_args}));
+    assert_eq!(h.actions.len(),before_actions,"fresh skill_read duplicate must be rejected");
+    // 3. Push 4 distinct read-only skill_search lookups so compact_evidence evicts the skill_read evidence
+    for i in 0..4 {
+        let mreq=h.models.last().unwrap().id.clone();
+        h.plan(&mreq,json!({"skill":"skill_search","args_json":format!("{{\"query\":\"q{i}\"}}")}));
+        let qid=h.actions.last().unwrap().id.clone();
+        h.event(BODY,"body.receipt",json!({"action_id":qid,"outcome_json":json!({"source":"memory/skills","result":{"status":"done","evidence":{"results":[]}}}).to_string()}),&corr).unwrap();
+    }
+    // 4. Now the older skill_read receipt is compacted, so re-reading it must succeed and dispatch minecraft.act
+    let before_reread=h.actions.len();
+    let reread_req=h.models.last().unwrap().id.clone();
+    h.plan(&reread_req,json!({"skill":"skill_read","args_json":read_args}));
+    assert_eq!(h.actions.len(),before_reread+1,"compacted skill_read must be re-readable");
+}

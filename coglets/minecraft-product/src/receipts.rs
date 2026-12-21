@@ -166,7 +166,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         } else {
             (v["args_json"].clone(), existing_hash)
         };
-        let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,
+        let mut row = serde_json::json!({"op":v["op"],"args_json":compact_args,"prompt_summary":summary,"compact":true,
             "confirmed_blocks":crate::requirements::confirmed_blocks(&v),
             "construction_changed":crate::status::constructed(&v),
             "knowledge":v["knowledge"],"verified":v["verified"],"superseded":v["superseded"],"outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}});

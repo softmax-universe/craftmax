@@ -943,7 +943,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // Preserve Fast's request identity during receipt/steering interleaving.
                 if job.concierge_pending { s.active = Some(job); return Ok(()); }
                 job.model = None;
-                request(ctx, &mut job, s)?; s.active = Some(job); return Ok(());
+                if job.rounds >= MAX_ROUNDS || job.placement_progress.rounds >= placement_progress::MAX_NON_PROGRESS_ROUNDS {
+                    say(ctx, &mut s.recent_turns, "I reached this request's action limit and stopped.", &job.correlation)?;
+                    goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
+                } else {
+                    request(ctx, &mut job, s)?; s.active = Some(job);
+                }
+                return Ok(());
             }
             // Fast owns the pending model request even if this receipt stalls the old work.
             if job.concierge_pending { s.active = Some(job); return Ok(()); }
