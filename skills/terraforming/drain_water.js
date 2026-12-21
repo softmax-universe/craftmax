@@ -62,10 +62,12 @@ async function run(ctx, params) {
       }
     }
 
-    // Replace the proved water immediately so adjacent sources cannot refill
-    // a cleared perimeter between separate clear and fill actions.
+    // The published target has no replacement mode, so clear each proved perimeter water
+    // column and wall it immediately. fill_area is air-only: if water flows back into the gap
+    // the fill is skipped as occupied and the skill fails closed (partial_action).
     for (const column of perimeter) {
-      await act("mc.fill_area", {...column, block:"minecraft:"+(p.barrier || "sand"), mode:"replace_natural"});
+      await act("mc.clear_area", {...column, blocks:[water]});
+      await act("mc.fill_area", {...column, block:"minecraft:"+(p.barrier || "sand")});
     }
     for (const column of interior) {
       await act("mc.clear_area", {...column, blocks:[water]});

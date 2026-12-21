@@ -9,7 +9,7 @@ async function run(ctx, params) {
     const r = await ctx.act(op, args);
     if (r?.status !== "done" || r.ok === false) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
-    if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
+    if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered","occupied"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
     completed++;
     if (ctx.signal.aborted) throw {reason: "cancelled"};
     return evidence;
@@ -45,10 +45,28 @@ async function run(ctx, params) {
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
     const r=n(p.radius,2,2,3), count=Math.min(n(p.count,8,1,16),(2*r+1)*(2*r+1));
     const palette=["dandelion","poppy","azalea","oak_leaves","mossy_cobblestone","oxeye_daisy"];
+    // Preflight the surface so planting only targets observed natural air cells above ground.
+    const m=await act("mc.query",{what:"heightmap",center:{x:o.x,z:o.z},radius:r});
+    const size=2*r+1;
+    if(m.truncated || m.origin?.x!==o.x-r || m.origin?.z!==o.z-r ||
+        m.heights?.length!==size || m.surfaces?.length!==size ||
+        m.heights.some(row=>!Array.isArray(row) || row.length!==size) ||
+        m.surfaces.some(row=>typeof row!=="string" || row.length!==size)) {
+      return {ok:false,reason:"heightmap_incomplete",completed};
+    }
+    const cells=[];
+    for(let i=0;i<size*size;i++) {
+      const index=(i*2) % (size*size), cx=index%size, cz=Math.floor(index/size);
+      if(cells.some(c=>c[0]===cx && c[1]===cz)) continue;
+      const h=m.heights[cz][cx];
+      if(m.surfaces[cz][cx]==="N" && Number.isInteger(h) && Math.abs(h-o.y)<=1) cells.push([cx,cz,h]);
+    }
+    if(cells.length<count) return {ok:false,reason:"not_enough_open_ground",completed};
     for(let i=0;i<count;i++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
-      const index=(i*2) % ((2*r+1)*(2*r+1)), x=index%(2*r+1)-r,z=Math.floor(index/(2*r+1))-r;
-      await act("mc.place",{x:o.x+x,y:o.y+1,z:o.z+z,block:"minecraft:"+palette[i%palette.length]});
+      const c=cells[i], wx=m.origin.x+c[0], wz=m.origin.z+c[1], wy=c[2]+1;
+      // Single-cell fill_area uses replace_air semantics, so occupied cells are skipped, never replaced.
+      await act("mc.fill_area",{x:wx,y:wy,z:wz,x2:wx,y2:wy,z2:wz,block:"minecraft:"+palette[i%palette.length]});
     }
     if(plan.length+completed>80) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;

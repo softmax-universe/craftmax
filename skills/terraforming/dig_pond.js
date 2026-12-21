@@ -44,14 +44,34 @@ async function run(ctx, params) {
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
     const r=n(p.radius,2,2,3), dep=n(p.depth,1,1,2);
+    // Observe containment first: every natural cell around the basin must reach the water level.
+    const hm=await act("mc.query",{what:"heightmap",center:{x:o.x,z:o.z},radius:r+1});
+    const size=2*r+3;
+    if(hm.truncated || hm.origin?.x!==o.x-r-1 || hm.origin?.z!==o.z-r-1 ||
+        hm.heights?.length!==size || hm.surfaces?.length!==size ||
+        hm.heights.some(row=>!Array.isArray(row) || row.length!==size) ||
+        hm.surfaces.some(row=>typeof row!=="string" || row.length!==size)) {
+      return {ok:false,reason:"heightmap_incomplete",completed};
+    }
+    const span=x=>Math.floor(Math.sqrt(r*r-x*x));
+    const inBasin=(x,z)=>Math.abs(x)<=r && Math.abs(z)<=span(x);
+    for(let x=-r;x<=r;x++) for(let z=-span(x);z<=span(x);z++) {
+      for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        if(inBasin(x+dx,z+dz)) continue;
+        const cx=x+dx+r+1, cz=z+dz+r+1;
+        if(hm.surfaces[cz][cx]!=="N" || !Number.isInteger(hm.heights[cz][cx]) || hm.heights[cz][cx]<o.y) {
+          return {ok:false,reason:"basin_not_contained",completed};
+        }
+      }
+    }
     const basin=[];
     for(let x=-r;x<=r;x++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
-      const span=Math.floor(Math.sqrt(r*r-x*x));
+      const sp=span(x);
       const bottom=o.y-Math.max(1,Math.round(dep*Math.sqrt(1-x*x/(r*r+1))));
-      await clear(o.x+x,bottom+1,o.z-span,o.x+x,o.y,o.z+span);
-      await fill(o.x+x,bottom,o.z-span,o.x+x,bottom,o.z+span,p.liner||"clay");
-      basin.push([o.x+x,bottom+1,o.z-span,o.x+x,o.y,o.z+span]);
+      await clear(o.x+x,bottom+1,o.z-sp,o.x+x,o.y,o.z+sp);
+      await fill(o.x+x,bottom,o.z-sp,o.x+x,bottom,o.z+sp,p.liner||"clay");
+      basin.push([o.x+x,bottom+1,o.z-sp,o.x+x,o.y,o.z+sp]);
     }
     // Line the whole basin before adding source water.
     for(const row of basin) await area("mc.fill_area",...row,{block:"minecraft:water"});

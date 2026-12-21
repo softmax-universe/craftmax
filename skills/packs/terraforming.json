@@ -113,7 +113,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:6cbbbf584d1457ae164b6b9055e166425aa8c986e8013ff47c9e2e68a1109e9d"
+        "digest": "sha256:0ffe3861aee0f57815481154c262e20945a1700d423ca7063738538424a787d6"
       },
       "source_file": "terraforming/dig_pond.js",
       "category": "terraforming",
@@ -186,7 +186,7 @@
       "recipe": {
         "kind": "script",
         "id": "terraforming/drain_water",
-        "description": "Seal and drain a shallow square of level water down to a confirmed solid floor, leaving the perimeter in place. Requires Fabric heightmap and voxel_projection queries and creative area replacement.",
+        "description": "Seal and drain a shallow square of level water down to a confirmed solid floor, leaving the perimeter in place. Requires Fabric heightmap and voxel_projection queries.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -215,7 +215,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d6f18ab0223f48dde524101a56e12a6c135c1f487e6cdefaf02f59dfbd7920ba"
+        "digest": "sha256:b7000bf4d3e721371984f609610c16c275d2e23f9b284d026bfc3c37448fd0fa"
       },
       "source_file": "terraforming/drain_water.js",
       "category": "terraforming",
@@ -374,7 +374,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:cbaacc70f6ce557ef8d1ca138e377cc82650c17ad2d578c2881105460e86f27b"
+        "digest": "sha256:a32ecf997ba782feedd54e1aaff990bc6e65af5de048d31d3b06f1732114b5b0"
       },
       "source_file": "terraforming/plant_garden.js",
       "category": "terraforming",
