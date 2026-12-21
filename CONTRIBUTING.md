@@ -73,6 +73,17 @@ runs the checker and its tests. Missing base history or an invalid baseline fail
 
 ## Rust and Coglet dependencies
 
+Before pushing companion changes or dispatching `factory-companion.yml`, check
+the exact revision you plan to run. The local examples check starts with the
+same formatter. Install it with `rustup component add rustfmt --toolchain 1.100.0`.
+
+```sh
+cargo +1.100.0 fmt --package craftmax-coglet-companion -- --check
+```
+
+If the check reports a diff, drop `-- --check` to apply it, review the changes
+and include them in the revision before dispatch.
+
 All eight Coglet-consuming packages are members of the root Cargo workspace.
 `Cargo.toml` owns the exact Coglet git revision in workspace dependencies and
 `workspace.metadata.coglet`; member manifests must use `workspace = true`.

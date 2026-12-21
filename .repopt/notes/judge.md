@@ -1,4 +1,5 @@
 ## Judge notes
+- Verify the [companion formatting check](../../CONTRIBUTING.md#rust-and-coglet-dependencies) on the dispatch revision.
 - Fast steering: test refine/question/confirm retain flight; cancel/replace interrupt only after Fast decision. Inspect full Slow transcript/ledger and receipt-before-Fast races; authored classification is not model-quality proof.
 
 ## Invariants

@@ -1,4 +1,5 @@
 # CraftMax project notes
+- The examples fast check and native workflow check companion formatting before tests or compilation.
 - Fast steering classifies interruption; Slow composes goals from transcript/ledger. Refinements preserve active build identity and geometry (OPTIMIZE.md).
 - Single-block approaches allow four flight starts and ten seconds from the first start, including reflex interruptions.
 - Clear recovery keeps bounded receipt-backed cell progress separate from the final wire status; transport loss never licenses replay or a successful synthetic receipt.

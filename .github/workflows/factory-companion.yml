@@ -77,6 +77,8 @@ jobs:
         with:
           targets: wasm32-wasip1
           components: rustfmt
+      - name: Check companion formatting
+        run: cargo fmt --package craftmax-coglet-companion -- --check
       - uses: actions/cache@v4
         with:
           path: |
@@ -90,11 +92,9 @@ jobs:
             factory-companion-v3-${{ runner.os }}-
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
-      - name: Format and locked native check
+      - name: Locked native check
         working-directory: examples/coglet-companion
-        run: |
-          cargo fmt --package craftmax-coglet-companion -- --check
-          cargo check --locked
+        run: cargo check --locked
       - name: Upload built companion binary and embedded guest inputs
         uses: actions/upload-artifact@v4
         with:
