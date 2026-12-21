@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "redstone/build_trash_can",
+        "description": "Build a raised, enclosed cactus disposal pit with covered trapdoor opening and approach steps above observed ground. Drop items manually; disposal is irreversible.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999990,
+              "maximum": 29999990
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999990,
+              "maximum": 29999990
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b192e07f2074da8ceb0fb04d8a1433b915741b38c877137667566b093314b753"
+      },
+      "source_file": "redstone/build_trash_can.js",
+      "category": "redstone",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
