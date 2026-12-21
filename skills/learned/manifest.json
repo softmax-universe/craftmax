@@ -1,0 +1,939 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "default_user_dir": "~/.local/share/craftmax/skills/learned",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_dig_pit",
+        "description": "Dig a rectangular vertical pit or shaft downward from confirmed ground surface, slicing layer-by-layer from Pip's side and stopping on hazards.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "surface_y": {
+              "type": "integer"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:665a1f3aab905fe6cfe6616e2fe671046f6684ee2b153f50bf53fb55791c4235"
+      },
+      "source_file": "learned_dig_pit.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ],
+      "source_origin": "live-transcripts:run.ywDcbGe5,run.XQqEvHeF"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_dig_tunnel",
+        "description": "Dig a directional horizontal tunnel (north/south/east/west) segment-by-segment from Pip's current side forward, stepping inside each cleared slice.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "start_x": {
+              "type": "integer"
+            },
+            "start_y": {
+              "type": "integer"
+            },
+            "start_z": {
+              "type": "integer"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:976e0ffeb75e7c60e3d16978fb1083e324d0f3bd01dda07c0115ef23977f9081"
+      },
+      "source_file": "learned_dig_tunnel.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ],
+      "source_origin": "live-transcripts:run.ywDcbGe5"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_dig_staircase",
+        "description": "Dig a walkable descending or ascending staircase with 3-block headroom step-by-step and optional stair treads.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "down",
+                "up"
+              ]
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "stair_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b38c88bee200b3424abde9e725ed3a2d2a219879c21827d20385798f9b09a896"
+      },
+      "source_file": "learned_dig_staircase.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.goto",
+        "mc.clear_area",
+        "mc.place"
+      ],
+      "source_origin": "coworld:mine-down-safely,to_surface"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_clear_trees",
+        "description": "Clear all visible trees (logs and leaves across vanilla wood species) in a bounded radius and re-verify via nearest_blocks until clear.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 16
+            },
+            "max_passes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "floor_y": {
+              "type": "integer"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a5783d9c8fe75ae697cc77dbdcdcad0422fae5a831823617780cd85d98c7a6b9"
+      },
+      "source_file": "learned_clear_trees.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.dig"
+      ],
+      "source_origin": "live-transcripts:run.l8faWXfE,run.QJHQv9xa,run.W3vfQa1V"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_fell_and_replant",
+        "description": "Locate a visible tree, fell its connected logs top-down with expectedBlock, and replant a matching sapling on the stump if carried.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_logs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "replant": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:a64752faf935d6ecf244f31b71c77a79e922dd31b5f4e72c66fe588ecaf2c967"
+      },
+      "source_file": "learned_fell_and_replant.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.dig",
+        "mc.place"
+      ],
+      "source_origin": "loopy:skills/cogent/fell-and-replant.js"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_clear_foliage",
+        "description": "Pick or clear flowers, tall grass, ferns, and bushes in a bounded patch around Pip without disturbing the ground below.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "flowers_only": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:32e6784fc177cdf9f475dc1f0075fe57f769b477bdc14508e0f5163eef0cac90"
+      },
+      "source_file": "learned_clear_foliage.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.clear_area"
+      ],
+      "source_origin": "live-transcripts:run.W3vfQa1V"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_vein_mine",
+        "description": "Mine a connected vein of a specified block or ore type using bounded visible nearest_blocks scans and expectedBlock safety checks.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "block": {
+              "type": "string"
+            },
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:96cf7ac07fb2ffaf24711e574911a9a71e7777a28467071a45f1ebcea8842862"
+      },
+      "source_file": "learned_vein_mine.js",
+      "category": "excavation",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.dig"
+      ],
+      "source_origin": "coworld:coworld-act-parity.md#PR-D"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_road",
+        "description": "Build a surface-following road or path from start (x1,z1) to destination (x2,z2), querying live ground height along each segment and clearing 2-block headroom.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x1": {
+              "type": "integer"
+            },
+            "z1": {
+              "type": "integer"
+            },
+            "x2": {
+              "type": "integer"
+            },
+            "z2": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f4b9c5627b670a3dd8275405c98e068b3ed35ee3dbc1fdcc77f927ea714383f0"
+      },
+      "source_file": "learned_build_road.js",
+      "category": "infrastructure",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.fill_area"
+      ],
+      "source_origin": "live-transcripts:run.QJHQv9xa"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_bridge",
+        "description": "Build a directional flat bridge across air or water step-by-step from Pip's side with optional side railings.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "block": {
+              "type": "string"
+            },
+            "rail_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:16073fb496fbe6e31e7b7223474a9ff31cf243cf240a081205d025f6030a0848"
+      },
+      "source_file": "learned_build_bridge.js",
+      "category": "infrastructure",
+      "required_ops": [
+        "mc.goto",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "source_origin": "coworld:coworld-act-parity.md#PR-B"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_pillar_up",
+        "description": "Build a vertical pillar/column upward block-by-block up to height 16 from Pip's current or specified base cell.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:d1d3d7110bdd1791ef15063b488754a0eec972dda94ce8d2420eadaa017dc171"
+      },
+      "source_file": "learned_pillar_up.js",
+      "category": "infrastructure",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "source_origin": "coworld:coworld-act-parity.md#PR-B"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_fence_pen",
+        "description": "Build a fenced pen around a live-tracked animal (e.g. cow/sheep) or explicit center by querying fresh entity coordinates first so walls never enclose empty ground.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entity_type": {
+              "type": "string"
+            },
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "fence_block": {
+              "type": "string"
+            },
+            "gate_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f5e34b820c246efc3bb67aead8b110eb52ebd8f59c428e3ee39b6bb3b2c8c1bf"
+      },
+      "source_file": "learned_build_fence_pen.js",
+      "category": "infrastructure",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.0hdNqk9N"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_cabin",
+        "description": "Build a guaranteed-hollow walkable cabin with floor, walls, roof, 2-block-tall open doorway, windows, and interior torches.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 12
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 8
+            },
+            "wall_block": {
+              "type": "string"
+            },
+            "floor_block": {
+              "type": "string"
+            },
+            "roof_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:1d333ca672ea725861b0837035c17d165eeea4cfd0b3ba83ee404e34dba2a0c9"
+      },
+      "source_file": "learned_build_cabin.js",
+      "category": "architecture",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area",
+        "mc.fill_area",
+        "mc.dig",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.4QEYjmQx,run.XQqEvHeF,run.hWpVLinF"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_tower",
+        "description": "Build a multi-story hollow tower with walkable interior floors, ground entrance doorway, and ladder shaft openings between stories.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 10
+            },
+            "stories": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "story_height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5
+            },
+            "wall_block": {
+              "type": "string"
+            },
+            "floor_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0e8fbbabaae3bf5133a8a56b06606648f0f6f06843f96ecfe8e360d6b6eadfa3"
+      },
+      "source_file": "learned_build_tower.js",
+      "category": "architecture",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.fill_area",
+        "mc.dig",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.hWpVLinF,run.dslEEArt"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_build_fireplace",
+        "description": "Build a framed interior hearth/fireplace with stone surround, campfire hearth, and chimney stack facing inward.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "facing": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "chimney_height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "stone_block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0e22149d1fd73cb3a71e7c8230b313537928de4b16a31d2cd826816f9f6079df"
+      },
+      "source_file": "learned_build_fireplace.js",
+      "category": "architecture",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.hWpVLinF"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_furnish_room",
+        "description": "Furnish an interior room perimeter with crafting table, furnace, chest, bookshelves, and lighting while keeping the center walkable.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:c367db3cea86bf27123aaeb1b7dc6871cbc666ae98978a64c600bc529a7c9681"
+      },
+      "source_file": "learned_furnish_room.js",
+      "category": "architecture",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.4QEYjmQx,run.hWpVLinF"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_seal_liquid",
+        "description": "Scan nearby visible lava or water cells and seal/cap them with a solid block (cobblestone/dirt) from a safe distance.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liquid": {
+              "type": "string",
+              "enum": [
+                "lava",
+                "water"
+              ]
+            },
+            "block": {
+              "type": "string"
+            },
+            "max_cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:10de50a8ad679cbcadc5b9d8607d3c974e9fcf86544ad389162c61aaa56e0e31"
+      },
+      "source_file": "learned_seal_liquid.js",
+      "category": "survival",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "source_origin": "live-transcripts:run.XQqEvHeF;loopy:seal_lava.js;coworld:PR-A"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_unstick",
+        "description": "Recover when wedged or trapped by probing ground and attempting up to 4 short upward and cardinal escape hops, confirming position delta.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:1801decea9d8aff1088dae04795a24d78fe60f0f4f25797bff74567e50cd56e1"
+      },
+      "source_file": "learned_unstick.js",
+      "category": "survival",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ],
+      "source_origin": "loopy:skills/cogent/unstick.js;coworld:PR-A"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_haul_items",
+        "description": "Haul items between two distinct non-adjacent containers in <=64-item trips, tracking actual moved counts and refusing adjacent double-chest aliases.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "destination": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 512
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:37e94d59764f4a4a35033b6766e1e729611f92ba100c063e2d8de58c5334842f"
+      },
+      "source_file": "learned_haul_items.js",
+      "category": "logistics",
+      "required_ops": [
+        "mc.goto",
+        "mc.take",
+        "mc.store"
+      ],
+      "source_origin": "loopy:skills/cogent/haul.js;docs/ideas/skill-haul.md"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_collect_drops",
+        "description": "Scan nearby visible dropped items, fly to each drop cluster, and pick them up with mc.pickup.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_sweeps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:aa4baf3fe85acdbb322d99494b54647ba66ddccfbb094b01ef1c964e329c27c3"
+      },
+      "source_file": "learned_collect_drops.js",
+      "category": "logistics",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.pickup"
+      ],
+      "source_origin": "loopy:recover-dropped-gear.js;docs/ideas/skill-small-jobs.md"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_patrol_waypoints",
+        "description": "Visit an explicit list of 1..32 integer waypoints in order for 1..10 laps (or until cancelled), checking ctx.signal between legs.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "waypoints": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer"
+                  },
+                  "y": {
+                    "type": "integer"
+                  },
+                  "z": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              }
+            },
+            "laps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "r": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:fdbf7a0b853ec15a3d03fb8f1e0b5a661d3c12073bc43f6011e95e6148695d85"
+      },
+      "source_file": "learned_patrol_waypoints.js",
+      "category": "movement",
+      "required_ops": [
+        "mc.goto"
+      ],
+      "source_origin": "loopy:skills/cogent/navigate-waypoints.js;learned.rs"
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "learned_dance_bob",
+        "description": "Perform an embodied vertical bob (up and down N times) or horizontal side-to-side dance around Pip's safe live position and return to start.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "bob",
+                "dance"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "amplitude": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:70c4b40585b6f38f9d4229fb646828c435dfb2339bfc3d0cb4fa92bf41dad4c4"
+      },
+      "source_file": "learned_dance_bob.js",
+      "category": "movement",
+      "required_ops": [
+        "mc.query",
+        "mc.goto"
+      ],
+      "source_origin": "live-transcripts:run.XQqEvHeF,run.0hdNqk9N"
+    }
+  ]
+}
