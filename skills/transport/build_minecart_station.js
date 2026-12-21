@@ -15,7 +15,7 @@ async function run(ctx, params) {
   const [dx, dz] = dirs[dir];
   const at = (u, h, v) => ({ x: x + dx * u - dz * v, y: y + h, z: z + dz * u + dx * v });
   const plan = [];
-  const place = (u, h, v, block, face) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}) } });
+  const place = (u, h, v, block, face, state) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}), ...(state ? { state } : {}) } });
   // Level prepared site: outbound is +u. Stop block at -1, launch rail at 0.
   for (let u = -1; u <= 4; u++) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true };
@@ -27,10 +27,10 @@ async function run(ctx, params) {
     }
   }
   place(-1, 0, 0, 'cobblestone');
-  place(0, 0, 0, 'powered_rail');
-  place(1, 0, 0, 'rail');
-  place(2, 0, 0, 'detector_rail');
-  place(3, 0, 0, 'powered_rail');
+  place(0, 0, 0, 'powered_rail', undefined, '[shape=' + (dx ? 'east_west' : 'north_south') + ']');
+  place(1, 0, 0, 'rail', undefined, '[shape=' + (dx ? 'east_west' : 'north_south') + ']');
+  place(2, 0, 0, 'detector_rail', undefined, '[shape=' + (dx ? 'east_west' : 'north_south') + ']');
+  place(3, 0, 0, 'powered_rail', undefined, '[shape=' + (dx ? 'east_west' : 'north_south') + ']');
   place(4, 0, 0, 'cobblestone');
   // Wall button strongly powers the stop block beside the launch rail.
   place(-1, 0, 1, 'stone_button', { north: 'east', south: 'west', east: 'south', west: 'north' }[dir]);

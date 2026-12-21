@@ -15,7 +15,7 @@ async function run(ctx, params) {
   const [dx, dz] = dirs[dir];
   const at = (u, h, v) => ({ x: x + dx * u - dz * v, y: y + h, z: z + dz * u + dx * v });
   const plan = [];
-  const place = (u, h, v, block, face) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}) } });
+  const place = (u, h, v, block, face, state) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}), ...(state ? { state } : {}) } });
   // Existing solid, level road at y-1; the skill never excavates that support.
   const length = integer('length', 8, 2, 48);
   const every = integer('powered_every', 8, 2, 8);
@@ -23,9 +23,9 @@ async function run(ctx, params) {
   for (let u = 0; u < length; u++) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true };
     const powered = u % every === 0 || u === length - 1;
-    place(u, 0, 0, powered ? 'powered_rail' : 'rail');
+    place(u, 0, 0, powered ? 'powered_rail' : 'rail', undefined, '[shape=' + (dx ? 'east_west' : 'north_south') + ']');
     if (powered) {
-      place(u, -1, 1, 'cobblestone');
+      // The prepared road must support the adjacent torch too; do not overwrite paving.
       place(u, 0, 1, 'redstone_torch', 'top');
     }
   }

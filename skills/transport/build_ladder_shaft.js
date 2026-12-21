@@ -53,6 +53,12 @@ async function run(ctx, params) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true, completed };
     const receipt = await ctx.act(step.op, a);
     if (!receipt || receipt.ok === false || receipt.status !== 'done') return { ok: false, reason: 'action_failed', completed, receipt: receipt || null };
+    if (step.op === 'mc.clear_area') {
+      const skipped = receipt.evidence && receipt.evidence.skipped;
+      if (!Array.isArray(skipped) || skipped.some(cell => !cell || cell.code !== 'already_air')) {
+        return { ok: false, reason: 'excavation_unverified', completed, receipt };
+      }
+    }
     completed++;
   }
   const next = start + completed;

@@ -15,7 +15,7 @@ async function run(ctx, params) {
   const [dx, dz] = dirs[dir];
   const at = (u, h, v) => ({ x: x + dx * u - dz * v, y: y + h, z: z + dz * u + dx * v });
   const plan = [];
-  const place = (u, h, v, block, face) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}) } });
+  const place = (u, h, v, block, face, state) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}), ...(state ? { state } : {}) } });
   const length = integer('length', 6, 2, 32);
   const ice = p.ice === undefined ? 'packed_ice' : p.ice;
   const guard = p.guard === undefined ? 'fence' : p.guard;
@@ -26,7 +26,7 @@ async function run(ctx, params) {
     for (let v = -1; v <= 2; v++) {
       if (ctx.signal.aborted) return { ok: false, cancelled: true };
       place(u, 0, v, ice);
-      place(u, 1, v, v === -1 || v === 2 ? (guard === 'fence' ? 'oak_fence' : 'stone_slab') : 'stone_button', v === 0 || v === 1 ? 'top' : undefined);
+      place(u, 1, v, v === -1 || v === 2 ? (guard === 'fence' ? 'oak_fence' : 'stone_slab') : 'stone_button', v === 0 || v === 1 ? 'top' : undefined, v === 0 || v === 1 ? '[face=floor]' : undefined);
     }
   }
   const start = integer('start_step', 0, 0, 8192);

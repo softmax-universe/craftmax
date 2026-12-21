@@ -58,7 +58,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:1216f83e8df3b6b5a4ac01bd3e304215d59c361cc3db07344b9e9f6f5d06bdbb"
+        "digest": "sha256:496c2890e5f6d5871f4368ed2e5d1a573282297de3298cbdf9b492cbbb6e1b58"
       },
       "source_file": "transport/lay_rail_line.js",
       "category": "transport",
@@ -134,7 +134,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:9c696a36dd3630946cad4e5df97c27fcaa450f6b8cd43dbe815b29b464fd1cc7"
+        "digest": "sha256:fa845edc334f779d1317a8e21fea7679ce06929bcafb50a6b5ef0529d86bacd0"
       },
       "source_file": "transport/build_ice_highway.js",
       "category": "transport",
@@ -203,7 +203,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:500ec2e911484d2d5e5e1e4073324e0b568912dab1998e01091ba2cb6da19d2b"
+        "digest": "sha256:e798df83d2ec2c83015056ec5d8d12e3d453e14725632f70ddbf757b83fe0c23"
       },
       "source_file": "transport/build_bubble_elevator.js",
       "category": "transport",
@@ -270,7 +270,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:b04eff70530402c446457acceb6edb1cb5acba2ee66968b12b1743c76056f612"
+        "digest": "sha256:9201eb033b7c025f6dbedf7bf3cb7d37bf9f17db7fa6a705ea9dc28acc3fc084"
       },
       "source_file": "transport/build_ladder_shaft.js",
       "category": "transport",
@@ -388,7 +388,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:9c867c1269e59467e08b74c1a698f484d3d473a79502e73f62fb6abccf111725"
+        "digest": "sha256:55f3f0ab6e76525e2afb3bb733185360e8bf92323750f8583c01a143a8942055"
       },
       "source_file": "transport/build_minecart_station.js",
       "category": "transport",

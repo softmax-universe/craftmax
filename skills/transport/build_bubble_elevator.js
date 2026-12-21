@@ -15,7 +15,7 @@ async function run(ctx, params) {
   const [dx, dz] = dirs[dir];
   const at = (u, h, v) => ({ x: x + dx * u - dz * v, y: y + h, z: z + dz * u + dx * v });
   const plan = [];
-  const place = (u, h, v, block, face) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}) } });
+  const place = (u, h, v, block, face, state) => plan.push({ op: 'mc.place', args: { ...at(u, h, v), block: 'minecraft:' + block, ...(face ? { face } : {}), ...(state ? { state } : {}) } });
   const height = integer('height', 4, 3, 24);
   const wall = p.wall === undefined ? 'glass' : p.wall;
   if (height === null || !['glass', 'stone'].includes(wall)) return { ok: false, reason: 'invalid_dimensions' };
@@ -41,11 +41,12 @@ async function run(ctx, params) {
       }
     }
   }
-  // Fill every cell with source water, bottom-up, only after the enclosure is complete.
+  // Explicit source-fluid bubble states: Paper placement disables neighbour physics.
+  // Requires creative/block-placement support, just like direct water placement.
   for (let h = 1; h <= height; h++) {
     if (ctx.signal.aborted) return { ok: false, cancelled: true };
-    place(0, h, 0, 'water');
-    place(0, h, 2, 'water');
+    place(0, h, 0, 'bubble_column', undefined, '[drag=false]');
+    place(0, h, 2, 'bubble_column', undefined, '[drag=true]');
   }
   const start = integer('start_step', 0, 0, 8192);
   const budget = integer('max_steps', 24, 1, 24);
