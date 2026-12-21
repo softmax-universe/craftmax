@@ -41,7 +41,7 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const r=n(p.radius,2,1,12);
+    const r=n(p.radius,2,1,5);
     const m=await act("mc.query",{what:"heightmap",center:{x:o.x,z:o.z},radius:r});
     if(m.truncated || !Array.isArray(m.heights) || !m.origin || !Array.isArray(m.surfaces)) return {ok:false,reason:"heightmap_incomplete",completed};
     const h=m.heights;

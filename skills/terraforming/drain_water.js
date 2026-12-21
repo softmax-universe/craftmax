@@ -10,7 +10,9 @@ async function run(ctx, params) {
     if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++; return evidence;
+    completed++;
+    if (ctx.signal.aborted) throw {reason: "cancelled"};
+    return evidence;
   };
   const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
   // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
@@ -29,11 +31,6 @@ async function run(ctx, params) {
       }
     }
   };
-  const fill = async (x,y,z,x2,y2,z2,b) => {
-    await area("mc.clear_area",x,y,z,x2,y2,z2,{});
-    await area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b});
-  };
-  const clear = (x,y,z,x2,y2,z2) => area("mc.clear_area",x,y,z,x2,y2,z2,{});
   try {
     const s=ctx.state()||{}, q=s.pos;
     if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.y) || !Number.isFinite(q.z)) return {ok:false,reason:"position_unknown"};
@@ -49,7 +46,7 @@ async function run(ctx, params) {
     for(let x=0;x<w;x++) for(let z=0;z<w;z++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
       const ix=o.x+x-map.origin.x,iz=o.z+z-map.origin.z;
-      if(!map.surfaces[iz] || map.surfaces[iz][ix]!=="W" || !Number.isInteger(map.heights[iz][ix])) return {ok:false,reason:"not_water",completed};
+      if(!map.surfaces[iz] || map.surfaces[iz][ix]!=="W" || !Number.isInteger(map.heights[iz]?.[ix])) return {ok:false,reason:"not_water",completed};
       const h=map.heights[iz][ix];
       if(top!==null && top!==h) return {ok:false,reason:"uneven_water",completed}; top=h;
     }
@@ -63,9 +60,8 @@ async function run(ctx, params) {
     await seal(o.x,o.z+w-1,o.x+w-1,o.z+w-1);
     await seal(o.x,o.z+1,o.x,o.z+w-2);
     await seal(o.x+w-1,o.z+1,o.x+w-1,o.z+w-2);
+    // Leave the perimeter in place and clear only water inside it.
     await area("mc.clear_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{blocks:["minecraft:water"]});
-    await area("mc.fill_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{block:"minecraft:sand"});
-    await area("mc.clear_area",o.x+1,y,o.z+1,o.x+w-2,top,o.z+w-2,{blocks:["minecraft:sand"]});
     if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {

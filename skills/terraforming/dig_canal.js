@@ -10,7 +10,9 @@ async function run(ctx, params) {
     if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++; return evidence;
+    completed++;
+    if (ctx.signal.aborted) throw {reason: "cancelled"};
+    return evidence;
   };
   const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
   // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
@@ -29,11 +31,6 @@ async function run(ctx, params) {
       }
     }
   };
-  const fill = async (x,y,z,x2,y2,z2,b) => {
-    await area("mc.clear_area",x,y,z,x2,y2,z2,{});
-    await area("mc.fill_area",x,y,z,x2,y2,z2,{block:"minecraft:"+b});
-  };
-  const clear = (x,y,z,x2,y2,z2) => area("mc.clear_area",x,y,z,x2,y2,z2,{});
   try {
     const s=ctx.state()||{}, q=s.pos;
     if (!q || !Number.isFinite(q.x) || !Number.isFinite(q.y) || !Number.isFinite(q.z)) return {ok:false,reason:"position_unknown"};
@@ -41,8 +38,8 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const len=n(p.length,12,2,48), width=n(p.width,2,1,6);
-    const ex=n(p.end_x,o.x+len-1,o.x-48,o.x+48), ez=n(p.end_z,o.z,o.z-48,o.z+48);
+    const len=n(p.length,12,2,24), width=n(p.width,2,1,6);
+    const ex=n(p.end_x,o.x+len-1,o.x-24,o.x+24), ez=n(p.end_z,o.z,o.z-24,o.z+24);
     if ((Number.isFinite(p.end_x) && p.end_x!==ex) || (Number.isFinite(p.end_z) && p.end_z!==ez)) return {ok:false,reason:"endpoint_out_of_range",completed};
     const channel=new Set(), bed=new Set();
     const key=(x,z)=>x+","+z;
@@ -63,18 +60,21 @@ async function run(ctx, params) {
         if(!channel.has(neighbor)) {banks.add(neighbor); bed.add(neighbor);}
       }
     }
-    const rows=async(cells,y,y2,block)=>{
+    const rows=async(cells,y,y2,op,extra)=>{
       const sorted=[...cells].map(v=>v.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
       for(let i=0;i<sorted.length;i++) {
         if(ctx.signal.aborted) throw {reason:"cancelled"};
         const [x,z]=sorted[i]; let end=z;
         while(i+1<sorted.length && sorted[i+1][0]===x && sorted[i+1][1]===end+1) {if(ctx.signal.aborted) throw {reason:"cancelled"}; end=sorted[++i][1];}
-        if(block) await fill(x,y,z,x,y2,end,block); else await clear(x,y,z,x,y2,end);
+        await area(op,x,y,z,x,y2,end,extra);
       }
     };
-    await rows(channel,o.y-1,o.y,null);
-    await rows(bed,o.y-2,o.y-2,p.liner||"gravel");
-    await rows(banks,o.y-1,o.y,p.liner||"gravel");
+    const lining={block:"minecraft:"+(p.liner||"gravel")};
+    await rows(bed,o.y-1,o.y,"mc.clear_area",{});
+    await rows(bed,o.y-2,o.y-2,"mc.clear_area",{});
+    await rows(bed,o.y-2,o.y-2,"mc.fill_area",lining);
+    await rows(banks,o.y-1,o.y,"mc.fill_area",lining);
+    await rows(channel,o.y-1,o.y,"mc.fill_area",{block:"minecraft:water"});
     if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {

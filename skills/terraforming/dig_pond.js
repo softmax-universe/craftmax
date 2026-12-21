@@ -10,7 +10,9 @@ async function run(ctx, params) {
     if (!r || r.ok === false || (r.status && r.status !== "done")) throw {reason: r && r.code || "action_failed"};
     const evidence=r.evidence || {};
     if(Array.isArray(evidence.skipped) && evidence.skipped.some(s=>!(["already_air","already_placed","filtered"].includes(s.reason || s.code)))) throw {reason:"partial_action"};
-    completed++; return evidence;
+    completed++;
+    if (ctx.signal.aborted) throw {reason: "cancelled"};
+    return evidence;
   };
   const n = (v,d,lo,hi) => Number.isFinite(v) ? Math.max(lo,Math.min(hi,Math.trunc(v))) : d;
   // Split inclusive boxes without exceeding the smallest body's 96-cell cap.
@@ -41,14 +43,18 @@ async function run(ctx, params) {
     const g=ground.ground && ground.ground.pos;
     if (!g || !Number.isInteger(g.y)) return {ok:false,reason:"ground_unknown",completed};
     const o={x:Math.floor(q.x),y:g.y,z:Math.floor(q.z)};
-    const r=n(p.radius,4,2,16), dep=n(p.depth,3,1,8);
+    const r=n(p.radius,4,2,15), dep=n(p.depth,3,1,8);
+    const basin=[];
     for(let x=-r;x<=r;x++) {
       if(ctx.signal.aborted) throw {reason:"cancelled"};
       const span=Math.floor(Math.sqrt(r*r-x*x));
       const bottom=o.y-Math.max(1,Math.round(dep*Math.sqrt(1-x*x/(r*r+1))));
       await clear(o.x+x,bottom+1,o.z-span,o.x+x,o.y,o.z+span);
       await fill(o.x+x,bottom,o.z-span,o.x+x,bottom,o.z+span,p.liner||"clay");
+      basin.push([o.x+x,bottom+1,o.z-span,o.x+x,o.y,o.z+span]);
     }
+    // Line the whole basin before adding source water.
+    for(const row of basin) await area("mc.fill_area",...row,{block:"minecraft:water"});
     if(plan.length+completed>240) return {ok:false,reason:"plan_exceeds_budget",completed,planned:plan.length};
     executing=true;
     for(const [op,args] of plan) {
