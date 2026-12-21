@@ -12,6 +12,22 @@ async function run(ctx, params) {
     if (!r || r.ok === false || r.status !== 'done') throw { reason: r?.code || 'action_failed', receipt: r || null };
     return r.evidence || {};
   };
+  // A done fill can still skip cells. Credit only complete, nonduplicate coverage.
+  const fill = async args => {
+    const evidence = await act('mc.fill_area', args);
+    const changed = evidence.changed, skipped = evidence.skipped;
+    const expected = (args.x2 - args.x + 1) * (args.y2 - args.y + 1) * (args.z2 - args.z + 1);
+    if (!Array.isArray(changed) || !Array.isArray(skipped) || evidence.completed !== changed.length || changed.length + skipped.length !== expected) throw { reason: 'incomplete_fill', receipt: evidence };
+    const seen = [];
+    for (const entry of changed.concat(skipped)) {
+      if (ctx.signal.aborted) throw { reason: 'cancelled' };
+      const q = entry.pos;
+      const key = q && q.x + ',' + q.y + ',' + q.z;
+      if (!q || !Number.isInteger(q.x) || !Number.isInteger(q.y) || !Number.isInteger(q.z) || q.x < args.x || q.x > args.x2 || q.y < args.y || q.y > args.y2 || q.z < args.z || q.z > args.z2 || seen.includes(key) || (entry.code ? entry.code !== 'already_placed' : entry.to !== args.block)) throw { reason: 'incomplete_fill', receipt: evidence };
+      seen.push(key);
+    }
+    return evidence;
+  };
   try {
     const ground = await act('mc.query', { what: 'ground' });
     const state = ctx.state() || {};
@@ -24,7 +40,7 @@ async function run(ctx, params) {
     else return { ok: false, reason: 'ground_unknown' };
     const size = bound(p.size, 5, 3, 5);
     await act('mc.goto', { x: origin.x, y: origin.y + 2, z: origin.z, r: 2 });
-    await act('mc.fill_area', { ...origin, x2: origin.x + size - 1, y2: origin.y, z2: origin.z + size - 1, block: 'minecraft:redstone_lamp' });
+    await fill({ ...origin, x2: origin.x + size - 1, y2: origin.y, z2: origin.z + size - 1, block: 'minecraft:redstone_lamp' });
     completed++;
     for (let z = 0; z < size; z++) {
       if (ctx.signal.aborted) throw { reason: 'cancelled' };

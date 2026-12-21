@@ -93,7 +93,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:cadfe0d0f7d9625f5ca73ed66770b432a7e0fd94cf13beb7c10c4c878495fc58"
+        "digest": "sha256:830c7a5a260c2c7f1c92a0abe1f510cfd3989535512638a262f3c18079eafb0e"
       },
       "source_file": "companion/guard_owner.js",
       "category": "companion",
@@ -327,7 +327,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d8fb0ec8e1ac05acaaad4116c00e7bc897f423a4455d1840f3a10b578d9319d4"
+        "digest": "sha256:61b2e6d05d825d6479b981a32ae3b2795ae42af03d2ebbcdcd070236841b36c6"
       },
       "source_file": "companion/build_parkour_course.js",
       "category": "companion",
@@ -370,7 +370,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ede65d926605a8913c7099da1bc1f4366b317e6c796e5966cc9964cdf810eb18"
+        "digest": "sha256:165d7fe6b722c8d9c79b53a83bc7052f6c011f0a4bad43c440aca91f7878253b"
       },
       "source_file": "companion/build_firework_stage.js",
       "category": "companion",

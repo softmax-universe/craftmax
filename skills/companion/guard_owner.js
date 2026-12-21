@@ -16,8 +16,11 @@ async function run(ctx, params) {
     const radius = bound(p.r, 6, 2, 8), rounds = bound(p.rounds, 6, 1, 12), lowHp = bound(p.low_hp, 6, 1, 19);
     const alert = async hp => {
       const text = 'Pip is low on health (' + hp + ' HP); guarding has stopped.';
-      await act('mc.reply', { text });
-      return { ok: false, reason: 'low_hp', alert: text, hp, completed };
+      let notification = null;
+      try { await act('mc.reply', { text }); } catch (e) {
+        notification = { reason: e.reason || 'notification_failed', receipt: e.receipt || null };
+      }
+      return { ok: false, reason: 'low_hp', alert: text, hp, completed, notification, cancelled: ctx.signal.aborted };
     };
     const allow = ['minecraft:zombie', 'minecraft:skeleton', 'minecraft:spider'];
     for (let i = 0; i < rounds; i++) {

@@ -12,6 +12,22 @@ async function run(ctx, params) {
     if (!r || r.ok === false || r.status !== 'done') throw { reason: r?.code || 'action_failed', receipt: r || null };
     return r.evidence || {};
   };
+  // A done fill can still skip cells. Credit only complete, nonduplicate coverage.
+  const fill = async args => {
+    const evidence = await act('mc.fill_area', args);
+    const changed = evidence.changed, skipped = evidence.skipped;
+    const expected = (args.x2 - args.x + 1) * (args.y2 - args.y + 1) * (args.z2 - args.z + 1);
+    if (!Array.isArray(changed) || !Array.isArray(skipped) || evidence.completed !== changed.length || changed.length + skipped.length !== expected) throw { reason: 'incomplete_fill', receipt: evidence };
+    const seen = [];
+    for (const entry of changed.concat(skipped)) {
+      if (ctx.signal.aborted) throw { reason: 'cancelled' };
+      const q = entry.pos;
+      const key = q && q.x + ',' + q.y + ',' + q.z;
+      if (!q || !Number.isInteger(q.x) || !Number.isInteger(q.y) || !Number.isInteger(q.z) || q.x < args.x || q.x > args.x2 || q.y < args.y || q.y > args.y2 || q.z < args.z || q.z > args.z2 || seen.includes(key) || (entry.code ? entry.code !== 'already_placed' : entry.to !== args.block)) throw { reason: 'incomplete_fill', receipt: evidence };
+      seen.push(key);
+    }
+    return evidence;
+  };
   try {
     const ground = await act('mc.query', { what: 'ground' });
     const state = ctx.state() || {};
@@ -30,7 +46,7 @@ async function run(ctx, params) {
       // Three-wide pads with one-block rise: edge-to-edge leap is 2..3 blocks.
       const x = origin.x + dx * i * (3 + gap), y = origin.y + i, z = origin.z + dz * i * (3 + gap);
       await act('mc.goto', { x, y: y + 2, z, r: 2 });
-      await act('mc.fill_area', { x: x - 1, y, z: z - 1, x2: x + 1, y2: y, z2: z + 1, block: i === jumps ? 'minecraft:gold_block' : i === 0 ? 'minecraft:lime_concrete' : 'minecraft:light_blue_concrete' });
+      await fill({ x: x - 1, y, z: z - 1, x2: x + 1, y2: y, z2: z + 1, block: i === jumps ? 'minecraft:gold_block' : i === 0 ? 'minecraft:lime_concrete' : 'minecraft:light_blue_concrete' });
       platforms.push({ x, y, z });
       completed++;
     }
