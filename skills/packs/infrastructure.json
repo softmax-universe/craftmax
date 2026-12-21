@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "infrastructure/pillar_up",
+        "description": "Build a vertical pillar/column upward block-by-block up to height 16 from Pip's current or specified base cell.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer"
+            },
+            "y": {
+              "type": "integer"
+            },
+            "z": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:44f85a29c15f81f8a5de19235eab41516c5a76049d73db63b2a860d14cef37f4"
+      },
+      "source_file": "infrastructure/pillar_up.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ]
+    }
+  ]
+}

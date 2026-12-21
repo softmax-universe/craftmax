@@ -22,6 +22,7 @@ mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
 mod placement_progress;
+#[cfg(test)] mod skill_contract_tests;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
