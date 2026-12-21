@@ -210,7 +210,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         int height=(int)Math.ceil(box.getYsize())+1;
         for(int x=p.getX()-margin;x<=p.getX()+margin;x++) for(int z=p.getZ()-margin;z<=p.getZ()+margin;z++) {
             if(level().getChunkSource().getChunkNow(x>>4,z>>4)==null) return false;
-            for(int y=p.getY()-1;y<=p.getY()+height;y++)
+            for(int y=p.getY()-2;y<=p.getY()+height;y++)
                 if(!claimed(new BlockPos(x,y,z))) return false;
         }
         return true;

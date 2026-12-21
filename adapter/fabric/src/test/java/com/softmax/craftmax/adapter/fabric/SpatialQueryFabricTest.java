@@ -45,12 +45,17 @@ class SpatialQueryFabricTest {
     @Test void blockRayRefusesUnloadedIntermediateChunkBeforeNativeClip() {
         // Eye and target chunks are loaded, but the diagonal crosses an unavailable corner.
         when(fixture.entity.blockPosition()).thenReturn(new BlockPos(15,64,15));
+        doReturn(new com.softmax.craftmax.adapter.core.Vec3(15,64,15)).when(fixture.body).position();
+        when(fixture.entity.position()).thenReturn(new net.minecraft.world.phys.Vec3(15.5,64,15.5));
         when(fixture.entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(15.5,65,15.5));
         when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(null);
         var args=Map.<String,Object>of("min",Map.of("x",17,"y",64,"z",17),"max",Map.of("x",17,"y",64,"z",17));
         assertEquals(List.of("unknown"),fixture.body.query("blocks",args).get("palette"));
         verify(fixture.level,never()).clip(any());
         verify(fixture.level,never()).getBlockState(any());
+        when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(mock(net.minecraft.world.level.chunk.LevelChunk.class));
+        fixture.body.query("blocks",args);
+        verify(fixture.level).clip(any());
     }
     @Test void nearestOpenFencesCollisionFootprintAndSupportBeforeNativeReads() {
         doReturn(new com.softmax.craftmax.adapter.core.Vec3(7,65,7)).when(fixture.body).position();
@@ -65,6 +70,9 @@ class SpatialQueryFabricTest {
         verify(fixture.level,never()).noCollision(any(),any(net.minecraft.world.phys.AABB.class));
         doReturn(true).when(fixture.body).claimed(any());
         doReturn(false).when(fixture.body).claimed(new BlockPos(7,64,7));
+        assertFalse(fixture.body.availableRoamCell(cell));
+        doReturn(true).when(fixture.body).claimed(any());
+        doReturn(false).when(fixture.body).claimed(new BlockPos(7,63,7));
         assertFalse(fixture.body.availableRoamCell(cell));
         doReturn(true).when(fixture.body).claimed(any());
         when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(null);
