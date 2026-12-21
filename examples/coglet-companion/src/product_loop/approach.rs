@@ -182,7 +182,7 @@ fn extract_pos(pos: &Value) -> Option<(f64, f64, f64)> {
     Some((pos["x"].as_f64()?, pos["y"].as_f64()?, pos["z"].as_f64()?))
 }
 
-fn current_self_pos(telemetry: &Shared) -> Option<(f64, f64, f64)> {
+pub(super) fn current_self_pos(telemetry: &Shared) -> Option<(f64, f64, f64)> {
     telemetry
         .lock()
         .ok()
@@ -405,8 +405,9 @@ fn stands_on_layer(layer_y: i64, feet_y: Option<f64>) -> bool {
     feet_y.is_some_and(|feet| feet >= layer_y.saturating_add(1) as f64)
 }
 
-/// Cardinal stances around an area's bounds at its (normalized) top and middle height.
-fn area_side_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> {
+/// Cardinal stances around an area's bounds at its (normalized) top and middle height,
+/// ordered nearest-side-first when the helper's current position is known.
+fn area_side_targets(op: &str, args: &Value, self_pos: Option<(f64, f64, f64)>) -> Vec<Value> {
     if !matches!(op, "mc.fill_area" | "mc.clear_area") {
         return Vec::new();
     }
@@ -423,20 +424,32 @@ fn area_side_targets(op: &str, args: &Value, feet_y: Option<f64>) -> Vec<Value> 
     let (min_y, max_y) = (y.min(y2), y.max(y2));
     let (mid_x, mid_z) = ((min_x + max_x).div_euclid(2), (min_z + max_z).div_euclid(2));
     let clamp_xz = |v: i64| v.clamp(-30_000_000, 30_000_000);
+    let feet_y = self_pos.map(|p| p.1);
     let mut out = Vec::new();
     // #911: for a floor layer under the helper, stand on top of the layer.
     let stances = if min_y == max_y && stands_on_layer(max_y, feet_y) {
         vec![max_y.saturating_add(1)]
+    } else if op == "mc.clear_area" && feet_y.is_some_and(|fy| fy <= max_y as f64 + 0.5) {
+        // Inside an underground hole/tunnel: prefer tunnel floor/mid height first.
+        vec![(min_y + max_y).div_euclid(2), min_y, max_y]
     } else {
         vec![max_y, (min_y + max_y).div_euclid(2)]
     };
+    let mut sides = [
+        (min_x.saturating_sub(2), mid_z),
+        (max_x.saturating_add(2), mid_z),
+        (mid_x, min_z.saturating_sub(2)),
+        (mid_x, max_z.saturating_add(2)),
+    ];
+    if let Some((px, _, pz)) = self_pos {
+        sides.sort_by(|&(ax, az), &(bx, bz)| {
+            let da = (ax as f64 - px).powi(2) + (az as f64 - pz).powi(2);
+            let db = (bx as f64 - px).powi(2) + (bz as f64 - pz).powi(2);
+            da.total_cmp(&db)
+        });
+    }
     for stance_y in stances {
-        for (sx, sz) in [
-            (min_x.saturating_sub(2), mid_z),
-            (max_x.saturating_add(2), mid_z),
-            (mid_x, min_z.saturating_sub(2)),
-            (mid_x, max_z.saturating_add(2)),
-        ] {
+        for (sx, sz) in sides {
             let target = json!({"x": clamp_xz(sx), "y": stance_y.clamp(-64, 319), "z": clamp_xz(sz), "r": 1});
             if !out.contains(&target) {
                 out.push(target);
@@ -621,16 +634,34 @@ async fn call_with_approach_budget_inner(
     };
     let thin_area_probe_count = thin_area_probes.len();
     candidates.extend(thin_area_probes);
+    let underground_clear = reach
+        && op == "mc.clear_area"
+        && args["y"].as_i64().is_some_and(|y| {
+            let max_y = y.max(args["y2"].as_i64().unwrap_or(y));
+            self_pos.is_some_and(|(_, py, _)| py <= max_y as f64 + 0.5)
+        });
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
         };
-        if !candidates.contains(&target) {
-            candidates.push(target);
-        }
-        for target in area_side_targets(op, args, self_pos.map(|p| p.1)) {
+        let side_targets = area_side_targets(op, args, self_pos);
+        if underground_clear {
+            for side in side_targets {
+                if !candidates.contains(&side) {
+                    candidates.push(side);
+                }
+            }
             if !candidates.contains(&target) {
                 candidates.push(target);
+            }
+        } else {
+            if !candidates.contains(&target) {
+                candidates.push(target);
+            }
+            for side in side_targets {
+                if !candidates.contains(&side) {
+                    candidates.push(side);
+                }
             }
         }
     }
@@ -694,7 +725,8 @@ async fn call_with_approach_budget_inner(
     // Bound that first flight too, so a confirmed timeout leaves the cardinal
     // tier-height stances reachable under the same recovery allowance.
     // Ceiling areas already start from a lateral stance; keep their full flight.
-    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+    let overhead_area = !underground_clear
+        && matches!(op, "mc.fill_area" | "mc.clear_area")
         && approach_target(op, args).is_some_and(|t| {
             let top = [args["y"].as_i64(), args["y2"].as_i64()]
                 .into_iter()
@@ -849,3 +881,14 @@ mod recovery_tests;
 #[cfg(test)]
 #[path = "approach/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn area_side_targets_prioritize_nearest_face_for_underground_tunnel() {
+    let args = json!({"x": -29, "x2": -26, "y": 80, "y2": 83, "z": -8, "z2": -5, "floor_y": 79});
+    let targets = area_side_targets("mc.clear_area", &args, Some((-28.0, 80.0, -3.0)));
+    assert_eq!(
+        targets.first(),
+        Some(&json!({"x": -28, "y": 81, "z": -3, "r": 1}))
+    );
+}

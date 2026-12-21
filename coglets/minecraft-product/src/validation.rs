@@ -405,11 +405,24 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
 }
 
 fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
+    let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
+    if let (Some(y), Some(y2), Some(floor)) = (args["y"].as_i64(), args["y2"].as_i64(), args["floor_y"].as_i64()) {
+        let low_y = y.min(y2);
+        let has_excavation_word = text
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| matches!(w, "hole" | "holes" | "pit" | "pits" | "shaft" | "shafts" | "trench" | "trenches") || w.starts_with("excavat"));
+        let upper_cue = ["above", "roof", "story", "storey", "second floor", "ceiling"].iter().any(|c| text.contains(c));
+        if has_excavation_word && !upper_cue && args.get("blocks").is_none_or(Value::is_null) && low_y > floor.saturating_add(1) {
+            return Err(format!(
+                "clear_area_above_floor: clear_area only removes blocks inside [{}..={}]; floor_y ({}) is only a safety floor and does not extend digging downward. Set y={} to dig down to floor_y+1",
+                low_y, y.max(y2), floor, floor.saturating_add(1)
+            ));
+        }
+    }
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
     let block = gaze["block"].as_str().or(gaze["id"].as_str()).unwrap_or("");
     let vegetation = ["_log", "_wood", "_stem", "_hyphae", "_leaves", "_sapling"].iter().any(|s| block.ends_with(s))
         || ["mangrove_roots", "bamboo", "cactus", "azalea"].iter().any(|s| block.contains(s));
-    let text = format!("{} {}",job.intent,job.active_request).to_lowercase();
     if !vegetation || args.get("blocks").is_some() || ["floor", "above", "story", "storey"].iter().any(|cue| text.contains(cue)) { return Ok(()); }
     let (Some(y),Some(y2),Some(floor),Some(ly)) = (args["y"].as_i64(),args["y2"].as_i64(),args["floor_y"].as_i64(),gaze["y"].as_i64()) else { return Ok(()); };
     let min_y = y.min(y2).max(floor+1);
@@ -418,6 +431,61 @@ fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     }
     Ok(())
 }
+fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
+    let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
+    let target_floor = args["floor_y"].as_i64();
+    let target_blocks = args.get("blocks").filter(|v| !v.is_null());
+    let err_msg = || format!(
+        "clear_no_progress: clear_area over [x={}..={}, y={}..={}, z={}..={}] already ran with completed=0 (already air). Adjust y..y2 to cover the solid blocks to remove (floor_y only protects blocks <= floor_y and does not dig below min(y,y2))",
+        target[0].0, target[0].1, target[1].0, target[1].1, target[2].0, target[2].1
+    );
+    for raw in job.receipts.iter().rev() {
+        let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+        if row["superseded"] == true { continue; }
+        // Multi-parcel actor.assign_program(clear_area) receipts may project sliced sub-parcels
+        // (or null when >12 parcels); check the top-level program params directly too.
+        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(&row) && row["outcome"]["truncated"] != true {
+            if let Some(pa) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                if pa["program"] == "clear_area" {
+                    let params = &pa["params"];
+                    let ev = &row["outcome"]["result"]["evidence"];
+                    let zero = ev["removed_cells"].as_u64()
+                        .or(ev["completed_cells"].as_u64())
+                        .or(ev["completed"].as_u64()) == Some(0);
+                    if zero
+                        && mutation_bounds("mc.clear_area", params) == Some(target)
+                        && params["floor_y"].as_i64() == target_floor
+                        && params.get("blocks").filter(|v| !v.is_null()) == target_blocks
+                    {
+                        return Err(err_msg());
+                    }
+                }
+            }
+        }
+        let geometry = fill_projection(&row);
+        for prior in geometry.as_array().into_iter().flatten().rev() {
+            let Some(prior_op) = prior["op"].as_str() else { continue; };
+            let prior_args = &prior["args"];
+            if prior_op != "mc.clear_area" {
+                // Any non-clear mutation overlapping the box resets zero-progress memory.
+                if let Some(b) = mutation_bounds(prior_op, prior_args) {
+                    if (0..3).all(|i| b[i].0 <= target[i].1 && target[i].0 <= b[i].1) { return Ok(()); }
+                }
+                continue;
+            }
+            if mutation_bounds("mc.clear_area", prior_args) == Some(target)
+                && prior_args["floor_y"].as_i64() == target_floor
+                && prior_args.get("blocks").filter(|v| !v.is_null()) == target_blocks
+                && crate::receipts::receipt_complete(&row)
+                && removed_nothing(&row, prior_op, prior)
+            {
+                return Err(err_msg());
+            }
+        }
+    }
+    Ok(())
+}
+
 fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
     for (op, args) in calls {
         if *op == "mc.query" && args["what"] == "structure" {
@@ -425,12 +493,21 @@ fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
                 if floor >= y { return Err("structure_floor_above_seed: floor_y must be below seed.y".into()); }
             }
         }
-        if *op == "mc.clear_area" { check_clear_floor_target(job,args)?; }
+        if *op == "mc.clear_area" {
+            check_clear_floor_target(job, args)?;
+            check_clear_no_progress(job, args)?;
+        }
         if *op == "actor.assign_program" {
-            if args["program"] == "clear_area" { check_clear_floor_target(job,&args["params"])?; }
+            if args["program"] == "clear_area" {
+                check_clear_floor_target(job, &args["params"])?;
+                check_clear_no_progress(job, &args["params"])?;
+            }
             if args["program"] == "build_plan" {
                 for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                    if step["op"] == "mc.clear_area" { check_clear_floor_target(job,&step["args"])?; }
+                    if step["op"] == "mc.clear_area" {
+                        check_clear_floor_target(job, &step["args"])?;
+                        check_clear_no_progress(job, &step["args"])?;
+                    }
                 }
             }
         }

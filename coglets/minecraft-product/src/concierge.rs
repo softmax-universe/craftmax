@@ -41,11 +41,29 @@ fn sentence_end(text: &str) -> Option<usize> {
     None
 }
 
+fn strip_internal_steer_label(text: &str) -> String {
+    let trimmed = text.trim();
+    for label in ["refine:", "replace:", "cancel:", "confirm:", "question:"] {
+        if trimmed.get(..label.len()).is_some_and(|p| p.eq_ignore_ascii_case(label)) {
+            let rest = trimmed[label.len()..].trim();
+            if rest.is_empty() {
+                return String::new();
+            }
+            let mut chars = rest.chars();
+            return match chars.next() {
+                Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            };
+        }
+    }
+    trimmed.to_owned()
+}
+
 /// Deterministic clamp for `route == "plan"` acknowledgements: Pip speaks 2-6 words, never a plan.
 /// Short single-sentence acknowledgements pass through unchanged; verbose ones are reduced to
 /// their first sentence/clause when that fits, else the neutral fallback.
 pub(super) fn condense_plan_ack(reply: &str) -> String {
-    let text = reply.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = strip_internal_steer_label(&reply.split_whitespace().collect::<Vec<_>>().join(" "));
     let first = match sentence_end(&text) { Some(end) => &text[..end], None => text.as_str() };
     if text.is_empty() { return FALLBACK_ACK.into(); }
     let single_sentence = first.len() == text.len();
@@ -99,10 +117,10 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "This is mid-mission steering. Return JSON with steer_kind: cancel|refine|replace|question|confirm, ",
             "and concierge_reply. Classify meaning using active_request, goal_ledger, recent_turns, recent_user_requests, ",
             "steering_text and adapter_receipts_json, not magic words. Refinements keep unfinished obligations. ",
-            "Cancel stops work; replace abandons it for unrelated work. ",
+            "Cancel stops work; replace abandons it for unrelated work or when the owner relocates/restarts work at a different spot or depth (e.g. 'from inside the hole', 'over here instead') so wrong in-flight work stops immediately. ",
             "When the active goal is follow / follow_owner, a substantive build, clear, level or unrelated task is replace, not refine: supersede and interrupt following rather than keeping it underneath the new task. ",
             "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
-            "For question answer directly from evidence; otherwise acknowledge in 2-6 words. ",
+            "For question answer directly from evidence; otherwise acknowledge in 2-6 words of natural player-facing speech. Never prefix concierge_reply with steer_kind or internal labels like 'Refine:', 'Replace:', 'Cancel:', or 'Confirm:'. ",
             "The Slow planner alone composes authoritative next goals and goal_title from the transcript."
         )) } else { None },
         "steering_text": job.steering_turn.as_ref().map(|turn| &turn.text),
@@ -175,7 +193,10 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     let kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
     if kind == SteerKind::Question || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
-        if let Some(reply) = reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
+        if let Some(reply) = reply {
+            let cleaned = strip_internal_steer_label(reply);
+            if !cleaned.is_empty() { say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?; }
+        }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;
         }
@@ -256,6 +277,13 @@ mod tests {
         assert_eq!(condense_plan_ack("Building you a house. First I will gather oak logs, cobblestone and glass for the walls."), "Building you a house.");
         assert_eq!(condense_plan_ack("I will now carefully plan and then construct everything you could possibly want there"), "On it.");
         assert_eq!(condense_plan_ack("  \n "), "On it.");
+    }
+
+    #[test]
+    fn internal_steer_label_prefix_is_stripped() {
+        assert_eq!(condense_plan_ack("Refine: start tunnel from inside."), "Start tunnel from inside.");
+        assert_eq!(condense_plan_ack("REPLACE: switching to dig."), "Switching to dig.");
+        assert_eq!(condense_plan_ack("Refine: "), "On it.");
     }
 }
 pub(super) fn concierge_reply(e: &Event) -> Result<Option<String>, HostError> {
