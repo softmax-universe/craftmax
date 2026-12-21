@@ -4,7 +4,7 @@ use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum SteerKind { Cancel, Refine, Replace, Question, Confirm }
+pub(super) enum SteerKind { Cancel, Refine, Replace, Question, Confirm, #[serde(skip)] Unclassified }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct SteeringTurn {
@@ -99,7 +99,9 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "This is mid-mission steering. Return JSON with steer_kind: cancel|refine|replace|question|confirm, ",
             "and concierge_reply. Classify meaning using active_request, goal_ledger, recent_turns, recent_user_requests, ",
             "steering_text and adapter_receipts_json, not magic words. Refinements keep unfinished obligations. ",
-            "Cancel stops work; replace abandons it for unrelated work. Only cancel/replace interrupt a flight. ",
+            "Cancel stops work; replace abandons it for unrelated work. ",
+            "When the active goal is follow / follow_owner, a substantive build, clear, level or unrelated task is replace, not refine: supersede and interrupt following rather than keeping it underneath the new task. ",
+            "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
             "For question answer directly from evidence; otherwise acknowledge in 2-6 words. ",
             "The Slow planner alone composes authoritative next goals and goal_title from the transcript."
         )) } else { None },
@@ -159,14 +161,20 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     let value = e.payload.get("decision_json").and_then(|v| v.as_text())
         .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
     let kind = value.as_ref().and_then(|v| serde_json::from_value::<SteerKind>(v["steer_kind"].clone()).ok());
+    let valid_reply = value.as_ref().is_some_and(|v| match v.get("concierge_reply") {
+        Some(Value::Null) => true,
+        Some(Value::String(r)) => bounded(r, 1200) && !r.trim().is_empty(),
+        _ => false,
+    });
     let reply = value.as_ref().and_then(|v| v["concierge_reply"].as_str())
         .filter(|r| bounded(r, 1200) && !r.trim().is_empty());
     let turn = job.steering_turn.take().ok_or_else(bad)?;
     job.steering_text = Some(turn.text.clone());
     // Invalid Fast output is non-destructive. Slow sees the whole transcript and
     // flight context, rather than a keyword classifier silently replacing the goal.
-    let kind = kind.unwrap_or(SteerKind::Refine);
-    if kind == SteerKind::Question {
+    let kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
+    let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
+    if kind == SteerKind::Question || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
         if let Some(reply) = reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;

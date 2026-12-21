@@ -23,8 +23,12 @@ requires its separate full35/both-class readiness gate. See
 
 Minecraft `user.steer` uses the configured `minecraft-concierge` Fast route to
 classify `cancel`, `refine`, `replace`, `question`, or `confirm` and issue one terse
-acknowledgement (or a direct evidence-grounded answer). Only cancel/replace
-interrupt the active flight. Refinement preserves the build plan, construction
+acknowledgement (or a direct evidence-grounded answer). Cancel/replace
+interrupt the active flight. A substantive new task during follow/follow_owner is
+replace, not refine. Valid Fast refinements of an active follow also retire that
+flight and replan from the new request so continuous following never runs under
+a new task; questions, confirmations and malformed Fast output keep the flight.
+Refinement of non-follow work preserves the build plan, construction
 obligations, goal identity and confirmed geometry. Do not grow steering keyword
 allowlists/denylists. The Slow `minecraft-planner` receives the active request,
 steering text, recent user requests, goal ledger and receipts, and owns composing
