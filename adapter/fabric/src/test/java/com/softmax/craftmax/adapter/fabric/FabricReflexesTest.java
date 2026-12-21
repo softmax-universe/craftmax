@@ -72,13 +72,13 @@ class FabricReflexesTest {
         when(fixture.entity.isInLava()).thenAnswer(i -> position.get().x()<1.175);
         when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class))).thenAnswer(i ->
             ((AABB)i.getArgument(1)).maxY<=65);
-        when(fixture.level.getBlockState(any())).thenAnswer(i -> {
+        doAnswer(i -> {
             BlockPos p=i.getArgument(0);
             return (p.getY()==65 ? Blocks.STONE : p.getY()==64 && p.getX()==0
                 ? Blocks.LAVA : Blocks.AIR).defaultBlockState();
-        });
-        when(fixture.level.getFluidState(any())).thenAnswer(i ->
-            fixture.level.getBlockState((BlockPos)i.getArgument(0)).getFluidState());
+        }).when(fixture.level).getBlockState(any());
+        doAnswer(i -> fixture.level.getBlockState((BlockPos)i.getArgument(0)).getFluidState())
+            .when(fixture.level).getFluidState(any());
         var reflexes=new FabricReflexes(body);
         for(int tick=0;tick<10 && fixture.entity.isInLava();tick++)reflexes.reflex("lava",tick*100,()->true);
         assertFalse(fixture.entity.isInLava(),"must use open lateral exit when the roof blocks ascent");
