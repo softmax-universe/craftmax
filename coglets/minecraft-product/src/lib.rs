@@ -940,32 +940,25 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.flight = None;
             if installed_skill {
                 job.queue.clear(); concurrent::clear_pending(&mut job);
-                // Preserve Fast's request identity during receipt/steering interleaving.
                 if job.concierge_pending { s.active = Some(job); return Ok(()); }
                 job.model = None;
-                if job.rounds >= MAX_ROUNDS || job.placement_progress.rounds >= placement_progress::MAX_NON_PROGRESS_ROUNDS {
-                    say(ctx, &mut s.recent_turns, "I reached this request's action limit and stopped.", &job.correlation)?;
-                    goal_stack::clear(s, false); report(ctx, &job, "bounded")?;
-                } else {
-                    request(ctx, &mut job, s)?; s.active = Some(job);
-                }
-                return Ok(());
-            }
-            // Fast owns the pending model request even if this receipt stalls the old work.
-            if job.concierge_pending { s.active = Some(job); return Ok(()); }
-            if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
-                job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
-                say(ctx, &mut s.recent_turns, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
-                s.settled = Some(job); return Ok(());
-            }
-            // A bounded batch continues in the Fast Loop only after a confirmed
-            // `done`; any other terminal status drops the rest back to the planner.
-            if verified && receipt["result"]["status"] == "done" {
-                match concurrent::cascade(ctx, s, job)? { Some(back) => job = back, None => return Ok(()) }
             } else {
-                job.queue.clear();
-                concurrent::clear_pending(&mut job);
-                job.model = None;
+                // Fast owns the pending model request even if this receipt stalls the old work.
+                if job.concierge_pending { s.active = Some(job); return Ok(()); }
+                if let Some(reason) = goal_memory::should_stall_by_uid(&s.goals, &job.correlation, job.goal_uid) {
+                    job.queue.clear(); goal_memory::mark_stalled_by_uid(&mut s.goals, &job.correlation, &reason, job.goal_uid);
+                    say(ctx, &mut s.recent_turns, &reason, &job.correlation)?; report_with_goal(ctx, &job, "needs_help", Some("stalled"), Some(&reason))?;
+                    s.settled = Some(job); return Ok(());
+                }
+                // A bounded batch continues in the Fast Loop only after a confirmed
+                // `done`; any other terminal status drops the rest back to the planner.
+                if verified && receipt["result"]["status"] == "done" {
+                    match concurrent::cascade(ctx, s, job)? { Some(back) => job = back, None => return Ok(()) }
+                } else {
+                    job.queue.clear();
+                    concurrent::clear_pending(&mut job);
+                    job.model = None;
+                }
             }
             // Actor success completes a step, not the owner's whole goal. Return
             // receipts to the planner for continuation or an explicit spoken completion.
