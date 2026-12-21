@@ -1,0 +1,55 @@
+async function run(ctx, params) {
+  const p = params && typeof params === 'object' ? params : {};
+  const good = r => r && r.ok !== false && r.status === 'done';
+  const stop = reason => ({ ok: false, reason, completed });
+  let completed = 0;
+  const act = async (op, args) => {
+    if (ctx.signal.aborted) return null;
+    return await ctx.act(op, args);
+  };
+  const initial = await act('mc.query', { what: 'nearest_blocks' });
+  if (!good(initial)) return stop(ctx.signal.aborted ? 'cancelled' : 'scan_failed');
+  const pos = ctx.state()?.pos;
+  if (!pos || ![pos.x, pos.y, pos.z].every(Number.isFinite)) return stop('position_unknown');
+  // Single-cell projections cannot hide lava/water behind an occluding solid.
+  // A truncated, unavailable or malformed view is unknown, never air.
+  const cell = async (x,y,z) => {
+    const r = await act('mc.query', { what: 'voxel_projection', min: {x,y,z}, max: {x,y,z} });
+    const e = r?.evidence;
+    if (!good(r) || e?.truncated !== false || e.top_view?.length !== 1 || e.top_view[0]?.length !== 1) return null;
+    const name = e.legend?.[e.top_view[0]];
+    return name === 'air' ? 'minecraft:air' : typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
+  };
+  const air = b => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(b);
+  const fluid = b => b === 'minecraft:lava' || b === 'minecraft:water' || b === 'minecraft:bubble_column';
+  const location = b => ({ x: b?.pos?.x ?? b?.x, y: b?.pos?.y ?? b?.y, z: b?.pos?.z ?? b?.z });
+  const valid = b => [b.x,b.y,b.z].every(Number.isInteger);
+  const scan = async () => {
+    const r = await act('mc.query', { what: 'nearest_blocks' });
+    return good(r) && Array.isArray(r.evidence?.blocks) ? r.evidence.blocks : null;
+  };
+  const safeDig = async (b, expected) => {
+    const feet = ctx.state()?.pos;
+    if (!feet || (Math.floor(feet.x) === b.x && Math.floor(feet.z) === b.z)) return false;
+    const now = await cell(b.x,b.y,b.z);
+    if (now !== expected) return false;
+    const r = await act('mc.dig', { ...b, expectedBlock: expected });
+    return good(r);
+  };
+  const limit = p.max_blocks ?? 16;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 32) return stop('invalid_params');
+  const visited = new Set();
+  for (let round = 0; round < limit; round++) {
+    if (ctx.signal.aborted) return stop('cancelled');
+    const rows = await scan();
+    if (!rows) return stop('scan_failed');
+    // Exact cluster match excludes every bud size and budding_amethyst.
+    const target = rows.find(b => (b.block ?? b.name) === 'minecraft:amethyst_cluster' && valid(location(b)) && !visited.has(JSON.stringify(location(b))));
+    if (!target) return { ok: true, completed, exhausted_visible: true };
+    const b = location(target);
+    visited.add(JSON.stringify(b));
+    if (!await safeDig(b, 'minecraft:amethyst_cluster')) return stop('dig_failed_or_unsafe');
+    completed++;
+  }
+  return { ok: true, completed, limit_reached: true };
+}
