@@ -16,6 +16,7 @@ fn plan(h: &mut MemoryHost, decision: Value) {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
 }
 fn query(what: &str) -> Value { json!({"skill":"query","args_json":json!({"what":what}).to_string()}) }
+fn requested_host() -> MemoryHost { let mut h = MemoryHost::default(); h.request(); h }
 #[test]
 fn additive_steering_keeps_unfinished_goal_through_inflight_receipt() {
     for addition in ["Add some trees and animals as well.", "Also add trees", "and add animals", "Add trees too"] {
@@ -75,7 +76,7 @@ fn house_refinement_preserves_active_build_goal() {
 #[test]
 fn fast_receipt_race_retains_classifier_and_question_keeps_flight() {
     for kind in ["refine", "question", "confirm", "replace", "cancel", "invalid"] {
-        let mut h = MemoryHost::default(); h.request();
+        let mut h = requested_host();
         plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
         h.event(USER,"user.steer",json!({"text":"What about the inside?","fast_concierge":true}),CORR).unwrap();
         let fast_id = h.models.last().unwrap().id.clone();
@@ -117,7 +118,7 @@ fn fast_pending_survives_third_unsuccessful_actor_receipt() {
 }
 #[test]
 fn fast_question_does_not_interrupt_or_ack_twice() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
     let before: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     h.event(USER,"user.steer",json!({"text":"Are you building?","fast_concierge":true}),CORR).unwrap();
@@ -129,14 +130,14 @@ fn fast_question_does_not_interrupt_or_ack_twice() {
 }
 #[test]
 fn explicit_supersede_beats_additive_language() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     h.event(USER,"user.steer",json!({"text":"Also build a tower", "supersede":true}),CORR).unwrap();
     assert_eq!(prompt(&h)["active_request"], "Also build a tower");
 }
 #[test]
 fn replacement_cues_keep_existing_override_semantics() {
     for adjustment in ["Instead add trees too", "Stop and also add trees", "Cancel the beach", "Never mind, add trees as well", "instead build a tower", "stop", "start over", "scratch that"] {
-        let mut h = MemoryHost::default(); h.request();
+        let mut h = requested_host();
         h.event(USER,"user.steer",json!({"text":adjustment,"fast_concierge":true}),CORR).unwrap();
         plan(&mut h, json!({"steer_kind":if adjustment == "stop" {"cancel"} else {"replace"},"concierge_reply":"Changing the plan."}));
         if adjustment == "stop" {
@@ -170,7 +171,7 @@ fn build_supersedes_active_and_queued_follow_and_confirmation_keeps_build() {
 }
 #[test]
 fn superseded_mutation_retains_uncertain_world_evidence() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
     h.event(USER,"user.steer",json!({"text":"Build a different house", "supersede":true}),CORR).unwrap();
     receipt(&mut h,"uncertain");
@@ -180,7 +181,7 @@ fn superseded_mutation_retains_uncertain_world_evidence() {
 }
 #[test]
 fn already_received_uncertain_mutation_survives_replacement() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
     receipt(&mut h,"uncertain");
     h.event(USER,"user.steer",json!({"text":"Build a different house", "supersede":true}),CORR).unwrap();
@@ -190,7 +191,7 @@ fn already_received_uncertain_mutation_survives_replacement() {
 }
 #[test]
 fn late_superseded_build_receipt_does_not_block_explicit_follow() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
     h.event(USER,"user.steer",json!({"text":"Follow me now instead", "supersede":true}),CORR).unwrap();
     receipt(&mut h,"done");
@@ -200,7 +201,7 @@ fn late_superseded_build_receipt_does_not_block_explicit_follow() {
 }
 #[test]
 fn fresh_query_spin_is_rejected_but_world_work_allows_verification() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":query("nearest_blocks")})); receipt(&mut h,"done");
     plan(&mut h,json!({"action":query("nearest_blocks")}));
     assert!(prompt(&h)["plan_validation_errors"].to_string().contains("duplicate_fresh_query"));
@@ -211,14 +212,14 @@ fn fresh_query_spin_is_rejected_but_world_work_allows_verification() {
 }
 #[test]
 fn duplicate_queries_in_one_batch_send_nothing_and_repeated_invalid_plans_stop() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     for _ in 0..3 { plan(&mut h,json!({"actions":[query("nearest_blocks"),query("inventory"),query("nearest_blocks")]})); }
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
 }
 #[test]
 fn stale_follow_cannot_resume_after_build_work_but_new_owner_follow_can() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     plan(&mut h,json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}));
     receipt(&mut h,"done");
     let follow = json!({"skill":"follow","args_json":"{\"dist\":3,\"seconds\":60}"});
@@ -433,7 +434,7 @@ fn incomplete_nudges_preserve_replacement_goal_and_wake_after_inflight_actor() {
 #[test]
 fn replacement_goal_gets_a_fresh_query_budget() {
     for explicit in [false, true] {
-        let mut h = MemoryHost::default(); h.request();
+        let mut h = requested_host();
         let probe = |i: i64| json!({"skill":"query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string()});
         for i in 0..6 { plan(&mut h, json!({"action":probe(i)})); receipt(&mut h, "done"); }
         h.event(USER, "user.steer", json!({"text":"Instead inspect the new location", "supersede":explicit}), CORR).unwrap();
@@ -445,7 +446,7 @@ fn replacement_goal_gets_a_fresh_query_budget() {
 }
 #[test]
 fn consecutive_distinct_query_only_rounds_are_bounded() {
-    let mut h = MemoryHost::default(); h.request();
+    let mut h = requested_host();
     let probe = |i: i64| json!({"skill":"query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string()});
     for i in 0..6 { plan(&mut h, json!({"action":probe(i)})); receipt(&mut h, "done"); }
     let sent = h.actions.iter().filter(|a| a.capability == "minecraft.act").count();
