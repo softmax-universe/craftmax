@@ -85,6 +85,27 @@ test('manifest structure, sha256 digests, and minecraft-product Recipe invariant
   }
 });
 
+// Real ground receipts report local support under evidence.ground.pos, not ground_y.
+for (const id of ['survival/clear_foliage', 'survival/clear_trees', 'excavation/dig_pit']) {
+  test(`${id} uses observed support below a hovering helper`, async () => {
+    const code = readFileSync(join(LIB_DIR, `${id}.js`), 'utf8');
+    const run = new vm.Script(`(${code}\n)`).runInNewContext(Object.create(null));
+    for (const [params, expected] of [[{}, 64], [{floor_y: 60, surface_y: 60}, id.endsWith('clear_foliage') ? 64 : 60]]) {
+      const clears = [];
+      await run({
+        state: () => ({pos: {x: 10, y: 70, z: 10}}), signal: {aborted: false},
+        act: async (op, args) => {
+          if (op === 'mc.clear_area') clears.push(args);
+          return {status: 'done', evidence: {ground: {pos: {x: 10, y: 64, z: 10}, block: 'minecraft:stone'}, completed: 0}};
+        },
+      }, params);
+      assert.ok(clears.length > 0);
+      if (id.endsWith('dig_pit')) assert.equal(clears[0].y2, expected);
+      else assert.equal(clears[0].floor_y, expected);
+    }
+  });
+}
+
 for (const entry of MANIFEST.skills) {
   test(
     `trialSkill passes for ${entry.recipe.id}`,
