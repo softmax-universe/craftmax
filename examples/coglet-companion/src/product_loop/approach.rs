@@ -634,15 +634,16 @@ async fn call_with_approach_budget_inner(
     };
     let thin_area_probe_count = thin_area_probes.len();
     candidates.extend(thin_area_probes);
+    let underground_clear = reach
+        && op == "mc.clear_area"
+        && args["y"].as_i64().is_some_and(|y| {
+            let max_y = y.max(args["y2"].as_i64().unwrap_or(y));
+            self_pos.is_some_and(|(_, py, _)| py <= max_y as f64 + 0.5)
+        });
     if reach {
         let Some(target) = approach_target(op, args) else {
             return first;
         };
-        let underground_clear = op == "mc.clear_area"
-            && args["y"].as_i64().is_some_and(|y| {
-                let max_y = y.max(args["y2"].as_i64().unwrap_or(y));
-                self_pos.is_some_and(|(_, py, _)| py <= max_y as f64 + 0.5)
-            });
         let side_targets = area_side_targets(op, args, self_pos);
         if underground_clear {
             for side in side_targets {
@@ -724,7 +725,8 @@ async fn call_with_approach_budget_inner(
     // Bound that first flight too, so a confirmed timeout leaves the cardinal
     // tier-height stances reachable under the same recovery allowance.
     // Ceiling areas already start from a lateral stance; keep their full flight.
-    let overhead_area = matches!(op, "mc.fill_area" | "mc.clear_area")
+    let overhead_area = !underground_clear
+        && matches!(op, "mc.fill_area" | "mc.clear_area")
         && approach_target(op, args).is_some_and(|t| {
             let top = [args["y"].as_i64(), args["y2"].as_i64()]
                 .into_iter()

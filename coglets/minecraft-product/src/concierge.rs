@@ -193,7 +193,10 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     let kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
     if kind == SteerKind::Question || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
-        if let Some(reply) = reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
+        if let Some(reply) = reply {
+            let cleaned = strip_internal_steer_label(reply);
+            if !cleaned.is_empty() { say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?; }
+        }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;
         }

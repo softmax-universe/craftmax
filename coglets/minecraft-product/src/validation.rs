@@ -408,9 +408,11 @@ fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
     let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
     if let (Some(y), Some(y2), Some(floor)) = (args["y"].as_i64(), args["y2"].as_i64(), args["floor_y"].as_i64()) {
         let low_y = y.min(y2);
-        let excavation = ["hole", "pit", "shaft", "trench", "excavat"].iter().any(|c| text.contains(c))
-            && !["above", "roof", "story", "storey", "second floor", "ceiling"].iter().any(|c| text.contains(c));
-        if excavation && args.get("blocks").is_none() && low_y > floor.saturating_add(1) {
+        let has_excavation_word = text
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| matches!(w, "hole" | "holes" | "pit" | "pits" | "shaft" | "shafts" | "trench" | "trenches") || w.starts_with("excavat"));
+        let upper_cue = ["above", "roof", "story", "storey", "second floor", "ceiling"].iter().any(|c| text.contains(c));
+        if has_excavation_word && !upper_cue && args.get("blocks").is_none_or(Value::is_null) && low_y > floor.saturating_add(1) {
             return Err(format!(
                 "clear_area_above_floor: clear_area only removes blocks inside [{}..={}]; floor_y ({}) is only a safety floor and does not extend digging downward. Set y={} to dig down to floor_y+1",
                 low_y, y.max(y2), floor, floor.saturating_add(1)
@@ -432,10 +434,34 @@ fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
 fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
     let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
     let target_floor = args["floor_y"].as_i64();
-    let target_blocks = args.get("blocks");
+    let target_blocks = args.get("blocks").filter(|v| !v.is_null());
+    let err_msg = || format!(
+        "clear_no_progress: clear_area over [x={}..={}, y={}..={}, z={}..={}] already ran with completed=0 (already air). Adjust y..y2 to cover the solid blocks to remove (floor_y only protects blocks <= floor_y and does not dig below min(y,y2))",
+        target[0].0, target[0].1, target[1].0, target[1].1, target[2].0, target[2].1
+    );
     for raw in job.receipts.iter().rev() {
         let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
         if row["superseded"] == true { continue; }
+        // Multi-parcel actor.assign_program(clear_area) receipts may project sliced sub-parcels
+        // (or null when >12 parcels); check the top-level program params directly too.
+        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(&row) && row["outcome"]["truncated"] != true {
+            if let Some(pa) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+                if pa["program"] == "clear_area" {
+                    let params = &pa["params"];
+                    let ev = &row["outcome"]["result"]["evidence"];
+                    let zero = ev["removed_cells"].as_u64()
+                        .or(ev["completed_cells"].as_u64())
+                        .or(ev["completed"].as_u64()) == Some(0);
+                    if zero
+                        && mutation_bounds("mc.clear_area", params) == Some(target)
+                        && params["floor_y"].as_i64() == target_floor
+                        && params.get("blocks").filter(|v| !v.is_null()) == target_blocks
+                    {
+                        return Err(err_msg());
+                    }
+                }
+            }
+        }
         let geometry = fill_projection(&row);
         for prior in geometry.as_array().into_iter().flatten().rev() {
             let Some(prior_op) = prior["op"].as_str() else { continue; };
@@ -449,14 +475,11 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
             }
             if mutation_bounds("mc.clear_area", prior_args) == Some(target)
                 && prior_args["floor_y"].as_i64() == target_floor
-                && prior_args.get("blocks") == target_blocks
-                && crate::receipts::receipt_done(&row)
+                && prior_args.get("blocks").filter(|v| !v.is_null()) == target_blocks
+                && crate::receipts::receipt_complete(&row)
                 && removed_nothing(&row, prior_op, prior)
             {
-                return Err(format!(
-                    "clear_no_progress: clear_area over [x={}..={}, y={}..={}, z={}..={}] already ran with completed=0 (already air). Adjust y..y2 to cover the solid blocks to remove (floor_y only protects blocks <= floor_y and does not dig below min(y,y2))",
-                    target[0].0, target[0].1, target[1].0, target[1].1, target[2].0, target[2].1
-                ));
+                return Err(err_msg());
             }
         }
     }

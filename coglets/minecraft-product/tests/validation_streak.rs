@@ -103,3 +103,64 @@ fn excavation_clear_area_above_floor_is_rejected_with_guidance() {
     }));
     assert_eq!(h.actions.len(), before + 1);
 }
+
+#[test]
+fn clear_area_above_floor_does_not_false_positive_on_whole_or_despite() {
+    for intent in ["Clear the whole hill", "Despite the rain clear the canopy"] {
+        let mut h = MemoryHost::default();
+        h.event(
+            craftmax_minecraft_product::USER,
+            "user.request",
+            json!({"intent": intent, "advertised_ops": ["mc.clear_area"]}),
+            &"1".repeat(32),
+        ).unwrap();
+        let before = h.actions.len();
+        decide(&mut h, json!({
+            "action": {
+                "skill": "clear_area",
+                "args_json": json!({"x":0,"y":72,"z":0,"x2":4,"y2":78,"z2":4,"floor_y":63}).to_string()
+            }
+        }));
+        assert_eq!(h.actions.len(), before + 1, "should not reject '{intent}'");
+    }
+}
+
+#[test]
+fn clear_no_progress_rejects_multi_parcel_zero_repeat_and_allows_skipped_retry() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent": "Clear this spot", "advertised_ops": ["mc.clear_area"]}),
+        &corr,
+    ).unwrap();
+    let box_args = json!({"x":-29,"y":87,"z":-3,"x2":-26,"y2":93,"z2":0,"floor_y":79});
+    decide(&mut h, json!({"action": {"skill": "clear_area", "args_json": box_args.to_string()}}));
+    let a1 = h.actions.last().unwrap().id.clone();
+    // 1) Non-complete receipt (skipped out_of_reach): retrying the same box MUST be allowed.
+    h.event(
+        craftmax_minecraft_product::BODY,
+        "body.receipt",
+        json!({"action_id": a1, "outcome_json": json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_cells":0,"removed_cells":0,"skipped":[{"code":"out_of_reach","pos":{"x":-29,"y":87,"z":-3}}]}}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before_retry = h.actions.len();
+    decide(&mut h, json!({"action": {"skill": "clear_area", "args_json": box_args.to_string()}}));
+    assert_eq!(h.actions.len(), before_retry + 1, "skipped out_of_reach clear must be retryable");
+
+    // 2) Complete receipt with removed_cells=0 and multi-parcel removals: verbatim repeat MUST be rejected.
+    let a2 = h.actions.last().unwrap().id.clone();
+    h.event(
+        craftmax_minecraft_product::BODY,
+        "body.receipt",
+        json!({"action_id": a2, "outcome_json": json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_cells":0,"removed_cells":0,"removals":[{"x":-29,"y":87,"z":-3,"x2":-26,"y2":90,"z2":0,"floor_y":79}]}}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before_dup = h.actions.len();
+    decide(&mut h, json!({"action": {"skill": "clear_area", "args_json": box_args.to_string()}}));
+    assert_eq!(h.actions.len(), before_dup, "verbatim completed=0 multi-parcel clear must be rejected");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = prompt["plan_validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("clear_no_progress"), "{reason}");
+}
