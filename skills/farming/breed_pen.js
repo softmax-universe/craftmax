@@ -1,8 +1,8 @@
 async function run(ctx, params) {
   const { animal = 'cow', pairs = 1, gate_x: x, gate_y: y, gate_z: z } = params ?? {};
-  let gate, animals_seen = 0, pairs_fed = 0, gate_closed = null;
+  let gate, animals_seen = 0, pairs_fed = 0, gate_closed = null, exited = false;
   const result = reason => ({ ok: !reason, reason, animal, pairs_fed, animals_seen, gate,
-    gate_closed, cancelled: ctx.signal.aborted });
+    gate_closed, exited, cancelled: ctx.signal.aborted });
   if (ctx.signal.aborted) return result('cancelled');
   const valid = g => g && [g.x, g.y, g.z].every(Number.isInteger) &&
     Math.abs(g.x) <= 29999998 && Math.abs(g.z) <= 29999998 && g.y >= -64 && g.y <= 319;
@@ -81,6 +81,7 @@ async function run(ctx, params) {
     };
     await move(-1);
     await cross(1);
+    let exitError = null;
     try {
       while (pairs_fed < pairs) {
         const e = await act('mc.breed', { animal });
@@ -88,8 +89,21 @@ async function run(ctx, params) {
         pairs_fed++;
       }
     } finally {
-      if (!ctx.signal.aborted) await cross(-1);
+      if (!ctx.signal.aborted) {
+        try {
+          await cross(-1);
+          exited = true;
+        } catch (err) {
+          // mc.breed can leave food in hand while mc.interact requires an empty hand.
+          if (pairs_fed > 0 && gate_closed === true && err?.rejected && err.message === 'unsupported') {
+            exitError = new Error('exit_requires_empty_hand');
+          } else {
+            throw err;
+          }
+        }
+      }
     }
+    if (exitError) throw exitError;
     return result(ctx.signal.aborted ? 'cancelled' : null);
   } catch (error) {
     return result(ctx.signal.aborted ? 'cancelled' : error.message || 'unsupported');

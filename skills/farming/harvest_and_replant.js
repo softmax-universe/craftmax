@@ -64,7 +64,7 @@ async function run(ctx, params) {
       .map(b => b.pos).sort((a, b) => distance(a) - distance(b))[0];
     if (!chest) return result('no_chest_visible');
     const { x, y, z } = chest;
-    await act('mc.goto', { x, y, z, r: 3 });
+    await act('mc.goto', { x, y, z, r: 2 });
     let remaining = Math.min(surplus, (await stock()) - reserve);
     if (remaining <= 0) return result('stock_changed');
     while (remaining > 0) {

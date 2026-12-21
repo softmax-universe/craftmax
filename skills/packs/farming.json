@@ -315,7 +315,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:21c388e894d4d813b3c2ddfd20537bf6ca47fae82fcc65eb896e5d1224987a59"
+        "digest": "sha256:925d076a5803330c86a05ee0b9bd00e4964b98d57865bcdddd850d10c73c0d80"
       },
       "source_file": "farming/harvest_and_replant.js",
       "required_ops": [
@@ -370,7 +370,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ad0268fe1fa7f6753b80f813efa1b8c01689f85a1c01f366972fc0550f8ec1dc"
+        "digest": "sha256:fc8683139138adfc9602047d30a30cf5455be6233b82a049de9d3002103b4ad6"
       },
       "source_file": "farming/breed_pen.js",
       "required_ops": [
@@ -425,7 +425,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:eae1afe33136af7e6893bd68f28bc2bde3b334ed29d00fab58cbe4742a6e17e6"
+        "digest": "sha256:755536b83e9c6c82ac3edf6bac3a82a37b15b1f09a43365eeb1269d7cec40304"
       },
       "source_file": "farming/shear_sheep.js",
       "required_ops": [

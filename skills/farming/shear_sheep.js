@@ -33,7 +33,7 @@ async function run(ctx, params) {
     if (picked.item !== wool_item || !Number.isInteger(picked.count) || picked.count <= 0)
       return result('matching_wool_not_collected');
     const { x, y, z } = chest;
-    await act('mc.goto', { x, y, z, r: 3 });
+    await act('mc.goto', { x, y, z, r: 2 });
     const moved = await act('mc.store', { x, y, z, item: wool_item, count: picked.count });
     if (moved.item !== wool_item || !Number.isInteger(moved.count) || moved.count <= 0 || moved.count > picked.count)
       return result('invalid_store_receipt');
