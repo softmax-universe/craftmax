@@ -126,10 +126,10 @@ class TaskRunnerBlockApproachTest {
         TaskRunner r = runner(body);
         r.submit(dig("d1"), results::add);
         r.tick();
-        now = 9999;
+        now = BlockApproach.MAX_MILLIS - 1;
         r.tick();
         assertEquals(1, body.moves);
-        now = 10000;
+        now = BlockApproach.MAX_MILLIS;
         r.tick();
         assertEquals(1, body.moves);
         assertExhausted(r, body);
@@ -140,9 +140,9 @@ class TaskRunnerBlockApproachTest {
         TaskRunner r = runner(body);
         r.submit(dig("d1"), results::add);
         r.tick();
-        now = 9000;
+        now = BlockApproach.MAX_MILLIS - 1000;
         interrupt(r, body);
-        now = 11000;
+        now = BlockApproach.MAX_MILLIS + 1000;
         r.tick();
         assertEquals(0, body.moves);
         assertExhausted(r, body);
@@ -153,7 +153,7 @@ class TaskRunnerBlockApproachTest {
         TaskRunner r = runner(body);
         r.submit(dig("d1"), results::add);
         r.tick();
-        for (int i = 0; i < 3; i++) interrupt(r, body);
+        for (int i = 0; i < BlockApproach.MAX_FLIGHTS - 1; i++) interrupt(r, body);
         tick(r, 1);
         assertEquals(1, body.moves);
         interrupt(r, body);
@@ -163,7 +163,28 @@ class TaskRunnerBlockApproachTest {
     @Test void blockApproachBudgetIsBoundedByFlightsAndTime() {
         BlockApproach a = new BlockApproach(new Body(new Port(), true));
         assertFalse(a.exhausted(0));
-        assertTrue(a.exhausted(0) || BlockApproach.MAX_FLIGHTS == 4);
-        assertEquals(10_000, BlockApproach.MAX_MILLIS);
+        assertTrue(a.exhausted(0) || BlockApproach.MAX_FLIGHTS == 8);
+        assertEquals(8, BlockApproach.MAX_FLIGHTS);
+        assertEquals(20_000, BlockApproach.MAX_MILLIS);
+    }
+
+    @Test void longRangeApproachUsesFrontierLegBeforeLocalStances() {
+        Port port = new Port();
+        port.feet = new Vec3(0, 80, 0);
+        Body body = new Body(port, true);
+        TaskRunner r = runner(body);
+        r.submit(dig("far"), results::add);
+        // Target is more than ten blocks away; the first move should be the
+        // frontier leg, not a +/-2 candidate around the target.
+        Action far = new Action("far", "mc.dig", "h_1", 30,
+            Map.of("x", 0, "y", 80, "z", 12));
+        r.cancel("replace");
+        r.submit(far, results::add);
+        tick(r, 8);
+        assertTrue(body.moves > 0);
+        assertTrue(port.feet.z() > 4 && port.feet.z() < 10,
+            "frontier leg should stop several blocks short of the target: " + port.feet);
+        tick(r, 20);
+        assertEquals("dug", results.getLast().code());
     }
 }

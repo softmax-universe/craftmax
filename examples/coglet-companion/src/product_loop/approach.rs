@@ -547,8 +547,12 @@ async fn call_with_approach_budget_inner(
     if !is_creative_sandbox(telemetry) {
         return Ok(first_receipt);
     }
-    if matches!(op, "mc.place" | "mc.dig") && body_auto_approaches_block(telemetry) {
-        // The adapter's BlockApproach already searched stances; a Rust retry would only repeat it.
+    if matches!(
+        op,
+        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
+    ) && body_auto_approaches_block(telemetry)
+    {
+        // The adapter's BlockApproach already searched stances/frontiers; a Rust retry would only repeat it.
         return Ok(first_receipt);
     }
     let mut self_pos = current_self_pos(telemetry);
