@@ -14,18 +14,20 @@
             "radius": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 16
+              "maximum": 12
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:45103d390494bc153f81e6b1fd34f9620c9e4b91337bd9c6218c1001d1bf1e02"
+        "digest": "sha256:df19da7037c4af2062c5ef0543dfaf33fdd39b354ba16f64ed2bf14b5af3d6d8"
       },
       "source_file": "terraforming/smooth_terrain.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
-        "mc.query"
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
       ]
     },
     {
@@ -62,14 +64,15 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:c087e112d605d571d61f36895c0de7c6b84a72dd333534b1f8ebf1fa988bdb82"
+        "digest": "sha256:e90381ea0c05699268fba1cbf7e696b6e2ecac8366a83d66119f14369763f376"
       },
       "source_file": "terraforming/build_terrace.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
-        "mc.goto",
-        "mc.place"
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
       ]
     },
     {
@@ -102,15 +105,15 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:2d272e5a0d75796ebb728a64d90a0699bc0f034a6e1367d7154172aefaba7a8e"
+        "digest": "sha256:ae113607a8bdfa420cf7a4b8014e927488919e7577e714225acabb0000058360"
       },
       "source_file": "terraforming/dig_pond.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
+        "mc.query",
         "mc.clear_area",
-        "mc.goto",
-        "mc.place"
+        "mc.fill_area"
       ]
     },
     {
@@ -139,19 +142,29 @@
                 "clay",
                 "gravel"
               ]
+            },
+            "end_x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "end_z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:e25f64bf7db4a4f18c90e3b8d7a2997829a031dfef272bd3d6bac600d4930af1"
+        "digest": "sha256:b15c03d6e74d67c4e3d8714597ad52d46063ef1bc800f6f27acb18051cc04706"
       },
       "source_file": "terraforming/dig_canal.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
+        "mc.query",
         "mc.clear_area",
-        "mc.goto",
-        "mc.place"
+        "mc.fill_area"
       ]
     },
     {
@@ -165,7 +178,7 @@
           "properties": {
             "width": {
               "type": "integer",
-              "minimum": 2,
+              "minimum": 3,
               "maximum": 16
             },
             "depth": {
@@ -184,15 +197,15 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:d8c40a3c11b09dd1e98e0549d46f7a81fc8d899b4f0554d2373eef6c8db25f98"
+        "digest": "sha256:8bc92ca06f843e7d4303cfb7946d9b66ebc58735bc1832c4f9e0ef317552f45d"
       },
       "source_file": "terraforming/drain_water.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
-        "mc.goto",
-        "mc.place",
-        "mc.clear_area"
+        "mc.query",
+        "mc.clear_area",
+        "mc.fill_area"
       ]
     },
     {
@@ -224,14 +237,14 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:7ebc6126b5d26a2cf922a4f7594d1db468e3282bc47edff41776db3f7c6e641b"
+        "digest": "sha256:bd8ad7f72aa921a573b3f358f39ba2a2a41957f865c1175a97c99844fb0382c3"
       },
       "source_file": "terraforming/fill_crater.js",
       "category": "terraforming",
       "tier": "Core+",
       "required_ops": [
-        "mc.goto",
-        "mc.place"
+        "mc.query",
+        "mc.fill_area"
       ]
     },
     {
@@ -270,14 +283,14 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:168722606bceb26eda276a15a12a160981eebf23d18b32ca91b800002eabf5cf"
+        "digest": "sha256:464ac377b3600478893c6d5d1c55e30d7f9a3cea3c35cb34a00ecdff0abed48b"
       },
       "source_file": "terraforming/raise_island.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
-        "mc.goto",
-        "mc.place"
+        "mc.query",
+        "mc.fill_area"
       ]
     },
     {
@@ -297,12 +310,13 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:4ace80c2e45f9bf6f271e6ef96d313f85598bd44a9174751d30af02becf835e8"
+        "digest": "sha256:ba3d47715e3a720350e8b11ab85dd3ccca8bfda41efe68c47cbecf33f388ee7e"
       },
       "source_file": "terraforming/clear_snow.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
+        "mc.query",
         "mc.clear_area"
       ]
     },
@@ -328,13 +342,13 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0d83e9ced917b68d48728a8e6fd50d69d9b8d40587906c2f448064fbe85201f5"
+        "digest": "sha256:4e59292c35de092581bc449c4f3a8e75146620093e3cb99c62eacdc239572deb"
       },
       "source_file": "terraforming/plant_garden.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
-        "mc.goto",
+        "mc.query",
         "mc.place"
       ]
     },
@@ -365,15 +379,16 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0683f3247603765cc8018d17cb07c06eac77cf2a3d26c33fa842731ef1e4cd4d"
+        "digest": "sha256:19e9112d799f0dd6cf880963c871b3f8aa1528b593142e999a5367aa0cfb730f"
       },
       "source_file": "terraforming/carve_cave_room.js",
       "category": "terraforming",
       "tier": "Core",
       "required_ops": [
+        "mc.query",
+        "mc.place",
         "mc.clear_area",
-        "mc.goto",
-        "mc.place"
+        "mc.fill_area"
       ]
     }
   ]
