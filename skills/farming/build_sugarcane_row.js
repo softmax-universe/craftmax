@@ -1,50 +1,57 @@
 async function run(ctx, params) {
-  const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
-  const int = (v, d, lo, hi) => { const n = Math.trunc(Number(v ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
-  const pick = (v, allowed, d) => (typeof v === 'string' && allowed.includes(v) ? v : d);
-  const st = ctx.state() || {};
-  const pos = st.pos || { x: 0, y: 64, z: 0 };
-  const ox = Number.isInteger(p.x) ? p.x : Math.floor(pos.x);
-  const gy = Number.isInteger(p.y) ? p.y : Math.floor(pos.y);
-  const oz = Number.isInteger(p.z) ? p.z : Math.floor(pos.z);
-  const mode = p.replace_ground === true ? 'replace_natural' : 'replace_air';
-  const done = [];
-  const step = async (name, op, args) => {
-    if (ctx.signal.aborted) return { ok: false, cancelled: true, done: done.length };
-    const r = await ctx.act(op, args);
-    if (failed(r)) return { ok: false, reason: r?.code || 'act_failed', step: name, done: done.length };
-    done.push(name);
-    return null;
+  if (ctx.signal.aborted) return { ok: false, cancelled: true };
+  const p = params ?? {};
+  const state = ctx.state();
+  const pos = state?.pos || {};
+  const ox = p.x ?? Math.floor(pos.x), gy = p.y ?? Math.floor(pos.y), oz = p.z ?? Math.floor(pos.z);
+  const within = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (!within(ox, -29999999, 29999976) ||
+      !within(gy, -64, 318) ||
+      !within(oz, -29999999, 29999976) ||
+      (p.length !== undefined && !within(p.length, 3, 24)) ||
+      (p.axis !== undefined && !['x', 'z'].includes(p.axis)) ||
+      (p.crop !== undefined && !['sugar_cane', 'bamboo'].includes(p.crop))) return { ok: false, reason: 'invalid_params' };
+  const plan = [];
+  const walk = (x, z) => plan.push(['approach', 'mc.goto', { x, y: gy + 1, z, r: 2 }]);
+  // Area work auto-approaches each cell. Never replace occupied terrain.
+  const fill = (step, block, x, y, z, x2 = x, z2 = z) =>
+    plan.push([step, 'mc.fill_area', { x, y, z, x2, y2: y, z2, block: 'minecraft:' + block, mode: 'replace_air' }]);
+  const length = p.length ?? 8, crop = p.crop ?? 'sugar_cane';
+  const lane = crop === 'bamboo' ? 'dirt' : 'sand';
+  const row = (block, start, end, side, y) => {
+    if (p.axis === 'z') fill(block, block, ox + side, y, oz + start, ox + side, oz + end);
+    else fill(block, block, ox + start, y, oz + side, ox + end);
   };
-  const fill = (name, x, y, z, x2, y2, z2, block, extra) =>
-    step(name, 'mc.fill_area', { x, y, z, x2, y2, z2, block, mode, ...(extra || {}) });
-  const put = (name, block, x, y, z, state) =>
-    step(name, 'mc.place', state ? { block, x, y, z, state } : { block, x, y, z });
-  const walk = (name, x, y, z) => step(name, 'mc.goto', { x, y: y + 1, z, r: 3 });
-  const run_ = async list => { for (const f of list) { const bad = await f(); if (bad) return bad; } return null; };
-  const len = int(p.length, 8, 3, 24);
-  const alongX = pick(p.axis, ['x', 'z'], 'x') === 'x';
-  const bamboo = pick(p.crop, ['sugar_cane', 'bamboo'], 'sugar_cane') === 'bamboo';
-  const lane = bamboo ? 'minecraft:dirt' : 'minecraft:sand';
-  const crop = bamboo ? 'minecraft:bamboo' : 'minecraft:sugar_cane';
-  // u runs along the trench, v runs across it (v = 0 is the water line).
-  const at = (u, v) => (alongX ? { x: ox + u, z: oz + v } : { x: ox + v, z: oz + u });
-  const rect = (name, u1, v1, u2, v2, y, block) => {
-    const a = at(u1, v1), b = at(u2, v2);
-    return fill(name, a.x, y, a.z, b.x, y, b.z, block);
-  };
-  const start = at(0, 0);
-  const bad = await run_([
-    () => walk('approach', start.x, gy, start.z),
-    () => rect('water_trench', 0, 0, len - 1, 0, gy, 'minecraft:water'),
-    () => rect('lane_left', 0, -1, len - 1, -1, gy, lane),
-    () => rect('lane_right', 0, 1, len - 1, 1, gy, lane),
-    () => rect('cap_start', -1, 0, -1, 0, gy, lane),
-    () => rect('cap_end', len, 0, len, 0, gy, lane),
-    () => rect('crop_left', 0, -1, len - 1, -1, gy + 1, crop),
-    () => rect('crop_right', 0, 1, len - 1, 1, gy + 1, crop)
-  ]);
-  if (bad) return bad;
-  return { ok: true, length: len, crop: bamboo ? 'bamboo' : 'sugar_cane', crop_cells: len * 2, steps: done.length };
+  walk(ox - 1, oz - 1);
+  for (const side of [-1, 1]) row(lane, 0, length - 1, side, gy);
+  for (const end of [-1, length]) row(lane, end, end, 0, gy);
+  row('water', 0, length - 1, 0, gy);
+  for (const side of [-1, 1]) row(crop, 0, length - 1, side, gy + 1);
+
+  const ops = state?.capabilities?.ops;
+  if (Array.isArray(ops) && plan.some(([, op]) => !ops.includes(op))) return { ok: false, reason: 'unsupported' };
+  for (const [step, op, args] of plan) {
+    if (ctx.signal.aborted) return { ok: false, cancelled: true, step };
+    let r;
+    try { r = await ctx.act(op, args); }
+    catch { return { ok: false, cancelled: ctx.signal.aborted, reason: 'act_unavailable', step }; }
+    if (ctx.signal.aborted) return { ok: false, cancelled: true, step };
+    if (r?.status !== 'done' || r.ok === false) return { ok: false, reason: r?.code || 'act_failed', step };
+    if (op === 'mc.goto') continue;
+    const e = r.evidence;
+    // A done receipt can consist entirely of skips. Only an identical block counts.
+    const pending = new Set();
+    for (let x = args.x; x <= args.x2; x++)
+      for (let z = args.z; z <= args.z2; z++) pending.add([x, args.y, z].join(','));
+    const confirm = pos => pos && pending.delete([pos.x, pos.y, pos.z].join(','));
+    if (!Array.isArray(e?.changed) || !Array.isArray(e.skipped) || e.completed !== e.changed.length ||
+        e.changed.some(c => c?.to !== args.block || !confirm(c.pos)))
+      return { ok: false, reason: 'invalid_fill_receipt', step };
+    for (const cell of e.skipped) {
+      if (cell?.code !== 'already_placed' || !confirm(cell.pos))
+        return { ok: false, reason: cell?.code || 'invalid_skip', step, pos: cell?.pos };
+    }
+    if (pending.size) return { ok: false, reason: 'incomplete_fill', step };
+  }
+  return { ok: true, steps: plan.length, length, crop, crop_cells: length * 2 };
 }

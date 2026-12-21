@@ -13,23 +13,28 @@
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999991
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 317
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999991
             },
             "size": {
               "type": "integer",
               "minimum": 5,
-              "maximum": 9
+              "maximum": 9,
+              "enum": [
+                5,
+                7,
+                9
+              ]
             },
             "cover": {
               "enum": [
@@ -41,12 +46,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0f3e71202bb6a8b4a855ab5df91712c8f29c07a864f4f9f472aab51ef41c4bad"
+        "digest": "sha256:e9e5d1702858cd895c1c9ad8550e18a1155d51258b64a7285c6a7ef21b18b11e"
       },
       "source_file": "farming/build_crop_farm.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -54,25 +58,25 @@
       "recipe": {
         "kind": "script",
         "id": "farming/build_sugarcane_row",
-        "description": "Dig a straight water trench and line both sides with sand (or dirt for bamboo) lanes planted with sugar cane or bamboo.",
+        "description": "Build a capped water channel with two planted sand or dirt lanes in clear space over a solid base.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999976
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 318
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999976
             },
             "length": {
               "type": "integer",
@@ -96,12 +100,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ca9e6062c156794a8067af3cfb6d9748eff777114c97dff3d6008f6db7e2a8a3"
+        "digest": "sha256:15774f075de32692de1868472f89f9dac109868896416a85de89e4aa60f57f97"
       },
       "source_file": "farming/build_sugarcane_row.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -116,18 +119,18 @@
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999981
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 318
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999981
             },
             "rows": {
               "type": "integer",
@@ -159,12 +162,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ea03a30e5593d0af1dc0769965ad4f84948b35b37c976085b381a9137a3af8dc"
+        "digest": "sha256:476064cea16cd54182f7ebcb71585e4a1700eaefc8acb2ad700a9ccdcc3922ad"
       },
       "source_file": "farming/build_tree_orchard.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -179,18 +181,18 @@
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999990
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 318
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999978
             },
             "beds": {
               "type": "integer",
@@ -214,12 +216,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:48632d1443ac22c61fd5b375d07b075c1ec5e7b3e04672dad2e1a5f885ffc099"
+        "digest": "sha256:376ed97ee546be6df1ad4957dc5495ab2319c5d9407b23e4a6e91e7928105c19"
       },
       "source_file": "farming/build_nether_wart_bed.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -234,18 +235,18 @@
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999999,
+              "maximum": 29999991
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 318
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999996,
+              "maximum": 29999996
             },
             "lane_pairs": {
               "type": "integer",
@@ -267,12 +268,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:9dc97f27c6ff3b0d2c393f352c4b95e224b5c3498400dbec49db4b31a7ecbbb3"
+        "digest": "sha256:bee4a3e69c2ed5d15cfed2ea9c124d9740d9b7e39a455c589bbb3c737a51e57c"
       },
       "source_file": "farming/build_melon_pumpkin_farm.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -280,7 +280,7 @@
       "recipe": {
         "kind": "script",
         "id": "farming/harvest_and_replant",
-        "description": "Harvest mature wheat, carrots, potatoes or beetroots with mc.harvest, replant gaps with mc.till_sow, and store surplus in the nearest chest.",
+        "description": "Harvest ripe crops with confirmed native replanting and store newly acquired surplus above the inventory reserve in the nearest visible chest.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -315,19 +315,17 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:68f50fda7054536de48c680508acdadce9153d2dfdac1cdb7b81119ce8356237"
+        "digest": "sha256:77a5ae397ad3fd47751d499d2d0f24b2283f4182e794996abca92cb7cf058dcc"
       },
       "source_file": "farming/harvest_and_replant.js",
       "required_ops": [
         "mc.query",
         "mc.goto",
         "mc.harvest",
-        "mc.till_sow",
         "mc.store"
       ],
       "optional_ops": [
         "mc.harvest",
-        "mc.till_sow",
         "mc.store"
       ]
     },
@@ -356,23 +354,37 @@
             },
             "gate_x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999998
             },
             "gate_y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 319
             },
             "gate_z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999998
             }
+          },
+          "dependentRequired": {
+            "gate_x": [
+              "gate_y",
+              "gate_z"
+            ],
+            "gate_y": [
+              "gate_x",
+              "gate_z"
+            ],
+            "gate_z": [
+              "gate_x",
+              "gate_y"
+            ]
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:0cad77365693da695a0e7c2dfe9eedbfc38c583a41b878cd76be075f64ffa115"
+        "digest": "sha256:ad0268fe1fa7f6753b80f813efa1b8c01689f85a1c01f366972fc0550f8ec1dc"
       },
       "source_file": "farming/breed_pen.js",
       "required_ops": [
@@ -390,7 +402,7 @@
       "recipe": {
         "kind": "script",
         "id": "farming/shear_sheep",
-        "description": "Sweep nearby sheep shearing wool via mc.interact, collect dropped wool with mc.pickup, and store it in the nearest chest.",
+        "description": "Inspect nearby sheep and explicitly report unsupported shearing on v0.1. With collect_dropped enabled, recover and store matching loose wool only.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -402,24 +414,41 @@
             },
             "wool_item": {
               "type": "string",
-              "pattern": "^minecraft:[a-z_]+_wool$",
-              "maxLength": 40
+              "enum": [
+                "minecraft:white_wool",
+                "minecraft:orange_wool",
+                "minecraft:magenta_wool",
+                "minecraft:light_blue_wool",
+                "minecraft:yellow_wool",
+                "minecraft:lime_wool",
+                "minecraft:pink_wool",
+                "minecraft:gray_wool",
+                "minecraft:light_gray_wool",
+                "minecraft:cyan_wool",
+                "minecraft:purple_wool",
+                "minecraft:blue_wool",
+                "minecraft:brown_wool",
+                "minecraft:green_wool",
+                "minecraft:red_wool",
+                "minecraft:black_wool"
+              ]
+            },
+            "collect_dropped": {
+              "type": "boolean"
             }
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:e816561be81bc9fc9943d75ec09ac97f06a8b5ea624ae541d9e301df148f00ff"
+        "digest": "sha256:ba05b0261bec7b5c3913bde5255e13e39a0ec4b52eca43643d322f43e0ae820c"
       },
       "source_file": "farming/shear_sheep.js",
       "required_ops": [
         "mc.query",
         "mc.goto",
-        "mc.interact",
         "mc.pickup",
         "mc.store"
       ],
       "optional_ops": [
-        "mc.interact",
         "mc.pickup",
         "mc.store"
       ]
@@ -428,25 +457,25 @@
       "recipe": {
         "kind": "script",
         "id": "farming/build_bee_garden",
-        "description": "Place beehives or bee nests over campfires inside a fenced meadow filled with flowers, with a gate.",
+        "description": "Build a fenced flower garden with a gate and smoke under each hive on clear grass. Does not harvest honey or disturb existing nests.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "x": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999991
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 318
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
-              "maximum": 30000000
+              "minimum": -29999998,
+              "maximum": 29999991
             },
             "size": {
               "type": "integer",
@@ -479,12 +508,11 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:931c52ae7c3556884b04dd087997b80af4b92fb4dc3cbc245d53426ee30547e3"
+        "digest": "sha256:659e50625534bc5191e26cce7b3d65042a663ca79a406c105a966392950ef06f"
       },
       "source_file": "farming/build_bee_garden.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
         "mc.fill_area"
       ]
     },
@@ -500,16 +528,16 @@
             "x": {
               "type": "integer",
               "minimum": -30000000,
-              "maximum": 30000000
+              "maximum": 29999985
             },
             "y": {
               "type": "integer",
               "minimum": -64,
-              "maximum": 320
+              "maximum": 317
             },
             "z": {
               "type": "integer",
-              "minimum": -30000000,
+              "minimum": -29999999,
               "maximum": 30000000
             },
             "count": {
@@ -525,13 +553,12 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:aaba077a8cee11e84079fa898d98361dddda6d51e55be458e92077caebadb578"
+        "digest": "sha256:bf5ba33bab87e3457624064bbeb3d202a1e71ed3d5336ac319e49343fbd5e5c6"
       },
       "source_file": "farming/build_composter_station.js",
       "required_ops": [
         "mc.goto",
-        "mc.place",
-        "mc.fill_area"
+        "mc.place"
       ]
     }
   ]

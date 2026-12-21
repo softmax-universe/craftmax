@@ -1,69 +1,77 @@
 async function run(ctx, params) {
-  const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
-  const int = (v, d, lo, hi) => { const n = Math.trunc(Number(v ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
-  const crops = {
-    wheat: { item: 'minecraft:wheat', seed: 'minecraft:wheat_seeds' },
-    carrots: { item: 'minecraft:carrot', seed: 'minecraft:carrot' },
-    potatoes: { item: 'minecraft:potato', seed: 'minecraft:potato' },
-    beetroots: { item: 'minecraft:beetroot', seed: 'minecraft:beetroot_seeds' }
-  };
-  const crop = Object.hasOwn(crops, p.crop) ? p.crop : 'wheat';
-  const batch = int(p.batch, 16, 1, 64);
-  const maxBatches = int(p.max_batches, 4, 1, 8);
-  const keep = int(p.keep, 0, 0, 64);
-  const deposit = p.deposit !== false;
-  const pos = (ctx.state() || {}).pos || { x: 0, y: 64, z: 0 };
-  let harvested = 0, replanted = 0, batches = 0, stored = 0, note = null;
-  for (let i = 0; i < maxBatches; i++) {
-    if (ctx.signal.aborted) return { ok: false, cancelled: true, harvested, replanted };
-    const r = await ctx.act('mc.harvest', { crop, count: batch, replant: true });
-    if (failed(r)) {
-      if (harvested === 0) return { ok: false, reason: r?.code || 'harvest_failed', crop };
-      note = r?.code || 'harvest_stopped';
-      break;
-    }
-    const changed = Number(r?.evidence?.changed) || 0;
-    harvested += changed;
-    replanted += Number(r?.evidence?.replanted) || 0;
-    batches++;
-    if (changed < batch) break;
-  }
-  const missing = Math.min(8, Math.max(0, harvested - replanted));
-  if (missing > 0 && !ctx.signal.aborted) {
-    const scan = await ctx.act('mc.query', { what: 'nearest_blocks' });
-    const blocks = Array.isArray(scan?.evidence?.blocks) ? scan.evidence.blocks : [];
-    const soil = blocks
-      .filter(b => (b?.name || b?.block) === 'minecraft:farmland')
-      .map(b => ({ x: b.x ?? b.pos?.x, y: b.y ?? b.pos?.y, z: b.z ?? b.pos?.z }))
-      .filter(b => Number.isInteger(b.x) && Number.isInteger(b.y) && Number.isInteger(b.z));
-    for (const s of soil.slice(0, missing)) {
-      if (ctx.signal.aborted) return { ok: false, cancelled: true, harvested, replanted };
-      const t = await ctx.act('mc.till_sow', { x: s.x, y: s.y, z: s.z, seed: crops[crop].seed });
-      if (failed(t)) { note = t?.code || 'replant_stopped'; break; }
-      replanted++;
-    }
-  }
-  const surplus = harvested - keep;
-  if (deposit && surplus > 0 && !ctx.signal.aborted) {
-    const scan = await ctx.act('mc.query', { what: 'nearest_blocks' });
-    const blocks = Array.isArray(scan?.evidence?.blocks) ? scan.evidence.blocks : [];
-    const chests = blocks
-      .filter(b => /^minecraft:(chest|trapped_chest|barrel)$/.test(b?.name || b?.block || ''))
-      .map(b => ({ x: b.x ?? b.pos?.x, y: b.y ?? b.pos?.y, z: b.z ?? b.pos?.z }))
-      .filter(b => Number.isInteger(b.x) && Number.isInteger(b.y) && Number.isInteger(b.z))
-      .sort((a, b) => Math.abs(a.x - pos.x) + Math.abs(a.y - pos.y) + Math.abs(a.z - pos.z) - (Math.abs(b.x - pos.x) + Math.abs(b.y - pos.y) + Math.abs(b.z - pos.z)));
-    if (chests.length === 0) note = note || 'no_chest_visible';
-    else {
-      const c = chests[0];
-      const mv = await ctx.act('mc.goto', { x: c.x, y: c.y, z: c.z, r: 3 });
-      if (failed(mv)) note = mv?.code || 'approach_chest_failed';
-      else {
-        const s = await ctx.act('mc.store', { x: c.x, y: c.y, z: c.z, item: crops[crop].item, count: surplus });
-        if (failed(s)) note = s?.code || 'store_failed';
-        else stored = Number(s?.evidence?.count) || surplus;
+  const { crop = 'wheat', batch = 16, max_batches = 4, keep = 0, deposit = true } = params ?? {};
+  const items = { wheat: 'wheat', carrots: 'carrot', potatoes: 'potato', beetroots: 'beetroot' };
+  const valid = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  if (typeof crop !== 'string' || !Object.hasOwn(items, crop) || !valid(batch, 1, 64) || !valid(max_batches, 1, 8) ||
+      !valid(keep, 0, 64) || typeof deposit !== 'boolean') return { ok: false, reason: 'invalid_params' };
+  if (ctx.signal.aborted) return { ok: false, cancelled: true };
+  const ops = ctx.state()?.capabilities?.ops;
+  if (Array.isArray(ops) && (!ops.includes('mc.harvest') || (deposit && !ops.includes('mc.store'))))
+    return { ok: false, reason: 'unsupported' };
+  const item = 'minecraft:' + items[crop];
+  let batches = 0, harvested = 0, replanted = 0, stored = 0;
+  const result = reason => ({ ok: !reason, reason, crop, batches, harvested, replanted, stored,
+    cancelled: ctx.signal.aborted });
+  const act = async (op, args) => {
+    if (ctx.signal.aborted) throw new Error('cancelled');
+    const r = await ctx.act(op, args);
+    if (ctx.signal.aborted) throw new Error('cancelled');
+    if (r?.status !== 'done' || r.ok === false) {
+      // An interrupted harvest may have committed part of the batch.
+      const e = r?.evidence;
+      if (op === 'mc.harvest' && valid(e?.changed, 1, batch) && valid(e.replanted, 0, e.changed)) {
+        harvested += e.changed;
+        replanted += e.replanted;
+        throw new Error('harvest_interrupted');
       }
+      throw new Error(r?.code || 'act_failed');
     }
+    return r.evidence ?? {};
+  };
+  const stock = async () => {
+    const { inventory } = await act('mc.query', { what: 'inventory' });
+    if (!Array.isArray(inventory) || inventory.some(s => !s?.item || !Number.isInteger(s.count) || s.count <= 0))
+      throw new Error('invalid_inventory');
+    return inventory.reduce((n, s) => n + (s.item === item ? s.count : 0), 0);
+  };
+  try {
+    const before = deposit ? await stock() : 0;
+    for (let i = 0; i < max_batches; i++) {
+      // The wire reports counts, not harvested positions. Never sow arbitrary nearby soil.
+      let e;
+      try { e = await act('mc.harvest', { crop, count: batch, replant: true }); }
+      catch (error) {
+        if (error.message === 'none_found' && harvested) break;
+        throw error;
+      }
+      if (!valid(e.changed, 1, batch) || !valid(e.replanted, 0, e.changed)) return result('invalid_harvest_receipt');
+      harvested += e.changed;
+      replanted += e.replanted;
+      batches++;
+      if (e.changed !== e.replanted) return result('replant_incomplete');
+      if (e.changed < batch) break;
+    }
+    if (!deposit) return result(null);
+    // Keep prior stock and the requested reserve. Drops vary and planting can consume produce.
+    const reserve = Math.max(before, keep);
+    const surplus = (await stock()) - reserve;
+    if (surplus <= 0) return result(null);
+    const { blocks } = await act('mc.query', { what: 'nearest_blocks' });
+    const pos = ctx.state()?.pos;
+    if (!pos) return result('missing_position');
+    const distance = p => Math.hypot(p.x - pos.x, p.y - pos.y, p.z - pos.z);
+    const chest = (blocks ?? []).filter(b => b?.pos && ['minecraft:chest', 'minecraft:barrel', 'minecraft:trapped_chest'].includes(b.block))
+      .map(b => b.pos).sort((a, b) => distance(a) - distance(b))[0];
+    if (!chest) return result('no_chest_visible');
+    const { x, y, z } = chest;
+    await act('mc.goto', { x, y, z, r: 3 });
+    const count = Math.min(surplus, (await stock()) - reserve);
+    if (count <= 0) return result('stock_changed');
+    const moved = await act('mc.store', { x, y, z, item, count });
+    if (moved.item !== item || !valid(moved.count, 1, count)) return result('invalid_store_receipt');
+    stored = moved.count;
+    return result(stored === surplus ? null : 'partial_store');
+  } catch (error) {
+    return result(ctx.signal.aborted ? 'cancelled' : error.message || 'unsupported');
   }
-  return { ok: true, crop, batches, harvested, replanted, stored, note };
 }

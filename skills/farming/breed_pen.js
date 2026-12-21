@@ -1,58 +1,97 @@
 async function run(ctx, params) {
-  const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
-  const int = (v, d, lo, hi) => { const n = Math.trunc(Number(v ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
-  const animal = ['cow', 'sheep', 'pig', 'chicken'].includes(p.animal) ? p.animal : 'cow';
-  const pairs = int(p.pairs, 1, 1, 4);
-  const start = (ctx.state() || {}).pos || { x: 0, y: 64, z: 0 };
-  const sx = Math.floor(start.x), sy = Math.floor(start.y), sz = Math.floor(start.z);
-  const ent = v => ({ x: Math.floor(v.x), y: Math.floor(v.y), z: Math.floor(v.z) });
-  let gate = Number.isInteger(p.gate_x) && Number.isInteger(p.gate_y) && Number.isInteger(p.gate_z)
-    ? { x: p.gate_x, y: p.gate_y, z: p.gate_z } : null;
-  if (!gate) {
-    const scan = await ctx.act('mc.query', { what: 'nearest_blocks' });
-    if (failed(scan)) return { ok: false, reason: 'scan_failed', receipt: scan };
-    const blocks = Array.isArray(scan?.evidence?.blocks) ? scan.evidence.blocks : [];
-    const gates = blocks
-      .filter(b => /fence_gate$/.test(b?.name || b?.block || ''))
-      .map(b => ({ x: b.x ?? b.pos?.x, y: b.y ?? b.pos?.y, z: b.z ?? b.pos?.z }))
-      .filter(b => Number.isInteger(b.x) && Number.isInteger(b.y) && Number.isInteger(b.z))
-      .sort((a, b) => Math.abs(a.x - sx) + Math.abs(a.z - sz) - (Math.abs(b.x - sx) + Math.abs(b.z - sz)));
-    gate = gates[0] || null;
-  }
-  if (!gate) return { ok: false, reason: 'no_gate_found' };
-  const eq = await ctx.act('mc.query', { what: 'entities' });
-  if (failed(eq)) return { ok: false, reason: 'entities_query_failed', receipt: eq };
-  const list = Array.isArray(eq?.evidence?.entities) ? eq.evidence.entities : [];
-  const inPen = list.filter(e => e?.pos && String(e.type || e.name || '').toLowerCase().includes(animal));
-  const fed = [];
-  const setGate = open => ctx.act('mc.interact', { x: gate.x, y: gate.y, z: gate.z, open });
-  const leave = async why => {
-    // Best-effort cleanup so the pen is never left open.
-    await ctx.act('mc.goto', { x: gate.x, y: gate.y, z: gate.z, r: 2 });
-    await setGate(false);
-    return { ok: false, reason: why, fed: fed.length, gate };
+  const { animal = 'cow', pairs = 1, gate_x: x, gate_y: y, gate_z: z } = params ?? {};
+  let gate, animals_seen = 0, pairs_fed = 0, gate_closed = null;
+  const result = reason => ({ ok: !reason, reason, animal, pairs_fed, animals_seen, gate,
+    gate_closed, cancelled: ctx.signal.aborted });
+  if (ctx.signal.aborted) return result('cancelled');
+  const valid = g => g && [g.x, g.y, g.z].every(Number.isInteger) &&
+    Math.abs(g.x) <= 29999998 && Math.abs(g.z) <= 29999998 && g.y >= -64 && g.y <= 319;
+  if (![x, y, z].every(v => v === undefined)) gate = { x, y, z };
+  if ((gate && !valid(gate)) || !['cow', 'sheep', 'pig', 'chicken'].includes(animal) ||
+      !Number.isInteger(pairs) || pairs < 1 || pairs > 4) return result('invalid_params');
+  const state = ctx.state();
+  const ops = state?.capabilities?.ops;
+  if (Array.isArray(ops) && !['mc.interact', 'mc.breed'].every(op => ops.includes(op)))
+    return result('unsupported');
+  const start = state?.pos;
+  if (!start || ![start.x, start.y, start.z].every(Number.isFinite)) return result('missing_position');
+  const act = async (op, args) => {
+    if (ctx.signal.aborted) throw new Error('cancelled');
+    const r = await ctx.act(op, args);
+    if (ctx.signal.aborted) throw new Error('cancelled');
+    if (r?.status !== 'done' || r.ok === false) {
+      const error = new Error(r?.code || 'act_failed');
+      error.rejected = r?.status === 'rejected';
+      throw error;
+    }
+    return r.evidence ?? {};
   };
-  let r = await ctx.act('mc.goto', { x: gate.x, y: gate.y, z: gate.z, r: 2 });
-  if (failed(r)) return { ok: false, reason: r?.code || 'approach_gate_failed' };
-  r = await setGate(true);
-  if (failed(r)) return { ok: false, reason: r?.code || 'open_gate_failed' };
-  const inside = inPen.length ? ent(inPen[0].pos) : { x: gate.x, y: gate.y, z: gate.z };
-  r = await ctx.act('mc.goto', { x: inside.x, y: inside.y, z: inside.z, r: 2 });
-  if (failed(r)) return leave(r?.code || 'enter_pen_failed');
-  r = await setGate(false);
-  if (failed(r)) return leave(r?.code || 'close_gate_failed');
-  for (let i = 0; i < pairs; i++) {
-    if (ctx.signal.aborted) return { ok: false, cancelled: true, fed: fed.length };
-    r = await ctx.act('mc.breed', { animal });
-    if (failed(r)) break;
-    fed.push(animal);
+  const setGate = async open => {
+    const e = await act('mc.interact', { ...gate, open });
+    if (e.open !== open || e.pos?.x !== gate.x || e.pos.y !== gate.y || e.pos.z !== gate.z)
+      throw new Error('gate_unconfirmed');
+    gate_closed = !open;
+  };
+  try {
+    if (!gate) {
+      const { blocks } = await act('mc.query', { what: 'nearest_blocks' });
+      const distance = g => Math.hypot(g.x - start.x, g.y - start.y, g.z - start.z);
+      gate = (blocks ?? []).filter(b => /^minecraft:[a-z_]+_fence_gate$/.test(b?.block) && valid(b.pos))
+        .map(b => b.pos).sort((a, b) => distance(a) - distance(b))[0];
+      if (!gate) return result('no_gate_found');
+    }
+    // Start outside. Cross only to the near side of the animals, within gate reach.
+    const axis = Math.abs(start.x - gate.x) > Math.abs(start.z - gate.z) ? 'x' : 'z';
+    const sign = Math.sign(gate[axis] - start[axis]);
+    if (!sign) return result('ambiguous_gate_side');
+    const side = pos => (pos[axis] - gate[axis]) * sign;
+    const { entities } = await act('mc.query', { what: 'entities' });
+    animals_seen = (entities ?? []).filter(e => e?.kind === 'minecraft:' + animal && !e.name &&
+      e.pos && side(e.pos) > 0 && Math.abs(e.pos.y - gate.y) <= 1 &&
+      Math.hypot(e.pos.x - gate.x, e.pos.z - gate.z) <= 5).length;
+    if (animals_seen < pairs * 2) return result('insufficient_animals');
+    const move = async direction => {
+      const target = { ...gate, [axis]: gate[axis] + direction * sign * 2 };
+      const { pos } = await act('mc.goto', { ...target, r: 1 });
+      if (!pos || !(side(pos) * direction > 0) ||
+          Math.hypot(pos.x - gate.x, pos.y - gate.y, pos.z - gate.z) > 3)
+        throw new Error('crossing_unconfirmed');
+    };
+    const cross = async direction => {
+      let needsClose = true;
+      try {
+        try { await setGate(true); }
+        catch (error) {
+          // A rejected open made no change. An interrupted open can be ambiguous.
+          needsClose = !error.rejected;
+          if (needsClose) gate_closed = null;
+          throw error;
+        }
+        await move(direction);
+      } finally {
+        // Close locally even after a refused movement. A cancelled runtime forbids further acts.
+        if (needsClose && !ctx.signal.aborted) {
+          try { await setGate(false); }
+          catch (error) {
+            if (ctx.signal.aborted || error.rejected) throw error;
+            await setGate(false);
+          }
+        }
+      }
+    };
+    await move(-1);
+    await cross(1);
+    try {
+      while (pairs_fed < pairs) {
+        const e = await act('mc.breed', { animal });
+        if (e.animal !== animal || e.fed !== 2) throw new Error('feeding_unconfirmed');
+        pairs_fed++;
+      }
+    } finally {
+      if (!ctx.signal.aborted) await cross(-1);
+    }
+    return result(ctx.signal.aborted ? 'cancelled' : null);
+  } catch (error) {
+    return result(ctx.signal.aborted ? 'cancelled' : error.message || 'unsupported');
   }
-  const reason = fed.length < pairs ? 'breed_stopped' : null;
-  r = await ctx.act('mc.goto', { x: gate.x, y: gate.y, z: gate.z, r: 2 });
-  if (!failed(r)) r = await setGate(true);
-  if (!failed(r)) r = await ctx.act('mc.goto', { x: sx, y: sy, z: sz, r: 2 });
-  if (!failed(r)) r = await setGate(false);
-  if (failed(r)) return { ok: false, reason: r?.code || 'exit_pen_failed', pairs_fed: fed.length, gate };
-  return { ok: fed.length > 0, animal, pairs_fed: fed.length, animals_seen: inPen.length, reason, gate };
 }

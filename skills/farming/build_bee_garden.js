@@ -1,52 +1,71 @@
 async function run(ctx, params) {
-  const p = params && typeof params === 'object' ? params : {};
-  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
-  const int = (v, d, lo, hi) => { const n = Math.trunc(Number(v ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
-  const pick = (v, allowed, d) => (typeof v === 'string' && allowed.includes(v) ? v : d);
-  const st = ctx.state() || {};
-  const pos = st.pos || { x: 0, y: 64, z: 0 };
-  const ox = Number.isInteger(p.x) ? p.x : Math.floor(pos.x);
-  const gy = Number.isInteger(p.y) ? p.y : Math.floor(pos.y);
-  const oz = Number.isInteger(p.z) ? p.z : Math.floor(pos.z);
-  const mode = p.replace_ground === true ? 'replace_natural' : 'replace_air';
-  const done = [];
-  const step = async (name, op, args) => {
-    if (ctx.signal.aborted) return { ok: false, cancelled: true, done: done.length };
-    const r = await ctx.act(op, args);
-    if (failed(r)) return { ok: false, reason: r?.code || 'act_failed', step: name, done: done.length };
-    done.push(name);
-    return null;
-  };
-  const fill = (name, x, y, z, x2, y2, z2, block, extra) =>
-    step(name, 'mc.fill_area', { x, y, z, x2, y2, z2, block, mode, ...(extra || {}) });
-  const put = (name, block, x, y, z, state) =>
-    step(name, 'mc.place', state ? { block, x, y, z, state } : { block, x, y, z });
-  const walk = (name, x, y, z) => step(name, 'mc.goto', { x, y: y + 1, z, r: 3 });
-  const run_ = async list => { for (const f of list) { const bad = await f(); if (bad) return bad; } return null; };
-  const size = int(p.size, 7, 5, 9);
-  const hives = int(p.hives, 2, 1, 4);
-  const hive = pick(p.hive_block, ['beehive', 'bee_nest'], 'beehive');
-  const flower = pick(p.flower, ['dandelion', 'poppy', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'allium'], 'dandelion');
-  const x1 = ox, z1 = oz, x2 = ox + size - 1, z2 = oz + size - 1;
-  const cz = oz + (size >> 1), gx = ox + (size >> 1);
-  const fence = 'minecraft:oak_fence';
-  const list = [
-    () => walk('approach', x1 - 2, gy, z1 - 2),
-    () => fill('fence_north', x1 - 1, gy, z1 - 1, x2 + 1, gy, z1 - 1, fence),
-    () => fill('fence_west', x1 - 1, gy, z1, x1 - 1, gy, z2, fence),
-    () => fill('fence_east', x2 + 1, gy, z1, x2 + 1, gy, z2, fence),
-    () => fill('fence_south_west', x1 - 1, gy, z2 + 1, gx - 1, gy, z2 + 1, fence),
-    () => fill('fence_south_east', gx + 1, gy, z2 + 1, x2 + 1, gy, z2 + 1, fence),
-    () => put('gate', 'minecraft:oak_fence_gate', gx, gy, z2 + 1)
-  ];
-  const gap = Math.max(1, Math.floor((size - 1) / (hives + 1)));
-  for (let i = 0; i < hives; i++) {
-    const hx = Math.min(x2 - 1, x1 + gap * (i + 1));
-    list.push(() => put(`campfire_${i}`, 'minecraft:campfire', hx, gy, cz));
-    list.push(() => put(`${hive}_${i}`, `minecraft:${hive}`, hx, gy + 1, cz));
+  if (ctx.signal.aborted) return { ok: false, cancelled: true };
+  const p = params ?? {};
+  const state = ctx.state();
+  const pos = state?.pos || {};
+  const ox = p.x ?? Math.floor(pos.x), gy = p.y ?? Math.floor(pos.y), oz = p.z ?? Math.floor(pos.z);
+  const within = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (!within(ox, -29999998, 29999991) ||
+      !within(gy, -64, 318) ||
+      !within(oz, -29999998, 29999991) ||
+      (p.size !== undefined && !within(p.size, 5, 9)) ||
+      (p.hives !== undefined && !within(p.hives, 1, 4)) ||
+      (p.hive_block !== undefined && !['beehive', 'bee_nest'].includes(p.hive_block)) ||
+      (p.flower !== undefined && !['dandelion', 'poppy', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'allium'].includes(p.flower))) return { ok: false, reason: 'invalid_params' };
+  const plan = [];
+  const walk = (x, z) => plan.push(['approach', 'mc.goto', { x, y: gy + 1, z, r: 2 }]);
+  // Area work auto-approaches each cell. Never replace occupied terrain.
+  const fill = (step, block, x, y, z, x2 = x, z2 = z) =>
+    plan.push([step, 'mc.fill_area', { x, y, z, x2, y2: y, z2, block: 'minecraft:' + block, mode: 'replace_air' }]);
+  const size = p.size ?? 7, hives = p.hives ?? 2;
+  const hive = p.hive_block ?? 'beehive', flower = p.flower ?? 'dandelion';
+  const east = ox + size, south = oz + size, gx = ox + Math.floor(size / 2);
+  walk(ox - 2, oz - 2);
+  fill('north', 'oak_fence', ox - 1, gy, oz - 1, east);
+  for (const x of [ox - 1, east]) fill('side', 'oak_fence', x, gy, oz, x, south - 1);
+  fill('south_west', 'oak_fence', ox - 1, gy, south, gx - 1);
+  fill('south_east', 'oak_fence', gx + 1, gy, south, east);
+  fill('gate', 'oak_fence_gate', gx, gy, south);
+  // Four distinct interior corners even in a 5x5 garden. Cover every fire
+  // immediately with its hive and exclude smoke columns from flower runs.
+  const sites = [[ox + 1, oz + 1], [east - 2, oz + 1], [ox + 1, south - 2], [east - 2, south - 2]].slice(0, hives);
+  for (const [x, z] of sites) {
+    fill('smoke', 'campfire', x, gy, z);
+    fill('hive', hive, x, gy + 1, z);
   }
-  list.push(() => fill('flower_bed', x1, gy, z1, x2, gy, z2, `minecraft:${flower}`));
-  const bad = await run_(list);
-  if (bad) return bad;
-  return { ok: true, size, hives, hive, flower, gate: { x: gx, y: gy, z: z2 + 1 }, steps: done.length };
+  for (let z = oz; z < south; z++) {
+    let start = ox;
+    for (let x = ox; x <= east; x++) {
+      if (x !== east && !sites.some(([hx, hz]) => hx === x && hz === z)) continue;
+      if (start < x) fill('flowers', flower, start, gy, z, x - 1);
+      start = x + 1;
+    }
+  }
+
+  const ops = state?.capabilities?.ops;
+  if (Array.isArray(ops) && plan.some(([, op]) => !ops.includes(op))) return { ok: false, reason: 'unsupported' };
+  for (const [step, op, args] of plan) {
+    if (ctx.signal.aborted) return { ok: false, cancelled: true, step };
+    let r;
+    try { r = await ctx.act(op, args); }
+    catch { return { ok: false, cancelled: ctx.signal.aborted, reason: 'act_unavailable', step }; }
+    if (ctx.signal.aborted) return { ok: false, cancelled: true, step };
+    if (r?.status !== 'done' || r.ok === false) return { ok: false, reason: r?.code || 'act_failed', step };
+    if (op === 'mc.goto') continue;
+    const e = r.evidence;
+    // A done receipt can consist entirely of skips. Only an identical block counts.
+    const pending = new Set();
+    for (let x = args.x; x <= args.x2; x++)
+      for (let z = args.z; z <= args.z2; z++) pending.add([x, args.y, z].join(','));
+    const confirm = pos => pos && pending.delete([pos.x, pos.y, pos.z].join(','));
+    if (!Array.isArray(e?.changed) || !Array.isArray(e.skipped) || e.completed !== e.changed.length ||
+        e.changed.some(c => c?.to !== args.block || !confirm(c.pos)))
+      return { ok: false, reason: 'invalid_fill_receipt', step };
+    for (const cell of e.skipped) {
+      if (cell?.code !== 'already_placed' || !confirm(cell.pos))
+        return { ok: false, reason: cell?.code || 'invalid_skip', step, pos: cell?.pos };
+    }
+    if (pending.size) return { ok: false, reason: 'incomplete_fill', step };
+  }
+  return { ok: true, steps: plan.length, size, hives, hive, flower, gate: { x: gx, y: gy, z: south } };
 }
