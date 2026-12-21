@@ -114,9 +114,22 @@ impl Guard {
     pub(super) fn predict(&self, op: &str, args: &str) -> Result<Option<Prediction>, HostError> {
         let mut probe = self.clone();
         probe.bootstrap()?;
-        let expected = probe.policy.current().and_then(|p| p.policy.expected.get(op)).cloned()
+        let expected = probe.policy.current().and_then(|p| {
+            let parsed: Value = serde_json::from_str(args).ok()?;
+            // Actor programs share one wire operation, but their receipts and
+            // failure modes are independent. Keep the default policy lookup
+            // compatible while giving every program its own rule identity.
+            let scoped = parsed["program"].as_str().map(|program| format!("{op}:{program}"));
+            scoped.as_deref().and_then(|rule| p.policy.expected.get(rule))
+                .or_else(|| p.policy.expected.get(op))
+                .cloned()
+        })
             .unwrap_or(ExpectedResult::Equals { pointer:"/result/status".into(), value:json!("done") });
-        let prediction = Prediction { kind:op.into(), rule:op.into(), args:serde_json::from_str(args).map_err(|_| bad())?, expected };
+        let parsed_args: Value = serde_json::from_str(args).map_err(|_| bad())?;
+        let rule = parsed_args["program"].as_str()
+            .map(|program| format!("{op}:{program}"))
+            .unwrap_or_else(|| op.to_string());
+        let prediction = Prediction { kind:op.into(), rule, args:parsed_args.as_object().cloned().ok_or_else(bad)?, expected };
         // Read-only SDK admission. The actual flight pins the prediction until
         // its matching receipt, including parcel predictions in a composite.
         probe.surface.last_action = None;

@@ -90,6 +90,11 @@ struct Job {
     before_receipt: Value,
     #[serde(default)]
     guard_blocked: bool,
+    /// Prevent an opaque fast-policy refusal from re-requesting Slow forever.
+    #[serde(default)]
+    guard_blocked_rounds: u8,
+    #[serde(default)]
+    guard_blocked_op: Option<String>,
     #[serde(default)]
     steer_pending: bool,
     #[serde(default)]
@@ -595,6 +600,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 goal_uid,
                 before_receipt: Value::Null,
                 guard_blocked: false,
+                guard_blocked_rounds: 0,
+                guard_blocked_op: None,
                 steer_pending: false, cancel_requested: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
@@ -798,11 +805,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             concurrent::pre_dispatch(ctx, &mut s.recent_turns, &mut job)?;
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
+                job.guard_blocked_rounds = 0;
+                job.guard_blocked_op = None;
                 concurrent::lookahead(ctx, s, &mut job)?;
                 s.active = Some(job);
             } else if job.guard_blocked {
-                request(ctx, &mut job, s)?;
-                s.active = Some(job);
+                let op = job.validation_errors.last()
+                    .and_then(|error| error["op"].as_str()).map(str::to_owned);
+                if job.guard_blocked_op == op { job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1); }
+                else { job.guard_blocked_op = op; job.guard_blocked_rounds = 1; }
+                if job.guard_blocked_rounds >= 3 {
+                    job.validation_errors.push(json!({"source":"fast_policy","code":"SetAsideBounded",
+                        "reason":"Fast policy declined this operation three times; stopping Slow Planner retries. Provide new evidence or choose a different program."}));
+                    report(ctx, &job, "needs_help")?;
+                    s.settled = Some(job);
+                } else {
+                    request(ctx, &mut job, s)?;
+                    s.active = Some(job);
+                }
             } else if construction_nudge {
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).

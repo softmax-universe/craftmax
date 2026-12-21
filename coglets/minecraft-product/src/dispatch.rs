@@ -65,7 +65,8 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
         let Some(prediction) = guard.predict(&next.op, &next.args_json)? else {
             job.guard_blocked = true;
             job.queue.clear();
-            job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+            job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
+                "reason":format!("Fast policy temporarily withheld {} after an unexpected receipt; choose a different program, provide the missing evidence, or report an obstruction.", next.op)}));
             return Ok(false);
         };
         let mut predictions = vec![prediction];
@@ -82,7 +83,8 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                     let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
                         job.guard_blocked = true;
                         job.queue.clear();
-                        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op}));
+                        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
+                "reason":format!("Fast policy temporarily withheld {} after an unexpected receipt; choose a different program, provide the missing evidence, or report an obstruction.", next.op)}));
                         return Ok(false);
                     };
                     predictions.push(prediction);

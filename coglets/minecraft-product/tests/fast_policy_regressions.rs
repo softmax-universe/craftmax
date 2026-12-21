@@ -35,6 +35,31 @@ fn actor_done_without_expected_evidence_returns_to_slow() {
     let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     assert!(!state["active"].is_null());
 }
+
+#[test]
+fn actor_program_surprise_is_scoped_to_program_and_fresh_turns_keep_working() {
+    let mut h=MemoryHost::default();
+    install(&mut h,json!({"version":1,"policy":{"expected":{}},"slow_required":[],"set_aside":[],
+        "not_expected":[{"predicate":"Equals","pointer":"/result/status","value":"cancelled"}]}));
+
+    h.event(USER,"user.request",json!({"intent":"Follow me","advertised_ops":["mc.follow"]}),CORR).unwrap();
+    let req=h.models[0].id.clone();
+    h.plan(&req,json!({"skill":"follow_owner","args_json":"{\"dist\":2}"}));
+    let first=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
+    h.event(BODY,"body.receipt",json!({"action_id":first,"outcome_json":json!({"source":"actor","result":{"status":"cancelled"}}).to_string()}),CORR).unwrap();
+    assert!(h.models.len() >= 2, "a cancelled receipt must escalate, not disappear");
+
+    // A new user turn must not inherit a global actor.assign_program SetAside.
+    h.event(USER,"user.request",json!({"intent":"Follow me here","advertised_ops":["mc.follow"]}),CORR).unwrap();
+    let req=h.models.last().unwrap().id.clone();
+    h.plan(&req,json!({"skill":"follow_owner","args_json":"{\"dist\":3}"}));
+    assert_eq!(h.actions.iter().filter(|a|a.capability=="actor.assign_program").count(),2,
+        "fresh follow_owner must be admitted after an unrelated cancelled program");
+
+    // The fresh turn was admitted and did not enter a repeated SetAside loop.
+    // Its second planner response is bounded by the normal request lifecycle.
+    assert!(h.models.len() <= 3, "fresh turn must not spin Slow Planner indefinitely");
+}
 #[test]
 fn factory_success_must_verify_before_settlement_and_cannot_repeat() {
     let mut h=MemoryHost::default();
