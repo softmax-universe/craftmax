@@ -413,7 +413,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:9f8915d7623c5b06047fb4e9a539b96c72f3c07b17c1a3c4ea109d207def15cf"
+        "digest": "sha256:048a945d6a9c0410896281f254c4dce5f7fabb919e2f6615dbcbf04e360abeea"
       },
       "source_file": "mining/mark_ore_veins.js",
       "category": "mining",

@@ -28,14 +28,6 @@ async function run(ctx, params) {
     const r = await act('mc.query', { what: 'nearest_blocks' });
     return good(r) && Array.isArray(r.evidence?.blocks) ? r.evidence.blocks : null;
   };
-  const safeDig = async (b, expected) => {
-    const feet = ctx.state()?.pos;
-    if (!feet || (Math.floor(feet.x) === b.x && Math.floor(feet.z) === b.z)) return false;
-    const now = await cell(b.x,b.y,b.z);
-    if (now !== expected) return false;
-    const r = await act('mc.dig', { ...b, expectedBlock: expected });
-    return good(r);
-  };
   const limit = p.max_markers ?? 8, steps = p.scout_steps ?? 0;
   const marker = p.marker ?? 'minecraft:torch';
   if (!Number.isInteger(limit) || limit < 1 || limit > 16 || !Number.isInteger(steps) || steps < 0 || steps > 8 || !['minecraft:torch','minecraft:red_wool'].includes(marker)) return stop('invalid_params');
