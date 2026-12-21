@@ -9,7 +9,9 @@ pub(super) const WORLD: &str =
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-const NAMES: [&str; 7] = ["fast", "slow", "face", "memory", "skills", "coworld", "product"];
+const NAMES: [&str; 7] = [
+    "fast", "slow", "face", "memory", "skills", "coworld", "product",
+];
 pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
         "product" => (

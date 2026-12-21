@@ -23,6 +23,7 @@ mod ingress;
 mod obs_sync;
 mod pcm;
 pub(crate) mod settings;
+mod skills;
 mod stream;
 
 #[path = "restore_control.rs"]
@@ -77,9 +78,15 @@ enum Command {
         turn: String,
     },
     #[serde(skip)]
-    SkillInstall { skill: crate::skills::Skill, code: String },
+    SkillInstall {
+        skill: crate::skills::Skill,
+        code: String,
+    },
     #[serde(skip)]
-    FactoryStep { request: Value, reply: bool },
+    FactoryStep {
+        request: Value,
+        reply: bool,
+    },
     #[serde(skip)]
     Health,
     CreativeRestore {
@@ -126,68 +133,10 @@ pub(crate) struct Api {
     face: face::Face,
 }
 impl Api {
-    pub(crate) async fn factory_step(&self, request: Value, reply: bool) -> Result<Value> {
-        self.submit(Command::FactoryStep { request, reply }).await
-    }
-    pub(crate) async fn install_skill(&self, skill: crate::skills::Skill, code: String) -> Result<Value> {
-        self.submit(Command::SkillInstall { skill, code }).await
-    }
-
-    pub(crate) async fn product_event(
-        &self,
-        source: &str,
-        kind: &str,
-        correlation: Value,
-        payload: Value,
-    ) -> Result<Value> {
-        let (reply, rx) = oneshot::channel();
-        let work = Work {
-            command: Command::ProductEvent {
-                source: source.into(),
-                kind: kind.into(),
-                correlation,
-                payload,
-            },
-            reply,
-        };
-        if kind == "world.observation" {
-            self.tx.send_latest_obs(work)?;
-        } else {
-            self.tx.send_outcome(work)?;
-        }
-        rx.await
-            .map_err(|_| "daemon owner exited; effects uncertain")?
-    }
-
-    pub(crate) async fn try_product_event(
-        &self,
-        source: &str,
-        kind: &str,
-        correlation: Value,
-        payload: Value,
-    ) -> Result<Value> {
-        let (reply, rx) = oneshot::channel();
-        let work = Work {
-            command: Command::ProductEvent {
-                source: source.into(),
-                kind: kind.into(),
-                correlation,
-                payload,
-            },
-            reply,
-        };
-        if kind == "world.observation" {
-            self.tx.send_latest_obs(work)?;
-        } else {
-            self.tx.send_outcome(work)?;
-        }
-        rx.await
-            .map_err(|_| "daemon owner exited; effects uncertain")?
-    }
-
     pub(super) async fn submit(&self, command: Command) -> Result<Value> {
         if matches!(&command, Command::Pause { .. } | Command::Stop { .. }) {
-            self.skill_cancel.send_modify(|generation| *generation = generation.wrapping_add(1));
+            self.skill_cancel
+                .send_modify(|generation| *generation = generation.wrapping_add(1));
         }
         let (reply, rx) = oneshot::channel();
         let is_control = matches!(
@@ -494,7 +443,11 @@ impl Owner {
         match command {
             Command::FactoryStep { request, reply } => {
                 // Recoverable Factory errors must not consume Companion.
-                self.embedding.companion.as_mut().ok_or("not booted")?.capability(request, reply)
+                self.embedding
+                    .companion
+                    .as_mut()
+                    .ok_or("not booted")?
+                    .capability(request, reply)
             }
             Command::SkillInstall { skill, code } => {
                 // Owner serialization covers revision preflight, blobs, guest commit,
@@ -502,15 +455,24 @@ impl Owner {
                 let root = self.embedding.root.join("guests");
                 let owner = self.embedding.companion.as_mut().ok_or("not booted")?;
                 let index = owner.guest_host.skills_index(&root)?;
-                let payload = crate::skill_memory::preflight(&index, crate::skill_memory::record(&skill)?)?;
-                self.skills.lock().map_err(|_| "skills poisoned")?.admit_blobs(&skill, code.as_bytes())?;
+                let payload =
+                    crate::skill_memory::preflight(&index, crate::skill_memory::record(&skill)?)?;
+                self.skills
+                    .lock()
+                    .map_err(|_| "skills poisoned")?
+                    .admit_blobs(&skill, code.as_bytes())?;
                 let seq = self.seq.checked_add(1).ok_or("sequence overflow")?;
                 self.seq = seq;
                 owner.guest_host.event(&root, "skills", json!({"source":crate::guests::USER,"seq":seq,
                     "logical_time":seq,"kind":"memory.command","correlation_id":&coglet_runtime::digest(skill.id().as_bytes())[..32],"payload":payload}))?;
                 let index = owner.guest_host.skills_index(&root)?;
-                self.skills.lock().map_err(|_| "skills poisoned")?.refresh(&index)?;
-                Ok(json!({"source":"factory","result":{"status":"done","evidence":{"installed_skill_id":skill.id()}}}))
+                self.skills
+                    .lock()
+                    .map_err(|_| "skills poisoned")?
+                    .refresh(&index)?;
+                Ok(
+                    json!({"source":"factory","result":{"status":"done","evidence":{"installed_skill_id":skill.id()}}}),
+                )
             }
             Command::ProductEvent {
                 source,
@@ -649,8 +611,13 @@ impl Owner {
                     payload["timing"] = metadata["timing"].clone();
                 }
                 if matches!(kind, "user.request" | "user.steer") {
-                    let index = self.embedding.companion.as_mut().ok_or("not booted")?
-                        .guest_host.skills_index(&self.embedding.root.join("guests"))?;
+                    let index = self
+                        .embedding
+                        .companion
+                        .as_mut()
+                        .ok_or("not booted")?
+                        .guest_host
+                        .skills_index(&self.embedding.root.join("guests"))?;
                     let mut skills = self.skills.lock().map_err(|_| "skills poisoned")?;
                     skills.refresh(&index)?;
                     payload["memory_context_json"] = json!(skills.summary());
@@ -701,7 +668,14 @@ impl Owner {
                         && t.product["active"]["flight"]["op"]
                             .as_str()
                             .is_some_and(|op| {
-                                !matches!(op, "mc.query" | "mc.stop" | "factory.request" | "skill.search" | "skill.read")
+                                !matches!(
+                                    op,
+                                    "mc.query"
+                                        | "mc.stop"
+                                        | "factory.request"
+                                        | "skill.search"
+                                        | "skill.read"
+                                )
                             })
                     {
                         payload["admission_reply"] = json!("On it now.");
@@ -881,6 +855,14 @@ pub fn run(args: &[OsString]) -> Result<()> {
                 embedding
                     .handle(Request::Boot { _id: Value::Null })
                     .and_then(|_| {
+                        let companion = embedding.companion.as_mut().ok_or("not booted")?;
+                        let index = companion
+                            .guest_host
+                            .skills_index(&embedding.root.join("guests"))?;
+                        owner_skills
+                            .lock()
+                            .map_err(|_| "skills poisoned")?
+                            .refresh(&index)?;
                         let history = crate::guests::product_history(&embedding.root)?;
                         owner_telemetry
                             .lock()

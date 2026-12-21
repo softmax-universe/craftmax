@@ -397,21 +397,54 @@ impl Host {
     }
     pub fn skills_index(&mut self, root: &Path) -> Result<coglet_memory::index::Index> {
         self.provision(root, "skills", false)?;
-        let receiver = self.receivers.get("skills").ok_or("skills receiver missing")?;
-        let service = receiver.handler.share_service(&receiver.target).ok_or("skills service absent")?;
+        let receiver = self
+            .receivers
+            .get("skills")
+            .ok_or("skills receiver missing")?;
+        // Reopened receivers load their service lazily. Pause opens the existing
+        // WAL without appending a guest inbox event (or rerunning bootstrap).
+        if receiver.handler.share_service(&receiver.target).is_none() {
+            let request = json!({"method":"manage.pause","target":receiver.target,
+                "correlation_id":"0123456789abcdef0123456789abcdef","timeout_ms":EVENT_DEADLINE_MS,
+                "params":{},"context":{"actor":guests::USER}});
+            let context = RequestContext {
+                peer: receiver.hub,
+                local: receiver.device,
+                deadline: tokio::time::Instant::now() + Duration::from_millis(EVENT_DEADLINE_MS),
+                invocation: Arc::new(()),
+            };
+            let reply = self
+                .runtime
+                .block_on(receiver.handler.handle(context, request));
+            if reply["type"] != "reply" || reply["result"]["state"] != "applied" {
+                return Err(format!("skills reopen failed: {reply}"));
+            }
+        }
+        let service = receiver
+            .handler
+            .share_service(&receiver.target)
+            .ok_or("skills service absent")?;
         let locked = service.lock().map_err(|_| "skills service poisoned")?;
         // Only committed output is authoritative. Never derive admission state
         // from pending input, candidates, or a host projection.
         for record in locked.records().iter().rev() {
-            if record["status"] != "committed" { continue; }
+            if record["status"] != "committed" {
+                continue;
+            }
             if let Some(encoded) = record["output_files"]["/data/memory-state.json"].as_str() {
                 let bytes = hex::decode(encoded).map_err(|e| e.to_string())?;
                 let state: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-                return coglet_memory::index::Index::decode(state["index"].as_str().ok_or("skills index absent")?.as_bytes())
-                    .map_err(|e| format!("skills index invalid: {e:?}"));
+                return coglet_memory::index::Index::decode(
+                    state["index"]
+                        .as_str()
+                        .ok_or("skills index absent")?
+                        .as_bytes(),
+                )
+                .map_err(|e| format!("skills index invalid: {e:?}"));
             }
         }
-        coglet_memory::index::Index::build(1, vec![]).map_err(|e| format!("empty skills index: {e:?}"))
+        coglet_memory::index::Index::build(1, vec![])
+            .map_err(|e| format!("empty skills index: {e:?}"))
     }
     pub fn event(&mut self, root: &Path, name: &str, event: Value) -> Result<Value> {
         self.provision(root, name, false)?;

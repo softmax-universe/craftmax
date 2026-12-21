@@ -27,12 +27,12 @@ mod mailbox;
 mod normalize;
 mod observation;
 mod product_loop;
-mod skill_memory;
-mod skills;
-mod skill_runner;
-mod skill_factory;
 mod provision;
 mod rcon;
+mod skill_factory;
+mod skill_memory;
+mod skill_runner;
+mod skills;
 mod telemetry;
 mod voice;
 const REVISION: &str = "7ee2761c94652744543405727af7e1c6558879d1";
@@ -317,14 +317,18 @@ impl Embedding {
                         || event["source"] != guests::USER
                         || event["payload"]["command"]["op"] != "write"
                     {
-                        return Err("skills inbox admits only bound writes; queries are host-local".into());
+                        return Err(
+                            "skills inbox admits only bound writes; queries are host-local".into(),
+                        );
                     }
                     let owner = self.companion.as_mut().ok_or("not booted")?;
                     let index = owner.guest_host.skills_index(&self.root.join("guests"))?;
                     let mut event = event;
                     event["payload"] = skill_memory::preflight(&index, event["payload"].clone())?;
                     event
-                } else { event };
+                } else {
+                    event
+                };
                 let owner = self.companion.as_mut().ok_or("not booted")?;
                 // Keep validation inside the result boundary: an invalid inbox
                 // kind/source must drop the owner just like a native step error.
@@ -332,7 +336,9 @@ impl Embedding {
                     if matches!(guest.as_str(), "face" | "memory" | "skills" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
                             ("face", Some("face.say" | "face.presence" | "face.human_turn"))
-                            | ("memory" | "skills" | "coworld", Some("memory.command")) => guests::USER,
+                            | ("memory" | "skills" | "coworld", Some("memory.command")) => {
+                                guests::USER
+                            }
                             _ => return Err("unbound guest inbox kind".into()),
                         };
                         if event["source"] != expected {

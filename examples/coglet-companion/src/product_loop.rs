@@ -58,7 +58,14 @@ pub(crate) fn model(
     planner_model: String,
 ) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
-    let check = || current(t, paused, request.get("factory_action").unwrap_or(request), request.get("factory_action").is_none());
+    let check = || {
+        current(
+            t,
+            paused,
+            request.get("factory_action").unwrap_or(request),
+            request.get("factory_action").is_none(),
+        )
+    };
     // Runtime settings override only the Slow planner; Fast never inherits it.
     let explicit_model = if fast {
         model_route::explicit(true, nonempty_env)
@@ -124,7 +131,10 @@ pub(crate) fn model(
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            request["model"].as_str().ok_or("model route absent")?.to_owned(),
+            request["model"]
+                .as_str()
+                .ok_or("model route absent")?
+                .to_owned(),
             Route {
                 provider: "configured".into(),
                 ceiling,
@@ -143,8 +153,7 @@ pub(crate) fn model(
     gateway.dispatch_next_checked(
         |_| check(),
         |call| {
-            let completion =
-                provider.complete_scoped(call, &mut || check())?;
+            let completion = provider.complete_scoped(call, &mut || check())?;
             text = completion.reply["output"]["text"]
                 .as_str()
                 .map(str::to_owned);
@@ -196,7 +205,10 @@ fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
         }
     }
     let op = flight["op"].as_str()?;
-    if matches!(op, "mc.query" | "mc.stop" | "factory.request" | "skill.search" | "skill.read") {
+    if matches!(
+        op,
+        "mc.query" | "mc.stop" | "factory.request" | "skill.search" | "skill.read"
+    ) {
         return None;
     }
     Some((id.to_owned(), op.to_owned()))
@@ -240,7 +252,8 @@ pub(crate) async fn pump(
             }
         });
         if superseded_steer_flight(&journal).is_some() {
-            api.skill_cancel.send_modify(|generation| *generation = generation.wrapping_add(1));
+            api.skill_cancel
+                .send_modify(|generation| *generation = generation.wrapping_add(1));
         }
         let steer_stop = superseded_steer_flight(&journal).and_then(|(flight_id, _op)| {
             if flight_settled(&journal, &flight_id) {
@@ -318,7 +331,11 @@ pub(crate) async fn pump(
             })
         {
             if action["capability"] != "factory.request"
-                && !matches!(action["args"]["op"].as_str(), Some("skill.search" | "skill.read")) {
+                && !matches!(
+                    action["args"]["op"].as_str(),
+                    Some("skill.search" | "skill.read")
+                )
+            {
                 let body_key = telemetry
                     .lock()
                     .ok()
@@ -362,19 +379,41 @@ pub(crate) async fn pump(
                     .map(|t| t.binding["body"].clone())
                     .unwrap_or(Value::Null);
                 if action["capability"] == "factory.request" || op == "factory.request" {
-                    let outcome = crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root).await;
+                    let outcome =
+                        crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root)
+                            .await;
                     let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
                 }
                 if matches!(op, "skill.search" | "skill.read") {
-                    let ops = t.lock().ok().map(|t|t.product["active"]["advertised_ops"].clone()).unwrap_or(Value::Null);
+                    let ops = t
+                        .lock()
+                        .ok()
+                        .map(|t| t.product["active"]["advertised_ops"].clone())
+                        .unwrap_or(Value::Null);
                     let result = {
                         let store = api.skills.lock().map_err(|_| "skills poisoned");
-                        store.and_then(|store| if op == "skill.search" {
-                            Ok(store.search(args["query"].as_str().or_else(||args["text"].as_str()).unwrap_or(""), &ops))
-                        } else {
-                            store.read(args["id"].as_str().or_else(||args["skill_id"].as_str()).unwrap_or(""), &ops).map_err(|_| "skill unavailable")
+                        store.and_then(|store| {
+                            if op == "skill.search" {
+                                Ok(store.search(
+                                    args["query"]
+                                        .as_str()
+                                        .or_else(|| args["text"].as_str())
+                                        .unwrap_or(""),
+                                    &ops,
+                                ))
+                            } else {
+                                store
+                                    .read(
+                                        args["id"]
+                                            .as_str()
+                                            .or_else(|| args["skill_id"].as_str())
+                                            .unwrap_or(""),
+                                        &ops,
+                                    )
+                                    .map_err(|_| "skill unavailable")
+                            }
                         })
                     };
                     let outcome = result.unwrap_or_else(|error| json!({"source":"actor","result":{"status":"failed","reason":error}}));
@@ -383,8 +422,9 @@ pub(crate) async fn pump(
                     return;
                 }
                 if op == "skill.run" {
-                    let outcome = crate::skill_runner::run(&api,&action,&args,&t,&p,f.as_ref()).await;
-                    await_post_result_state(&t,&outcome).await;
+                    let outcome =
+                        crate::skill_runner::run(&api, &action, &args, &t, &p, f.as_ref()).await;
+                    await_post_result_state(&t, &outcome).await;
                     let _ = api.product_event(BODY,"body.receipt",action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
