@@ -1,0 +1,677 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/lay_rail_line",
+        "description": "Lay straight oriented rails on an existing level supported road, with powered sections and adjacent redstone torches. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 48
+            },
+            "powered_every": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:1216f83e8df3b6b5a4ac01bd3e304215d59c361cc3db07344b9e9f6f5d06bdbb"
+      },
+      "source_file": "transport/lay_rail_line.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_ice_highway",
+        "description": "Build two ice boat lanes with outside fence/slab guards and floor buttons for spawn-proofing on a prepared level site. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 32
+            },
+            "ice": {
+              "type": "string",
+              "enum": [
+                "packed_ice",
+                "blue_ice"
+              ]
+            },
+            "guard": {
+              "type": "string",
+              "enum": [
+                "fence",
+                "slab"
+              ]
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9c696a36dd3630946cad4e5df97c27fcaa450f6b8cd43dbe815b29b464fd1cc7"
+      },
+      "source_file": "transport/build_ice_highway.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_bubble_elevator",
+        "description": "Build two enclosed source-water lanes on soul sand and magma with gate entries. Requires a body able to place water blocks (creative); does not supply buckets or survival scaffolding. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 24
+            },
+            "wall": {
+              "type": "string",
+              "enum": [
+                "glass",
+                "stone"
+              ]
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:500ec2e911484d2d5e5e1e4073324e0b568912dab1998e01091ba2cb6da19d2b"
+      },
+      "source_file": "transport/build_bubble_elevator.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_ladder_shaft",
+        "description": "Excavate a 1x2 shaft down at most 24 blocks, with explicit backing, ladders and periodic wall torches. Needs reachable work access; adapter excavation guards remain authoritative. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "target_y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 279
+            },
+            "torch_every": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b04eff70530402c446457acceb6edb1cb5acba2ee66968b12b1743c76056f612"
+      },
+      "source_file": "transport/build_ladder_shaft.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.clear_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_nether_portal",
+        "description": "Build a 4x5 obsidian frame with optional cobblestone corners and a protective bunker. Leave ignition and Nether entry to the player. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "save_corners": {
+              "type": "boolean"
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b9625ba81afaa8b428cdd847fc32569f571a6e2e0ae9cdaeca41111ae2c2b496"
+      },
+      "source_file": "transport/build_nether_portal.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_minecart_station",
+        "description": "Build a launch/stop bay with oriented powered and detector rails, wall button, hopper above a chest, and side storage alcove. No cart is spawned or unloaded by script. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9c867c1269e59467e08b74c1a698f484d3d473a79502e73f62fb6abccf111725"
+      },
+      "source_file": "transport/build_minecart_station.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_trail_markers",
+        "description": "Mark a straight level landmark path with spaced lantern posts or stone cairns, including both endpoints. Length includes origin; use successive bounded sections for turns or hills. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 64
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 16
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "lantern",
+                "cairn"
+              ]
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b4f92039040f7354766745e890c17e95cce2438af34c4b8642f9eb3712553213"
+      },
+      "source_file": "transport/build_trail_markers.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_skybridge",
+        "description": "Build an elevated three-clear-lane slab bridge, outside fences, and two ladder descent towers. Set y to deck height and tower_drop to prepared landing depth; needs elevated work access. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 32
+            },
+            "tower_drop": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 24
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b6d568f48021008b240a9ad8f0b2a70131727178c094cd096ef7dd52ad79b305"
+      },
+      "source_file": "transport/build_skybridge.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/build_stair_bridge",
+        "description": "Build an odd-length arched three-clear-lane stair/slab bridge with outside fences and crest lanterns. Needs supported banks, empty span and elevated work access. Batches up to 24 actions; continue with returned resume params. Stops on uncertain receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "enum": [
+                5,
+                7,
+                9,
+                11,
+                13,
+                15
+              ],
+              "minimum": 5,
+              "maximum": 15
+            },
+            "start_step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:24ac5784dc8eae11e34e72655a4f0a595bffc45f96e071d951b00d310d9c3fab"
+      },
+      "source_file": "transport/build_stair_bridge.js",
+      "category": "transport",
+      "tier": "Core",
+      "required_ops": [
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "transport/clear_road_obstacles",
+        "description": "Clear only observed dirt, snow, logs and leaves in a straight road corridor above y; preserve the road at y-1. Uses expectedBlock, never digs unknown or arbitrary structures. Observation coverage is not a clear-road certificate.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -60,
+              "maximum": 280
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 32
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:d9e1d66ef9a310562fbf1120f3e079505367220221584ba90e9336e7c2f48768"
+      },
+      "source_file": "transport/clear_road_obstacles.js",
+      "category": "transport",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.goto",
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
