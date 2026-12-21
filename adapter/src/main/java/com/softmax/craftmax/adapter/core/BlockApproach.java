@@ -113,7 +113,7 @@ final class BlockApproach {
         Vec3 target = new Vec3(cell.x() + .5, cell.y() + .5, cell.z() + .5);
         Vec3 from = body.position();
         double distance = from.distance(target);
-        if (!frontierAttempted && distance > FRONTIER_HOP + 2.0) {
+        if (!body.walks() && !frontierAttempted && distance > FRONTIER_HOP + 2.0) {
             frontierAttempted = true;
             double scale = (distance - FRONTIER_HOP) / distance;
             Vec3 frontier = new Vec3(
