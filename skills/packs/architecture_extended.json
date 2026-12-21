@@ -1,0 +1,1028 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_dome",
+        "description": "Hollow voxel hemisphere centered on x,z at base y; radius and shell block selectable. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 10
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:38442b324f7cec89b8732419e9520211b518260155ac5e803f673f771db6bb4d"
+      },
+      "source_file": "architecture/build_dome.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_gable_roof",
+        "description": "A-frame stair roof along Z on an existing width by depth footprint; y=eaves. Includes overhangs and solid gable ends. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 15
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 20
+            },
+            "overhang": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "stair_block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:683e18b2fc0720d22892e88268a604f8171e951b35d376d18fb116909d219a58"
+      },
+      "source_file": "architecture/build_gable_roof.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_archway",
+        "description": "Curved arch across X, extruded along Z, with two piers and an open road beneath. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 15
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 10
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:8702805c1f8c67336c1982e8158fdbf48bd335c67cc5c15991bf4db18eef8610"
+      },
+      "source_file": "architecture/build_archway.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_castle_wall",
+        "description": "Rectangular thick curtain perimeter with a walkable top and outer crenellated parapet; prepared courtyard remains open. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 9,
+              "maximum": 24
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 9,
+              "maximum": 24
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 10
+            },
+            "thickness": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:6affcb379d2ce7a58beac78b9a04b430bee18091faf8d29f248ff4adbab5919a"
+      },
+      "source_file": "architecture/build_castle_wall.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_corner_turret",
+        "description": "Hollow cylindrical watch turret centered at x,z, arrow slits, top platform and crenellations; doorway faces north. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 5
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:27619a50fc23cbc0a6c39b5c9c4cddfa4f8c4fd3aba42a16447fb65c60f067c6"
+      },
+      "source_file": "architecture/build_corner_turret.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_pyramid",
+        "description": "Stepped solid or hollow pyramid on a square base, optionally leaving a two-high north entrance tunnel. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "base_size": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 21
+            },
+            "hollow": {
+              "type": "boolean"
+            },
+            "entrance": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:03a118d362f5e6d45194f5c1adbbf7989e52eb1f466350744d3b03b85a7257b9"
+      },
+      "source_file": "architecture/build_pyramid.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_lighthouse",
+        "description": "Striped hollow cylindrical tower centered at x,z with a glass lantern room, glowing core and cap. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 5
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 6,
+              "maximum": 20
+            },
+            "stripe_block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "light_block": {
+              "type": "string",
+              "enum": [
+                "minecraft:sea_lantern",
+                "minecraft:glowstone"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:3a758612fc70b6b66622ddf435f745ab44589c8d20abf2f15de654d06655e922"
+      },
+      "source_file": "architecture/build_lighthouse.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_gazebo",
+        "description": "Open garden pavilion with corner pillars, fenced perimeter, south opening and tiered hip roof. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 11
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 6
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:d18853fb720f8dc7bfc5bf951c5e2ee989fe18db5251568e7656e76f88d36f0d"
+      },
+      "source_file": "architecture/build_gazebo.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_greenhouse",
+        "description": "Glass conservatory with glass pitched roof, dirt beds, center water channel and two-high north doorway. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 11
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 16
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 6
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:52a315702492b4e9c7cb9c7ca24e5a425401c906268775293d4775121f62caf8"
+      },
+      "source_file": "architecture/build_greenhouse.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_barn",
+        "description": "Barn with steep lower and shallow upper gambrel roof, wide paired doors, partitioned stalls and hay bales. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 9,
+              "maximum": 13
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 9,
+              "maximum": 17
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 6
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:48434465f082040b94583520bb9aba82e16fde6370b6838d62fd2ac8ec852cdd"
+      },
+      "source_file": "architecture/build_barn.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_well",
+        "description": "Classic village well with contained 2x2 water shaft, four fence posts and a pitched canopy. Built above ground; no excavation. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f2a844424efa7ab14bf8576c354e667b1696b88dd593f0be17e049939c343620"
+      },
+      "source_file": "architecture/build_well.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_fountain",
+        "description": "Contained tiered stone basin fountain with a raised inner bowl and central water source column. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 6
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:8c76a6532c3d89f61521631fa245dd5bc4f3063f04b9e7e108ffbecf9161a119"
+      },
+      "source_file": "architecture/build_fountain.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_statue_pedestal",
+        "description": "Stepped monument plinth, oriented stair trim, corner campfire braziers and a clear top pad for a centerpiece. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "base_size": {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 13
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f50034c1685d3becf267d207a8e996c3eea8b21fa165ed230760fcbb310aba7c"
+      },
+      "source_file": "architecture/build_statue_pedestal.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/build_dock",
+        "description": "Wooden pier along +Z with submerged log pilings to an explicitly surveyed riverbed, fence posts and lanterns. y=deck; bed_y is required for safe construction. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 7
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 18
+            },
+            "bed_y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 1999
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:da08d3513fc67e4ac6b9d98885988d094dfae57ae192bd50f5c87e7e07b12451"
+      },
+      "source_file": "architecture/build_dock.js",
+      "category": "architecture",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "architecture/texture_wall",
+        "description": "Seeded painter brush: replace a percentage of observed plain stone/brick wall cells only; x,y,z mark lower corner. Never writes unobserved cells. Prepared site and supplied materials required. y is foundation (roof: eaves). Bounded batches: repeat continuation only after success.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "start_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z0-9_]+$",
+              "maxLength": 80
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "axis": {
+              "type": "string",
+              "enum": [
+                "x",
+                "z"
+              ]
+            },
+            "percentage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:dd987670faa0585a5a2db0d309d3bb6ce339982d30e749a67bcfb2f04108e7a6"
+      },
+      "source_file": "architecture/texture_wall.js",
+      "category": "architecture",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
