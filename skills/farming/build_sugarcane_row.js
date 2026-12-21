@@ -1,0 +1,50 @@
+async function run(ctx, params) {
+  const p = params && typeof params === 'object' ? params : {};
+  const failed = r => !r || r.ok === false || (r.status != null && r.status !== 'done');
+  const int = (v, d, lo, hi) => { const n = Math.trunc(Number(v ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
+  const pick = (v, allowed, d) => (typeof v === 'string' && allowed.includes(v) ? v : d);
+  const st = ctx.state() || {};
+  const pos = st.pos || { x: 0, y: 64, z: 0 };
+  const ox = Number.isInteger(p.x) ? p.x : Math.floor(pos.x);
+  const gy = Number.isInteger(p.y) ? p.y : Math.floor(pos.y);
+  const oz = Number.isInteger(p.z) ? p.z : Math.floor(pos.z);
+  const mode = p.replace_ground === true ? 'replace_natural' : 'replace_air';
+  const done = [];
+  const step = async (name, op, args) => {
+    if (ctx.signal.aborted) return { ok: false, cancelled: true, done: done.length };
+    const r = await ctx.act(op, args);
+    if (failed(r)) return { ok: false, reason: r?.code || 'act_failed', step: name, done: done.length };
+    done.push(name);
+    return null;
+  };
+  const fill = (name, x, y, z, x2, y2, z2, block, extra) =>
+    step(name, 'mc.fill_area', { x, y, z, x2, y2, z2, block, mode, ...(extra || {}) });
+  const put = (name, block, x, y, z, state) =>
+    step(name, 'mc.place', state ? { block, x, y, z, state } : { block, x, y, z });
+  const walk = (name, x, y, z) => step(name, 'mc.goto', { x, y: y + 1, z, r: 3 });
+  const run_ = async list => { for (const f of list) { const bad = await f(); if (bad) return bad; } return null; };
+  const len = int(p.length, 8, 3, 24);
+  const alongX = pick(p.axis, ['x', 'z'], 'x') === 'x';
+  const bamboo = pick(p.crop, ['sugar_cane', 'bamboo'], 'sugar_cane') === 'bamboo';
+  const lane = bamboo ? 'minecraft:dirt' : 'minecraft:sand';
+  const crop = bamboo ? 'minecraft:bamboo' : 'minecraft:sugar_cane';
+  // u runs along the trench, v runs across it (v = 0 is the water line).
+  const at = (u, v) => (alongX ? { x: ox + u, z: oz + v } : { x: ox + v, z: oz + u });
+  const rect = (name, u1, v1, u2, v2, y, block) => {
+    const a = at(u1, v1), b = at(u2, v2);
+    return fill(name, a.x, y, a.z, b.x, y, b.z, block);
+  };
+  const start = at(0, 0);
+  const bad = await run_([
+    () => walk('approach', start.x, gy, start.z),
+    () => rect('water_trench', 0, 0, len - 1, 0, gy, 'minecraft:water'),
+    () => rect('lane_left', 0, -1, len - 1, -1, gy, lane),
+    () => rect('lane_right', 0, 1, len - 1, 1, gy, lane),
+    () => rect('cap_start', -1, 0, -1, 0, gy, lane),
+    () => rect('cap_end', len, 0, len, 0, gy, lane),
+    () => rect('crop_left', 0, -1, len - 1, -1, gy + 1, crop),
+    () => rect('crop_right', 0, 1, len - 1, 1, gy + 1, crop)
+  ]);
+  if (bad) return bad;
+  return { ok: true, length: len, crop: bamboo ? 'bamboo' : 'sugar_cane', crop_cells: len * 2, steps: done.length };
+}

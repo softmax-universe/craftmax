@@ -1,0 +1,538 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_crop_farm",
+        "description": "Build a 9x9 irrigated farmland plot with one centre water block covered by a lily pad or slab, a fence border with a south gate gap, and corner torches.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 9
+            },
+            "cover": {
+              "enum": [
+                "lily_pad",
+                "slab"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0f3e71202bb6a8b4a855ab5df91712c8f29c07a864f4f9f472aab51ef41c4bad"
+      },
+      "source_file": "farming/build_crop_farm.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_sugarcane_row",
+        "description": "Dig a straight water trench and line both sides with sand (or dirt for bamboo) lanes planted with sugar cane or bamboo.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 24
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "z"
+              ],
+              "type": "string"
+            },
+            "crop": {
+              "enum": [
+                "sugar_cane",
+                "bamboo"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:ca9e6062c156794a8067af3cfb6d9748eff777114c97dff3d6008f6db7e2a8a3"
+      },
+      "source_file": "farming/build_sugarcane_row.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_tree_orchard",
+        "description": "Lay out a spaced grid of dirt pads with torches between rows and plant saplings for a renewable wood farm.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "cols": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 6
+            },
+            "wood": {
+              "enum": [
+                "oak",
+                "birch",
+                "spruce",
+                "jungle",
+                "acacia",
+                "dark_oak",
+                "cherry"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:ea03a30e5593d0af1dc0769965ad4f84948b35b37c976085b381a9137a3af8dc"
+      },
+      "source_file": "farming/build_tree_orchard.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_nether_wart_bed",
+        "description": "Lay out framed soul-sand beds planted with nether wart, separated by walkways.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "beds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 9
+            },
+            "frame_block": {
+              "enum": [
+                "minecraft:nether_bricks",
+                "minecraft:red_nether_bricks",
+                "minecraft:blackstone",
+                "minecraft:stone_bricks"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:48632d1443ac22c61fd5b375d07b075c1ec5e7b3e04672dad2e1a5f885ffc099"
+      },
+      "source_file": "farming/build_nether_wart_bed.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_melon_pumpkin_farm",
+        "description": "Lay out alternating farmland and dirt lanes beside a centre irrigation channel and plant melon or pumpkin stems.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "lane_pairs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 9
+            },
+            "crop": {
+              "enum": [
+                "melon",
+                "pumpkin"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9dc97f27c6ff3b0d2c393f352c4b95e224b5c3498400dbec49db4b31a7ecbbb3"
+      },
+      "source_file": "farming/build_melon_pumpkin_farm.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/harvest_and_replant",
+        "description": "Harvest mature wheat, carrots, potatoes or beetroots with mc.harvest, replant gaps with mc.till_sow, and store surplus in the nearest chest.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "crop": {
+              "enum": [
+                "wheat",
+                "carrots",
+                "potatoes",
+                "beetroots"
+              ],
+              "type": "string"
+            },
+            "batch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "max_batches": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "keep": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "deposit": {
+              "type": "boolean"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:68f50fda7054536de48c680508acdadce9153d2dfdac1cdb7b81119ce8356237"
+      },
+      "source_file": "farming/harvest_and_replant.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.harvest",
+        "mc.till_sow",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.harvest",
+        "mc.till_sow",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/breed_pen",
+        "description": "Enter a fenced pen through its gate, close it behind, feed breeding pairs of cows, sheep, pigs or chickens, then exit and close the gate again.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "animal": {
+              "enum": [
+                "cow",
+                "sheep",
+                "pig",
+                "chicken"
+              ],
+              "type": "string"
+            },
+            "pairs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "gate_x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "gate_y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "gate_z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:0cad77365693da695a0e7c2dfe9eedbfc38c583a41b878cd76be075f64ffa115"
+      },
+      "source_file": "farming/breed_pen.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact",
+        "mc.breed"
+      ],
+      "optional_ops": [
+        "mc.interact",
+        "mc.breed"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/shear_sheep",
+        "description": "Sweep nearby sheep shearing wool via mc.interact, collect dropped wool with mc.pickup, and store it in the nearest chest.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_sheep": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "wool_item": {
+              "type": "string",
+              "pattern": "^minecraft:[a-z_]+_wool$",
+              "maxLength": 40
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:e816561be81bc9fc9943d75ec09ac97f06a8b5ea624ae541d9e301df148f00ff"
+      },
+      "source_file": "farming/shear_sheep.js",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.interact",
+        "mc.pickup",
+        "mc.store"
+      ],
+      "optional_ops": [
+        "mc.interact",
+        "mc.pickup",
+        "mc.store"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_bee_garden",
+        "description": "Place beehives or bee nests over campfires inside a fenced meadow filled with flowers, with a gate.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 9
+            },
+            "hives": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "hive_block": {
+              "enum": [
+                "beehive",
+                "bee_nest"
+              ],
+              "type": "string"
+            },
+            "flower": {
+              "enum": [
+                "dandelion",
+                "poppy",
+                "cornflower",
+                "oxeye_daisy",
+                "azure_bluet",
+                "allium"
+              ],
+              "type": "string"
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:931c52ae7c3556884b04dd087997b80af4b92fb4dc3cbc245d53426ee30547e3"
+      },
+      "source_file": "farming/build_bee_garden.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "farming/build_composter_station",
+        "description": "Place a row of composters, each over a hopper feeding a chest, for turning surplus seeds and crops into bone meal.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 320
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -30000000,
+              "maximum": 30000000
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:aaba077a8cee11e84079fa898d98361dddda6d51e55be458e92077caebadb578"
+      },
+      "source_file": "farming/build_composter_station.js",
+      "required_ops": [
+        "mc.goto",
+        "mc.place",
+        "mc.fill_area"
+      ]
+    }
+  ]
+}
