@@ -40,7 +40,7 @@ async function run(ctx, params) {
       stock[s.item] = (stock[s.item] || 0)+s.count;
     }
     // Recipe graph is intentionally small: pre-made sticks, no speculative recursive crafting.
-    const bill = [{item:ingredient,count:9},{item:'minecraft:stick',count:9},{item:'minecraft:coal',count:1}];
+    const bill = [{item:ingredient,count:9},{item:'minecraft:stick',count:8},{item:'minecraft:coal',count:1}];
     const source = point(p.source) ? p.source : null;
     for (const row of bill) {
       if (ctx.signal.aborted) throw {reason:'cancelled',cancelled:true};

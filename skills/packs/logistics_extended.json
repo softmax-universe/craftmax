@@ -542,7 +542,7 @@
       "recipe": {
         "kind": "script",
         "id": "logistics/craft_tool_kit",
-        "description": "Craft a replacement stone/iron/diamond pickaxe, axe, shovel, sword and four torches from carried or specified chest stock. Requires nine material, nine pre-made sticks, one coal and an authorized crafting table.",
+        "description": "Craft a replacement stone/iron/diamond pickaxe, axe, shovel, sword and four torches from carried or specified chest stock. Requires nine material, eight pre-made sticks, one coal and an authorized crafting table.",
         "params_schema": {
           "type": "object",
           "additionalProperties": false,
@@ -609,7 +609,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:4346147e757dd33d809924699e77c2f5a58cb9490c8ad6fc8757c5ab81bef641"
+        "digest": "sha256:739371582aa2198211165b7aa48dbdc2f0ebb449befe86028dff429d29a3a392"
       },
       "source_file": "logistics/craft_tool_kit.js",
       "category": "logistics",
