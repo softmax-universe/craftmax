@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/branch_mine",
+        "description": "Dig a 1x2 main corridor at the current target Y, composing excavation/dig_tunnel for perpendicular branches every three blocks.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -63,
+              "maximum": 318
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 24
+            },
+            "branch_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:dd2692cbf05de9b60f5d3bc7ab6541681619b22530d0478b99e0178f2c7da9df"
+      },
+      "source_file": "mining/branch_mine.js",
+      "category": "mining",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "skill.call"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/quarry_chunk",
+        "description": "Excavate a bounded stepped open pit layer by layer, preserving a one-block perimeter walkway and descending edge ramp.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "surface_y": {
+              "type": "integer",
+              "minimum": -63,
+              "maximum": 319
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 6,
+              "maximum": 16
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          },
+          "required": [
+            "surface_y"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:84e388939c914a07b3e74094a4a680b3fd0196f44c3d69afaf0e10c5653a28d8"
+      },
+      "source_file": "mining/quarry_chunk.js",
+      "category": "mining",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/clear_slime_chunk",
+        "description": "Clear 16x16 chambers with three-block headroom and preserved floors between tiers. Slime-chunk identity must be established separately.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -63,
+              "maximum": 318
+            },
+            "tiers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:d6bfb9aeb2c235da35aef9f1f6174004ff5e62e09d33c350a9564ebe0ff20810"
+      },
+      "source_file": "mining/clear_slime_chunk.js",
+      "category": "mining",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.clear_area"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/harvest_sand_beach",
+        "description": "Strip bounded top layers of sand or red sand above a caller-established waterline; refuse fluid or unknown neighbors and buried targets.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "surface_y": {
+              "type": "integer",
+              "minimum": -63,
+              "maximum": 319
+            },
+            "waterline_y": {
+              "type": "integer",
+              "minimum": -64,
+              "maximum": 318
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "layers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          "required": [
+            "surface_y",
+            "waterline_y"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:6c26dd47cac6f17e9dbd46b57f2955d5a07716929add0d70956dc2cc3317ab1c"
+      },
+      "source_file": "mining/harvest_sand_beach.js",
+      "category": "mining",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/harvest_gravel_flint",
+        "description": "Build a supported cobblestone pillar beside a visible gravel column, then mine top down without entering the falling column. Requires a body able to rise before placing support; flint yield is random.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:68bcd7fb2a819d050ad6738e44e93648392554f48673e718acf41947ab71f31b"
+      },
+      "source_file": "mining/harvest_gravel_flint.js",
+      "category": "mining",
+      "tier": "Core",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/harvest_clay",
+        "description": "Mine reachable shallow clay from a dry bank only while observed headroom and remaining oxygen are safe. Never navigate underwater.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "max_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:1f8841749d932c9554f07307c03891c8bf3487b124f2d36e2226b99715ef1cdd"
+      },
+      "source_file": "mining/harvest_clay.js",
+      "category": "mining",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/strip_obsidian",
+        "description": "Sequentially mine visible obsidian only after observing a solid non-fluid underside and non-fluid neighbors; stop on unknown cells.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:3152d3a19f9f9b9d9cfece0ad7f496b841121761d4523557fc91d14e2817795a"
+      },
+      "source_file": "mining/strip_obsidian.js",
+      "category": "mining",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/mine_amethyst",
+        "description": "Harvest only full minecraft:amethyst_cluster blocks; preserve every bud size and all budding_amethyst blocks.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_blocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:43512f40787a73f5e498df4fd1550fc82eb05ed1c346c879e43eb4c59850a3b4"
+      },
+      "source_file": "mining/mine_amethyst.js",
+      "category": "mining",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/clear_gravel_fall",
+        "description": "Repeatedly clear a sand or gravel tunnel-face cell with settling intervals, requiring two clear observations before reporting stable.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -63,
+              "maximum": 318
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999980,
+              "maximum": 29999980
+            },
+            "max_cycles": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:e5e43289a725fd72b7c85bd7dd0a68cf2da0a244865fea8be63be56f8c6cd9f3"
+      },
+      "source_file": "mining/clear_gravel_fall.js",
+      "category": "mining",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ],
+      "optional_ops": []
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "mining/mark_ore_veins",
+        "description": "Scout a bounded clear cave path and place a supported torch or red wool beside visible rare ores, without mining ore.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "scout_steps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8
+            },
+            "max_markers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "marker": {
+              "type": "string",
+              "enum": [
+                "minecraft:torch",
+                "minecraft:red_wool"
+              ]
+            }
+          }
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:7c5e10d493db79fecc0b29ce881f5b8454660cc03a5e3f0bf0786debca5df18e"
+      },
+      "source_file": "mining/mark_ore_veins.js",
+      "category": "mining",
+      "tier": "Core+",
+      "required_ops": [
+        "mc.query",
+        "mc.goto",
+        "mc.place"
+      ],
+      "optional_ops": []
+    }
+  ]
+}
