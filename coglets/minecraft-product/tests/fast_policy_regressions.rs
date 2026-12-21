@@ -38,7 +38,7 @@ fn actor_done_without_expected_evidence_returns_to_slow() {
 
 fn cancelled_follow(h: &mut MemoryHost) {
     install(h,json!({"version":1,"policy":{"expected":{}},"slow_required":[],"set_aside":[]}));
-    h.event(USER,"user.request",json!({"intent":"Follow me","advertised_ops":["mc.follow"]}),CORR).unwrap();
+    h.event(USER,"user.request",json!({"intent":"Follow me","advertised_ops":["mc.follow","mc.place"]}),CORR).unwrap();
     let req=h.models.last().unwrap().id.clone();
     h.plan(&req,json!({"skill":"follow_owner","args_json":"{\"dist\":2}"}));
     let id=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap().id.clone();
@@ -116,4 +116,37 @@ fn control_events_are_subscribed() {
     for kind in ["fast_policy.install","fast_policy.rollback"] {
         assert!(manifest["subscriptions"].as_array().unwrap().contains(&json!(kind)));
     }
+}
+#[test]
+fn program_specific_control_does_not_block_build_in_same_turn() {
+    let mut h=MemoryHost::default();
+    install(&mut h,json!({"version":1,"policy":{"expected":{}},"slow_required":[],"set_aside":["actor.assign_program:follow_owner"]}));
+    h.event(USER,"user.request",json!({"intent":"Help here","advertised_ops":["mc.follow","mc.place"]}),CORR).unwrap();
+    let req=h.models.last().unwrap().id.clone();
+    h.plan(&req,json!({"skill":"follow_owner","args_json":"{\"dist\":2}"}));
+    let req=h.models.last().unwrap().id.clone();
+    h.plan(&req,json!({"skill":"build_plan","args_json":json!({"steps":[{"skill":"place","args_json":"{\"x\":1,\"y\":64,\"z\":1,\"block\":\"minecraft:stone\"}"}]}).to_string()}));
+    assert_eq!(h.actions.iter().filter(|a|a.capability=="actor.assign_program").count(),1);
+    assert_eq!(h.models.len(),2);
+}
+#[test]
+fn alternating_blocked_operations_settle_without_exhaustion_error() {
+    let mut h=MemoryHost::default();
+    install(&mut h,json!({"version":1,"policy":{"expected":{}},"slow_required":[],"set_aside":["actor.assign_program","mc.query"]}));
+    h.event(USER,"user.request",json!({"intent":"Help here","advertised_ops":["mc.follow","mc.query"]}),CORR).unwrap();
+    for action in [json!({"skill":"follow_owner","args_json":"{\"dist\":2}"}),json!({"skill":"query","args_json":"{\"what\":\"inventory\"}"}),json!({"skill":"follow_owner","args_json":"{\"dist\":2}"})] {
+        let req=h.models.last().unwrap().id.clone(); h.plan(&req,action);
+    }
+    let state:Value=serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert!(state["active"].is_null());
+    assert_eq!(h.models.len(),3);
+    assert_eq!(state["settled"]["validation_errors"].as_array().unwrap().last().unwrap()["code"],"SetAsideBounded");
+}
+#[test]
+fn cancelled_follow_allows_build_in_same_turn_without_clearing_history() {
+    let mut h=MemoryHost::default(); cancelled_follow(&mut h);
+    let req=h.models.last().unwrap().id.clone();
+    h.plan(&req,json!({"skill":"build_plan","args_json":json!({"steps":[{"skill":"place","args_json":"{\"x\":1,\"y\":64,\"z\":1,\"block\":\"minecraft:stone\"}"}]}).to_string()}));
+    assert_eq!(h.actions.iter().filter(|a|a.capability=="actor.assign_program").count(),2);
+    assert_eq!(h.models.len(),2);
 }

@@ -186,11 +186,11 @@ impl Guard {
 pub(super) fn blocked<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job) -> Result<(), HostError> {
     let op = job.validation_errors.last()
         .and_then(|error| error["op"].as_str()).map(str::to_owned);
-    if job.guard_blocked_op == op { job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1); }
-    else { job.guard_blocked_op = op; job.guard_blocked_rounds = 1; }
-    if job.guard_blocked_rounds >= 3 {
+    job.guard_blocked_op = op;
+    job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1);
+    if job.guard_blocked_rounds >= 3 || job.rounds >= MAX_ROUNDS {
         job.validation_errors.push(json!({"source":"fast_policy","code":"SetAsideBounded",
-            "reason":"Fast policy declined this operation three times; stopping Slow Planner retries. Provide new evidence or choose a different program."}));
+            "reason":"Fast policy recovery budget exhausted; stopping Slow Planner retries. Provide new evidence or revise the applicable policy."}));
         report(ctx, &job, "needs_help")?;
         s.settled = Some(job);
     } else {

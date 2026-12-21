@@ -800,7 +800,6 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             concurrent::pre_dispatch(ctx, &mut s.recent_turns, &mut job)?;
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 job.guard_blocked_rounds = 0;
-                job.guard_blocked_op = None;
                 concurrent::lookahead(ctx, s, &mut job)?;
                 s.active = Some(job);
             } else if job.guard_blocked {

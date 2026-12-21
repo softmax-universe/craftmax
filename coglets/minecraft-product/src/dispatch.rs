@@ -66,7 +66,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
             job.guard_blocked = true;
             job.queue.clear();
             job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
-                "reason":format!("Fast policy temporarily withheld {} after an unexpected receipt; choose a different program, provide the missing evidence, or report an obstruction.", next.op)}));
+                "reason":format!("Fast policy withheld {} under an explicit restriction or learned receipt guard; choose an allowed program, provide missing evidence, or ask the owner to revise policy.", next.op)}));
             return Ok(false);
         };
         let mut predictions = vec![prediction];
@@ -84,7 +84,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                         job.guard_blocked = true;
                         job.queue.clear();
                         job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
-                "reason":format!("Fast policy temporarily withheld {} after an unexpected receipt; choose a different program, provide the missing evidence, or report an obstruction.", next.op)}));
+                "reason":format!("Fast policy withheld {} under an explicit restriction or learned receipt guard; choose an allowed program, provide missing evidence, or ask the owner to revise policy.", next.op)}));
                         return Ok(false);
                     };
                     predictions.push(prediction);
