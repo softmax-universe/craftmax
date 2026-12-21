@@ -16,9 +16,17 @@ async function run(ctx, params) {
   const cell = async (x,y,z) => {
     const r = await act('mc.query', { what: 'voxel_projection', min: {x,y,z}, max: {x,y,z} });
     const e = r?.evidence;
-    if (!good(r) || e?.truncated !== false || e.top_view?.length !== 1 || e.top_view[0]?.length !== 1) return null;
-    const name = e.legend?.[e.top_view[0]];
-    return name === 'air' ? 'minecraft:air' : typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
+    if (good(r) && e?.truncated === false && e.top_view?.length === 1 && e.top_view[0]?.length === 1) {
+      const name = e.legend?.[e.top_view[0]];
+      return name === 'air' ? 'minecraft:air' : typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
+    }
+    // Paper exposes visible cells through nearest_blocks, not voxel_projection.
+    // Absence is unknown (never air); only an exact observed coordinate is usable.
+    const visible = await act('mc.query', { what: 'nearest_blocks' });
+    if (!good(visible) || !Array.isArray(visible.evidence?.blocks)) return null;
+    const row = visible.evidence.blocks.find(b => (b.pos?.x ?? b.x) === x && (b.pos?.y ?? b.y) === y && (b.pos?.z ?? b.z) === z);
+    const name = row?.block ?? row?.name;
+    return typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
   };
   const air = b => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(b);
   const fluid = b => b === 'minecraft:lava' || b === 'minecraft:water' || b === 'minecraft:bubble_column';
@@ -50,7 +58,8 @@ async function run(ctx, params) {
     for (const [dx,dy,dz] of [[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]]) {
       if (ctx.signal.aborted) return stop('cancelled');
       const seen = await cell(b.x+dx,b.y+dy,b.z+dz);
-      if (!seen || fluid(seen) || (dy === -1 && air(seen))) return stop('lava_or_unknown_surroundings');
+      const solidSupport = ['minecraft:stone','minecraft:deepslate','minecraft:bedrock','minecraft:obsidian','minecraft:crying_obsidian','minecraft:cobblestone','minecraft:cobbled_deepslate','minecraft:granite','minecraft:diorite','minecraft:andesite','minecraft:tuff','minecraft:basalt','minecraft:blackstone'];
+      if (!seen || fluid(seen) || (dy === -1 && !solidSupport.includes(seen))) return stop('lava_or_unknown_surroundings');
     }
     if (!await safeDig(b, 'minecraft:obsidian')) return stop('dig_failed_or_unsafe');
     visited.add(JSON.stringify(b)); completed++;

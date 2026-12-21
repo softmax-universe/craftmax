@@ -16,9 +16,17 @@ async function run(ctx, params) {
   const cell = async (x,y,z) => {
     const r = await act('mc.query', { what: 'voxel_projection', min: {x,y,z}, max: {x,y,z} });
     const e = r?.evidence;
-    if (!good(r) || e?.truncated !== false || e.top_view?.length !== 1 || e.top_view[0]?.length !== 1) return null;
-    const name = e.legend?.[e.top_view[0]];
-    return name === 'air' ? 'minecraft:air' : typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
+    if (good(r) && e?.truncated === false && e.top_view?.length === 1 && e.top_view[0]?.length === 1) {
+      const name = e.legend?.[e.top_view[0]];
+      return name === 'air' ? 'minecraft:air' : typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
+    }
+    // Paper exposes visible cells through nearest_blocks, not voxel_projection.
+    // Absence is unknown (never air); only an exact observed coordinate is usable.
+    const visible = await act('mc.query', { what: 'nearest_blocks' });
+    if (!good(visible) || !Array.isArray(visible.evidence?.blocks)) return null;
+    const row = visible.evidence.blocks.find(b => (b.pos?.x ?? b.x) === x && (b.pos?.y ?? b.y) === y && (b.pos?.z ?? b.z) === z);
+    const name = row?.block ?? row?.name;
+    return typeof name === 'string' && name.startsWith('minecraft:') ? name : null;
   };
   const air = b => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(b);
   const fluid = b => b === 'minecraft:lava' || b === 'minecraft:water' || b === 'minecraft:bubble_column';

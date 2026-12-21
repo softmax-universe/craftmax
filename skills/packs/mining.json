@@ -38,7 +38,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ffd9600c14f508993b345935668f8ec49653dce75de9389c12d29030aa2ecbbd"
+        "digest": "sha256:dd2692cbf05de9b60f5d3bc7ab6541681619b22530d0478b99e0178f2c7da9df"
       },
       "source_file": "mining/branch_mine.js",
       "category": "mining",
@@ -192,7 +192,7 @@
           ]
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:f78cd16cf3f3f435ae490c21e0fd567dc138c18fb3b6ca64d6c16369c745e806"
+        "digest": "sha256:6c26dd47cac6f17e9dbd46b57f2955d5a07716929add0d70956dc2cc3317ab1c"
       },
       "source_file": "mining/harvest_sand_beach.js",
       "category": "mining",
@@ -225,7 +225,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:dae3ad9271c6c03c4938b9d9e2261c988050a3f56c0675dc0a36b4ee92f7c7e4"
+        "digest": "sha256:68bcd7fb2a819d050ad6738e44e93648392554f48673e718acf41947ab71f31b"
       },
       "source_file": "mining/harvest_gravel_flint.js",
       "category": "mining",
@@ -260,7 +260,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:87c8bab1f381e85a252a1d8a8969f1d7dfcf76e736c4a7ed7faba3cd68e435b4"
+        "digest": "sha256:1f8841749d932c9554f07307c03891c8bf3487b124f2d36e2226b99715ef1cdd"
       },
       "source_file": "mining/harvest_clay.js",
       "category": "mining",
@@ -288,7 +288,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:7396c1d71b9f3d83b04018437dbbbe304633cf70dd3aee96291f02a1780d6833"
+        "digest": "sha256:3152d3a19f9f9b9d9cfece0ad7f496b841121761d4523557fc91d14e2817795a"
       },
       "source_file": "mining/strip_obsidian.js",
       "category": "mining",
@@ -316,7 +316,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:bdf8d11e3c5061eb20b5701717f84148431870a7e9ce357910fae0c857ef1f0b"
+        "digest": "sha256:43512f40787a73f5e498df4fd1550fc82eb05ed1c346c879e43eb4c59850a3b4"
       },
       "source_file": "mining/mine_amethyst.js",
       "category": "mining",
@@ -364,7 +364,7 @@
           ]
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:ba78017c7bcf7bc2e767abfdcf6ae14d96171bc815c6737aa49bc2c7cdcff6dd"
+        "digest": "sha256:e5e43289a725fd72b7c85bd7dd0a68cf2da0a244865fea8be63be56f8c6cd9f3"
       },
       "source_file": "mining/clear_gravel_fall.js",
       "category": "mining",
@@ -413,7 +413,7 @@
           }
         },
         "target": "js-sandbox-v1",
-        "digest": "sha256:048a945d6a9c0410896281f254c4dce5f7fabb919e2f6615dbcbf04e360abeea"
+        "digest": "sha256:7c5e10d493db79fecc0b29ce881f5b8454660cc03a5e3f0bf0786debca5df18e"
       },
       "source_file": "mining/mark_ore_veins.js",
       "category": "mining",

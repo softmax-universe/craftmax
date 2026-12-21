@@ -29,6 +29,7 @@ async function run(ctx, params) {
     const main = await dig(dir, x+dx*offset, z+dz*offset, segment);
     if (!good(main) || main.evidence?.result?.ok === false) return stop('main_corridor_failed');
     completed += segment;
+    if (completed % 3 !== 0) continue;
     const bx = x+dx*completed, bz = z+dz*completed;
     for (const side of (dx ? ['north','south'] : ['east','west'])) {
       if (ctx.signal.aborted) return stop('cancelled');
