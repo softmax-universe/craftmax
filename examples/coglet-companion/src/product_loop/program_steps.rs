@@ -20,12 +20,14 @@ pub(super) async fn run_steps(
         );
     };
     let mut completed = 0usize;
+    let mut prefix = 0usize;
     let mut cells_changed = 0u64;
     let mut removals = Some(Vec::new());
     let mut removed_cells = 0u64;
     let mut changed = Vec::new();
     let mut prior_placed_cells = BTreeSet::new();
     let mut fill_skipped = false;
+    let mut skipped = SkippedWork::default();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
         let result = dispatch_checked_step(
             &op,
@@ -56,6 +58,11 @@ pub(super) async fn run_steps(
             let delta = total_cells.saturating_sub(cells_changed);
             let count = if delta > 0 {
                 Some(delta)
+            } else if result
+                .as_ref()
+                .is_ok_and(|(inner, _)| inner["evidence"]["skipped_step"].is_string())
+            {
+                reported.or(Some(0))
             } else if op == "mc.dig" && result.is_ok() {
                 // A single successful dig may have no area counters.
                 reported.or(Some(1))
@@ -106,7 +113,12 @@ pub(super) async fn run_steps(
                     merge_changed(&mut changed, &inner);
                 }
                 cells_changed = next_cells;
-                completed += 1;
+                if !skipped.observe(&inner, &op, &args) {
+                    completed += 1;
+                    if prefix == idx {
+                        prefix += 1;
+                    }
+                }
             }
             Err(mut outcome) => {
                 if matches!(op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint") {
@@ -115,14 +127,18 @@ pub(super) async fn run_steps(
                 outcome["result"]["evidence"]["removals"] = json!(removals);
                 outcome["result"]["evidence"]["removed_cells"] = json!(removed_cells);
                 outcome["result"]["evidence"]["changed"] = json!(changed);
+                if !plan_ends.is_empty() {
+                    outcome["result"]["evidence"]["completed_plan_steps"] =
+                        json!(plan_ends.partition_point(|end| *end <= prefix));
+                }
                 bound_actor_outcome(&mut outcome);
-                return outcome;
+                return skipped.finish(outcome);
             }
         }
     }
-    actor_outcome(
+    skipped.finish(actor_outcome(
         "done",
         Some(done_code),
-        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed, "fill_skipped": fill_skipped}),
-    )
+        json!({"completed_steps": completed, "total_steps": total, "completed_cells": cells_changed, "removed_cells": removed_cells, "removals": removals, "changed": changed, "fill_skipped": fill_skipped, "completed_plan_steps": plan_ends.partition_point(|end| *end <= prefix)}),
+    ))
 }
