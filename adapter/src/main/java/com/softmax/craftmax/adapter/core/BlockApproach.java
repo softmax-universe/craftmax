@@ -11,9 +11,11 @@ import java.util.function.Function;
 final class BlockApproach {
     enum Step { MOVING, DONE, INACTIVE }
     /** Single-block budget: at most this many flight starts, including interrupted flights ... */
-    static final int MAX_FLIGHTS = 4;
+    static final int MAX_FLIGHTS = Integer.getInteger("craftmax.block_approach.max_flights", 8);
     /** ... or this many milliseconds since the first flight started. */
-    static final long MAX_MILLIS = 10_000;
+    static final long MAX_MILLIS = Long.getLong("craftmax.block_approach.max_millis", 20_000L);
+    /** Keep the first long-range hop separate from the local +/-2 stance search. */
+    private static final double FRONTIER_HOP = 6.0;
 
     private final BodyPort body;
     private final Set<Vec3> attempted = new HashSet<>();
@@ -23,6 +25,14 @@ final class BlockApproach {
     private long walkingProgress;
     private int flights;
     private long started = -1;
+    private boolean frontierAttempted;
+
+    private void begin(Vec3 spot, long now) {
+        flights++;
+        if (started < 0) started = now;
+        if (body.walks()) { walking = spot; walkingDistance = body.position().distance(spot); walkingProgress = now; }
+        else flight = new FlightStepper(spot, 0.8, 0.001, 40);
+    }
 
     BlockApproach(BodyPort body) { this.body = body; }
 
@@ -40,9 +50,9 @@ final class BlockApproach {
         if (walking != null) body.stopNavigation();
         flight = null; walking = null;
     }
-    void clearAttempts() { attempted.clear(); }
+    void clearAttempts() { attempted.clear(); frontierAttempted = false; }
     /** Area work can discard all per-cell state. Single-block reflexes retain their budget. */
-    void reset() { stop(); attempted.clear(); flights = 0; started = -1; }
+    void reset() { stop(); attempted.clear(); flights = 0; started = -1; frontierAttempted = false; }
     /** True once the single-block search budget is spent. */
     boolean exhausted(long now) {
         return (!active() && flights >= MAX_FLIGHTS) || expired(now);
@@ -98,15 +108,27 @@ final class BlockApproach {
         return best;
     }
 
-    /** Begin one finite flight to an untried stance; false when none remains. */
+    /** Begin one finite approach leg, first moving a distant body to the work frontier. */
     boolean start(Function<AreaWork.Cell,Action> probeOf, AreaWork.Cell cell, List<AreaWork.Cell> remaining, boolean dig, long now) {
+        Vec3 target = new Vec3(cell.x() + .5, cell.y() + .5, cell.z() + .5);
+        Vec3 from = body.position();
+        double distance = from.distance(target);
+        if (!frontierAttempted && distance > FRONTIER_HOP + 2.0) {
+            frontierAttempted = true;
+            double scale = (distance - FRONTIER_HOP) / distance;
+            Vec3 frontier = new Vec3(
+                from.x() + (target.x() - from.x()) * scale,
+                from.y() + (target.y() - from.y()) * scale,
+                from.z() + (target.z() - from.z()) * scale);
+            if (body.canRoam(frontier) && !body.blocked(frontier)) {
+                begin(frontier, now);
+                return true;
+            }
+        }
         Vec3 spot = findSpot(probeOf, cell, remaining, dig);
         if (spot == null) return false;
         attempted.add(spot);
-        flights++;
-        if (started < 0) started = now;
-        if (body.walks()) { walking = spot; walkingDistance = body.position().distance(spot); walkingProgress = now; }
-        else flight = new FlightStepper(spot, 0.8, 0.001, 40);
+        begin(spot, now);
         return true;
     }
 
