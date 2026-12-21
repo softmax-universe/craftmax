@@ -40,7 +40,9 @@
       "spawned",
       "sealed",
       "escaped",
-      "descended"
+      "descended",
+      "surfaced",
+      "fled"
     ],
     "rejected": [
       "bad_args",
@@ -79,13 +81,19 @@
       "no_blocks",
       "unsafe",
       "no_exit",
-      "hazard"
+      "hazard",
+      "unreachable"
     ],
     "failed": [
       "no_path",
       "interrupted",
       "stuck",
-      "none_found"
+      "none_found",
+      "no_blocks",
+      "unsafe",
+      "no_exit",
+      "unreachable",
+      "hazard"
     ],
     "cancelled": [
       "stopped",
@@ -143,7 +151,9 @@
     "mc.spawn_entity": "spawned",
     "mc.seal_liquid": "sealed",
     "mc.escape_liquid": "escaped",
-    "mc.dig_down": "descended"
+    "mc.dig_down": "descended",
+    "mc.to_surface": "surfaced",
+    "mc.flee": "fled"
   },
   "jsonrpc_errors": [
     {

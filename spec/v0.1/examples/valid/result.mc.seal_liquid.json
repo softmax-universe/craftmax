@@ -1,0 +1,23 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.seal_liquid",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "seal_liquid",
+    "result": {
+      "status": "done",
+      "code": "sealed",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 78,
+          "z": 1
+        },
+        "changed": [],
+        "descended": 0
+      }
+    }
+  }
+}

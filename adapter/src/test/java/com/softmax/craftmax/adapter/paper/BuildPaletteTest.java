@@ -56,6 +56,7 @@ class BuildPaletteTest {
         when(equipment.getItemInMainHand()).thenReturn(empty);
         when(world.getMinHeight()).thenReturn(-64);
         when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(world.getBlockAt(0,78,0)).thenReturn(target);
         when(target.getLocation()).thenAnswer(call -> new Location(world,0,78,0));
         Material occupied = mock(Material.class);

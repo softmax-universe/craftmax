@@ -226,6 +226,10 @@
           "minimum": 0,
           "maximum": 16
         },
+        "broken": {
+          "type": "integer",
+          "minimum": 0
+        },
         "origin": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/origin"
         },
@@ -305,7 +309,9 @@
             "spawned",
             "sealed",
             "escaped",
-            "descended"
+            "descended",
+            "surfaced",
+            "fled"
           ]
         }
       }
@@ -354,7 +360,8 @@
             "no_blocks",
             "unsafe",
             "no_exit",
-            "hazard"
+            "hazard",
+            "unreachable"
           ]
         }
       }
@@ -370,7 +377,12 @@
             "no_path",
             "interrupted",
             "stuck",
-            "none_found"
+            "none_found",
+            "no_blocks",
+            "unsafe",
+            "no_exit",
+            "unreachable",
+            "hazard"
           ]
         }
       }

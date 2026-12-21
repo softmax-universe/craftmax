@@ -16,7 +16,7 @@ export function request(c) {
   // The frozen corpus predates the opt-in hazard operations. Keep its exact
   // historical activity vocabulary without changing production registration.
   const operation=sensor.value.properties.bodies.items.properties.activity.properties.operation;
-  operation.enum=operation.enum.filter(op=>!['mc.spawn_entity','mc.seal_liquid','mc.escape_liquid','mc.dig_down','mc.vein_mine'].includes(op));
+  operation.enum=operation.enum.filter(op=>!['mc.spawn_entity','mc.seal_liquid','mc.escape_liquid','mc.dig_down','mc.to_surface','mc.flee','mc.vein_mine'].includes(op));
   delete sensor.value.properties.bodies.items.properties.play_profile;
   // Advisory Fabric perception/memory postdate this frozen authored corpus.
   const data = sensor.value.properties.bodies.items.properties.data.properties;
@@ -32,7 +32,7 @@ export function request(c) {
   // limits; production registration and canonical schemas stay unchanged.
   const snapshot=sensor.value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties;
   for(const field of ['looking_at','entity']) snapshot[field].oneOf[0].properties.distance.maximum=6;
-  // This frozen corpus also predates optional water-surface observations.
+  // This frozen corpus predates optional water-surface observations.
   delete snapshot.fluid_hit; delete snapshot.water_surface;
   return {purpose:'owner-blocker-regression',schema,prompt:JSON.stringify({
     guide:app.guide,state_sensor:app.sensors.find(s=>s.name==='mc_state'),

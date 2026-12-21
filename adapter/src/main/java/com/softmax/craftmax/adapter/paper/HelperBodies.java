@@ -346,6 +346,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Body b = bodies.get(a.body());
         String auditSession = sessionId;
         Consumer<Result> audited = r -> { if(previews!=null)previews.settled(a,r); serverEvidence.audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done); };
+        if ((SurvivalWork.HAZARDS.contains(a.op()) || EscapeWork.OPS.contains(a.op())) && !plugin.getConfig().getBoolean("optional-acts."+a.op().substring(3),false)) { audited.accept(Result.rejected("unsupported", "hazard operation disabled")); return; }
         if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
         if (terrain != null && (a.op().equals("mc.place") || HelperOps.OPTIONAL.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;

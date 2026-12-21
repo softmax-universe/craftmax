@@ -368,8 +368,8 @@
   },
   "connector/expected-delta.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "82c456f2b44761f50f167b751de571fdb93319e0c719c16730bd345620e7ce80",
-    "callsSignature": "eb40e1cc4fce5cec103de1f98ce213c2b669d661ffa81971e6389afc200fe21e",
+    "executableSignature": "a4d8a6f3b7563e8dab1198eab7d1ea3bdebe592fc7a9ae64dd773849a518276a",
+    "callsSignature": "413ae0b1d2ad67774df4d295d30702bbcb22a781ed73593793c775f5c0adf2d5",
     "callCount": 25,
     "sendSites": [],
     "imports": []

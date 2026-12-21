@@ -168,6 +168,8 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
 | `mc.spawn_entity` | Instant; Fabric creative-sandbox only: passive `entity`, `count` 1..8, integer `x,y,z`, grounded inside claim and sandbox radius | Animals admitted (`spawned`) | `spawned`: entity IDs, kind, centered positions |
+| `mc.to_surface` | optional `strategy` (walk/soft/stair; default walk) | Optional ascent; stair breaks at most 6 stone blocks (`surfaced`) | Actual `pos`, `broken` |
+| `mc.flee` | `dist` (1–32), optional `from` (position) | Optional no-dig escape from supplied point or visible hostile (`fled`) | Actual `pos` |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
 | `mc.interact` | `x,y,z`, optional `action`: toggle (default), pulse, ignite; or legacy `open` boolean (never both) | Stationary advertised block interaction (`interacted`); legacy player fence-gate state set retained | Modern: `pos`, `action`, `before`, `after`, `changed` (0 or 1); legacy: `pos`, `open`, `changed` |
@@ -446,7 +448,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended`, `vein_mined` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed`, `spawned`, `sealed`, `escaped`, `descended`, `vein_mined`, `surfaced`, `fled` | See the table above |
 | `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
@@ -465,12 +467,12 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `invalid_region` | Composite envelope exceeds configured area-max-cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
-| `rejected` | `no_blocks`, `unsafe`, `no_exit`, `hazard`, `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
+| `rejected` | `no_blocks`, `unsafe`, `no_exit`, `unreachable`, `hazard`, `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
 | `rejected` | `target_changed` | The block isn't the `expectedBlock` block |
 | `rejected` | `moderation_dropped` | The line was refused; nothing was shown |
 | `rejected` | `too_late` | Villager click is unknown/missing from pending state, expired, consumed or invalid for this runtime session |
 | `rejected` | `no_owner_online` | Owner unavailable for follow, reply, containers or menu (menu also requires the same world) |
-| `failed` | `no_path`, `interrupted`, `stuck`, `none_found` | It started and couldn't finish; `evidence` says how far it got |
+| `failed` | `no_path`, `interrupted`, `stuck`, `none_found`, `no_blocks`, `unsafe`, `no_exit`, `unreachable`, `hazard` | It started and couldn't finish; `evidence` says how far it got |
 | `cancelled` | `switched_off` | Owner removed from staged opening; task stopped in place |
 | `cancelled` | `stopped`, `killed`, `disconnected`, `crossing`, `body_gone` | Something ended the task early |
 | `timed_out` | `deadline` | The deadline passed first |

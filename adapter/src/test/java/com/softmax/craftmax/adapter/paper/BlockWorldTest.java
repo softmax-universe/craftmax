@@ -27,6 +27,7 @@ class BlockWorldTest {
         when(mob.getLocation()).thenReturn(new Location(world,20,64,0));
         when(mob.getEyeHeight()).thenReturn(.4);
         when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         Block target=block(world,0,0,Material.STONE),occluder=mock(Block.class);
         when(world.getBlockAt(0,64,0)).thenReturn(target);
         AdapterPlugin plugin=mock(AdapterPlugin.class);
@@ -50,6 +51,16 @@ class BlockWorldTest {
         verify(mob,never()).teleport(any(Location.class));
         verify(target,never()).getType();
         assertFalse(port.creativeClear());config.set("creative-helper",true);assertTrue(port.creativeClear());
+    }
+    @Test void unloadedBlockChecksNeverAcquireTarget() {
+        World world=mock(World.class);Mob mob=mock(Mob.class);when(mob.getWorld()).thenReturn(world);
+        when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
+        var port=new BlockWorld(null,mob,null,()->null,p->true,UUID::toString,id->"adult",null,null,null);
+        var action=new com.softmax.craftmax.adapter.core.Action("a","mc.dig","h_one",10,Map.of("x",0,"y",64,"z",0));
+        assertEquals("out_of_reach",port.check(action,null));
+        port.progress(action,0); // Stop/unwind must not reload the disappeared chunk.
+        assertEquals("out_of_reach",port.observeCheckFrom(action,new com.softmax.craftmax.adapter.core.Vec3(.5,65,.5)));
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
     }
     @Test void candidateClaimAndHeightRefusalsPrecedeAnyTargetWorldRead() {
         World world=mock(World.class);Mob mob=mock(Mob.class);

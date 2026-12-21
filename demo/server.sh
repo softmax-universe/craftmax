@@ -184,6 +184,11 @@ away-work:
 creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
 enforce-claims: ${CRAFTMAX_ENFORCE_CLAIMS:-true}
 optional-acts:
+  seal_liquid: ${CRAFTMAX_SEAL_LIQUID:-false}
+  escape_liquid: ${CRAFTMAX_ESCAPE_LIQUID:-false}
+  dig_down: ${CRAFTMAX_DIG_DOWN:-false}
+  to_surface: ${CRAFTMAX_TO_SURFACE:-false}
+  flee: ${CRAFTMAX_FLEE:-false}
   interact: ${CRAFTMAX_INTERACT:-${CRAFTMAX_CREATIVE_HELPER:-false}}
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}
   fill_area: ${CRAFTMAX_FILL_AREA:-false}

@@ -26,6 +26,7 @@ class ProvenanceGuardTest {
         when(w.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(mob.getLocation()).thenReturn(new Location(w, 0, 64, 0));
         when(mob.getEyeLocation()).thenReturn(new Location(w, 0.5, 64.5, 0.5));
+        when(w.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(w.getMinHeight()).thenReturn(-64); when(w.getMaxHeight()).thenReturn(320);
         when(w.getBlockAt(0, 64, 0)).thenReturn(target);
         when(target.getWorld()).thenReturn(w);

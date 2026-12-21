@@ -588,3 +588,12 @@ test('invalid state/result data cannot escape schema checks; projections bounded
   f.o.inventory[0].count = 100; assert.throws(() => f.session.act(request('mc.query', { what: 'inventory' })), /stack/);
   assert.throws(() => f.session.act(request('mc.goto', { x: 0 })), /required/);
 });
+
+
+test('PR A hazard operations stay unadvertised and unsupported without player world reads', async () => {
+  const f=fixture();
+  f.hook(()=>{throw new Error('unimplemented hazard must not observe');});
+  for(const [name,args] of Object.entries({seal_liquid:{liquid:'minecraft:lava',radius:2,block:'minecraft:dirt'},escape_liquid:{},dig_down:{dist:2},to_surface:{},flee:{dist:4}}))
+    await outcome(f.session,request(`mc.${name}`,args,name),'rejected','unsupported');
+  assert.deepEqual(f.calls,[]);
+});

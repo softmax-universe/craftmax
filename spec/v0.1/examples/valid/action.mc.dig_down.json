@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "dig_down",
+    "method": "mc.dig_down",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 10,
+      "args": {
+        "dist": 3
+      }
+    }
+  }
+}
