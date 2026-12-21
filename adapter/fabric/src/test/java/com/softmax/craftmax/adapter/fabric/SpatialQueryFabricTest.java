@@ -42,6 +42,45 @@ class SpatialQueryFabricTest {
         assertEquals(List.of(0),fixture.body.query("blocks",args).get("cells"));
         verify(fixture.level,never()).clip(any());
     }
+    @Test void blockRayRefusesUnloadedIntermediateChunkBeforeNativeClip() {
+        // Eye and target chunks are loaded, but the diagonal crosses an unavailable corner.
+        when(fixture.entity.blockPosition()).thenReturn(new BlockPos(15,64,15));
+        when(fixture.entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(15.5,65,15.5));
+        when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(null);
+        var args=Map.<String,Object>of("min",Map.of("x",17,"y",64,"z",17),"max",Map.of("x",17,"y",64,"z",17));
+        assertEquals(List.of("unknown"),fixture.body.query("blocks",args).get("palette"));
+        verify(fixture.level,never()).clip(any());
+        verify(fixture.level,never()).getBlockState(any());
+    }
+    @Test void nearestOpenFencesCollisionFootprintAndSupportBeforeNativeReads() {
+        doReturn(new com.softmax.craftmax.adapter.core.Vec3(7,65,7)).when(fixture.body).position();
+        var cell=new com.softmax.craftmax.adapter.core.StructureQuery.Cell(7,65,7);
+        assertTrue(fixture.body.availableRoamCell(cell));
+        doReturn(false).when(fixture.body).claimed(new BlockPos(8,66,7));
+        assertFalse(fixture.body.availableRoamCell(cell));
+        var args=Map.<String,Object>of("near",Map.of("x",7,"y",65,"z",7),"radius",1);
+        // No candidate in this radius may inspect the denied body-height cell.
+        doReturn(false).when(fixture.body).claimed(any());
+        assertEquals(false,com.softmax.craftmax.adapter.core.LocalGeometryQuery.nearestOpen(fixture.body,args).get("reachable"));
+        verify(fixture.level,never()).noCollision(any(),any(net.minecraft.world.phys.AABB.class));
+        doReturn(true).when(fixture.body).claimed(any());
+        doReturn(false).when(fixture.body).claimed(new BlockPos(7,64,7));
+        assertFalse(fixture.body.availableRoamCell(cell));
+        doReturn(true).when(fixture.body).claimed(any());
+        when(fixture.level.getChunkSource().getChunkNow(1,0)).thenReturn(null);
+        assertFalse(fixture.body.availableRoamCell(new com.softmax.craftmax.adapter.core.StructureQuery.Cell(15,65,7)));
+    }
+    @Test void standingOnUsesTheContactVoxelForSlabsAndFullBlocks() {
+        when(fixture.entity.getX()).thenReturn(.5);
+        when(fixture.entity.getZ()).thenReturn(.5);
+        when(fixture.entity.getY()).thenReturn(65.0);
+        doReturn(Blocks.STONE.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,64,0));
+        assertEquals("minecraft:stone",fixture.body.perception().get("standing_on"));
+        when(fixture.entity.getY()).thenReturn(64.5);
+        doReturn(Blocks.OAK_SLAB.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,64,0));
+        doReturn(Blocks.DIRT.defaultBlockState()).when(fixture.level).getBlockState(new BlockPos(0,63,0));
+        assertEquals("minecraft:oak_slab",fixture.body.perception().get("standing_on"));
+    }
     @Test void heightmapReadsNaturalSurfaceAndNeverMutates() {
         var r=fixture.body.query("heightmap",Map.of("radius",1));
         assertEquals("heightmap",r.get("what"));

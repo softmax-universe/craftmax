@@ -203,11 +203,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public boolean availableRoamCell(StructureQuery.Cell cell) {
         BlockPos p=new BlockPos(cell.x(),cell.y(),cell.z());
-        // Include the body footprint and support in the loaded-area guard before collision reads.
-        int margin=(int)Math.ceil(entity.getBbWidth()/2)+1;
-        for(int x=p.getX()-margin;x<=p.getX()+margin;x++) for(int z=p.getZ()-margin;z<=p.getZ()+margin;z++)
+        // Native collision iteration includes neighboring cells for overhanging shapes.
+        // Fence the entire read footprint, not merely the candidate feet cell.
+        var box=entity.getBoundingBox();
+        int margin=(int)Math.ceil(Math.max(box.getXsize(),box.getZsize())/2)+1;
+        int height=(int)Math.ceil(box.getYsize())+1;
+        for(int x=p.getX()-margin;x<=p.getX()+margin;x++) for(int z=p.getZ()-margin;z<=p.getZ()+margin;z++) {
             if(level().getChunkSource().getChunkNow(x>>4,z>>4)==null) return false;
-        return level().isInWorldBounds(p.below()) && level().isInWorldBounds(p.above((int)Math.ceil(entity.getBbHeight())));
+            for(int y=p.getY()-1;y<=p.getY()+height;y++)
+                if(!claimed(new BlockPos(x,y,z))) return false;
+        }
+        return true;
     }
     @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
     @Override public boolean fastTravel() { return runtime.creativeHelper && !runtime.enforceClaims; }
@@ -602,6 +608,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                     }
                     public boolean visible(StructureQuery.Cell c) {
                         BlockPos p=new BlockPos(c.x(),c.y(),c.z());
+                        // Fence every chunk the native ray may traverse, including diagonal corners.
+                        BlockPos eye=BlockPos.containing(entity.getEyePosition());
+                        for(int x=Math.min(eye.getX(),p.getX())>>4;x<=Math.max(eye.getX(),p.getX())>>4;x++)
+                            for(int z=Math.min(eye.getZ(),p.getZ())>>4;z<=Math.max(eye.getZ(),p.getZ())>>4;z++)
+                                if(level().getChunkSource().getChunkNow(x,z)==null) return false;
                         return FabricBody.this.visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,16);
                     }
                     public String block(StructureQuery.Cell c) {
@@ -668,7 +679,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         result.put("oxygen",Math.max(0,entity.getAirSupply()));
         // Local contact sensations only: no heightmap scan through unseen terrain.
         result.put("in_fluid",entity.isInWater() || entity.isInLava());
-        BlockPos support=feet.below();
+        // Epsilon below the contact plane handles full blocks and bottom/top slabs alike.
+        BlockPos support=BlockPos.containing(entity.getX(),entity.getY()-1.0e-5,entity.getZ());
         var supportChunk=level().getChunkSource().getChunkNow(support.getX()>>4,support.getZ()>>4);
         if(supportChunk!=null && claimed(support)) {
             result.put("standing_on",blockId(supportChunk.getBlockState(support)));
