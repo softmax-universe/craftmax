@@ -1,6 +1,6 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
-mod approach;
+pub(crate) mod approach;
 mod follow;
 mod level;
 pub(crate) mod model_route;
@@ -50,7 +50,7 @@ fn nonempty_env(key: &str) -> Option<String> {
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
 }
-fn model(
+pub(crate) fn model(
     root: &Path,
     request: &Value,
     t: &Shared,
@@ -58,6 +58,14 @@ fn model(
     planner_model: String,
 ) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
+    let check = || {
+        current(
+            t,
+            paused,
+            request.get("factory_action").unwrap_or(request),
+            request.get("factory_action").is_none(),
+        )
+    };
     // Runtime settings override only the Slow planner; Fast never inherits it.
     let explicit_model = if fast {
         model_route::explicit(true, nonempty_env)
@@ -123,12 +131,10 @@ fn model(
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
-            if fast {
-                "minecraft-concierge"
-            } else {
-                "minecraft-planner"
-            }
-            .into(),
+            request["model"]
+                .as_str()
+                .ok_or("model route absent")?
+                .to_owned(),
             Route {
                 provider: "configured".into(),
                 ceiling,
@@ -145,10 +151,9 @@ fn model(
     )?;
     let mut text = None;
     gateway.dispatch_next_checked(
-        |_| current(t, paused, request, true),
+        |_| check(),
         |call| {
-            let completion =
-                provider.complete_scoped(call, &mut || current(t, paused, request, true))?;
+            let completion = provider.complete_scoped(call, &mut || check())?;
             text = completion.reply["output"]["text"]
                 .as_str()
                 .map(str::to_owned);
@@ -200,7 +205,10 @@ fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
         }
     }
     let op = flight["op"].as_str()?;
-    if matches!(op, "mc.query" | "mc.stop" | "factory.request") {
+    if matches!(
+        op,
+        "mc.query" | "mc.stop" | "factory.request" | "skill.search" | "skill.read"
+    ) {
         return None;
     }
     Some((id.to_owned(), op.to_owned()))
@@ -243,6 +251,10 @@ pub(crate) async fn pump(
                 Some(body)
             }
         });
+        if superseded_steer_flight(&journal).is_some() {
+            api.skill_cancel
+                .send_modify(|generation| *generation = generation.wrapping_add(1));
+        }
         let steer_stop = superseded_steer_flight(&journal).and_then(|(flight_id, _op)| {
             if flight_settled(&journal, &flight_id) {
                 return None;
@@ -318,7 +330,12 @@ pub(crate) async fn pump(
                 )
             })
         {
-            if action["capability"] != "factory.request" {
+            if action["capability"] != "factory.request"
+                && !matches!(
+                    action["args"]["op"].as_str(),
+                    Some("skill.search" | "skill.read")
+                )
+            {
                 let body_key = telemetry
                     .lock()
                     .ok()
@@ -339,6 +356,7 @@ pub(crate) async fn pump(
                     ))
                 });
             }
+            let factory_root = root.clone();
             let (action, t, p, f, api) = (
                 action.clone(),
                 telemetry.clone(),
@@ -360,6 +378,59 @@ pub(crate) async fn pump(
                     .ok()
                     .map(|t| t.binding["body"].clone())
                     .unwrap_or(Value::Null);
+                if action["capability"] == "factory.request" || op == "factory.request" {
+                    let outcome =
+                        crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root)
+                            .await;
+                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    return;
+                }
+                if matches!(op, "skill.search" | "skill.read") {
+                    let ops = t
+                        .lock()
+                        .ok()
+                        .map(|t| t.product["active"]["advertised_ops"].clone())
+                        .unwrap_or(Value::Null);
+                    let result = {
+                        let store = api.skills.lock().map_err(|_| "skills poisoned");
+                        store.and_then(|store| {
+                            if op == "skill.search" {
+                                Ok(store.search_filtered(
+                                    args["query"]
+                                        .as_str()
+                                        .or_else(|| args["text"].as_str())
+                                        .unwrap_or(""),
+                                    args["prefix"].as_str().unwrap_or(""),
+                                    args["limit"].as_u64().unwrap_or(8).min(8) as usize,
+                                    &ops,
+                                ))
+                            } else {
+                                store
+                                    .read(
+                                        args["id"]
+                                            .as_str()
+                                            .or_else(|| args["skill_id"].as_str())
+                                            .unwrap_or(""),
+                                        &ops,
+                                    )
+                                    .map_err(|_| "skill unavailable")
+                            }
+                        })
+                    };
+                    let outcome = result.unwrap_or_else(|error| json!({"source":"memory/skills","result":{"status":"failed","reason":error}}));
+                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    return;
+                }
+                if op == "skill.run" {
+                    let outcome =
+                        crate::skill_runner::run(&api, &action, &args, &t, &p, f.as_ref()).await;
+                    await_post_result_state(&t, &outcome).await;
+                    let _ = api.product_event(BODY,"body.receipt",action["correlation_id"].clone(),
+                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    return;
+                }
                 if op == "actor.assign_program" {
                     let outcome = match args["program"].as_str() {
                         Some("follow_owner") => {
@@ -481,7 +552,7 @@ pub(crate) fn compact_receipt(mut outcome: Value) -> Value {
             // Prefer confirmed mutation evidence over redundant query/skip detail:
             // world memory learns builds from changed/placed/cleared cells.
             "blocks", "entities", "items", "scan", "near", "skipped", "changed", "placed",
-            "cleared",
+            "cleared", "skills",
             // Spatial queries keep what/origin/suggested_pad; shed the bulky grids first.
             "heights", "surfaces",
         ];

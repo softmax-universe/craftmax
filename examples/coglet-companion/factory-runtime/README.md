@@ -1,0 +1,1 @@
+Pinned verbatim from softmax-universe/coglet sdk/factory-runtime at 7ee2761c94652744543405727af7e1c6558879d1 (the workspace Coglet revision). These runtime modules are tracked so skill execution and the exact send-site census work in a clean checkout without an ignored .source build tree. Keep them byte-identical to the centralized pin when upgrading.
