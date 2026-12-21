@@ -1,0 +1,769 @@
+{
+  "version": 1,
+  "runtime_target": "js-sandbox-v1",
+  "skills": [
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/add_balcony",
+        "description": "Core: Attach a slab landing and fence railing before cutting a guarded two-high doorway at an upper-story floor anchor. Facing points outward.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "facing": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 4
+            },
+            "half_width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "floor_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "rail_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "wall_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "facing",
+            "wall_block"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:561c3b1677cdc320fe46862ae76506a4b121c7257564afa46ebfddd988181490"
+      },
+      "category": "creative",
+      "source_file": "creative/add_balcony.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place",
+        "mc.dig"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/add_porch",
+        "description": "Core: Attach a covered porch to an explicit doorway floor anchor. Facing points outward; includes stairs, side railings, front posts and roof overhang.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "facing": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 4
+            },
+            "half_width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "deck_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "roof_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "post_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "rail_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "stairs_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "facing"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:4023d8918c5dda0b7e6f8728a5bcc11ecf2c1da0bef3352da264221e5f9bf4ba"
+      },
+      "category": "creative",
+      "source_file": "creative/add_porch.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/carpet_floor",
+        "description": "Core: Lay a two-material checkerboard across an explicit room placement layer. Anchor y is above the supporting floor.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "block_a": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "block_b": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "depth"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f6c9ab2a0ab34609fd01eb36f936253036ef8495986c67dd5aac68c5767772dd"
+      },
+      "category": "creative",
+      "source_file": "creative/carpet_floor.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/copy_paste_structure",
+        "description": "Core+: Copy plain block types from a <=64-cell visible source into a disjoint destination. Air is transparent; block states and container contents are not copied.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "target_x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "target_y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "target_z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "depth",
+            "target_x",
+            "target_y",
+            "target_z"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:2e5d06ee7fcd561e25b53f682146f117c82bde6b3252d5f3b20dae810940e623"
+      },
+      "category": "creative",
+      "source_file": "creative/copy_paste_structure.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/cut_windows",
+        "description": "Core: Cut two-high openings spaced along a wall, with glass panes, exterior sills and shutters. Anchor y is window bottom, facing points outward; wall_block guards digging.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "facing": {
+              "type": "string",
+              "enum": [
+                "north",
+                "south",
+                "east",
+                "west"
+              ]
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 5
+            },
+            "wall_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "glass_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "sill_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "shutter_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "facing",
+            "length",
+            "wall_block"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:9cd16dfeaa7d3e9c7c42db92a47d6942f712374056023aee18d9033c6992db34"
+      },
+      "category": "creative",
+      "source_file": "creative/cut_windows.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place",
+        "mc.dig"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/demolish_structure",
+        "description": "Core+: Top-down removal of an explicit crafted-material allowlist in a <=64-cell box strictly above floor_y. Leaves terrain and all unlisted blocks untouched.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "floor_y": {
+              "type": "integer",
+              "minimum": -2001,
+              "maximum": 2000
+            },
+            "blocks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 128,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              }
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "depth",
+            "floor_y",
+            "blocks"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:14e2df4d386acaa6c0bbbcaa5091f4acec6666670fb5dd09a3fa79bf1238ad54"
+      },
+      "category": "creative",
+      "source_file": "creative/demolish_structure.js",
+      "required_ops": [
+        "mc.query",
+        "mc.dig"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/frame_pillars",
+        "description": "Core: Add four corner columns and a perimeter top beam to an explicit rectangular facade. Anchor is the column base.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "pillar_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "beam_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "depth",
+            "height"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:f00da93715e7998c7c3f6d37005b3d65b8433601a247c556cc36361098743c97"
+      },
+      "category": "creative",
+      "source_file": "creative/frame_pillars.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/mirror_structure",
+        "description": "Core+: Reflect plain block types across an integer X/Z block-centre plane outside a <=64-cell source. Air is transparent; oriented states and contents are not copied.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "axis": {
+              "type": "string",
+              "enum": [
+                "x",
+                "z"
+              ]
+            },
+            "plane": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "depth",
+            "axis",
+            "plane"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:b4b5ccfc71d419795da865c9bd722520149e508e27a6311be8c4da5db9907675"
+      },
+      "category": "creative",
+      "source_file": "creative/mirror_structure.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/raise_walls",
+        "description": "Core+: Extend the highest observed non-air rim of a rectangular enclosure by 1..4 layers in matching material. Include an observed air layer above the entire rim.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "depth",
+            "levels"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:956d7f75cdaedea1468ef244550c73c011a3764e51374fce7fd7489dca3c1d34"
+      },
+      "category": "creative",
+      "source_file": "creative/raise_walls.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place"
+      ]
+    },
+    {
+      "recipe": {
+        "kind": "script",
+        "id": "creative/replace_material",
+        "description": "Core+: Replace exact material matches in an explicit <=64-cell visible box. Stops on unknown cells or failed receipts.",
+        "params_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999900,
+              "maximum": 29999900
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "from_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "to_block": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z",
+            "width",
+            "height",
+            "depth",
+            "from_block",
+            "to_block"
+          ]
+        },
+        "target": "js-sandbox-v1",
+        "digest": "sha256:78cee1b550458270404ff2d93fcb1caeacdff5d0092cc155784b1b40ad96fc03"
+      },
+      "category": "creative",
+      "source_file": "creative/replace_material.js",
+      "required_ops": [
+        "mc.query",
+        "mc.place",
+        "mc.dig"
+      ]
+    }
+  ]
+}
