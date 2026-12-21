@@ -21,7 +21,7 @@ pub mod architecture;
 mod blueprint; pub mod knowledge; mod receipts;
 mod world_memory;
 mod validation;
-mod operations; use operations::{is_memory_lookup, is_readonly_lookup};
+mod operations; use operations::is_readonly_lookup;
 mod placement_progress;
 #[cfg(test)] mod skill_contract_tests;
 pub use receipts::compact_receipts;
@@ -939,12 +939,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             if installed_skill {
-                job.queue.clear();
-                concurrent::clear_pending(&mut job);
+                job.queue.clear(); concurrent::clear_pending(&mut job);
+                // Preserve Fast's request identity during receipt/steering interleaving.
+                if job.concierge_pending { s.active = Some(job); return Ok(()); }
                 job.model = None;
-                request(ctx, &mut job, s)?;
-                s.active = Some(job);
-                return Ok(());
+                request(ctx, &mut job, s)?; s.active = Some(job); return Ok(());
             }
             // Fast owns the pending model request even if this receipt stalls the old work.
             if job.concierge_pending { s.active = Some(job); return Ok(()); }

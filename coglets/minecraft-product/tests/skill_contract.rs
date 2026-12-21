@@ -45,3 +45,18 @@ fn factory_install_continues_to_run_and_answer() {
     assert!(state["active"].is_null());
     assert!(h.actions.iter().any(|a| a.args.values().any(|v| v.as_text()==Some("answered"))));
 }
+#[test]
+fn factory_install_preserves_pending_fast_steer() {
+    use craftmax_minecraft_product::USER;
+    let mut h=MemoryHost::default(); let req=h.request(); let corr="1".repeat(32);
+    h.plan(&req,json!({"skill":"request_capability","args_json":json!({"title":"Dance","requested_capability":"dance","user_intent":"dance","why_missing":"no dance skill","target_coglet":"product"}).to_string()}));
+    let id=h.actions.iter().find(|a| a.capability=="factory.request").unwrap().id.clone();
+    h.event(USER,"user.steer",json!({"text":"What are you doing?","fast_concierge":true}),&corr).unwrap();
+    let fast=h.models.last().unwrap().id.clone();
+    let count=h.models.len();
+    h.event(BODY,"body.receipt",json!({"action_id":id,"outcome_json":json!({"source":"factory","result":{"status":"done","evidence":{"installed_skill_id":"movement/dance_bob"}}}).to_string()}),&corr).unwrap();
+    assert_eq!(h.models.len(),count);
+    h.event(PLANNER,"model.result",json!({"request_id":fast,"decision_json":json!({"steer_kind":"question","concierge_reply":"I am preparing the dance."}).to_string()}),&corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model,"minecraft-planner");
+    assert_eq!(h.models.len(),count+1);
+}

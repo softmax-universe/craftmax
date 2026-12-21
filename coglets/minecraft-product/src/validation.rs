@@ -134,7 +134,7 @@ fn calls(
     for raw in job.receipts.iter().rev() {
         let Ok(receipt) = serde_json::from_str::<Value>(raw) else { break; };
         let op = receipt["op"].as_str().unwrap_or("");
-        if matches!(op, "mc.query" | "skill.search" | "skill.read") && receipt["outcome"]["result"]["status"] == "done" {
+        if matches!(op, "mc.query" | "skill.search" | "skill.read") && receipt["outcome"]["result"]["status"] == "done" && receipt["verified"] == true && receipt["compact"] != true {
             if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
                 fresh_queries.push((op.to_owned(), args));
             }

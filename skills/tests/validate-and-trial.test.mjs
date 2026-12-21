@@ -101,14 +101,7 @@ for (const entry of MANIFEST.skills) {
           primitives,
           initialState: { pos: { x: 10, y: 64, z: 10 }, hp: 20, playProfile: 'creative_sandbox' },
           params: {},
-          handlers: {
-            'skill.call': async args => {
-              assert.match(args.id, PATH_ID);
-              assert.ok(seen.has(args.id), 'nested skill must be installed');
-              assert.ok(Buffer.byteLength(JSON.stringify(args.params || {})) <= 4096);
-              return { status: 'done', evidence: { completed: 1 } };
-            },
-          },
+
           maxActs: 64,
           timeoutMs: 1500,
         }
@@ -116,6 +109,46 @@ for (const entry of MANIFEST.skills) {
       assert.equal(report.ok, true, `${entry.recipe.id} trialSkill failed: ${report.error}`);
       assert.ok(report.actsObserved > 0, `${entry.recipe.id} emitted 0 acts`);
       assert.equal(report.cancelledCleanly, true);
+      // trialSkill deliberately owns its generic mock act. Use runSkill's actual
+      // act hook as a second bounded trial so nested calls are validated, not ignored.
+      let calls = 0;
+      await RUNTIME.runSkill({ ...entry.recipe, code }, {
+        primitives, params: {}, maxActs: 64, timeoutMs: 1500,
+        state: () => ({ pos: { x: 10, y: 64, z: 10 }, hp: 20, playProfile: 'creative_sandbox' }),
+        act: async (op, args) => {
+          assert.ok(++calls <= 64);
+          if (op === 'skill.call') {
+            assert.match(args.id, PATH_ID);
+            assert.ok(seen.has(args.id), 'nested skill must be installed');
+            assert.ok(args.params === undefined || (args.params !== null && typeof args.params === 'object' && !Array.isArray(args.params)));
+            assert.ok(Buffer.byteLength(JSON.stringify(args.params || {})) <= 4096);
+          }
+          return { ok: true, status: 'done', evidence: { completed: 1 } };
+        },
+      });
+      assert.ok(calls > 0);
     }
   );
 }
+// Exercise the nested handler even though the starter scripts are currently leaves.
+test('nested skill.call hook rejects unknown IDs and oversized parameters', {skip: !RUNTIME}, async () => {
+  const code = 'async function run(ctx, params) { await ctx.act("skill.call", params); }';
+  const artifact = {kind: 'script', target: 'js-sandbox-v1', code,
+    digest: `sha256:${createHash('sha256').update(code).digest('hex')}`};
+  let observed = 0;
+  const run = params => RUNTIME.runSkill(artifact, {
+    primitives: TARGET_PROFILE.primitives, params, maxActs: 1, timeoutMs: 1500,
+    act: async (op, args) => {
+      observed++;
+      assert.equal(op, 'skill.call');
+      assert.match(args.id, PATH_ID);
+      assert.ok(seen.has(args.id), 'nested skill must be installed');
+      assert.ok(Buffer.byteLength(JSON.stringify(args.params || {})) <= 4096, 'nested params too large');
+      return {status: 'done'};
+    },
+  });
+  await run({id: 'movement/dance_bob', params: {}});
+  await assert.rejects(run({id: 'movement/missing', params: {}}));
+  await assert.rejects(run({id: 'movement/dance_bob', params: {x: 'x'.repeat(4096)}}));
+  assert.equal(observed, 3);
+});

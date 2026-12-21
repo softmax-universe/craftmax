@@ -102,7 +102,9 @@ pub(crate) fn constructed(row: &Value) -> bool {
         && receipt_complete(row)
         && (row["construction_changed"] == true || row["outcome"]["result"]["evidence"]["changed"]
             .as_array().is_some_and(|cells| !cells.is_empty() && cells.iter().all(|cell|
-                ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))))
+                ["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()))
+                && (row["op"] != "skill.run" || cells.iter().any(|cell| cell["to"].as_str()
+                    .is_some_and(|block| !matches!(block, "air" | "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air") && !block.is_empty())))))
 }
 
 #[cfg(test)]
