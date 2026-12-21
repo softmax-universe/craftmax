@@ -288,13 +288,19 @@
             "additionalProperties": false,
             "properties": {
               "x": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               },
               "y": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
               },
               "z": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               }
             },
             "required": [
@@ -364,13 +370,19 @@
             "additionalProperties": false,
             "properties": {
               "x": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               },
               "y": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
               },
               "z": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               }
             },
             "required": [
@@ -385,13 +397,19 @@
             "additionalProperties": false,
             "properties": {
               "x": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               },
               "y": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
               },
               "z": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               }
             },
             "required": [
@@ -422,13 +440,19 @@
             "additionalProperties": false,
             "properties": {
               "x": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               },
               "y": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
               },
               "z": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               }
             },
             "required": [
@@ -443,13 +467,19 @@
             "additionalProperties": false,
             "properties": {
               "x": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               },
               "y": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
               },
               "z": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
               }
             },
             "required": [
