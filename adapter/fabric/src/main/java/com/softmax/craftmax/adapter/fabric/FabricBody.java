@@ -506,8 +506,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
-        String subzone=runtime.subzones.fence(this,p);
-        if(subzone==null && companion!=null)subzone=runtime.subzones.fence(this,companion);
+        String subzone=runtime.subzones.blockFence(this,p);
+        if(subzone==null && companion!=null)subzone=runtime.subzones.blockFence(this,companion);
         if(subzone!=null)return interrupted(subzone);
         List<Map<String,Object>> changed = new ArrayList<>();
         if (companion == null) {
@@ -730,6 +730,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // A later half's policy may lock or add pending loot to an earlier half.
         for(BlockPos part:positions) if(!claimed(part)) return "not_in_claim";
         for(BlockPos part:positions) {
+            gate=runtime.subzones.fence(this,part); if(gate!=null)return gate;
+        }
+        for(BlockPos part:positions) {
             gate=containerCheck(part); if(gate!=null) return gate;
             if(positions.size()==2) {
                 BlockState s=level().getBlockState(part);
@@ -854,6 +857,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         c=containerAccess(p).contents();
         // The final policy/snapshot pass is callback-capable, just like OPEN/TRANSFER.
         if(!active.getAsBoolean()) return interrupted("cancelled during validation");
+        for(BlockPos part:original.positions()) {
+            gate=runtime.subzones.fence(this,part); if(gate!=null)return interrupted(gate);
+        }
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); cargo.write(nextCargo);
         rememberContainer(original.positions(),c);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",requested); evidence.put("count",moved); evidence.put("held",held());

@@ -58,7 +58,41 @@ class FabricSubzonesTest {
         assertEquals("subzone_conflict",dot.commit(place(dot,1),null,()->true).note());
         verify(f.level,never()).setBlock(any(),any(),anyInt());
         assertEquals("done",pip.commit(place(pip,1),null,()->true).status());
-        assertEquals("done",dot.commit(place(dot,2),null,()->true).status());
+        assertEquals("done",dot.commit(place(dot,3),null,()->true).status());
+    }
+    @Test void siblingCannotRemoveSupportAtReservationBoundary() {
+        assertEquals("done",claim(pip,"torch",1,1).status());
+        BlockPos support=new BlockPos(1,63,0);
+        when(f.level.getBlockState(support)).thenReturn(Blocks.DIRT.defaultBlockState());
+        Action dig=new Action("dig","mc.dig",dot.helper.id(),10,Map.of("x",1,"y",63,"z",0));
+        assertNotEquals("done",dot.commit(dig,null,()->true).status());
+        verify(f.level,never()).setBlock(any(),any(),anyInt());
+        assertNull(f.runtime.subzones.blockFence(dot,new BlockPos(3,64,0)));
+    }
+    @Test void doubleChestFencesUnaddressedReservedHalfAndLateCallbackClaim() {
+        BlockPos target=new BlockPos(1,64,0);
+        var right=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
+        BlockPos other=net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(target,right);
+        var left=right.setValue(net.minecraft.world.level.block.ChestBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        when(f.level.getBlockState(target)).thenReturn(right);when(f.level.getBlockState(other)).thenReturn(left);
+        var first=new net.minecraft.world.level.block.entity.ChestBlockEntity(target,right);
+        var second=new net.minecraft.world.level.block.entity.ChestBlockEntity(other,left);
+        second.setItem(0,new net.minecraft.world.item.ItemStack(Blocks.DIRT,12));
+        when(f.level.getBlockEntity(target)).thenReturn(first);when(f.level.getBlockEntity(other)).thenReturn(second);
+        when(f.level.getEntitiesOfClass(eq(net.minecraft.world.entity.animal.feline.Cat.class),any(net.minecraft.world.phys.AABB.class))).thenReturn(List.of());
+        Action take=new Action("take","mc.take",dot.helper.id(),10,
+            Map.of("x",1,"y",64,"z",0,"item","minecraft:dirt","count",8));
+        Action reserve=new Action("reserve","mc.claim_subzone",pip.helper.id(),10,
+            Map.of("name","other","min",pos(other.getX(),64,other.getZ()),"max",pos(other.getX(),64,other.getZ())));
+        assertEquals("done",f.runtime.subzones.claim(pip,reserve).status());
+        assertEquals("subzone_conflict",dot.commit(take,()->true).code());
+        assertEquals(12,second.getItem(0).getCount());
+        f.runtime.subzones.release(pip);
+        doAnswer(i->{assertEquals("done",f.runtime.subzones.claim(pip,reserve).status());return true;}).when(dot).useAllowed(any(),any());
+        assertNotEquals("done",dot.commit(take,()->true).status());
+        assertEquals(12,second.getItem(0).getCount());
     }
     @Test void callbackReservationIsRecheckedBeforeWrite() {
         doAnswer(i->{assertEquals("done",claim(pip,"late",1,1).status());return true;}).when(dot).useAllowed(any(),any());

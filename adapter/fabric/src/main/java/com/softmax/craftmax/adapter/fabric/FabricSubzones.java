@@ -23,6 +23,14 @@ final class FabricSubzones {
         return owners.getOrDefault(body.helper.owner(),List.of()).stream()
             .anyMatch(z->!z.body.helper.id().equals(body.helper.id()) && z.dimension.equals(body.dimension()) && z.contains(p)) ? "subzone_conflict" : null;
     }
+    // Native neighbor updates may remove attachments across a reservation boundary.
+    // Conservatively leave a one-cell shell untouched by sibling block writers.
+    String blockFence(FabricBody body, BlockPos p) {
+        for(BlockPos neighbor:BlockPos.betweenClosed(p.offset(-1,-1,-1),p.offset(1,1,1))) {
+            String refusal=fence(body,neighbor); if(refusal!=null)return refusal;
+        }
+        return null;
+    }
     void release(FabricBody body) {
         var zones=owners.get(body.helper.owner());
         if(zones==null)return;

@@ -76,7 +76,7 @@ final class FabricSurvival implements SurvivalWork.Port {
             if (o.is(before.getBlock()) && o.getValue(BlockStateProperties.OPEN) != open) cells.add(other);
         }
         for(BlockPos c:cells) if(body.access(c)!=null || !active.getAsBoolean())return null;
-        for(BlockPos c:cells) if(body.runtime.subzones.fence(body,c)!=null)return null;
+        for(BlockPos c:cells) if(body.runtime.subzones.blockFence(body,c)!=null)return null;
         if (!active.getAsBoolean()) return null;
         List<Object> changed = new ArrayList<>();
         for (BlockPos c : cells) {
