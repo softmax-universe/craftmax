@@ -113,12 +113,21 @@ async fn invoke(
                     let _ = stdin.write_all(b"{\"kind\":\"cancel\"}\n").await;
                     // Dropping an in-flight adapter future is not proof of no
                     // effect. Report cancellation, never fabricate changed cells.
-                    break Ok(json!({"source":"actor","result":{"status":"cancelled","reason":"control_abort"}}));
+                    let end = tokio::time::timeout(Duration::from_millis(250), lines.next_line()).await;
+                    if let Ok(Ok(Some(line))) = end {
+                        if let Ok(message) = serde_json::from_str::<Value>(&line) {
+                            if message["kind"] == "done" { break Ok(message["outcome"].clone()); }
+                        }
+                    }
+                    break Err("cancelled skill did not return accumulated evidence".into());
                 }
                 result = dispatch => result,
             };
             let reply = match receipt {
-                Ok(value) => json!({"kind":"reply","id":message["id"],"value":value}),
+                Ok(mut value) => {
+                    if let Ok(t) = t.lock() { value["state"] = t.state.clone(); }
+                    json!({"kind":"reply","id":message["id"],"value":value})
+                },
                 Err(error) => json!({"kind":"reply","id":message["id"],"error":error}),
             };
             stdin.write_all(format!("{reply}\n").as_bytes()).await.map_err(|e|e.to_string())?;

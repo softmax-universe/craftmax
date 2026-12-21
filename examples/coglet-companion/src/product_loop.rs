@@ -396,11 +396,13 @@ pub(crate) async fn pump(
                         let store = api.skills.lock().map_err(|_| "skills poisoned");
                         store.and_then(|store| {
                             if op == "skill.search" {
-                                Ok(store.search(
+                                Ok(store.search_filtered(
                                     args["query"]
                                         .as_str()
                                         .or_else(|| args["text"].as_str())
                                         .unwrap_or(""),
+                                    args["prefix"].as_str().unwrap_or(""),
+                                    args["limit"].as_u64().unwrap_or(8).min(8) as usize,
                                     &ops,
                                 ))
                             } else {
@@ -416,7 +418,7 @@ pub(crate) async fn pump(
                             }
                         })
                     };
-                    let outcome = result.unwrap_or_else(|error| json!({"source":"actor","result":{"status":"failed","reason":error}}));
+                    let outcome = result.unwrap_or_else(|error| json!({"source":"memory/skills","result":{"status":"failed","reason":error}}));
                     let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;

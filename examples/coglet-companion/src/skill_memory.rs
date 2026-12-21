@@ -102,7 +102,7 @@ mod tests {
         // Existing roots acquire only the missing skills receiver.
         host.provision(root.path(), "skills", false).unwrap();
         assert_eq!(std::fs::read(&sentinel).unwrap(), b"preserved");
-        let store = crate::skills::Store::at(blobs.path().to_owned(), &source).unwrap();
+        let mut store = crate::skills::Store::at(blobs.path().to_owned(), &source).unwrap();
         let ops = json!([
             "mc.query",
             "mc.goto",
@@ -115,8 +115,16 @@ mod tests {
         skill.recipe["id"] = json!("factory/restart");
         let index = host.skills_index(root.path()).unwrap();
         assert!(preflight(&index, payload("rejected".into(), 2, None)).is_err());
+        let invalid = preflight(&index, payload("plain text".into(), 1, None)).unwrap();
+        assert!(validate_projection(&index, &invalid, &mut store).is_err());
+        assert_eq!(
+            host.skills_index(root.path()).unwrap().encode().unwrap(),
+            index.encode().unwrap()
+        );
         let accepted = preflight(&index, record(&skill).unwrap()).unwrap();
+        // Bundled content may already exist under this digest.
         store.admit_blobs(&skill, code.as_bytes()).unwrap();
+        validate_projection(&index, &accepted, &mut store).unwrap();
         host.event(root.path(), "skills", json!({"source":crate::guests::USER,
             "kind":"memory.command","seq":1,"logical_time":1,"correlation_id":"11111111111111111111111111111111",
             "payload":accepted})).unwrap();
@@ -145,4 +153,29 @@ mod tests {
         assert_eq!(index.encode().unwrap(), br#"{"version":1,"records":[]}"#);
         assert!(preflight(&index, payload("x ".repeat(200), 1, None)).is_err());
     }
+}
+// Validate the post-write catalog before any irreversible guest commit.
+pub(super) fn validate_projection(
+    index: &Index,
+    payload: &Value,
+    store: &mut crate::skills::Store,
+) -> Result<()> {
+    let mut projected = index.clone();
+    let record =
+        serde_json::from_value(payload["command"]["record"].clone()).map_err(|e| e.to_string())?;
+    projected
+        .write_local(record, payload["command"]["expected_revision"].as_u64())
+        .map_err(|e| format!("skill write rejected: {e:?}"))?;
+    let mut candidate = store.clone();
+    candidate.refresh(&projected)?;
+    let id = payload["command"]["record"]["id"]
+        .as_str()
+        .ok_or("skill id absent")?;
+    let skill = candidate
+        .skills
+        .get(id)
+        .ok_or("skill record missing validated manifest")?;
+    let ops = json!(skill.required_ops);
+    candidate.code(id, &ops)?;
+    Ok(())
 }

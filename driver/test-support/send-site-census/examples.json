@@ -92,8 +92,8 @@
   },
   "examples/coglet-companion/skill-runtime.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "49bda924871eb05cd920050b43cedb4df711cf1d1e7167894b5304ce705e07b6",
-    "callsSignature": "ba27089be495527fc8470b6741bb34017c4aed4f8c067f7c741dd2670d12e12f",
+    "executableSignature": "d56e1f264135f43a34475ffb1faf6fabbd44f3db60bab781951b8e91355369c5",
+    "callsSignature": "ab1c475b38b499ea8ebe41cbf6f979982a3670e88783da1e40ceb0a1f31f4515",
     "callCount": 104,
     "sendSites": [
       {

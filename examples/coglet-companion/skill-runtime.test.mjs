@@ -38,3 +38,32 @@ test('cancellation interrupts a sleeping runtime',async()=>{
  const result=await execute(i,adapter,abort.signal);
  assert.equal(result.result.status,'cancelled');
 });
+test('nested Fabric results normalize status and aggregate evidence',async()=>{
+ const i=input(); i.skills.root=make('root',leaf);
+ const result=await execute(i,async()=>({result:await adapter()}));
+ assert.equal(result.result.status,'done');
+ assert.equal(result.result.evidence.changed.length,1);
+ assert.equal(result.result.evidence.completed_cells,1);
+});
+test('explicit guest failure is not counted as successful completion',async()=>{
+ const i=input(); i.skills.root=make('root','async function run(ctx, params) { const r=await ctx.act("mc.place",{}); if(r.status!=="done") return {ok:false,reason:"place_failed"}; return {ok:true}; }');
+ const result=await execute(i,async()=>({result:{result:{status:'rejected'}}}));
+ assert.equal(result.result.status,'failed'); assert.equal(result.result.reason,'place_failed');
+});
+test('cancellation preserves effects confirmed before the interrupted act',async()=>{
+ const i=input(); i.skills.root=make('root','async function run(ctx, params) { await ctx.act("mc.place",{}); return ctx.act("mc.place",{}); }');
+ const abort=new AbortController(); let calls=0;
+ const result=await execute(i,async(op,args,signal)=>{
+   if(++calls===1) return adapter();
+   setTimeout(()=>abort.abort(),10);
+   return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true}));
+ },abort.signal);
+ assert.equal(result.result.status,'cancelled');
+ assert.equal(result.result.evidence.changed.length,1);
+ assert.equal(result.result.evidence.completed_cells,1);
+});
+test('state is refreshed from adapter receipts before the next guest step',async()=>{
+ const i=input(); i.skills.root=make('root','async function run(ctx, params) { await ctx.act("mc.place",{}); return ctx.state().pos; }');
+ const result=await execute(i,async()=>({...await adapter(),state:{pos:{x:7,y:8,z:9}}}));
+ assert.deepEqual(result.result.value,{x:7,y:8,z:9});
+});

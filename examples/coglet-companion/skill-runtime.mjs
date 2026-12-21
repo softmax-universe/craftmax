@@ -35,6 +35,7 @@ export function validate(schema, value, path = 'params') {
 }
 export async function execute(input, adapter, signal) {
   const shared = {remainingActs: Math.min(input.maxActs ?? 256, 10000), deadlineMs: Date.now()+Math.min(input.timeoutMs ?? 30000, 300000)};
+  let state = input.state || {};
   const changed = [], skipped = [];
   let completed_cells = 0;
   const check = () => {
@@ -59,7 +60,7 @@ export async function execute(input, adapter, signal) {
     const primitives = Object.fromEntries(skill.required_ops.map(op=>[op,{}]));
     if (depth < 4) primitives['skill.call'] = {};
     return runSkill({code, digest:skill.recipe.digest, target:'js-sandbox-v1'}, {
-      primitives, params, signal, state:()=>input.state || {},
+      primitives, params, signal, state:()=>state,
       maxActs:Math.max(1,shared.remainingActs), timeoutMs:Math.max(1,shared.deadlineMs-Date.now()),
       act:async(op,args,{signal:actSignal})=>{
         check();
@@ -72,8 +73,10 @@ export async function execute(input, adapter, signal) {
         if (activeChildren) throw Error('Parent act overlaps child execution');
         shared.remainingActs--;
         const receipt = await adapter(op,args,actSignal);
-        const result = receipt.result ?? receipt;
+        let result = receipt;
+        while (result?.result && typeof result.result === 'object') result = result.result;
         const evidence = result.evidence ?? {};
+        if (receipt.state) state = receipt.state;
         // Aggregate only confirmed adapter cells, never guest-claimed effects.
         if (['done','partial','failed','cancelled'].includes(result.status)) {
           if (Array.isArray(evidence.changed)) changed.push(...evidence.changed);
@@ -81,12 +84,18 @@ export async function execute(input, adapter, signal) {
           const count = result.completed_cells ?? evidence.completed_cells ?? receipt.progress?.completed_cells;
           if (Number.isSafeInteger(count) && count >= 0) completed_cells += count;
         }
-        return receipt;
+        return result;
       }
     });
   }
   let status='done', reason, value;
-  try { value=await invoke(input.id,input.params ?? {}); }
+  try {
+    value=await invoke(input.id,input.params ?? {});
+    if (value?.ok === false || (value?.status && value.status !== 'done')) {
+      status = value.cancelled ? 'cancelled' : 'failed';
+      reason = value.reason || value.code || 'Skill reported failure';
+    }
+  }
   catch(e) { status=signal?.aborted ? 'cancelled':'failed'; reason=e.message; }
   return {source:'actor',result:{status,reason,value,evidence:{changed,skipped,completed_cells}}};
 }

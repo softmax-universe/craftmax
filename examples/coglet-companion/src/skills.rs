@@ -41,6 +41,7 @@ pub(crate) struct Outcomes {
     pub done: u64,
     pub failed: u64,
 }
+#[derive(Clone)]
 pub(crate) struct Store {
     root: PathBuf,
     bundled: BTreeMap<String, Skill>,
@@ -268,13 +269,16 @@ impl Store {
         Ok((skill.clone(), String::from_utf8(code).map_err(io)?))
     }
     pub fn search(&self, query: &str, ops: &Value) -> Value {
+        self.search_filtered(query, "", 8, ops)
+    }
+    pub fn search_filtered(&self, query: &str, prefix: &str, limit: usize, ops: &Value) -> Value {
         let query: BTreeSet<String> = terms(query).into_iter().take(16).collect();
         let n = self.terms.len().max(1) as f64;
         let avg = self.terms.values().map(Vec::len).sum::<usize>().max(1) as f64 / n;
         let mut scored: Vec<(f64, &str)> = self
             .skills
             .iter()
-            .filter(|(_, s)| s.supported(ops))
+            .filter(|(id, s)| id.starts_with(prefix) && s.supported(ops))
             .filter_map(|(id, _)| {
                 let document = &self.terms[id];
                 let mut score = 0.;
@@ -304,7 +308,7 @@ impl Store {
         scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1)));
         let skills: Vec<Value> = scored
             .into_iter()
-            .take(8)
+            .take(limit.clamp(1, 8))
             .map(|(_, id)| serde_json::to_value(&self.skills[id]).unwrap())
             .collect();
         json!({"source":"memory/skills","result":{"status":"done","evidence":{"skills":skills}}})

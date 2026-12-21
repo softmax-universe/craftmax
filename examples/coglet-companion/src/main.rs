@@ -325,6 +325,8 @@ impl Embedding {
                     let index = owner.guest_host.skills_index(&self.root.join("guests"))?;
                     let mut event = event;
                     event["payload"] = skill_memory::preflight(&index, event["payload"].clone())?;
+                    let mut store = skills::Store::open()?;
+                    skill_memory::validate_projection(&index, &event["payload"], &mut store)?;
                     event
                 } else {
                     event

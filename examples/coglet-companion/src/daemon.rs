@@ -457,10 +457,12 @@ impl Owner {
                 let index = owner.guest_host.skills_index(&root)?;
                 let payload =
                     crate::skill_memory::preflight(&index, crate::skill_memory::record(&skill)?)?;
-                self.skills
-                    .lock()
-                    .map_err(|_| "skills poisoned")?
-                    .admit_blobs(&skill, code.as_bytes())?;
+                {
+                    let mut store = self.skills.lock().map_err(|_| "skills poisoned")?;
+                    store.admit_blobs(&skill, code.as_bytes())?;
+                    crate::skill_memory::validate_projection(&index, &payload, &mut store)?;
+                    store.refresh(&index)?;
+                }
                 let seq = self.seq.checked_add(1).ok_or("sequence overflow")?;
                 self.seq = seq;
                 owner.guest_host.event(&root, "skills", json!({"source":crate::guests::USER,"seq":seq,

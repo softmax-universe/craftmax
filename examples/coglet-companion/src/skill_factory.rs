@@ -65,14 +65,7 @@ async fn invoke(
     // checked separately before admission; offline trials never touch Fabric.
     let profile: Value = serde_json::from_str(include_str!("../minecraft-target.json"))
         .map_err(|e| e.to_string())?;
-    let goal = args["goal"]
-        .as_str()
-        .or_else(|| args["description"].as_str())
-        .ok_or("factory goal required")?;
-    let name = args["skill_name"]
-        .as_str()
-        .or_else(|| args["name"].as_str())
-        .ok_or("factory skill name required")?;
+    let (goal, name) = request_identity(args)?;
     let ticket = &coglet_runtime::digest(action["id"].to_string().as_bytes())[..32];
     let mut feedback: Option<Value> = None;
     for attempt in 0..2 {
@@ -165,4 +158,34 @@ async fn invoke(
         );
     }
     Err("Factory trial bound exceeded".into())
+}
+fn request_identity(args: &Value) -> Result<(&str, String)> {
+    let goal = args["requested_capability"]
+        .as_str()
+        .ok_or("factory requested_capability required")?;
+    let title = args["title"].as_str().ok_or("factory title required")?;
+    let mut name = title
+        .to_ascii_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("_");
+    name.truncate(80);
+    if name.is_empty() {
+        return Err("factory skill name required".into());
+    }
+    Ok((goal, name))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn product_factory_contract_resolves_without_legacy_fields() {
+        let args = json!({"title":"Build a bridge!","requested_capability":"Build a bridge over water",
+            "user_intent":"cross river","why_missing":"no installed skill","target_coglet":"memory/skills"});
+        let (goal, name) = request_identity(&args).unwrap();
+        assert_eq!(goal, "Build a bridge over water");
+        assert_eq!(name, "build_a_bridge");
+        assert!(request_identity(&json!({"title":"!!!","requested_capability":"build"})).is_err());
+    }
 }
