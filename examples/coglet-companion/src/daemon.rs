@@ -23,6 +23,7 @@ mod ingress;
 mod obs_sync;
 mod pcm;
 pub(crate) mod settings;
+mod stream;
 
 #[path = "restore_control.rs"]
 mod restore_control;
@@ -346,43 +347,6 @@ async fn health(State(api): State<Api>, headers: HeaderMap) -> Response {
     }
     response(api.submit(Command::Health).await)
 }
-async fn stream(State(api): State<Api>, headers: HeaderMap) -> Response {
-    if !authorized(&headers, &api) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    // Subscribe before snapshot: no live frame can be lost during snapshot delivery.
-    let rx = api.events.subscribe();
-    let snapshot = match api.telemetry.lock() {
-        Ok(t) => t.snapshot(),
-        Err(_) => return response(Err("inspection poisoned".into())),
-    };
-    let highwater = snapshot["sequence"].as_u64().unwrap_or(0);
-    let first = futures_util::stream::once(async move {
-        Ok::<_, Infallible>(
-            Event::default()
-                .event("snapshot")
-                .data(snapshot.to_string()),
-        )
-    });
-    let live = BroadcastStream::new(rx).filter_map(move |item| async move {
-        let value = item.unwrap_or_else(|_| json!({"type":"stream.gap","data":{"resync":true}}));
-        if value["sequence"]
-            .as_u64()
-            .is_some_and(|seq| seq <= highwater)
-        {
-            return None;
-        }
-        Some(Ok::<_, Infallible>(
-            Event::default()
-                .event(value["type"].as_str().unwrap_or("event"))
-                .data(value.to_string()),
-        ))
-    });
-    Sse::new(first.chain(live))
-        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
-        .into_response()
-}
-
 struct Owner {
     embedding: Embedding,
     flight: Flight,
@@ -805,7 +769,7 @@ fn publish(
                 {
                     emit(
                         "chat",
-                        json!({"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
+                        json!({"id":event["correlation_id"],"role":"user","text":event["payload"].get("intent").or_else(||event["payload"].get("text"))}),
                     );
                 }
             }
@@ -981,7 +945,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
             .route("/api/voice/stt",post(ingress::stt).layer(DefaultBodyLimit::max(24_000_000)))
             .route("/api/voice/pcm",post(pcm::stream).layer(DefaultBodyLimit::disable()))
             .route("/api/habit",post(habit::habit))
-            .route("/api/presence",get(face::presence)).route("/api/presence/probe",post(face::probe)).route("/api/voice/tts",post(face::tts)).route("/api/overview",get(ingress::overview)).route("/api/trace",get(ingress::trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
+            .route("/api/presence",get(face::presence)).route("/api/presence/probe",post(face::probe)).route("/api/voice/tts",post(face::tts)).route("/api/overview",get(ingress::overview)).route("/api/trace",get(ingress::trace)).route("/api/chat",post(ingress::chat)).route("/api/stream",get(stream::stream)).layer(DefaultBodyLimit::max(32768)).with_state(api);
         let mut ready=json!({"state":"ready","listen":actual.to_string(),"pid":std::process::id(),"revision":crate::REVISION});
         if !face_pairing.is_null() { ready["face_pairing"]=face_pairing; }
         println!("{ready}");

@@ -18,6 +18,8 @@ export function request(c) {
   const operation=sensor.value.properties.bodies.items.properties.activity.properties.operation;
   operation.enum=operation.enum.filter(op=>!['mc.spawn_entity','mc.seal_liquid','mc.escape_liquid','mc.dig_down','mc.vein_mine'].includes(op));
   delete sensor.value.properties.bodies.items.properties.play_profile;
+  // Frozen inputs predate negotiated workspace identity; retain original bytes.
+  delete sensor.value.properties.bodies.items.properties.data.properties.world_id;
   // Advisory Fabric perception/memory postdate this frozen authored corpus.
   const data = sensor.value.properties.bodies.items.properties.data.properties;
   delete data.perception;

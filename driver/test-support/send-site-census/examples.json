@@ -98,9 +98,9 @@
   },
   "examples/flightdeck/coglet-router.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7e491c5dd8fd1df0d97ac4619244ad65d868ce5568195f6d72923786cb50b9d6",
-    "callsSignature": "c9ac1359624a7ae03e079183e1ecc228440c5d49dc356df03fa6ffbbf67f71e9",
-    "callCount": 228,
+    "executableSignature": "318d5c65f2712c46b8a2a8e27dae8b4e77476ef336fa712abba4946ded0f52f5",
+    "callsSignature": "b8d33e512fc6c845832685174c10b2b8b42bbe8579545816dd5f4e323cd454a4",
+    "callCount": 246,
     "sendSites": [
       {
         "context": "<module>/daemonHandler/upstream",
@@ -157,6 +157,12 @@
         "specifier": "./ui/styles.mjs",
         "target": "examples/flightdeck/ui/styles.mjs",
         "signature": "1dd4537e6316e91a7aaadb5bd95742dfeda0e783b34badbc088ff9a9bc2c288b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../macos-app/workspace-bridge.mjs",
+        "target": "examples/macos-app/workspace-bridge.mjs",
+        "signature": "9906508f11b5d09663b84ab0c52e6c4ba429415e9269a739ac8b0119ee83b030"
       }
     ]
   },
@@ -317,6 +323,113 @@
     "callsSignature": "1b37cbfa1634bd5b59e1041313a80f94eb29c4286cff0e6d5c69629bf76192f6",
     "callCount": 231,
     "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/commands.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "68b984609c737c8f6710fc55f0c1deb6dfa649686697d3ffb14639940f9d6500",
+    "callsSignature": "0e50c159d153186369047dfddc54dfebdde39b9fb2923e28bdf3879f39ce13cc",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      }
+    ]
+  },
+  "examples/macos-app/health.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "3c3309877991b6761d280f602b66a362e7013f42561906f2ad2fb7c670bbff7f",
+    "callsSignature": "fad50014a611e4fd66e3a1af4280768eb93be4fc73485b6b98d60dc21d16dedb",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/layout.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "00160095ce392ea0ba8ffd055ed7b1c2301fcc4becb6054fabc96411498d6807",
+    "callsSignature": "a73b52594f6f8808908caaea401bc556ed50920f64921f555420cca13aaa3671",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/observation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "071eaab4c732b1fe79b0d9ea2d4b29beb0cb0c3342d9fa2cc0975af2dbf1a2a3",
+    "callsSignature": "311fb5c0ce6d960d9a2e078b5b9c2da3344a9f7555cc0451d41f84d65d2b0604",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/ownership.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e6a308ef27ec223b1ec2b5171b614282b5ab10dd79fbd7f02e331e1a2b84f06d",
+    "callsSignature": "697d04ebc53122fc1884ab39e49674a26a8a8a629aa6d0ff7a5c63264410a96d",
+    "callCount": 5,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/macos-app/session.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "c7ae010d393ce0bdec1780221fd76eee31083285cb14a659ff0797bcea45330a",
+    "callsSignature": "cd19e5781737e375c4ca7a104175e2ca6b9090d1241a3ca8313f5f10b26daf58",
+    "callCount": 17,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      }
+    ]
+  },
+  "examples/macos-app/workspace-bridge.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6b154a737c8dbbc84af1085b8dfd4efc5fd1ef617691bfb3a3558eaf37f73cb8",
+    "callsSignature": "8524a981a04f66d2b8974a29b484d41ca92522fc3e29d8c318806b406ede0c36",
+    "callCount": 20,
+    "sendSites": [
+      {
+        "context": "<module>/createWorkspaceBridge/post",
+        "callee": "window.dispatchEvent",
+        "type": "CallExpression",
+        "signature": "fccc73a17b547943be6a74a26a7da6fa19af6d38ee1609d08bf833155aa3ac14"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "2b097a068217e1472f3dda5697cc319b0f35b0ede5f46c4a89283d420c0f6acb"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
+      },
+      {
+        "context": "<module>/createWorkspaceBridge",
+        "callee": "deliveryId",
+        "type": "CallExpression",
+        "signature": "222d9fe4799c57434ee6d940b426838dfcb0065f92e6bec9c14c23020c20aef8"
+      }
+    ],
     "imports": []
   },
   "examples/macos-ptt/capture.mjs": {

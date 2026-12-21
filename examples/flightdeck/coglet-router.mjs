@@ -4,6 +4,7 @@ import { mountSettings } from './ui/settings.mjs';
 import { mountViews } from './ui/views.mjs';
 import { BUILD_PALETTE, CURATED_KB, mountKb } from './ui/kb.mjs';
 import { deckStyles } from './ui/styles.mjs';
+import { createWorkspaceBridge } from '../macos-app/workspace-bridge.mjs';
 
 // Same-origin read-mostly HTTP facade; the daemon owns all voice and Face presence. No policy reducer, receipt writer,
 // planner, model port or scheduler belongs on the server side of Flightdeck.
@@ -74,10 +75,12 @@ export function daemonHandler(client, { origin, html }) {
 }
 
 // Serialized into the daemon-only page. Every panel changes only on SSE ingress.
-export function mountDaemonDeck({ window, document, fetch, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {} }) {
+export function mountDaemonDeck({ window, document, fetch, telemetry = mountTelemetry, views = mountViews, settings = mountSettings, kb = mountKb, kbData = [], palette = {}, workspace = createWorkspaceBridge }) {
+  const bridge = workspace(window);
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
+  const pendingRendered = [];
   let rafId = null, viewRafId = null, renderEpoch = 0;
 
   const cancelFrame = () => {
@@ -159,6 +162,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     for (const key of dirty) show(key);
     dirty.clear();
     viewDeck.flushAll();
+    for (const data of pendingRendered.splice(0)) bridge.rendered(data);
   };
   const ingest = (key, value, { render = true, raw = value } = {}) => {
     panels[key].push(formatLine(key, value));
@@ -178,6 +182,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const response = await fetch('/api/command', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.error ?? 'Command refused');
+    if (['chat', 'voice', 'steer'].includes(value.op)) bridge.admitted({ accepted: true, id: value.turn, text: value.text });
     $('admission').textContent = 'Daemon accepted command · not evidence of completion';
     return result;
   }
@@ -258,7 +263,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     }
   };
   const clear = ({ paint = true } = {}) => {
-    renderEpoch++; cancelFrame(); dirty.clear();
+    renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
     for (const key of Object.keys(panels)) panels[key].length = 0;
     projection.reset({ paint });
     viewDeck.reset();
@@ -273,10 +278,10 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const state = /Disconnected|Invalid/i.test(msg) ? 'err' : /gap|incomplete/i.test(msg) ? 'warn' : /Connected/i.test(msg) ? 'ok' : 'init';
     el.setAttribute?.('data-conn', state);
   };
-  const gap = message => { incomplete = true; setConn(message); };
+  const gap = message => { bridge.lost(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { bridge.lost(); showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
@@ -307,11 +312,16 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       projection.flush({ sync: true, force: true });
       viewDeck.flushAll();
       sequence = snapshot.sequence; incomplete = false;
+      for (const entry of snapshot.panels.chat) bridge.rendered(entry?.data ?? entry);
+      if (snapshot.overview) bridge.health(snapshot.overview);
       setConn('Connected · retained panels recovered (up to 128 each, daemon process only); not durable history');
     } catch { gap('Invalid daemon snapshot · history incomplete'); }
   });
+  stream.addEventListener('workspace.health', event => {
+    try { if (!incomplete) bridge.health(JSON.parse(event.data)); } catch { gap('Invalid workspace health'); }
+  });
   stream.addEventListener('stream.gap', () => {
-    incomplete = true;
+    bridge.lost(); incomplete = true;
     setConn('Stream gap · displayed history incomplete; no replay available');
   });
   function receive(type, event) {
@@ -334,7 +344,12 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       if (['memory', 'build-plan', 'spend'].includes(type)) ingest(type, data);
       viewDeck.ingestEvent(type, data, envelope.sequence, evSummary);
       if (type === 'presence.changed') showPresence(data);
-      if (type === 'chat') ingest('chat', data?.text ?? data);
+      if (type === 'fabric.disconnected') bridge.lost();
+      if (type === 'chat') {
+        bridge.admitted({ accepted: data?.role === 'user', id: data?.id, text: data?.text });
+        pendingRendered.push(data);
+        ingest('chat', data?.text ?? data);
+      }
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
       if (type === 'action' && ['face.say', 'speech.speak_chunk'].includes(data.capability)) {
@@ -433,5 +448,5 @@ export function daemonHTML() {
 </section>
 </div>
 </div>
-<script>(${mountDaemonDeck.toString()})({window,document,fetch,telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette}});</script></html>`;
+<script>(${mountDaemonDeck.toString()})({window,document,fetch,telemetry:(${mountTelemetry.toString()}),views:(${mountViews.toString()}),settings:(${mountSettings.toString()}),kb:(${mountKb.toString()}),kbData:${safeKb},palette:${safePalette},workspace:(${createWorkspaceBridge.toString()})});</script></html>`;
 }

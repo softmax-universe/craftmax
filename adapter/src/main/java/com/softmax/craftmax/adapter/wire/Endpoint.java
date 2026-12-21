@@ -46,6 +46,7 @@ public final class Endpoint extends WebSocketServer {
 		// Set on the receiving thread before publishing this connection through active.
 		boolean greeted;
 		boolean ownerSnapshot;
+        boolean worldIdentity;
         boolean serverHealth;
 		volatile boolean ready;
 		volatile long lastSeen = System.currentTimeMillis();
@@ -267,6 +268,7 @@ public final class Endpoint extends WebSocketServer {
 		c.session.policyRevision(h.policyRevision());
 		c.greeted = true;
 		c.ownerSnapshot = h.ownerSnapshot();
+        c.worldIdentity = h.worldIdentity();
         c.serverHealth = serverHealth && h.serverHealth();
 		c.ready = true;
 		Conn old = active.getAndSet(c);
@@ -292,7 +294,11 @@ public final class Endpoint extends WebSocketServer {
 		var result = (com.fasterxml.jackson.databind.node.ObjectNode) hello.get("result");
 		result.put("session", c.session.nonce());
         if (c.serverHealth) result.putArray("capabilities").add("server.health");
-		if (c.ownerSnapshot) result.putArray("extensions").add(Codec.OWNER_SNAPSHOT_V1);
+		if (c.ownerSnapshot || c.worldIdentity) {
+            var extensions = result.putArray("extensions");
+            if (c.ownerSnapshot) extensions.add(Codec.OWNER_SNAPSHOT_V1);
+            if (c.worldIdentity) extensions.add("world_identity_v1");
+        }
 		send(c, hello);
 	}
 
@@ -322,6 +328,9 @@ public final class Endpoint extends WebSocketServer {
     public void event(String method, String body, java.util.Map<String, Object> data) {
         Conn c = publishing;
         if (c != null && active.get() == c && c.ready && c.ws.isOpen() && codec.publishable(method, data, c.ownerSnapshot)) {
+            if (method.equals("mc.state") && !c.worldIdentity) {
+                data = new java.util.LinkedHashMap<>(data); data.remove("world_id");
+            }
             var frame = codec.sessionEvent(method, c.session.nextSeq(), System.currentTimeMillis(), body,
                 data, c.ownerSnapshot, cfg.stateBytesMax());
             if (frame != null) send(c, frame);

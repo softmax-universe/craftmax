@@ -19,6 +19,13 @@ class CodecTest {
 		return assertInstanceOf(Inbound.Refused.class, CODEC.decode(text));
 	}
 
+    @Test void worldIdentitySurvivesStateProjection() {
+        String world = "00000000-0000-0000-0000-000000000001";
+        var data = Map.<String,Object>of("world_id",world);
+        assertEquals(world,CODEC.sessionEvent("mc.state",1,1,"h_test",data,true,65536).at("/params/data/world_id").asText());
+        assertEquals(world,CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,65536).at("/params/data/world_id").asText());
+    }
+
     @Test void legacyProjectionNeverLiesAboutOutOfRangeOwnerFlight() throws Exception {
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         var root = java.nio.file.Path.of(System.getProperty("craftmax.spec"), "examples/valid");

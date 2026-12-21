@@ -11,6 +11,7 @@ pub(crate) type Shared = Arc<Mutex<Telemetry>>;
 pub(crate) struct Telemetry {
     db: Connection,
     pub session: Value,
+    pub workspace: Value,
     pub connected: bool,
     pub bodies: Value,
     pub state: Value,
@@ -39,6 +40,7 @@ impl Telemetry {
         Ok(Arc::new(Mutex::new(Self {
             db,
             session: Value::Null,
+            workspace: Value::Null,
             connected: false,
             bodies: Value::Null,
             state: Value::Null,
@@ -241,6 +243,7 @@ impl Telemetry {
     }
     pub fn disconnected(&mut self) {
         self.connected = false;
+        self.workspace = Value::Null;
         self.session = Value::Null;
         self.bodies = Value::Null;
         self.selected = Value::Null;
@@ -307,6 +310,18 @@ impl Telemetry {
         }
         frame
     }
+    pub fn workspace(&self) -> Value {
+        let mut value = self.workspace.clone();
+        if !value.is_object() {
+            return Value::Null;
+        }
+        let world = &self.state["data"]["world_id"];
+        value["owner"] = self.state["data"]["owner"]["player"].clone();
+        value["world"] = world.clone();
+        value["observed"] =
+            json!({"world":world,"version":value["version"],"session":self.session});
+        value
+    }
     pub fn publish_undo(&mut self, events: &tokio::sync::broadcast::Sender<Value>) {
         let data = json!({"creative_undo":self.undo_view()});
         let _ = events.send(self.retain("creative.undo", data));
@@ -349,7 +364,7 @@ impl Telemetry {
     }
     pub fn snapshot(&self) -> Value {
         json!({"revision":crate::REVISION,"pid":std::process::id(),"mode":"resident",
-            "creative_undo":self.undo_view(),"sequence":self.sequence,"presence":self.presence_view(),"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"}})
+            "creative_undo":self.undo_view(),"sequence":self.sequence,"presence":self.presence_view(),"panels":self.panels,"retention":{"per_panel":128,"scope":"daemon_process"},"overview":self.overview().ok()})
     }
     pub fn trace(
         &mut self,
@@ -465,7 +480,9 @@ impl Telemetry {
         let active = &self.product["active"];
         let builds = memory_builds(&self.product);
         Ok(
-            json!({"creative_undo":self.undo_view(),"server_session":self.session,"status":{"connected":self.connected,
+            json!({"workspace":self.workspace(),"creative_undo":self.undo_view(),"server_session":self.session,"status":{"connected":self.connected,
+            "body":self.selected,"mode":"coglet",
+            "runtime_ready":!self.product.is_null(),
             "busy":if self.product.is_null(){Value::Null}else{json!(!active.is_null())}},
             "state":if self.connected {self.state.clone()}else{Value::Null},
             "bodies":if self.connected {self.bodies.clone()}else{Value::Null},"chat":chat,
