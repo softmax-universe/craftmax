@@ -318,7 +318,7 @@ fn request<H: Host>(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "For imperative bulk work, dispatch one continuous Actor program as soon as grounding is available: clear_area for clearing, level_area for leveling/flattening/making a flat spot, build_plan for a complete multi-part build or blueprint, follow_owner for follow me, orbit_owner for fly circles around me / orbit me (tracks the live owner position). For voice phrasing like pip clear 50 x 50 area, make a flat spot, use level_area; for clear a 20x20 area, use clear_area once. level_area digs hills above floor_y AND fills exposed valleys/water up to floor_y, stopping each descending column at its first observed solid to preserve caves beneath intact surfaces; never choose clear_area alone for a flat pad. Body Actors run these programs without model pauses and remain interruptible. Never slice clearing into four-box planner rounds. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 32 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
-            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; nearest_blocks and ground scan within 16 blocks of mc.state.pos; structure accepts seed: looking_at up to 64 blocks. When command_owner_snapshot.looking_at is >12 blocks away, dispatch clear_area directly around looking_at or emit one Fast-Loop actions batch [goto(looking_at, r:2), query(nearest_blocks)]. To demolish or recolor a crafted structure in creative-sandbox, query structure first and pass its observed materials in clear_area with floor_y: bounds.min.y - 1 and blocks: [...]; if a filtered clear_area stops with skipped_unreachable or out_of_reach across a solid core after clearing exterior cells, inspect query(voxel_projection) and patch remaining accessible cells instead of repeating the same clear_area box. Receipt changed arrays hold at most 12 sampled cells while completed_steps == total_steps with status done (code build_plan_completed) means every dispatched step ran (completed_plan_steps counts un-sliced plan steps); after build_plan_completed or a build_plan/fill_area stop with skipped_unreachable or out_of_reach, inspect query(voxel_projection) before patching and never re-emit fill_area boxes over already-built or sealed interior cells. When resuming/repairing a partially-built structure after receipts, NEVER re-emit step-0 clear_area over already-placed build voxels; only place remaining missing steps. for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
+            "NEVER emit manual mc.goto before mc.fill_area or mc.place in creative-sandbox: auto-approach handles positioning; nearest_blocks and ground scan within 16 blocks of mc.state.pos; structure accepts seed: looking_at up to 64 blocks. When command_owner_snapshot.looking_at is >12 blocks away, dispatch clear_area directly around looking_at or emit one Fast-Loop actions batch [goto(looking_at, r:2), query(nearest_blocks)]. To demolish or recolor a crafted structure in creative-sandbox, query structure first and pass its observed materials in clear_area with floor_y: bounds.min.y - 1 and blocks: [...]; if a filtered clear_area stops with skipped_unreachable or out_of_reach across a solid core after clearing exterior cells, inspect query(voxel_projection) and patch remaining accessible cells instead of repeating the same clear_area box. Receipt changed arrays hold at most 12 sampled cells while completed_steps == total_steps with status done (code build_plan_completed) means every dispatched step ran (completed_plan_steps counts un-sliced plan steps); after build_plan_completed or a build_plan/fill_area stop with skipped_unreachable or out_of_reach, check the newest uncompacted adapter_receipts_json first—if a matching query(voxel_projection) receipt already sits after the last block change, read its top_view/side_view directly instead of repeating the query—otherwise inspect query(voxel_projection) once before patching, and never re-emit fill_area boxes over already-built or sealed interior cells. When resuming/repairing a partially-built structure after receipts, NEVER re-emit step-0 clear_area over already-placed build voxels; only place remaining missing steps. for single-block mc.dig more than 4 blocks from the helper, emit mc.goto with r:2 first. Sweep grounded strips contiguously in serpentine order (left-to-right then right-to-left), or finish one contiguous zone before moving to the next; never alternate distant halves with typewriter fly-backs. Preserve support and other dependencies. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. Count both [summary] and full done/arrived receipts toward completed steps; do not repeat an already-completed bounce or dance sequence because earlier steps were summarized or r:1 arrival tolerance stopped 1 block from a target. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
             "Door placement: placing half=lower automatically places both halves. Never emit a second mc.place for half=upper (it returns changed: []). If voxel_projection already shows the door in the doorway, verify/settle instead of re-placing it. A done/placed receipt with changed: [] is not world progress; inspect why, accept existing blocks for a repair, or report obstruction rather than repeating identical placement. ",
@@ -713,31 +713,31 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
-            if let Some(("local.plan", args)) = call.first() {
-                let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
-                if name != "refine_build_details" {
-                    // A planned building is a construction obligation; the plan itself proves no work.
-                    job.construction_required = Some(true);
-                }
+            let had_local_plan = call.iter().any(|(op, _)| *op == "local.plan");
+            if let Some(plan_idx) = call.iter().position(|(op, _)| *op == "local.plan") {
+                let name = decision.action.as_ref().map(|s| s.skill.as_str())
+                    .or_else(|| decision.actions.as_deref().and_then(|a| a.get(plan_idx)).map(|s| s.skill.as_str()))
+                    .ok_or_else(bad)?;
+                if !matches!(name, "refine_build_details" | "knowledge_plan") { job.construction_required = Some(true); }
                 let mut context_wire: Value = s.observation.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
                 if let Some(memory) = &job.memory_context {
-                    // Scope-bound host projection is advisory, never current visibility.
                     context_wire["params"]["data"]["blackboard"] = json!({"recentBuilds":memory["world"]["builds"]});
                     context_wire["params"]["data"]["memory"]["profile"] = memory["profile"].clone();
                 }
-                let plan = architecture::plan(name, &job.intent, args, Some(&context_wire.to_string()), job.build_plan.as_ref());
-                if name == "refine_build_details" { job.finishing_plan = Some(plan.clone()); }
-                else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
+                let plan = architecture::plan(name, &job.intent, &call[plan_idx].1, Some(&context_wire.to_string()), job.build_plan.as_ref());
+                if name == "refine_build_details" { job.finishing_plan = Some(plan.clone()); } else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
                 emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
+            }
+            job.queue = call.into_iter().filter(|(op, _)| *op != "local.plan")
+                .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
+                .collect();
+            if had_local_plan && job.queue.is_empty() {
                 if job.rounds >= MAX_ROUNDS {
                     goal_stack::clear(s, false);
                     if concurrent::terminal(ctx, &mut s.recent_turns, &mut job, "bounded", "")? { s.active = Some(job); }
                 } else { request(ctx, &mut job, s)?; s.active = Some(job); }
                 return Ok(());
             }
-            job.queue = call.into_iter()
-                .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
-                .collect();
             if concurrent::stage(&job) && !job.queue.is_empty() {
                 s.active = Some(job);
                 return Ok(());

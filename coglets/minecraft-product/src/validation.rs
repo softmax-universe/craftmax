@@ -43,7 +43,7 @@ fn clears_cells(op: &str) -> bool {
     matches!(op, "mc.dig" | "mc.clear_area" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")
 }
 
-pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], _has_suspended: bool)
+pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bool)
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
     let decision: Decision = serde_json::from_str(raw).map_err(|e| {
         let value = serde_json::from_str::<Value>(raw).unwrap_or(Value::Null);
@@ -66,7 +66,7 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], _has_suspended: b
     if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
-    let call = calls(job, &decision, builds)?;
+    let call = calls(job, &decision, builds, has_suspended)?;
     completed_fill(job, &call)?;
     floor_targets(job, &call)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
@@ -86,9 +86,10 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], _has_suspended: b
 /// Identical queries are already refused (`duplicate_fresh_query`); this bounds distinct ones.
 pub(crate) const MAX_QUERY_ROUNDS: u64 = 6;
 
-/// A non-empty batch made only of `mc.query` calls.
+/// A batch containing read-only lookups (and at most an advisory `local.plan`) without world work.
 pub(crate) fn query_only(calls: &[(&'static str, Value)]) -> bool {
-    !calls.is_empty() && calls.iter().all(|(op, _)| crate::is_readonly_lookup(op))
+    calls.iter().any(|(op, _)| crate::is_readonly_lookup(op))
+        && calls.iter().all(|(op, _)| crate::is_readonly_lookup(op) || *op == "local.plan")
 }
 
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
@@ -96,6 +97,7 @@ fn calls(
     job: &Job,
     decision: &Decision,
     builds: &[Value],
+    has_suspended: bool,
 ) -> Result<Vec<(&'static str, Value)>, String> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
         (Some(_), Some(batch)) if !batch.is_empty() => return Err("Decision: use action or actions, not both".into()),
@@ -149,7 +151,8 @@ fn calls(
         } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
     }
     let calls: Vec<_> = expanded
-        .into_iter()
+        .iter()
+        .copied()
         .map(|step| {
             let mut call = geometry::validate_skill_with_memory(step, builds).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
@@ -172,20 +175,28 @@ fn calls(
             building |= build_op(call.0);
             if matches!(call.0, "mc.query" | "skill.search" | "skill.read") {
                 if fresh_queries.contains(&(call.0.to_owned(), call.1.clone())) {
-                    return Err("duplicate_fresh_query: use the successful query receipt for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
+                    return Err("duplicate_fresh_query: use the successful query receipt (already present in adapter_receipts_json) for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
                 }
                 fresh_queries.push((call.0.to_owned(), call.1.clone()));
-            } else if !crate::is_readonly_lookup(call.0) { fresh_queries.clear(); }
+            } else if call.0 != "local.plan" && !crate::is_readonly_lookup(call.0) { fresh_queries.clear(); }
             if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
-                // Local planners consume one round and cannot share a physical batch.
-                if decision.action.is_none() { return Err(format!("skill {}: local planning requires a single action, not an actions batch", step.skill)); }
                 Ok(call)
             } else {
                 job.supports(call.0).then_some(call).ok_or_else(|| format!("skill {}: operation not advertised by this body", step.skill))
             }
         })
         .collect::<Result<_, _>>()?;
+    let plan_positions: Vec<usize> = calls.iter().enumerate().filter_map(|(i, (op, _))| (*op == "local.plan").then_some(i)).collect();
+    if !plan_positions.is_empty() {
+        let skill_name = &expanded[plan_positions[0]].skill;
+        if plan_positions.len() > 1 || calls.iter().any(|(op, _)| *op != "local.plan" && !crate::is_readonly_lookup(op)) {
+            return Err(format!("skill {skill_name}: planning skills may run alone or alongside read-only queries, never batched with physical or multiple planning actions"));
+        }
+        if calls.len() > 1 && has_suspended && decision.resume_suspended != Some(false) {
+            return Err(format!("skill {skill_name}: planning skills cannot be combined with queries while resuming a suspended goal"));
+        }
+    }
     Ok(calls)
 }
 
