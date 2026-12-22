@@ -15,25 +15,40 @@ fn registry_id(block: &str) -> bool {
         && block != "minecraft:air"
 }
 
+fn dedup_registry_ids(ids: &[String]) -> Vec<String> {
+    let mut unique = Vec::with_capacity(ids.len());
+    for id in ids {
+        if !unique.contains(id) {
+            unique.push(id.clone());
+        }
+    }
+    unique
+}
+
+fn normalized_set(ids: &[String]) -> std::collections::BTreeSet<&str> {
+    ids.iter().map(String::as_str).collect()
+}
+
 pub(crate) fn validate(job: &Job, proposed: &Option<Vec<BlockRequirement>>) -> Result<(), String> {
     let Some(requirements) = proposed else { return Ok(()); };
     let mut merged = job.completion_requirements.clone().unwrap_or_default();
     for requirement in requirements {
+        let canonical = dedup_registry_ids(&requirement.any_of);
         if requirement.name.trim().is_empty() || requirement.name.len() > 80
             || requirement.name.chars().any(char::is_control)
             || !(1..=16).contains(&requirement.any_of.len())
-            || !requirement.any_of.iter().all(|block| registry_id(block)) {
+            || !canonical.iter().all(|block| registry_id(block)) {
             return Err("completion_requirements: use a nonempty name (<=80 bytes) and 1..16 exact non-air minecraft registry IDs in any_of".into());
         }
-        if requirement.any_of.len() > 1 && requirement.any_of.iter().any(|block| block == "minecraft:water") {
+        if canonical.len() > 1 && canonical.iter().any(|block| block == "minecraft:water") {
             return Err("completion_requirements: minecraft:water must be its own requirement; any other alternative (stone, ice) could settle a water feature without water".into());
         }
         if let Some(previous) = merged.iter().find(|previous| previous.name == requirement.name) {
-            if previous != requirement {
-                return Err("completion_requirements: retained requirements cannot be weakened or redefined; report an obstruction instead".into());
+            if normalized_set(&previous.any_of) != normalized_set(&canonical) {
+                return Err(format!("completion_requirements: retained requirement '{}' cannot be weakened or redefined; leave completion_requirements null to keep retained requirements unchanged, or report an obstruction instead", requirement.name));
             }
         } else {
-            merged.push(requirement.clone());
+            merged.push(BlockRequirement { name: requirement.name.clone(), any_of: canonical });
         }
     }
     if requirements.len() > 32 || merged.len() > 32 {
@@ -46,7 +61,13 @@ pub(crate) fn retain(job: &mut Job, proposed: Option<Vec<BlockRequirement>>) {
     if let Some(requirements) = proposed {
         let retained = job.completion_requirements.get_or_insert_with(Vec::new);
         for requirement in requirements {
-            if !retained.contains(&requirement) { retained.push(requirement); }
+            if retained.iter().any(|existing| existing.name == requirement.name) {
+                continue;
+            }
+            retained.push(BlockRequirement {
+                name: requirement.name,
+                any_of: dedup_registry_ids(&requirement.any_of),
+            });
         }
     }
 }
@@ -135,5 +156,55 @@ mod tests {
                 assert!(compacted["args_json"].as_str().unwrap().len() < 512);
             }
         }
+    }
+
+    #[test]
+    fn retained_requirement_set_equivalence_and_null_guidance() {
+        let mut job: crate::Job = serde_json::from_value(serde_json::json!({
+            "correlation": "a".repeat(32),
+            "intent": "Build a house.",
+            "command_owner_snapshot": null,
+            "play_profile": "creative-sandbox",
+            "advertised_ops": [],
+            "rounds": 0,
+            "receipts": []
+        }))
+        .unwrap();
+        let initial = vec![
+            BlockRequirement {
+                name: "walls".into(),
+                any_of: vec!["minecraft:oak_planks".into(), "minecraft:stone_bricks".into()],
+            },
+            BlockRequirement {
+                name: "water".into(),
+                any_of: vec!["minecraft:water".into(), "minecraft:water".into()],
+            },
+        ];
+        validate(&job, &Some(initial.clone())).unwrap();
+        retain(&mut job, Some(initial));
+        assert_eq!(job.completion_requirements.as_ref().unwrap()[1].any_of, vec!["minecraft:water"]);
+
+        // Reordered/duplicate set with same name is accepted and does not duplicate retained entries.
+        let reordered = vec![BlockRequirement {
+            name: "walls".into(),
+            any_of: vec![
+                "minecraft:stone_bricks".into(),
+                "minecraft:oak_planks".into(),
+                "minecraft:stone_bricks".into(),
+            ],
+        }];
+        validate(&job, &Some(reordered.clone())).unwrap();
+        retain(&mut job, Some(reordered));
+        assert_eq!(job.completion_requirements.as_ref().unwrap().len(), 2);
+
+        // Actual change is rejected with both "cannot be weakened" and null preservation guidance.
+        let changed = vec![BlockRequirement {
+            name: "walls".into(),
+            any_of: vec!["minecraft:cobblestone".into()],
+        }];
+        let err = validate(&job, &Some(changed)).unwrap_err();
+        assert!(err.contains("cannot be weakened"), "{err}");
+        assert!(err.contains("leave completion_requirements null"), "{err}");
+        validate(&job, &None).unwrap();
     }
 }
