@@ -469,7 +469,11 @@ pub(super) async fn while_authorized<T>(
     paused: &AtomicBool,
 ) -> Result<T> {
     tokio::pin!(future);
-    let mut check = tokio::time::interval(std::time::Duration::from_millis(50));
+    // `interval` ticks immediately; that first tick would race a receipt that is
+    // already in flight and discard confirmed progress. The authority was just
+    // checked below, so start polling one period from now.
+    let period = std::time::Duration::from_millis(50);
+    let mut check = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
     if authorized_body(telemetry, paused, action_id, None).is_none() {
         return Err("product dispatch superseded".into());
     }
