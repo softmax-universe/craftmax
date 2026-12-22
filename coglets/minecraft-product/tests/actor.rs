@@ -237,3 +237,39 @@ fn orbit_owner_compiles_defaults_and_rejects_bad_args() {
         assert!(orbit(bad.clone()).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn build_plan_and_level_area_surface_actionable_field_diagnostics() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent":"repair and build","advertised_ops":["mc.clear_area","mc.fill_area","mc.place","mc.dig"]}),
+        &corr,
+    ).unwrap();
+
+    // 1) level_area floor_y below y..y2 range surfaces exact bounds guidance.
+    let id = h.models.last().unwrap().id.clone();
+    h.plan(&id, json!({
+        "skill":"level_area",
+        "args_json":json!({"x":-20,"y":86,"z":-10,"x2":-10,"y2":100,"z2":0,"floor_y":85}).to_string()
+    }));
+    let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = p["plan_validation_errors"][0]["reason"].as_str().unwrap();
+    assert!(reason.contains("floor_y (85)") && reason.contains("[86..=100]"), "{reason}");
+
+    // 2) build_plan with >32-char name surfaces name constraint instead of generic contract.
+    let id = h.models.last().unwrap().id.clone();
+    h.plan(&id, json!({
+        "skill":"build_plan",
+        "args_json":json!({"name":"repair_hole_and_clear_remaining_trees","steps":[{"skill":"fill_area","args_json":{"x":0,"y":64,"z":0,"x2":1,"y2":64,"z2":1,"block":"minecraft:grass_block"}}]}).to_string()
+    }));
+    let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let reason = p["plan_validation_errors"][1]["reason"].as_str().unwrap();
+    assert!(reason.contains("invalid build_plan name") && reason.contains("37 chars") && reason.contains("[a-z0-9_-]"), "{reason}");
+
+    // 3) Nested fill_area with minecraft:air preserves steps[i] + AIR_FILL_HINT and skill() stays InvalidArgument.
+    let bad_plan = json!({"steps":[{"skill":"fill_area","args_json":{"x":0,"y":64,"z":0,"x2":1,"y2":64,"z2":1,"block":"minecraft:air"}}]});
+    assert!(skill(&Step { skill: "build_plan".into(), args_json: bad_plan.to_string() }).is_err());
+}

@@ -373,6 +373,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
+    static boolean blocksPlacement(net.minecraft.world.entity.Entity e) {
+        return !(e instanceof net.minecraft.world.entity.Display
+            || e instanceof net.minecraft.world.entity.item.ItemEntity
+            || e instanceof net.minecraft.world.entity.ExperienceOrb
+            || e instanceof net.minecraft.world.entity.AreaEffectCloud
+            || e instanceof net.minecraft.world.entity.Marker);
+    }
     @Override public String check(Action a, String original) {
         if (a.op().equals("mc.place")) {
             String mode = String.valueOf(a.args().getOrDefault("mode", "replace_air"));
@@ -423,7 +430,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                     }
                 }
             }
-            if (!water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+            if (!water && (level().getEntities(entity, new AABB(p)).stream().anyMatch(FabricBody::blocksPlacement)
                     || entity.getBoundingBox().intersects(new AABB(p)))) return "occupied";
             BlockPos supporting = support(a);
             if (supporting == null && !runtime.creativeHelper) return "no_support";

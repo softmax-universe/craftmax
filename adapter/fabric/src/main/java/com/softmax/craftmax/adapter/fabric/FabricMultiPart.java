@@ -75,7 +75,7 @@ final class FabricMultiPart {
         }
         if (!cur.isAir() && (!b.runtime.creativeHelper || cur.getDestroySpeed(b.level(), c) < 0)
             || b.level().getEntities(b.entity, new AABB(c)).stream()
-                .anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display))
+                .anyMatch(FabricBody::blocksPlacement)
             || b.entity.getBoundingBox().intersects(new AABB(c))) return "occupied";
         return null;
     }

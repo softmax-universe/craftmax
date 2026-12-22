@@ -40,6 +40,118 @@ const MAX_ARGS_BYTES: usize = 4096;
 pub const MAX_BATCH: usize = 32;
 /// Receipts at the end of the list that keep full detail in the prompt.
 pub const FULL_RECEIPTS: usize = 3;
+pub(crate) const MAX_VALIDATION_ERRORS: usize = 8;
+const PROMPT_SOFT_BYTES: usize = 116_000;
+const PROMPT_HARD_BYTES: usize = 124_000;
+
+pub(crate) fn push_validation_error(errors: &mut Vec<Value>, entry: Value) {
+    errors.push(entry);
+    if errors.len() > MAX_VALIDATION_ERRORS {
+        let excess = errors.len() - MAX_VALIDATION_ERRORS;
+        errors.drain(..excess);
+    }
+}
+
+fn minimal_observation(prompt: &Value) -> Value {
+    let parsed;
+    let obs = match &prompt["observation_wire_json"] {
+        Value::String(raw) => {
+            let Ok(v) = serde_json::from_str::<Value>(raw) else { return Value::Null; };
+            parsed = v;
+            &parsed
+        }
+        other if other.is_object() => other,
+        _ => return Value::Null,
+    };
+    let Some(obj) = obs.pointer("/params/data").and_then(Value::as_object) else {
+        return Value::Null;
+    };
+    let mut kept = Map::new();
+    for k in ["kind", "capabilities", "state"] {
+        if let Some(v) = obj.get(k) { kept.insert(k.into(), v.clone()); }
+    }
+    Value::String(json!({"method":"mc.state","params":{"data":Value::Object(kept)}}).to_string())
+}
+
+fn bound_prompt_json(prompt: &mut Value, recent_turns: &[TurnRecord], receipts: &[String]) -> String {
+    prompt["recent_turns"] = json!(recent_turns);
+    let mut out = prompt.to_string();
+    if out.len() <= PROMPT_SOFT_BYTES { return out; }
+
+    // Tier 1: collapse all adapter receipts into compact summary lines.
+    let mut summaries = receipts::compact_all(receipts);
+    prompt["adapter_receipts_json"] = json!(summaries);
+    out = prompt.to_string();
+    if out.len() <= PROMPT_SOFT_BYTES { return out; }
+    if summaries.len() > FULL_RECEIPTS {
+        let drop_n = summaries.len() - FULL_RECEIPTS;
+        summaries.drain(..drop_n);
+        prompt["adapter_receipts_json"] = json!(summaries);
+        out = prompt.to_string();
+        if out.len() <= PROMPT_SOFT_BYTES { return out; }
+    }
+
+    // Tier 2: compact suspended goals (drop nested receipts & build_plan).
+    if let Some(list) = prompt.get_mut("suspended_goals").and_then(Value::as_array_mut) {
+        for item in list {
+            if let Some(obj) = item.as_object_mut() {
+                obj.insert("adapter_receipts_json".into(), json!([]));
+                obj.insert("build_plan".into(), Value::Null);
+            }
+        }
+        out = prompt.to_string();
+        if out.len() <= PROMPT_SOFT_BYTES { return out; }
+    }
+
+    // Tier 3: shed build history, cached build plans, older turns, and older validation errors.
+    if let Some(world) = prompt.pointer_mut("/memory_context/world").and_then(Value::as_object_mut) {
+        world.insert("builds".into(), json!([]));
+    }
+    prompt["build_plan"] = Value::Null;
+    prompt["finishing_plan"] = Value::Null;
+    prompt["recent_turns"] = json!(recent_turns.last().into_iter().collect::<Vec<_>>());
+    if let Some(errs) = prompt.get_mut("plan_validation_errors").and_then(Value::as_array_mut) {
+        if let Some(mut last) = errs.pop() {
+            if let Some(reason) = last.get("reason").and_then(Value::as_str).map(|r| clip_chars(r, 400)) {
+                last["reason"] = json!(reason);
+            }
+            *errs = vec![last];
+        }
+    }
+    out = prompt.to_string();
+    if out.len() <= PROMPT_SOFT_BYTES { return out; }
+
+    // Tier 4: enforce hard ceiling strictly below companion max_prompt_bytes (131072).
+    prompt["goal_ledger"] = Value::Null;
+    prompt["memory_context"] = Value::Null;
+    prompt["observation_wire_json"] = minimal_observation(prompt);
+    prompt["recent_user_requests"] = json!([]);
+    prompt["steering_text"] = Value::Null;
+    prompt["command_owner_snapshot"] = Value::Null;
+    prompt["recent_world_surprises"] = json!([]);
+    out = prompt.to_string();
+    if out.len() <= PROMPT_HARD_BYTES { return out; }
+
+    if let Some(owner_req) = prompt["owner_request"].as_str().map(|s| clip_chars(s, 256)) {
+        prompt["owner_request"] = json!(owner_req);
+    }
+    prompt["recent_turns"] = json!([]);
+    prompt["completion_requirements"] = json!([]);
+    prompt["suspended_goals"] = json!([]);
+    prompt["observation_wire_json"] = Value::Null;
+    prompt["concierge_reply"] = Value::Null;
+    prompt["in_flight_action"] = Value::Null;
+    prompt["adapter_receipts_json"] = json!([]);
+    prompt["plan_validation_errors"] = json!([]);
+    out = prompt.to_string();
+    if out.len() > PROMPT_HARD_BYTES {
+        if let Some(active) = prompt["active_request"].as_str().map(|s| clip_chars(s, 1024)) {
+            prompt["active_request"] = json!(active);
+        }
+        out = prompt.to_string();
+    }
+    out
+}
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
@@ -327,7 +439,7 @@ fn request<H: Host>(
             "Hill leveling: anchor floor_y to prior goal_ledger floor_y, else command_owner_snapshot.under_feet.y ONLY if under_feet is non-null and its block is not minecraft:air, minecraft:cave_air or minecraft:void_air; otherwise mc.query {what:ground}. Size level_area to cover the visible hill (e.g. 20x20) in one call. Enclosed castles, houses and towers need hollow:true or separate wall shells for an interior. To add an interior to a solid existing build, carve only inner volume [min+1..max-1] with clear_area blocks:[observed materials]; preserve the exterior, do not demolish and rebuild it. ",
             "Ground/island 'here'/'where I'm looking': use command_owner_snapshot.water_surface, else gaze/ground; never owner.y - 1 unless explicitly floating. Missing: query ground water_surface_y (voxel top), sea_level (metadata), seabed_y (not top); no diving/Y questions. Keep command target. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. When asked to clear or level AROUND an existing house or build (not destroy it), inspect memory_context.world.builds first (or mc.query {what:structure} on a non-terrain wall/roof block), match its floor_y (or surrounding ground), split into disjoint level_area boxes around the build's [min.x..max.x, min.z..max.z] footprint so the structure itself is never cleared above floor_y, and set y2 above nearby slopes and treetops (>= floor_y + 30 on hills) so cliffs do not leave cave ceilings. ",
-            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. hollow_box with floor set already places its floor layer at y (height includes floor and roof). Do not emit a separate fill_area floor below it: use that single hollow_box floor, or omit floor/set skip_floor:true when preserving an existing floor. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. When clearing trees, stumps, or roots on an intact lawn without flattening or excavating ground, keep floor_y at the ground surface Y (so clear_area stops at surface_y + 1) or pass vegetation IDs in blocks when removing embedded roots below turf so intact grass_block/dirt surfaces are not cratered. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. hollow_box with floor set already places its floor layer at y (height includes floor and roof). Do not emit a separate fill_area floor below it: use that single hollow_box floor, or omit floor/set skip_floor:true when preserving an existing floor. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. When fill_area fails with code occupied in replace_air mode, inspect evidence.skipped coordinates and either include that y layer in clear_area or use mode replace_natural (for terrain/foliage) or overwrite (when replacing earlier builds) instead of repeating the identical replace_air box. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
@@ -384,8 +496,7 @@ fn request<H: Host>(
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Never return done when no world action was taken for an unsupported, non-Minecraft, or unintelligible request (such as 'Clear history'): return needs_help truthfully explaining what you cannot do and asking what the owner wants in the world. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     });
     let mut prompt = prompt;
-    prompt["recent_turns"] = json!(s.recent_turns);
-    let prompt = prompt.to_string();
+    let prompt = bound_prompt_json(&mut prompt, &s.recent_turns, &prompt_receipts);
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
     ctx.llm(&LlmRequest {
         id: id.clone(),
@@ -648,7 +759,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
-                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
+                    push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
                         request(ctx, &mut job, s)?;
                         s.active = Some(job);
@@ -749,14 +860,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
                 job.unbuilt_nudges += 1;
-                job.validation_errors.push(json!({"source":"local.validation","code":"construction_missing",
+                push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"construction_missing",
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
             } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
                 job.feature_nudges += 1;
                 let missing = requirements::missing(&job).join(", ");
-                job.validation_errors.push(json!({"source":"local.validation","code":"building_features_missing",
+                push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"building_features_missing",
                     "reason":format!("Missing verified changed-block evidence or declaration for: {missing}. Declare requirements from active_request if unknown; otherwise finish the retained requirements or report a concrete obstruction before claiming done.")}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
@@ -873,10 +984,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if !verified {
-                job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
+                let (args_json, args_hash) = if let Some((compact, hash)) = receipts::compact_actor_args(&flight.op, &flight.args_json) {
+                    (compact, Some(hash))
+                } else if flight.args_json.len() > 512 {
+                    (clip_chars(&flight.args_json, 512), Some(receipts::fnv1a_hex(&flight.args_json)))
+                } else {
+                    (flight.args_json.clone(), None)
+                };
+                let mut err = json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":args_json});
+                if let Some(hash) = args_hash { err["args_hash"] = json!(hash); }
+                push_validation_error(&mut job.validation_errors, err);
             }
             if let Some(error) = job.placement_progress.receipt(&flight.op, &flight.args_json, &receipt, verified, flight.superseded || flight.survey) {
-                job.validation_errors.push(error);
+                push_validation_error(&mut job.validation_errors, error);
             }
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")
@@ -945,4 +1065,42 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         return Err(HostError::ResourceExhausted);
     }
     ctx.write_file(STATE, &bytes)
+}
+
+#[cfg(test)]
+mod prompt_budget_tests {
+    use super::*;
+
+    #[test]
+    fn bound_prompt_json_tier4_preserves_minimal_observation_string_and_clamps_under_cap() {
+        let mut prompt = json!({
+            "instruction": "x".repeat(70_000),
+            "goal_ledger": {"history": ["h".repeat(20_000)]},
+            "memory_context": {"note": "m".repeat(30_000), "world": {"builds": [{"name": "b"}]}},
+            "observation_wire_json": json!({
+                "method": "mc.state",
+                "params": {"data": {"kind": "allay", "capabilities": {"moves": true}, "state": {"pos": {"x": 1, "y": 70, "z": 2}}, "extra": "e".repeat(15_000)}}
+            }).to_string(),
+            "recent_user_requests": ["r".repeat(10_000)],
+            "steering_text": "s".repeat(4_000),
+            "command_owner_snapshot": {"pad": "c".repeat(4_000)},
+            "recent_world_surprises": ["w".repeat(1_000)],
+            "adapter_receipts_json": [],
+            "plan_validation_errors": [],
+            "active_request": "Build a house",
+            "owner_request": "Build a house"
+        });
+        let out = bound_prompt_json(&mut prompt, &[], &[]);
+        assert!(out.len() <= PROMPT_HARD_BYTES, "len={}", out.len());
+        let parsed: Value = serde_json::from_str(&out).unwrap();
+        assert!(parsed["memory_context"].is_null());
+        assert!(parsed["goal_ledger"].is_null());
+        let obs_raw = parsed["observation_wire_json"].as_str().expect("string wire_json");
+        let obs: Value = serde_json::from_str(obs_raw).unwrap();
+        assert_eq!(obs["method"], "mc.state");
+        assert_eq!(obs["params"]["data"]["kind"], "allay");
+        assert_eq!(obs["params"]["data"]["capabilities"]["moves"], true);
+        assert_eq!(obs["params"]["data"]["state"]["pos"]["y"], 70);
+        assert!(obs["params"]["data"].get("extra").is_none());
+    }
 }

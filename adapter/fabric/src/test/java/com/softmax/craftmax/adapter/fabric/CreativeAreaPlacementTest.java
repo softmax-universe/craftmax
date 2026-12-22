@@ -137,6 +137,23 @@ class CreativeAreaPlacementTest {
         assertNotNull(stone);assertEquals("failed",stone.status());assertEquals("occupied",stone.note());
         assertTrue(cells.isEmpty());
     }
+    @Test void droppedItemsAndOrbsDoNotOccupyCreativeAreaFill() {
+        var active=new AtomicBoolean(true);
+        var cells=world(active,false);
+        var item=mock(net.minecraft.world.entity.item.ItemEntity.class);
+        var orb=mock(net.minecraft.world.entity.ExperienceOrb.class);
+        var cloud=mock(net.minecraft.world.entity.AreaEffectCloud.class);
+        var marker=mock(net.minecraft.world.entity.Marker.class);
+        when(f.level.getEntities(eq(f.entity),any(net.minecraft.world.phys.AABB.class)))
+            .thenReturn(List.of(item,orb,cloud,marker));
+        var args=new LinkedHashMap<String,Object>(area("mc.fill_area").args());
+        args.put("block","minecraft:cobblestone");
+        var result=new AreaWork(f.body,new Action("pad","mc.fill_area",f.body.helper.id(),30,args))
+            .tick(0,active::get);
+        assertNotNull(result);assertEquals("done",result.status(),result.toString());
+        assertEquals(Blocks.COBBLESTONE.defaultBlockState(),cells.get(new BlockPos(1,64,0)));
+        assertEquals(Blocks.COBBLESTONE.defaultBlockState(),cells.get(new BlockPos(2,64,0)));
+    }
     @Test void waterFillStillHonorsNativeProtectionAndClaim() {
         var active=new AtomicBoolean(true);
         var cells=world(active,false);

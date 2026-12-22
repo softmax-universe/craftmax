@@ -93,9 +93,13 @@ pub(super) fn pop_resume(s: &mut State, job: &mut Job) -> bool {
     s.goal_receipts = job.receipts.clone(); true
 }
 pub(super) fn prompt_context(stack: &[SuspendedGoal]) -> Value {
-    json!(stack.iter().rev().enumerate().map(|(i, p)| json!({"priority":i+2,
-        "goal_uid":p.goal_uid,"active_request":p.active_request,"build_plan":p.build_plan,
-        "adapter_receipts_json":p.receipts.iter().skip(p.receipts.len().saturating_sub(3)).collect::<Vec<_>>() })).collect::<Vec<_>>())
+    json!(stack.iter().rev().enumerate().map(|(i, p)| {
+        let mut tail: Vec<String> = p.receipts.iter().skip(p.receipts.len().saturating_sub(3)).cloned().collect();
+        crate::compact_receipts(&mut tail);
+        json!({"priority":i+2,
+            "goal_uid":p.goal_uid,"active_request":p.active_request,"build_plan":p.build_plan,
+            "adapter_receipts_json":tail })
+    }).collect::<Vec<_>>())
 }
 pub(super) fn migrate_checkpoint(s: &mut State) {
     world_memory::migrate(&mut s.builds, &mut s.recent_builds);
