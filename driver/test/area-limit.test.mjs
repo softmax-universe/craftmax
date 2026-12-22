@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateMessage, validateResult } from '../src/schema.mjs';
 
+// behavior: safety.area-limit-2000
 test('area receipts represent configured limits through 2000, never 2001', () => {
   for (const [op, code] of [['mc.clear_area','area_cleared'], ['mc.fill_area','area_filled'], ['mc.blueprint','blueprint_built'], ['mc.collect','collected']]) {
     const changed = Array.from({ length: 2000 }, (_, x) => ({ pos: { x, y: 64, z: 0 }, from: 'minecraft:air', to: 'minecraft:dirt' }));

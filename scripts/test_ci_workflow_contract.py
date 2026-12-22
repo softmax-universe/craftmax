@@ -1,4 +1,5 @@
 """Stdlib guards for CI event isolation and the native shard contract."""
+# behavior: ci.workflow-concurrency-isolation
 import io
 import itertools
 import json

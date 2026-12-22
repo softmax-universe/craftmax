@@ -1,0 +1,7 @@
+# Safety, Budget, and CI Behavior Contracts
+
+Kind: contract
+
+- **safety.area-limit-2000** Area operations (`mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.collect`) accept receipts up to the configured 2000-block limit and reject 2001+ entries or completed counts. Witness: `driver/test/area-limit.test.mjs`.
+- **budget.build-roof-pinned** The roof build engineering budget is frozen at 200 blocks / 90000 ms / >= 130 blocks per minute and rejects slower, missing, duplicated, or failed placements. Witness: `driver/test/build-budget.test.mjs`.
+- **ci.workflow-concurrency-isolation** PR CI workflows isolate concurrency by pull-request ref and never cancel push-to-main or merge-group runs. Witness: `scripts/test_ci_workflow_contract.py`.
