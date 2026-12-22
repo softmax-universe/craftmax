@@ -331,3 +331,30 @@ fn answer_route_replies_remain_intact() {
     let long = "A fountain needs a basin ring of stone, a pedestal in the middle, and a water source on top. Want me to build one?";
     assert_eq!(fast_reply_spoken("answer", long), long);
 }
+
+#[test]
+fn mid_mission_destroy_replace_routes_to_slow_and_contract_guards_cancel() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    let first_id = fast_request_with(&mut h, "Build a rocket ship right here.");
+    h.event(PLANNER, "model.result", json!({"request_id":first_id,"decision_json":json!({"route":"plan","concierge_reply":"Building a rocket."}).to_string()}), &corr).unwrap();
+    let slow_id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":slow_id,"decision_json":json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}}).to_string()}), &corr).unwrap();
+    let place_action_id = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(USER, "user.steer", json!({"text":"Destroy this.","fast_concierge":true}), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    let steer_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let contract = steer_prompt["steering_contract"].as_str().unwrap();
+    assert!(contract.contains("no further planner turn or world action"), "{contract}");
+    for word in ["destroy", "demolish", "tear down", "remove", "delete", "undo"] {
+        assert!(contract.contains(word), "missing {word} in steering_contract: {contract}");
+    }
+    assert!(contract.contains("MUST be replace, never cancel"), "{contract}");
+    let steer_id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":steer_id,"decision_json":json!({"steer_kind":"replace","concierge_reply":"Okay, destroying it now."}).to_string()}), &corr).unwrap();
+    h.event(BODY, "body.receipt", json!({"action_id":place_action_id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"cancelled\",\"evidence\":{}}}"}), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    let slow_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(slow_prompt["active_request"], "Destroy this.");
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 2);
+}

@@ -67,13 +67,20 @@ public final class AreaWork {
     private final List<Object> changed=new ArrayList<>(),skipped=new ArrayList<>();
     private int cursor;
     private int pass = 1, passChanged;
-    private final List<Cell> deferred = new ArrayList<>();
+    private final List<Cell> deferred = new ArrayList<>(), unreachable = new ArrayList<>();
+    private int reachPass = 1;
+    private boolean changedSinceReachDefer;
     /** Only temporary support failures are retried; all other refusals stay terminal. */
     private Result deferSupport(Cell cell) {
         if (pass >= 3) return new Result("failed","interrupted","no_support",evidence());
         deferred.add(cells.remove(cursor));
         selectedCursor = frontierCursor = approachedCursor = -1;
         return null;
+    }
+    private Result deferReach() {
+        unreachable.add(cells.remove(cursor));
+        selectedCursor = frontierCursor = approachedCursor = -1;
+        return completion();
     }
     private Result nextPass() {
         if (cursor != cells.size() || deferred.isEmpty()) return null;
@@ -83,6 +90,18 @@ public final class AreaWork {
         selectedCursor = frontierCursor = approachedCursor = -1;
         return null;
     }
+    private Result nextReachPass() {
+        if (cursor != cells.size() || !deferred.isEmpty() || unreachable.isEmpty()) return null;
+        if (changedSinceReachDefer && reachPass < 2) {
+            cells.addAll(clearOrder(unreachable, body.position()));
+            unreachable.clear();
+            reachPass++;
+            changedSinceReachDefer = false;
+            selectedCursor = frontierCursor = approachedCursor = -1;
+            return null;
+        }
+        return new Result("failed","interrupted","out_of_reach",evidence());
+    }
     private BlockWork block;
     private final BlockApproach approach;
     private int approachedCursor = -1;
@@ -90,14 +109,18 @@ public final class AreaWork {
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;this.approach=new BlockApproach(body);
-        cells=action.op().equals("mc.collect")?null:new ArrayList<>(snake(
-            plan(action, body.maxAreaCells()), action.op().equals("mc.clear_area"), body.position()));
-        if(action.op().equals("mc.clear_area")) {
-            int x=n(action.args(),"x"),xx=n(action.args(),"x2"),z=n(action.args(),"z"),zz=n(action.args(),"z2");
-            cells.sort(Comparator.<Cell>comparingInt(c->-c.y()).thenComparingInt(c->
-                Math.min(Math.min(c.x()-Math.min(x,xx),Math.max(x,xx)-c.x()),
-                    Math.min(c.z()-Math.min(z,zz),Math.max(z,zz)-c.z()))));
-        }
+        cells=action.op().equals("mc.collect")?null:new ArrayList<>(
+            action.op().equals("mc.clear_area")
+                ? clearOrder(plan(action, body.maxAreaCells()), body.position())
+                : snake(plan(action, body.maxAreaCells()), false, body.position()));
+    }
+    private List<Cell> clearOrder(List<Cell> candidates, Vec3 from) {
+        List<Cell> ordered=new ArrayList<>(snake(candidates, true, from));
+        int x=n(action.args(),"x"),xx=n(action.args(),"x2"),z=n(action.args(),"z"),zz=n(action.args(),"z2");
+        int minX=Math.min(x,xx),maxX=Math.max(x,xx),minZ=Math.min(z,zz),maxZ=Math.max(z,zz);
+        ordered.sort(Comparator.<Cell>comparingInt(c->-c.y()).thenComparingInt(c->
+            Math.min(Math.min(c.x()-minX,maxX-c.x()),Math.min(c.z()-minZ,maxZ-c.z()))));
+        return ordered;
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
     @SuppressWarnings("unchecked")
@@ -128,9 +151,11 @@ public final class AreaWork {
     private Result completion() {
         Result retry = nextPass();
         if (retry != null) return retry;
+        Result reachRetry = nextReachPass();
+        if (reachRetry != null) return reachRetry;
         boolean collect=action.op().equals("mc.collect");
         int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
-        return cursor==cells.size() || changed.size()>=requested ? new Result("done",switch(action.op()) {
+        return (cursor==cells.size() && deferred.isEmpty() && unreachable.isEmpty()) || changed.size()>=requested ? new Result("done",switch(action.op()) {
             case "mc.collect" -> "collected";
             case "mc.clear_area" -> "area_cleared";case "mc.fill_area" -> "area_filled";default -> "blueprint_built";
         },collect && changed.size()<requested?"Collected "+changed.size()+" of "+requested+" visible blocks; snapshot exhausted.":"",evidence()) : null;
@@ -225,7 +250,8 @@ public final class AreaWork {
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
-        if(completion()!=null) return completion();
+        Result initialDone = completion();
+        if(initialDone!=null) return initialDone;
         boolean creativeClear=action.op().equals("mc.clear_area") && body.blocks().creativeClear();
         boolean creativePlace=Set.of("mc.fill_area","mc.blueprint").contains(action.op())
             && body.blocks().creativeAreaPlace();
@@ -240,7 +266,8 @@ public final class AreaWork {
         // Drain directly-ready cursor air cells in O(1) without O(N^2) selectCell() rescans;
         // keep non-air / reordered fastSkips capped at 64 to bound per-tick server work.
         while (block == null && fastSkips < 64) {
-            if (completion() != null) return completion();
+            Result loopDone = completion();
+            if (loopDone != null) return loopDone;
             if (action.op().equals("mc.clear_area") && !approaching() && airSkips < airLimit) {
                 Cell fastCell = cells.get(cursor);
                 if (body.claimedBlock(fastCell) && body.blocks().clearAir(probe(fastCell))) {
@@ -290,6 +317,11 @@ public final class AreaWork {
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.
             if ("out_of_reach".equals(observationGate) && startApproach(cell, now)) return null;
+            if ("out_of_reach".equals(observationGate) && action.op().equals("mc.clear_area")) {
+                Result r = deferReach();
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
             String current=body.blocks().block(primitive);
             if(action.op().equals("mc.collect") && !action.args().get("block").equals(current))
@@ -342,6 +374,11 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
+            if ("out_of_reach".equals(gate) && action.op().equals("mc.clear_area")) {
+                Result r = deferReach();
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             // Opt-in area primitives only; retain the same guarded atomic writer.
             block=new BlockWork(body.blocks(),primitive,now,creativeClear || creativePlace);
@@ -359,6 +396,7 @@ public final class AreaWork {
             return new Result("failed","interrupted",result.note(),evidence());
         }
         changed.addAll((List<?>)result.evidence().get("changed"));
+        if(!unreachable.isEmpty()) changedSinceReachDefer=true;
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;
         Result done=completion();
