@@ -1,5 +1,6 @@
 # CraftMax worker notes
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).
+- Headless push/clone: HTTPS helper picks interactive-only `user/github` (403). Use `git@github.com:softmax-universe/craftmax.git` (SSH) or org/github scope; `gh api` works. `evals/` doctor checks need `npm ci --prefix evals` first (else ERR_MODULE_NOT_FOUND `yaml`).
 - Follow steering: valid Fast refine retires/replans active follow (including parameter updates); question/confirm/malformed output keep it. New build/clear/level tasks classify as replace. No text keyword router.
 - Steering: `cargo test --locked -p craftmax-minecraft-product --test goal_superseding`; receipt races must retain pending concierge request IDs. Resident cancellation observes the committed Fast `model.result` transition, not only ingress. Offline authored decisions are not live inference.
 - #1167: completed fills fenced (staged dispatch rechecked); only removed cells reopen them. `fill_replay`≠live L2.
