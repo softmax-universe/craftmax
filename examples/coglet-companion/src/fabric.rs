@@ -192,10 +192,9 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     let mut pending = std::collections::BTreeMap::new();
     let mut captures = std::collections::BTreeMap::new();
     let mut operations = std::collections::BTreeMap::<String, (String, Value, Value)>::new();
-    let mut keepalive =
-        tokio::time::interval_at(tokio::time::Instant::now() + PING_INTERVAL, PING_INTERVAL);
-    keepalive.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut last_inbound = tokio::time::Instant::now();
+    let mut keepalive = tokio::time::interval_at(last_inbound + PING_INTERVAL, PING_INTERVAL);
+    keepalive.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut channels_closed = false;
 
     loop {
