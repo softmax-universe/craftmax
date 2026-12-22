@@ -1,0 +1,15 @@
+# Workflow actions are pinned to commit SHAs, which never pick up fixes on their
+# own. One grouped pull request a month keeps them current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    ignore:
+      # Shared workflows are versioned by the organisation, not here.
+      - dependency-name: 'softmax-universe/*'
+    open-pull-requests-limit: 2
