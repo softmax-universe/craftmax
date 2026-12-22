@@ -1,6 +1,6 @@
 //! Authored policy completions test prompt contract and receipt-backed completion,
 //! not live-model adherence or physical flight.
-use craftmax_minecraft_product::{BODY, PLANNER, USER};
+use craftmax_minecraft_product::{BODY, PLANNER, USER, WORLD};
 use serde_json::{Value, json};
 mod common;
 use common::MemoryHost;
@@ -363,13 +363,33 @@ fn mid_mission_destroy_replace_routes_to_slow_and_contract_guards_cancel() {
 fn stray_stt_fragment_contract_guides_clarification_and_guards_capability_ticket() {
     let mut h = MemoryHost::default();
     let corr = "2".repeat(32);
+    let wire = json!({
+        "method": "mc.state",
+        "params": {
+            "data": {
+                "pos": {"x": -48, "y": 100, "z": 18},
+                "near": [{"block": "minecraft:dirt", "pos": {"x": -48, "y": 98, "z": 18}}],
+                "scan": [{"block": "minecraft:air", "pos": {"x": -48, "y": 101, "z": 18}}],
+                "container_memory": [{"x": -40, "y": 90, "z": 10}],
+                "blackboard": {"recentBuilds": []}
+            }
+        }
+    }).to_string();
+    h.event(WORLD, "world.observation", json!({"wire_json": wire}), &corr).unwrap();
     h.event(USER, "user.request", json!({"intent":"Algeria","fast_concierge":true}), &corr).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
     let fast_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     let fast_inst = fast_prompt["instruction"].as_str().unwrap();
     assert!(fast_inst.contains("Algeria"), "{fast_inst}");
     assert!(fast_inst.contains("unrelated proper noun"), "{fast_inst}");
+    assert!(fast_inst.contains("CLARIFY FIRST"), "{fast_inst}");
     assert!(fast_inst.contains("only use movement acknowledgements like 'Coming over.' when the owner actually asked"), "{fast_inst}");
+    let obs_wire = fast_prompt["observation_wire_json"].as_str().unwrap();
+    let parsed_obs: Value = serde_json::from_str(obs_wire).unwrap();
+    assert!(parsed_obs["params"]["data"]["pos"].is_object());
+    for dropped in ["near", "scan", "container_memory", "blackboard"] {
+        assert!(parsed_obs["params"]["data"].get(dropped).is_none(), "Fast concierge must omit bulky {dropped}");
+    }
 
     let fast_id = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":fast_id,"decision_json":json!({"route":"answer","concierge_reply":"I heard 'Algeria'—did you want me to build or do something in Minecraft?"}).to_string()}), &corr).unwrap();
