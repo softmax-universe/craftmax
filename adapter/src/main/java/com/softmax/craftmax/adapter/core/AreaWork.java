@@ -92,7 +92,7 @@ public final class AreaWork {
     }
     private Result nextReachPass() {
         if (cursor != cells.size() || !deferred.isEmpty() || unreachable.isEmpty()) return null;
-        if (changedSinceReachDefer && reachPass < 2) {
+        if (action.op().equals("mc.clear_area") && changedSinceReachDefer && reachPass < 2) {
             cells.addAll(clearOrder(unreachable, body.position()));
             unreachable.clear();
             reachPass++;
@@ -104,7 +104,7 @@ public final class AreaWork {
     }
     private BlockWork block;
     private final BlockApproach approach;
-    private int approachedCursor = -1;
+    private int approachedCursor = -1, cellFlightStart;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -242,8 +242,14 @@ public final class AreaWork {
     private boolean startApproach(Cell cell, long now) {
         // A visible endpoint need not have a traversable route. Try each finite
         // candidate at most once per cell; never retry the same failed flight.
-        if (approachedCursor != cursor) approach.clearAttempts();
+        if (approachedCursor != cursor) {
+            approach.clearAttempts();
+            cellFlightStart = approach.flights();
+        }
         approachedCursor = cursor;
+        if (changed.isEmpty() && !unreachable.isEmpty() && approach.flights() - cellFlightStart >= 2) {
+            return false;
+        }
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
         return approach.start(this::probe, cell, cells.subList(cursor, cells.size()), dig, now);
     }
@@ -317,7 +323,7 @@ public final class AreaWork {
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.
             if ("out_of_reach".equals(observationGate) && startApproach(cell, now)) return null;
-            if ("out_of_reach".equals(observationGate) && action.op().equals("mc.clear_area")) {
+            if ("out_of_reach".equals(observationGate) && (action.op().equals("mc.clear_area") || action.op().equals("mc.fill_area"))) {
                 Result r = deferReach();
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -374,7 +380,7 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
-            if ("out_of_reach".equals(gate) && action.op().equals("mc.clear_area")) {
+            if ("out_of_reach".equals(gate) && (action.op().equals("mc.clear_area") || action.op().equals("mc.fill_area"))) {
                 Result r = deferReach();
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -396,7 +402,7 @@ public final class AreaWork {
             return new Result("failed","interrupted",result.note(),evidence());
         }
         changed.addAll((List<?>)result.evidence().get("changed"));
-        if(!unreachable.isEmpty()) changedSinceReachDefer=true;
+        if(action.op().equals("mc.clear_area") && !unreachable.isEmpty() && !((List<?>)result.evidence().get("changed")).isEmpty()) changedSinceReachDefer=true;
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;
         Result done=completion();

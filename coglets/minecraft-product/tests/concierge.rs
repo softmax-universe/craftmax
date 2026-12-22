@@ -358,3 +358,28 @@ fn mid_mission_destroy_replace_routes_to_slow_and_contract_guards_cancel() {
     assert_eq!(slow_prompt["active_request"], "Destroy this.");
     assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), 2);
 }
+
+#[test]
+fn stray_stt_fragment_contract_guides_clarification_and_guards_capability_ticket() {
+    let mut h = MemoryHost::default();
+    let corr = "2".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Algeria","fast_concierge":true}), &corr).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
+    let fast_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let fast_inst = fast_prompt["instruction"].as_str().unwrap();
+    assert!(fast_inst.contains("Algeria"), "{fast_inst}");
+    assert!(fast_inst.contains("unrelated proper noun"), "{fast_inst}");
+    assert!(fast_inst.contains("only use movement acknowledgements like 'Coming over.' when the owner actually asked"), "{fast_inst}");
+
+    let fast_id = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":fast_id,"decision_json":json!({"route":"answer","concierge_reply":"I heard 'Algeria'—did you want me to build or do something in Minecraft?"}).to_string()}), &corr).unwrap();
+    assert_eq!(h.models.len(), 1, "answer route must not invoke Slow planner");
+
+    let mut h2 = MemoryHost::default();
+    let corr2 = "3".repeat(32);
+    h2.event(USER, "user.request", json!({"intent":"Algeria"}), &corr2).unwrap();
+    let slow_prompt: Value = serde_json::from_str(h2.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let slow_inst = slow_prompt["instruction"].as_str().unwrap();
+    assert!(slow_inst.contains("single-word voice-transcription fragments"), "{slow_inst}");
+    assert!(slow_inst.contains("completed_steps == total_steps"), "{slow_inst}");
+}

@@ -33,6 +33,9 @@ impl Drop for Fixture {
 }
 impl Fixture {
     fn start() -> Self {
+        Self::start_with_ws(None)
+    }
+    fn start_with_ws(ws_url: Option<&str>) -> Self {
         let runtime = tokio::runtime::Runtime::new().unwrap();
         let uploads = Arc::new(AtomicUsize::new(0));
         let plans = Arc::new(AtomicUsize::new(0));
@@ -121,19 +124,24 @@ impl Fixture {
         ] {
             command.env_remove(name);
         }
-        let mut child = command
-            .args(["--daemon"])
-            .arg(&state)
-            .arg("127.0.0.1:0")
-            .env("CRAFTMAX_FABRIC_URL", fabric_url)
-            .env("ADAPTER_TOKEN_FILE", token)
-            .env("CRAFTMAX_MODEL_URL", model_url)
-            .env("CRAFTMAX_MODEL", "offline-fixture")
-            .env("CRAFTMAX_MODEL_KEY", "fixture-key")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .unwrap();
+        let mut child = {
+            if let Some(url) = ws_url {
+                command.env("VOICE_STT_WS_URL", url);
+            }
+            command
+                .args(["--daemon"])
+                .arg(&state)
+                .arg("127.0.0.1:0")
+                .env("CRAFTMAX_FABRIC_URL", fabric_url)
+                .env("ADAPTER_TOKEN_FILE", token)
+                .env("CRAFTMAX_MODEL_URL", model_url)
+                .env("CRAFTMAX_MODEL", "offline-fixture")
+                .env("CRAFTMAX_MODEL_KEY", "fixture-key")
+                .stdout(Stdio::piped())
+                .stderr(Stdio::inherit())
+                .spawn()
+                .unwrap()
+        };
         let stdout = child.stdout.take().unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
@@ -305,4 +313,53 @@ fn whisper_artifacts_return_422_without_steering_or_cancelling_active_mission() 
         assert_eq!(f.plans.load(Ordering::SeqCst), 1);
     }
     assert_eq!(f.uploads.load(Ordering::SeqCst), 10);
+}
+
+#[test]
+fn realtime_ws_hallucination_on_low_rms_pcm_is_rejected_without_commit_or_plan() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let commits = Arc::new(AtomicUsize::new(0));
+    let commits_srv = commits.clone();
+    let ws_listener = rt
+        .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
+        .unwrap();
+    let ws_url = format!("ws://{}", ws_listener.local_addr().unwrap());
+    rt.spawn(async move {
+        while let Ok((tcp, _)) = ws_listener.accept().await {
+            let commits_conn = commits_srv.clone();
+            tokio::spawn(async move {
+                let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+                while let Some(Ok(frame)) = ws.next().await {
+                    let Ok(text) = frame.to_text() else { continue };
+                    let v: Value = serde_json::from_str(text).unwrap();
+                    if v["type"] == "session.update" {
+                        let _ = ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                            json!({"type":"session.updated"}).to_string().into(),
+                        )).await;
+                    } else if v["type"] == "input_audio_buffer.append" {
+                        let _ = ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                            json!({"type":"conversation.item.input_audio_transcription.delta","item_id":"i1","delta":"Algeria"}).to_string().into(),
+                        )).await;
+                    } else if v["type"] == "input_audio_buffer.commit" {
+                        commits_conn.fetch_add(1, Ordering::SeqCst);
+                        let _ = ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                            json!({"type":"input_audio_buffer.committed","item_id":"i1"}).to_string().into(),
+                        )).await;
+                        let _ = ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                            json!({"type":"conversation.item.input_audio_transcription.completed","item_id":"i1","transcript":"Algeria"}).to_string().into(),
+                        )).await;
+                    }
+                }
+            });
+        }
+    });
+    let f = Fixture::start_with_ws(Some(&ws_url));
+    let frames = f.pcm(100, 99);
+    assert_eq!(
+        frames.last().unwrap(),
+        &json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"})
+    );
+    assert_eq!(commits.load(Ordering::SeqCst), 0);
+    assert_eq!(f.uploads.load(Ordering::SeqCst), 0);
+    assert_eq!(f.plans.load(Ordering::SeqCst), 0);
 }

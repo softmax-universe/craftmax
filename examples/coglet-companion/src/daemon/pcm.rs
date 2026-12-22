@@ -358,6 +358,17 @@ async fn handle_stream(
         emit_line(&tx, json!({"type":"error","error":"Empty PCM capture"})).await;
         return;
     }
+    if pcm_rms(&pcm_buf) < 180.0 {
+        if !last_partial.is_empty() {
+            let _ = ingress::publish_hud_internal(&api, "clear", "", Some(&voice_turn), false);
+        }
+        emit_line(
+            &tx,
+            json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
+        )
+        .await;
+        return;
+    }
 
     if let Some(task) = ws_task.take()
         && let Ok(Some((s, r))) = tokio::time::timeout(Duration::from_secs(2), task)
@@ -425,14 +436,6 @@ async fn handle_stream(
     }
 
     if transcript.trim().is_empty() {
-        if pcm_rms(&pcm_buf) < 180.0 {
-            emit_line(
-                &tx,
-                json!({"type":"error","ok":false,"accepted":false,"error":"No speech detected"}),
-            )
-            .await;
-            return;
-        }
         let wav = Bytes::from(pcm_wav(&pcm_buf));
         transcript = match tokio::task::spawn_blocking(move || {
             ingress::transcribe(wav, models.wav_stt_model)
