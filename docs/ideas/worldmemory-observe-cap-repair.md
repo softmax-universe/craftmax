@@ -9,7 +9,7 @@ origin: "scout:steering"
 subsystem: connector
 touched_paths: [connector/world-memory.mjs, connector/test/world-memory.test.mjs]
 patch_kind: capability
-critic_verdict: pending
+critic_verdict: approve
 requires_human_choice: false
 estimate:
   slices: 1
