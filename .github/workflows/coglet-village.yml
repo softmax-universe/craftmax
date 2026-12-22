@@ -43,6 +43,9 @@ jobs:
       - name: Cache Cargo dependencies and build artifacts
         uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
+          # The cache key ignores [profile] changes: bump this when Cargo.toml changes one, or the
+          # old artifacts are restored, rebuilt and never saved again.
+          key: deps-opt2
           # check.py shares host/target with local-runtime and the SDK qualifier.
           workspaces: |
             coglets/minecraft-helper -> target
