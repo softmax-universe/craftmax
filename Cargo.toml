@@ -38,6 +38,12 @@ coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "7ee2
 [profile.dev]
 debug = 0
 
+# Dependencies only, the same level Coglet sets for its own tests: unoptimised, the WAMR guest
+# engine and the hashing around it take minutes per suite. CraftMax crates still build at 0, and
+# overflow and debug assertions stay on everywhere.
+[profile.dev.package."*"]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
