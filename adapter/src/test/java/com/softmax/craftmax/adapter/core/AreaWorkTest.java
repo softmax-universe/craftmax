@@ -525,4 +525,50 @@ class AreaWorkTest {
         assertEquals("occupied",codes.get(Map.of("x",1,"y",1,"z",0)));
         assertEquals(0,w.results.getFirst().evidence().get("completed"));
     }
+    @Test void enclosedInteriorUnreachableCellDoesNotAbortLowerReachableClearCells() {
+        AreaWork.Cell sealedCenter = new AreaWork.Cell(1, 2, 1);
+        List<AreaWork.Cell> exteriorFins = List.of(new AreaWork.Cell(0, 1, 1), new AreaWork.Cell(2, 1, 1));
+        World w = new World() {
+            {
+                boundary = 5;
+                for (int x = 0; x <= 2; x++) {
+                    for (int z = 0; z <= 2; z++) {
+                        world.put(new AreaWork.Cell(x, 2, z), "minecraft:iron_block");
+                    }
+                }
+                for (AreaWork.Cell fin : exteriorFins) {
+                    world.put(fin, "minecraft:red_concrete");
+                }
+            }
+            @Override public boolean creativeClear() { return true; }
+            @Override public Vec3 position() { return new Vec3(1.5, 4.1, 1.5); }
+            @Override public String observeCheckFrom(Action a, Vec3 feet) {
+                return cell(a).equals(sealedCenter) ? "out_of_reach" : null;
+            }
+            @Override public String observeCheck(Action a) { return observeCheckFrom(a, position()); }
+            @Override public String block(Action a) {
+                assertNotEquals(sealedCenter, cell(a), "enclosed interior cell must never be read");
+                return super.block(a);
+            }
+            @Override public String check(Action a, String old) {
+                String gate = observeCheck(a);
+                return gate != null ? gate : super.check(a, old);
+            }
+        };
+        var args = new LinkedHashMap<String, Object>(box(0, 1, 0, 2, 2, 2));
+        args.put("blocks", List.of("minecraft:red_concrete"));
+        w.submit(new Action("recolor-clear", "mc.clear_area", "h_one", 60, args));
+        w.tick(120);
+        assertEquals(1, w.results.size());
+        Result r = w.results.getFirst();
+        assertEquals("failed", r.status());
+        assertEquals("interrupted", r.code());
+        assertEquals("out_of_reach", r.note());
+        assertEquals(2, r.evidence().get("completed"));
+        assertTrue(w.commits.containsAll(exteriorFins), "lower exterior fins must be cleared despite y=2 interior center");
+        for (AreaWork.Cell fin : exteriorFins) {
+            assertEquals("minecraft:air", w.world.get(fin));
+        }
+        assertEquals("minecraft:iron_block", w.world.get(new AreaWork.Cell(0, 2, 0)));
+    }
 }
