@@ -46,6 +46,7 @@ final class BlockApproach {
     }
 
     boolean active() { return flight != null || walking != null; }
+    int flights() { return flights; }
     void stop() {
         if (walking != null) body.stopNavigation();
         flight = null; walking = null;

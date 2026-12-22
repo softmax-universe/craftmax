@@ -571,4 +571,43 @@ class AreaWorkTest {
         }
         assertEquals("minecraft:iron_block", w.world.get(new AreaWork.Cell(0, 2, 0)));
     }
+    @Test void enclosedInteriorUnreachableCellDoesNotAbortReachableFillCells() {
+        AreaWork.Cell sealedCenter = new AreaWork.Cell(1, 1, 1);
+        List<AreaWork.Cell> exteriorWings = List.of(new AreaWork.Cell(0, 1, 1), new AreaWork.Cell(2, 1, 1));
+        World w = new World() {
+            {
+                boundary = 5;
+                world.put(sealedCenter, "minecraft:iron_block");
+            }
+            @Override public boolean creativeAreaPlace() { return true; }
+            @Override public Vec3 position() { return new Vec3(1.5, 4.1, 1.5); }
+            @Override public String observeCheckFrom(Action a, Vec3 feet) {
+                return cell(a).equals(sealedCenter) ? "out_of_reach" : null;
+            }
+            @Override public String observeCheck(Action a) { return observeCheckFrom(a, position()); }
+            @Override public String block(Action a) {
+                assertNotEquals(sealedCenter, cell(a), "enclosed interior cell must never be read");
+                return super.block(a);
+            }
+            @Override public String check(Action a, String old) {
+                String gate = observeCheck(a);
+                return gate != null ? gate : super.check(a, old);
+            }
+        };
+        var args = new LinkedHashMap<String, Object>(box(0, 1, 1, 2, 1, 1));
+        args.put("block", "minecraft:iron_block");
+        args.put("mode", "overwrite");
+        w.submit(new Action("wing-fill", "mc.fill_area", "h_one", 60, args));
+        w.tick(120);
+        assertEquals(1, w.results.size());
+        Result r = w.results.getFirst();
+        assertEquals("failed", r.status());
+        assertEquals("interrupted", r.code());
+        assertEquals("out_of_reach", r.note());
+        assertEquals(2, r.evidence().get("completed"));
+        assertTrue(w.commits.containsAll(exteriorWings), "reachable exterior wing cells must be filled despite sealed center");
+        for (AreaWork.Cell wing : exteriorWings) {
+            assertEquals("minecraft:iron_block", w.world.get(wing));
+        }
+    }
 }
