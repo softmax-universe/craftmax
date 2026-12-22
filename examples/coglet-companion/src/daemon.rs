@@ -938,19 +938,6 @@ pub fn run(args: &[OsString]) -> Result<()> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     let result=rt.block_on(async move {
-        let mut projection_events = events.subscribe();
-        let projection_telemetry = telemetry.clone();
-        tokio::spawn(async move {
-            loop {
-                match projection_events.recv().await {
-                    Ok(event) if event["type"] == "fabric.disconnected" => {
-                        if let Ok(mut telemetry) = projection_telemetry.lock() { telemetry.disconnected(); }
-                    },
-                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => (),
-                    Err(broadcast::error::RecvError::Closed) => break,
-                }
-            }
-        });
         let fabric=match std::env::var("CRAFTMAX_FABRIC_URL") {
             Ok(url)=> {
                 let file=std::env::var("ADAPTER_TOKEN_FILE").map_err(|_| "ADAPTER_TOKEN_FILE required")?;
