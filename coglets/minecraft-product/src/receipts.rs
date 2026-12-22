@@ -111,10 +111,41 @@ fn summarize_receipt(raw: &str) -> String {
     }
     line.chars().take(320).collect()
 }
+pub(crate) fn compact_actor_args(op: &str, raw_args: &str) -> Option<(String, String)> {
+    if op != "actor.assign_program" || raw_args.len() <= 512 {
+        return None;
+    }
+    let p = serde_json::from_str::<Value>(raw_args).ok()?;
+    let steps = p["params"]["steps"].as_array()?;
+    let compact = serde_json::json!({
+        "program": p["program"],
+        "steps": steps.len(),
+        "summarized": true
+    })
+    .to_string();
+    Some((compact, fnv1a_hex(raw_args)))
+}
+
 /// Keep verifier facts separate from the lossy prose sent to the planner.
 /// Exact op/args retain retry identity; source/status/skips retain completion truth.
 pub(crate) fn compact_evidence(receipts: &mut [String]) {
     let older = receipts.len().saturating_sub(FULL_RECEIPTS);
+    for raw in &mut receipts[older..] {
+        if !raw.starts_with('{') { continue; }
+        let Ok(mut v) = serde_json::from_str::<Value>(raw) else { continue; };
+        let op = v["op"].as_str().unwrap_or("");
+        let raw_args = v["args_json"].as_str().unwrap_or("{}");
+        if let Some((compact, hash)) = compact_actor_args(op, raw_args) {
+            if v.get("fill_geometry").is_none() {
+                v["fill_geometry"] = crate::validation::fill_projection(&v);
+            }
+            if v.get("args_hash").and_then(Value::as_str).is_none() {
+                v["args_hash"] = Value::String(hash);
+            }
+            v["args_json"] = Value::String(compact);
+            *raw = v.to_string();
+        }
+    }
     for raw in &mut receipts[..older] {
         let Ok(v) = serde_json::from_str::<Value>(raw) else { continue; };
         let summary = summarize_receipt(raw);
@@ -148,8 +179,13 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             }
         }
         let existing_hash = v.get("args_hash").and_then(Value::as_str).map(str::to_owned);
+        let op = v["op"].as_str().unwrap_or("");
         let raw_args = v["args_json"].as_str().unwrap_or("{}");
-        let (compact_args, args_hash) = if v["op"] == "actor.assign_program" && raw_args.len() > 512 {
+        let (compact_args, args_hash) = if let Some((compact, hash)) = compact_actor_args(op, raw_args) {
+            (Value::String(compact), Some(existing_hash.unwrap_or(hash)))
+        } else if op == "actor.assign_program" && raw_args.len() > 512
+            && serde_json::from_str::<Value>(raw_args).ok().is_none_or(|p| p["program"] != "clear_area" && p["program"] != "level_area")
+        {
             let hash = existing_hash.unwrap_or_else(|| fnv1a_hex(raw_args));
             let compact = serde_json::from_str::<Value>(raw_args)
                 .ok()
@@ -193,6 +229,23 @@ pub fn compact_receipts(receipts: &mut [String]) {
     for raw in &mut receipts[..older] {
         if raw.starts_with('{') {
             *raw = summarize_receipt(raw);
+        }
+    }
+    for raw in &mut receipts[older..] {
+        if !raw.starts_with('{') { continue; }
+        let Ok(mut v) = serde_json::from_str::<Value>(raw) else { continue; };
+        let mut changed = v.as_object_mut().and_then(|o| o.remove("fill_geometry")).is_some();
+        let op = v["op"].as_str().unwrap_or("");
+        let raw_args = v["args_json"].as_str().unwrap_or("{}");
+        if let Some((compact, hash)) = compact_actor_args(op, raw_args) {
+            if v.get("args_hash").and_then(Value::as_str).is_none() {
+                v["args_hash"] = Value::String(hash);
+            }
+            v["args_json"] = Value::String(compact);
+            changed = true;
+        }
+        if changed {
+            *raw = v.to_string();
         }
     }
 }

@@ -63,7 +63,12 @@ pub(crate) fn lookahead<H: Host>(ctx: &mut Context<'_, H>, s: &State, job: &mut 
 /// The live flight, for the planner prompt (`in_flight_action`).
 pub(crate) fn in_flight_prompt_context(job: &Job) -> Option<Value> {
     let f = job.flight.as_ref().filter(|f| !f.survey)?;
-    Some(json!({"op":f.op,"args_json":f.args_json,"superseded":f.superseded,"queued_steps":job.queue.len()}))
+    let mut entry = json!({"op":f.op,"args_json":f.args_json,"superseded":f.superseded,"queued_steps":job.queue.len()});
+    if let Some((compact, hash)) = crate::receipts::compact_actor_args(&f.op, &f.args_json) {
+        entry["args_json"] = json!(compact);
+        entry["args_hash"] = json!(hash);
+    }
+    Some(entry)
 }
 /// Terminal verdict: settle now, or defer it behind a live flight. Returns true when deferred.
 pub(crate) fn terminal<H: Host>(ctx: &mut Context<'_, H>, turns: &mut Vec<TurnRecord>, job: &mut Job, status: &str, speech: &str) -> Result<bool, HostError> {

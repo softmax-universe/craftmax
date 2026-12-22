@@ -189,7 +189,7 @@ pub(super) fn blocked<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job:
     job.guard_blocked_op = op;
     job.guard_blocked_rounds = job.guard_blocked_rounds.saturating_add(1);
     if job.guard_blocked_rounds >= 3 || job.rounds >= MAX_ROUNDS {
-        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAsideBounded",
+        crate::push_validation_error(&mut job.validation_errors, json!({"source":"fast_policy","code":"SetAsideBounded",
             "reason":"Fast policy recovery budget exhausted; stopping Slow Planner retries. Provide new evidence or revise the applicable policy."}));
         report(ctx, &job, "needs_help")?;
         s.settled = Some(job);

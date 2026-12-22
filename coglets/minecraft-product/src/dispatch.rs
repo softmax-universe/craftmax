@@ -40,7 +40,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
         let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
         if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), primitive)]) {
             job.queue.clear();
-            job.validation_errors.push(json!({"source":"validation","message":message}));
+            crate::push_validation_error(&mut job.validation_errors, json!({"source":"validation","message":message}));
             return Ok(false);
         }
         if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
@@ -65,7 +65,7 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
         let Some(prediction) = guard.predict(&next.op, &next.args_json)? else {
             job.guard_blocked = true;
             job.queue.clear();
-            job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
+            crate::push_validation_error(&mut job.validation_errors, json!({"source":"fast_policy","code":"SetAside","op":next.op,
                 "reason":format!("Fast policy withheld {} under an explicit restriction or learned receipt guard; choose an allowed program, provide missing evidence, or ask the owner to revise policy.", next.op)}));
             return Ok(false);
         };
@@ -77,13 +77,13 @@ pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, gu
                 for parcel in &parcels {
                     if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), parcel.clone())]) {
                         job.queue.clear();
-                        job.validation_errors.push(json!({"source":"validation","message":message}));
+                        crate::push_validation_error(&mut job.validation_errors, json!({"source":"validation","message":message}));
                         return Ok(false);
                     }
                     let Some(prediction) = guard.predict(&next.op, &parcel.to_string())? else {
                         job.guard_blocked = true;
                         job.queue.clear();
-                        job.validation_errors.push(json!({"source":"fast_policy","code":"SetAside","op":next.op,
+                        crate::push_validation_error(&mut job.validation_errors, json!({"source":"fast_policy","code":"SetAside","op":next.op,
                 "reason":format!("Fast policy withheld {} under an explicit restriction or learned receipt guard; choose an allowed program, provide missing evidence, or ask the owner to revise policy.", next.op)}));
                         return Ok(false);
                     };

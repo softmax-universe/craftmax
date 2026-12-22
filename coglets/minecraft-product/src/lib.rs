@@ -23,6 +23,7 @@ mod world_memory;
 mod validation;
 mod operations; use operations::is_readonly_lookup;
 mod placement_progress;
+mod prompt_budget;
 #[cfg(test)] mod skill_contract_tests;
 pub use receipts::compact_receipts;
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
@@ -40,6 +41,15 @@ const MAX_ARGS_BYTES: usize = 4096;
 pub const MAX_BATCH: usize = 32;
 /// Receipts at the end of the list that keep full detail in the prompt.
 pub const FULL_RECEIPTS: usize = 3;
+pub(crate) const MAX_VALIDATION_ERRORS: usize = 8;
+
+pub(crate) fn push_validation_error(errors: &mut Vec<Value>, entry: Value) {
+    errors.push(entry);
+    if errors.len() > MAX_VALIDATION_ERRORS {
+        let excess = errors.len() - MAX_VALIDATION_ERRORS;
+        errors.drain(..excess);
+    }
+}
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
@@ -327,7 +337,7 @@ fn request<H: Host>(
             "Hill leveling: anchor floor_y to prior goal_ledger floor_y, else command_owner_snapshot.under_feet.y ONLY if under_feet is non-null and its block is not minecraft:air, minecraft:cave_air or minecraft:void_air; otherwise mc.query {what:ground}. Size level_area to cover the visible hill (e.g. 20x20) in one call. Enclosed castles, houses and towers need hollow:true or separate wall shells for an interior. To add an interior to a solid existing build, carve only inner volume [min+1..max-1] with clear_area blocks:[observed materials]; preserve the exterior, do not demolish and rebuild it. ",
             "Ground/island 'here'/'where I'm looking': use command_owner_snapshot.water_surface, else gaze/ground; never owner.y - 1 unless explicitly floating. Missing: query ground water_surface_y (voxel top), sea_level (metadata), seabed_y (not top); no diving/Y questions. Keep command target. ",
             "Query ground observes local support, not necessarily natural terrain. Clear only a grounded target and set floor_y to the confirmed protected floor. When asked to clear or level AROUND an existing house or build (not destroy it), inspect memory_context.world.builds first (or mc.query {what:structure} on a non-terrain wall/roof block), match its floor_y (or surrounding ground), split into disjoint level_area boxes around the build's [min.x..max.x, min.z..max.z] footprint so the structure itself is never cleared above floor_y, and set y2 above nearby slopes and treetops (>= floor_y + 30 on hills) so cliffs do not leave cave ceilings. ",
-            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. hollow_box with floor set already places its floor layer at y (height includes floor and roof). Do not emit a separate fill_area floor below it: use that single hollow_box floor, or omit floor/set skip_floor:true when preserving an existing floor. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
+            "For large clear/level requests assign the entire grounded extent to the Actor once, never 10-strip mc.clear_area LLM batches. Ground missing floor/depth/ceiling with observations first. When clearing trees, stumps, or roots on an intact lawn without flattening or excavating ground, keep floor_y at the ground surface Y (so clear_area stops at surface_y + 1) or pass vegetation IDs in blocks when removing embedded roots below turf so intact grass_block/dirt surfaces are not cratered. For new buildings on wooded, grassy, or uneven terrain, clear the full build footprint plus a 2-block margin from floor_y + 1 up above treetops first using clear_area WITHOUT a narrow blocks filter (or put clear_area as step 0 of build_plan, or level_area first when ground needs flattening), and start the structure foundation/floor at floor_y + 1 so fill_area never hits occupied terrain. hollow_box with floor set already places its floor layer at y (height includes floor and roof). Do not emit a separate fill_area floor below it: use that single hollow_box floor, or omit floor/set skip_floor:true when preserving an existing floor. Keep fill_area boxes inside build_plan disjoint, never pass minecraft:air to fill_area, and always invoke catalog skill ID build_plan (never actor.assign_program). For other requests, continue remaining chunks from receipts. Respect observed reach, stock, claims and adapter limits. ",
             "For no-roof requests, build separate wall segments and any requested floor. Never use hollow fill or a hut, which include a roof. ",
             "Check each terminal receipt for changed and skipped cells, partial progress, truncation and failures. A done receipt for one chunk does not prove the whole request is complete. When fill_area fails with code occupied in replace_air mode, inspect evidence.skipped coordinates and either include that y layer in clear_area or use mode replace_natural (for terrain/foliage) or overwrite (when replacing earlier builds) instead of repeating the identical replace_air box. ",
             "After a partial area result, use fresh observations to identify remaining cells before planning new work. Do not replay the partially applied area action. ",
@@ -384,8 +394,7 @@ fn request<H: Host>(
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Never return done when no world action was taken for an unsupported, non-Minecraft, or unintelligible request (such as 'Clear history'): return needs_help truthfully explaining what you cannot do and asking what the owner wants in the world. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     });
     let mut prompt = prompt;
-    prompt["recent_turns"] = json!(s.recent_turns);
-    let prompt = prompt.to_string();
+    let prompt = prompt_budget::bound_prompt_json(&mut prompt, &s.recent_turns, &prompt_receipts);
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
     ctx.llm(&LlmRequest {
         id: id.clone(),
@@ -648,7 +657,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let (decision, call) = match validated {
                 Ok(valid) => { job.validation_errors.clear(); valid },
                 Err(reason) => {
-                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
+                    push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
                         request(ctx, &mut job, s)?;
                         s.active = Some(job);
@@ -749,14 +758,14 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // A completion claim without a world-changing placement receipt cannot settle a
                 // build; ask the planner to continue instead of ending the run unbuilt (#1010).
                 job.unbuilt_nudges += 1;
-                job.validation_errors.push(json!({"source":"local.validation","code":"construction_missing",
+                push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"construction_missing",
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
             } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
                 job.feature_nudges += 1;
                 let missing = requirements::missing(&job).join(", ");
-                job.validation_errors.push(json!({"source":"local.validation","code":"building_features_missing",
+                push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"building_features_missing",
                     "reason":format!("Missing verified changed-block evidence or declaration for: {missing}. Declare requirements from active_request if unknown; otherwise finish the retained requirements or report a concrete obstruction before claiming done.")}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
@@ -873,10 +882,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             }
             world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);
             if !verified {
-                job.validation_errors.push(json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":flight.args_json}));
+                let (args_json, args_hash) = if let Some((compact, hash)) = receipts::compact_actor_args(&flight.op, &flight.args_json) {
+                    (compact, Some(hash))
+                } else if flight.args_json.len() > 512 {
+                    (clip_chars(&flight.args_json, 512), Some(receipts::fnv1a_hex(&flight.args_json)))
+                } else {
+                    (flight.args_json.clone(), None)
+                };
+                let mut err = json!({"source":"fast_policy","code":"Surprise","op":flight.op,"args_json":args_json});
+                if let Some(hash) = args_hash { err["args_hash"] = json!(hash); }
+                push_validation_error(&mut job.validation_errors, err);
             }
             if let Some(error) = job.placement_progress.receipt(&flight.op, &flight.args_json, &receipt, verified, flight.superseded || flight.survey) {
-                job.validation_errors.push(error);
+                push_validation_error(&mut job.validation_errors, error);
             }
             job.before_receipt = receipt.clone();
             job.last_done = (verified && receipt["result"]["status"] == "done")

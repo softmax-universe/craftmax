@@ -181,3 +181,116 @@ fn clear_no_progress_rejects_multi_parcel_zero_repeat_and_allows_skipped_retry()
     let reason = prompt["plan_validation_errors"][0]["reason"].as_str().unwrap();
     assert!(reason.contains("clear_no_progress"), "{reason}");
 }
+
+#[test]
+fn large_build_plan_surprise_and_steer_stay_under_prompt_byte_limit() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent":"Build a large stone hall","advertised_ops":["mc.place","mc.fill_area","mc.clear_area","mc.dig"]}),
+        &corr,
+    ).unwrap();
+    let steps: Vec<Value> = (0..6).map(|i| {
+        let cx = -20 + i * 2;
+        json!({"skill":"cylinder","args_json":{"cx":cx,"y":86,"cz":0,"radius":10,"height":1,"block":"minecraft:cobblestone","hollow":true}})
+    }).collect();
+    decide(&mut h, json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action": {"skill":"build_plan","args_json":json!({"steps":steps}).to_string()}
+    }));
+    let a = h.actions.iter().rfind(|a| a.capability == "actor.assign_program")
+        .unwrap_or_else(|| {
+            let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+            panic!("no actor.assign_program dispatched; validation_errors={}", p["plan_validation_errors"]);
+        })
+        .id.clone();
+
+    // Steering while a 256-step build_plan is in flight must not inline raw args_json into in_flight_action.
+    h.event(craftmax_minecraft_product::USER, "user.steer", json!({"text":"keep going"}), &corr).unwrap();
+    let steer_prompt_raw = h.models.last().unwrap().input["prompt"].as_text().unwrap();
+    assert!(steer_prompt_raw.len() < 116_000, "steer prompt was {} bytes", steer_prompt_raw.len());
+    let steer_prompt: Value = serde_json::from_str(steer_prompt_raw).unwrap();
+    let in_flight_len = steer_prompt["in_flight_action"].to_string().len();
+    assert!(in_flight_len < 1024, "in_flight_action leaked raw build_plan: {in_flight_len} bytes");
+
+    // Failed build_plan (!verified / interrupted) must compact args_json in both validation_errors and FULL_RECEIPTS without leaking fill_geometry.
+    h.event(
+        craftmax_minecraft_product::BODY,
+        "body.receipt",
+        json!({"action_id":a,"outcome_json":json!({"source":"actor","result":{"status":"failed","code":"interrupted","note":"occupied","evidence":{"completed":39,"completed_plan_steps":39,"skipped":[]}}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let raw_prompt = h.models.last().unwrap().input["prompt"].as_text().unwrap();
+    assert!(raw_prompt.len() < 116_000, "post-failure prompt overflowed: {} bytes", raw_prompt.len());
+    let prompt: Value = serde_json::from_str(raw_prompt).unwrap();
+    assert!(prompt["plan_validation_errors"].to_string().len() < 2048);
+    let receipt_str = prompt["adapter_receipts_json"][0].as_str().unwrap();
+    let receipt_val: Value = serde_json::from_str(receipt_str).unwrap();
+    assert!(receipt_val.get("fill_geometry").is_none(), "fill_geometry leaked into prompt receipt");
+    assert!(receipt_val["args_json"].as_str().unwrap().contains("\"summarized\":true"), "FULL_RECEIPTS build_plan was not compacted: {receipt_val}");
+
+    // clear_area with a 16-entry blocks filter still preserves params across FULL_RECEIPTS for check_clear_no_progress.
+    let blocks: Vec<String> = (0..16).map(|i| format!("minecraft:oak_planks_{i:02}_placeholder_long_block_name_padding_abcdef")).collect();
+    let clear_args = json!({"x":-5,"y":86,"z":-5,"x2":5,"y2":96,"z2":5,"floor_y":85,"blocks":blocks});
+    decide(&mut h, json!({"action":{"skill":"clear_area","args_json":clear_args.to_string()}}));
+    let a2 = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(
+        craftmax_minecraft_product::BODY,
+        "body.receipt",
+        json!({"action_id":a2,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_cells":0,"removed_cells":0}}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before = h.actions.len();
+    decide(&mut h, json!({"action":{"skill":"clear_area","args_json":clear_args.to_string()}}));
+    assert_eq!(h.actions.len(), before, "clear_no_progress broke after blocks compaction");
+
+    // Bloated observation + memory_context + owner_snapshot + steer must trigger Tier 4 shedding,
+    // keeping total prompt <= 124_000 while retaining kind/capabilities/state in observation_wire_json.
+    let mut obs_host = MemoryHost::default();
+    for prev in 0..6 {
+        let pcorr = format!("{prev}{}", "9".repeat(31));
+        obs_host.event(craftmax_minecraft_product::USER, "user.request", json!({"intent": format!("prior_{prev}_{}", "p".repeat(3500))}), &pcorr).unwrap();
+        let pid = obs_host.models.last().unwrap().id.clone();
+        obs_host.event(craftmax_minecraft_product::PLANNER, "model.result", json!({"request_id": pid, "decision_json": json!({"construction_required": false, "reply": "Done.", "disposition": "done"}).to_string()}), &pcorr).unwrap();
+    }
+    let long_req = format!("Build a stone tower {}", "a".repeat(3800));
+    let big_mem = json!({"note": "m".repeat(15_500)}).to_string();
+    let big_snap = json!({"looking_at":{"x":0,"y":64,"z":0,"block":"minecraft:stone"},"pad":"s".repeat(3800)}).to_string();
+    let big_obs = json!({"method":"mc.state","params":{"data":{"kind":"allay","capabilities":{"moves":true},"state":{"pos":{"x":1,"y":70,"z":2}},"extra":"o".repeat(15_500)}}}).to_string();
+    obs_host.event(craftmax_minecraft_product::WORLD, "world.observation", json!({"wire_json": big_obs}), &corr).unwrap();
+    obs_host.event(craftmax_minecraft_product::USER, "user.request", json!({
+        "intent": long_req,
+        "memory_context_json": big_mem,
+        "owner_snapshot_json": big_snap,
+        "advertised_ops": ["mc.query", "mc.place", "mc.fill_area", "mc.clear_area", "mc.dig", "mc.follow", "mc.goto", "mc.blueprint"]
+    }), &corr).unwrap();
+    let blocks16 = [
+        "minecraft:stone", "minecraft:cobblestone", "minecraft:oak_planks", "minecraft:spruce_planks",
+        "minecraft:birch_planks", "minecraft:stone_bricks", "minecraft:bricks", "minecraft:glass",
+        "minecraft:glass_pane", "minecraft:oak_stairs", "minecraft:spruce_stairs", "minecraft:oak_log",
+        "minecraft:spruce_log", "minecraft:birch_log", "minecraft:oak_door", "minecraft:lantern",
+    ];
+    let req_names: Vec<Value> = (0..32).map(|i| json!({"name": format!("feature_section_{i}_{}", "x".repeat(48)), "any_of": blocks16})).collect();
+    decide(&mut obs_host, json!({
+        "thought": "y".repeat(150),
+        "build_brief": "b".repeat(2000),
+        "construction_required": true,
+        "completion_requirements": req_names,
+        "action": {"skill":"query","args_json":{"what":"ground"}}
+    }));
+    let act_id = obs_host.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    obs_host.event(craftmax_minecraft_product::USER, "user.steer", json!({"text": "s".repeat(4000)}), &corr).unwrap();
+    obs_host.event(craftmax_minecraft_product::BODY, "body.receipt", json!({
+        "action_id": act_id,
+        "outcome_json": json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"ground","pad":"e".repeat(2000)}}}).to_string()
+    }), &corr).unwrap();
+    let bounded_raw = obs_host.models.last().unwrap().input["prompt"].as_text().unwrap();
+    assert!(bounded_raw.len() <= 124_000, "bounded prompt exceeded 124_000: {}", bounded_raw.len());
+    let bounded: Value = serde_json::from_str(bounded_raw).unwrap();
+    let kept_obs: Value = serde_json::from_str(bounded["observation_wire_json"].as_str().unwrap()).unwrap();
+    assert_eq!(kept_obs["params"]["data"]["kind"], "allay");
+    assert_eq!(kept_obs["params"]["data"]["state"]["pos"]["y"], 70);
+}

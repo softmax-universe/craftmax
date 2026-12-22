@@ -18,11 +18,11 @@ impl std::fmt::Display for ValidationError {
         match self { Self::Host(error) => write!(f, "invalid arguments ({error:?})"), Self::Field(reason) => f.write_str(reason) }
     }
 }
-fn field_error(reason: String) -> ValidationError { ValidationError::Field(reason) }
+pub(super) fn field_error(reason: String) -> ValidationError { ValidationError::Field(reason) }
 fn shown(value: Option<&Value>) -> String {
     value.map_or_else(|| "<missing>".into(), |v| super::clip_chars(&v.to_string(), 80))
 }
-fn checked_integer(args: &Map<String, Value>, key: &str, low: i64, high: i64) -> Result<i64, ValidationError> {
+pub(super) fn checked_integer(args: &Map<String, Value>, key: &str, low: i64, high: i64) -> Result<i64, ValidationError> {
     let value = args.get(key);
     let n = value.and_then(Value::as_i64).ok_or_else(|| field_error(format!("{key}={} must be an integer in {low}..={high}", shown(value))))?;
     if !(low..=high).contains(&n) { return Err(field_error(format!("{key}={n} out of range {low}..={high}"))); }

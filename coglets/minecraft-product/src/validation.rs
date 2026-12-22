@@ -155,8 +155,6 @@ fn calls(
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
-                    else if step.skill == "build_plan" { serde_json::from_str::<Value>(&step.args_json).ok()
-                        .and_then(|args| actor::diagnose_build_plan(&args, builds)).unwrap_or_else(|| format!("invalid arguments; expected {}", skill_contract(&step.skill))) }
                     else { format!("{error}; expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
