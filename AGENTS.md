@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Standing engineering rules and enforcement layers live in [ENGINEERING.md](ENGINEERING.md).
+
 You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (`craftmax-adapter.jar`), strict JSON-RPC wire contract (`spec/v0.1/`), and reference driver/sidecar for AI helpers (flying Allays, walking Silicon Golems (vanilla quartz block-display rigs, with scaled-iron fallback), and AI Villagers).
 
 - Read [OPTIMIZE.md](OPTIMIZE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first: how this repository is optimized, how to propose ideas/design docs, and how work is claimed, verified, and landed.

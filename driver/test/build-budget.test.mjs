@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {assertBuildRoofBudget,BUILD_ROOF_BUDGET} from '../conformance/build-budget.mjs';
 const valid=()=>({placed:200,placements:Array.from({length:200},(_,x)=>({x,y:81,z:0})),results:Array.from({length:837},()=>({status:'done'})),wallMs:71894.824});
+// behavior: budget.build-roof-pinned
 test('roof engineering budget is pinned and accepts baseline and inclusive limit',()=>{
  assert.deepEqual(BUILD_ROOF_BUDGET,{blocks:200,maxWallMs:90000,minBlocksPerMin:130});
  assert.ok(Object.isFrozen(BUILD_ROOF_BUDGET));
