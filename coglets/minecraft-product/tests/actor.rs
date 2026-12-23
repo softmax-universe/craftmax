@@ -226,6 +226,112 @@ fn deterministic_floor_guards_and_refusal_reason() {
 }
 
 #[test]
+fn clear_floor_allows_construction_site_prep_and_out_of_bounds_gaze() {
+    // 1) Construction build_plan clearing above floor_y=92 while gaze hits canopy leaves at y=92.
+    let mut h = MemoryHost::default();
+    let corr = "2".repeat(32);
+    h.event(
+        USER,
+        "user.request",
+        json!({
+            "intent": "Build a second house nearby. Make it out of sand.",
+            "advertised_ops": ["mc.clear_area", "mc.fill_area", "mc.place", "mc.query"],
+            "owner_snapshot_json": json!({"looking_at": {"x": -60, "y": 92, "z": 0, "block": "minecraft:birch_leaves"}}).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    let id = h.models[0].id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": id,
+            "decision_json": json!({
+                "construction_required": true,
+                "action": {
+                    "skill": "build_plan",
+                    "args_json": json!({
+                        "steps": [
+                            {"skill": "clear_area", "args_json": {"x": -68, "y": 93, "z": -5, "x2": -58, "y2": 100, "z2": 5, "floor_y": 92}},
+                            {"skill": "hollow_box", "args_json": {"x": -66, "y": 93, "z": -3, "width": 7, "depth": 7, "height": 5, "wall": "minecraft:sand"}}
+                        ]
+                    }).to_string()
+                }
+            }).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    assert!(h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+
+    // 2) Non-construction clear_area whose bounds (even reversed x > x2 / z > z2) do not include looking_at (x=-60, z=0).
+    let mut h2 = MemoryHost::default();
+    let corr2 = "3".repeat(32);
+    h2.event(
+        USER,
+        "user.request",
+        json!({
+            "intent": "clear the yard",
+            "advertised_ops": ["mc.clear_area", "mc.query"],
+            "owner_snapshot_json": json!({"looking_at": {"x": -60, "y": 92, "z": 0, "block": "minecraft:oak_log"}}).to_string()
+        }),
+        &corr2,
+    )
+    .unwrap();
+    let id2 = h2.models[0].id.clone();
+    h2.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": id2,
+            "decision_json": json!({
+                "action": {
+                    "skill": "clear_area",
+                    "args_json": json!({"x": -61, "y": 93, "z": 2, "x2": -71, "y2": 100, "z2": -8, "floor_y": 92}).to_string()
+                }
+            }).to_string()
+        }),
+        &corr2,
+    )
+    .unwrap();
+    assert!(h2.actions.iter().any(|a| a.capability == "actor.assign_program"));
+
+    // 3) In-bounds non-construction clear_area over vegetation still rejects floor_y >= looking_at.y.
+    let mut h3 = MemoryHost::default();
+    let corr3 = "4".repeat(32);
+    h3.event(
+        USER,
+        "user.request",
+        json!({
+            "intent": "clear this tree",
+            "advertised_ops": ["mc.clear_area", "mc.query"],
+            "owner_snapshot_json": json!({"looking_at": {"x": -65, "y": 92, "z": -3, "block": "minecraft:oak_log"}}).to_string()
+        }),
+        &corr3,
+    )
+    .unwrap();
+    let id3 = h3.models[0].id.clone();
+    h3.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": id3,
+            "decision_json": json!({
+                "action": {
+                    "skill": "clear_area",
+                    "args_json": json!({"x": -61, "y": 93, "z": 2, "x2": -71, "y2": 100, "z2": -8, "floor_y": 92}).to_string()
+                }
+            }).to_string()
+        }),
+        &corr3,
+    )
+    .unwrap();
+    let p3: Value = serde_json::from_str(h3.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p3["plan_validation_errors"].to_string().contains("clear_floor_excludes_target"));
+}
+
+#[test]
 fn orbit_owner_compiles_defaults_and_rejects_bad_args() {
     let orbit = |args: Value| skill(&Step { skill: "orbit_owner".into(), args_json: args.to_string() });
     let (op, wire) = orbit(json!({})).unwrap();
