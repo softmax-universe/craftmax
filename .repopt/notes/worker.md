@@ -9,7 +9,7 @@
 - App: `docs/runbooks/craftmax-app-mini-one.md`.
 
 Grading: `evals/graders/README.md`; UI: `evals/owner/helper-ui.README.md`.
-Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher fixtures must set `SOFTMAX_HUB_ROOT` to a private test root; a Hub `config.json` opts interactive launches into socket retries even before `domains.sock` exists. Azalea: `driver/test-clients/azalea-owner/README.md`.
+Leftover demo servers: `demo/demo_runs.py` (tests: `python3 demo/test_demo_runs.py`); reclaim needs a dead recorded launcher and zero players, SIGTERM only. Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher fixtures must set `SOFTMAX_HUB_ROOT` to a private test root; a Hub `config.json` opts interactive launches into socket retries even before `domains.sock` exists. Azalea: `driver/test-clients/azalea-owner/README.md`.
 
 - Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
 

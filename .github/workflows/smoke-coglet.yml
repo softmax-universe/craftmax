@@ -13,6 +13,8 @@ on:
       - 'scripts/build-and-recall-evaluator*'
       - 'scripts/scenarios/**'
       - 'scripts/demo-coglet*'
+      - 'demo/*demo_runs.py'
+      - 'demo/fabric-server.py'
       - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'coglets/**'
@@ -41,6 +43,8 @@ jobs:
       # suite uses process fixtures; the CLI suite uses a loopback HTTP daemon.
       - name: Boot, health/stream contract and owned shutdown (under 30s)
         run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs scripts/move-block-evaluator.test.mjs scripts/build-and-recall-evaluator.test.mjs
+      - name: Leftover server recovery
+        run: timeout --kill-after=1s 15s python3 demo/test_demo_runs.py
   smoke-deterministic:
     name: Native daemon release gate
     if: github.event_name == 'workflow_dispatch'
