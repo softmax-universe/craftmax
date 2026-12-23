@@ -31,6 +31,7 @@ public final class FlightStepper {
 	private List<Vec3> waypoints = List.of();
 	private int waypointIndex;
 	private boolean searched;
+	private boolean enclosed;
 
 	/**
 	 * @param speed        blocks per tick
@@ -90,6 +91,10 @@ public final class FlightStepper {
 					if (wd > 1e-6) next = tryMove(at, wp.minus(at).scale(Math.min(speed, wd) / wd), world);
 				}
 			}
+			if (next == null && searched && enclosed) {
+				phase = Phase.NO_PATH;
+				return at;
+			}
 		}
 		if (next == null) next = tryMove(at, new Vec3(0, len, 0), world);                       // climb
 		if (next == null) next = tryMove(at, new Vec3(-dir.z(), 0, dir.x()).scale(len), world); // left
@@ -103,6 +108,7 @@ public final class FlightStepper {
 
 	/** Bounded 3D A* in integer air voxels (centered at +0.5, y, +0.5), up to 400 expanded nodes. */
 	private List<Vec3> findPath(Vec3 startPos, Vec3 goalPos, Collider world) {
+		enclosed = false;
 		Node start = new Node((int) Math.floor(startPos.x()), (int) Math.floor(startPos.y()), (int) Math.floor(startPos.z()));
 		Node goal = new Node((int) Math.floor(goalPos.x()), (int) Math.floor(goalPos.y()), (int) Math.floor(goalPos.z()));
 		if (start.equals(goal)) return List.of();
@@ -138,6 +144,7 @@ public final class FlightStepper {
 		}
 		// If the search exhausted the entire reachable space (e.g. sealed cage) without reaching the goal,
 		// report no path immediately rather than bouncing around inside the enclosure.
+		if (expanded > 1 && !reached && open.isEmpty()) enclosed = true;
 		if (!reached && open.isEmpty()) return List.of();
 		if (bestReached == null || bestReached.equals(start)) return List.of();
 		LinkedList<Vec3> path = new LinkedList<>();

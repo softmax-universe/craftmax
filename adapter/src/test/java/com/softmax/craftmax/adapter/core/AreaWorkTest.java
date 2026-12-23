@@ -610,4 +610,92 @@ class AreaWorkTest {
             assertEquals("minecraft:iron_block", w.world.get(wing));
         }
     }
+    @Test void partialProgressFillWithUnreachableTailStopsWellBeforeDeadline() {
+        World w = new World() {
+            Vec3 at = new Vec3(0.5, 4.1, 1.5);
+            { boundary = 10; }
+            @Override public boolean creativeAreaPlace() { return true; }
+            @Override public Vec3 position() { return at; }
+            @Override public void move(Vec3 p) { at = p; }
+            @Override public boolean blocked(Vec3 p) { return !p.equals(at); }
+            @Override public String observeCheckFrom(Action a, Vec3 feet) {
+                return cell(a).x() >= 2 ? "out_of_reach" : null;
+            }
+            @Override public String observeCheck(Action a) { return observeCheckFrom(a, at); }
+            @Override public String check(Action a, String old) {
+                String gate = observeCheck(a);
+                return gate != null ? gate : super.check(a, old);
+            }
+        };
+        var args = new LinkedHashMap<String, Object>(box(0, 1, 1, 6, 1, 1));
+        args.put("block", "minecraft:iron_block");
+        args.put("mode", "overwrite");
+        w.submit(new Action("partial-tail", "mc.fill_area", "h_one", 60, args));
+        // 450 ticks * 50ms = 22.5s << 60s deadline (previously spun across all 37 offsets/cell to deadline).
+        w.tick(450);
+        assertEquals(1, w.results.size());
+        Result r = w.results.getFirst();
+        assertEquals("failed", r.status());
+        assertEquals("interrupted", r.code());
+        assertEquals("out_of_reach", r.note());
+        assertEquals(2, r.evidence().get("completed"));
+    }
+    @Test void midFlightApproachExpirationDefersToOutOfReachNotTaskInactive() {
+        World slowW = new World() {
+            Vec3 at = new Vec3(350.5, 6.0, 0.5);
+            { boundary = 10; }
+            @Override public Vec3 position() { return at; }
+            @Override public void move(Vec3 p) { at = p; }
+            @Override public String observeCheck(Action a) { return "out_of_reach"; }
+            @Override public String observeCheckFrom(Action a, Vec3 feet) {
+                return feet.distance(new Vec3(0.5, 2.1, 0.5)) < 0.001 ? null : "out_of_reach";
+            }
+        };
+        slowW.submit(new Action("mid-expire", "mc.clear_area", "h_one", 60, box(0, 1, 0, 0, 1, 0)));
+        // Open-air frontier flight of 344 blocks at 0.8/tick exceeds MAX_MILLIS (20s) mid-flight;
+        // tick(410) = 20.5s must abort the flight cleanly as out_of_reach, not "task inactive".
+        slowW.tick(410);
+        assertEquals(1, slowW.results.size());
+        Result r = slowW.results.getFirst();
+        assertEquals("failed", r.status());
+        assertEquals("interrupted", r.code());
+        assertEquals("out_of_reach", r.note());
+        assertTrue(slowW.position().x() > 20.0, "must have stopped mid-flight at MAX_MILLIS before arriving");
+    }
+    @Test void clearAreaReachPassTwoClearsCellUnblockedByNeighborDigAfterPassOneDefers() {
+        AreaWork.Cell unblockedLater = new AreaWork.Cell(1, 1, 0);
+        AreaWork.Cell triggerDig = new AreaWork.Cell(2, 1, 0);
+        AreaWork.Cell alwaysBuried = new AreaWork.Cell(0, 1, 0);
+        World w = new World() {
+            Vec3 at = new Vec3(3.5, 2.1, 0.5);
+            {
+                boundary = 10;
+                world.put(alwaysBuried, "minecraft:stone");
+                world.put(unblockedLater, "minecraft:stone");
+                world.put(triggerDig, "minecraft:stone");
+            }
+            @Override public Vec3 position() { return at; }
+            @Override public void move(Vec3 p) { at = p; }
+            @Override public boolean blocked(Vec3 p) { return !p.equals(at); }
+            @Override public String observeCheckFrom(Action a, Vec3 feet) {
+                AreaWork.Cell c = cell(a);
+                if (c.equals(alwaysBuried)) return "out_of_reach";
+                if (c.equals(unblockedLater) && "minecraft:stone".equals(world.get(triggerDig))) return "out_of_reach";
+                return null;
+            }
+            @Override public String observeCheck(Action a) { return observeCheckFrom(a, at); }
+            @Override public String check(Action a, String old) {
+                String gate = observeCheck(a);
+                return gate != null ? gate : super.check(a, old);
+            }
+        };
+        w.submit(new Action("clear-p2", "mc.clear_area", "h_one", 60, box(0, 1, 0, 2, 1, 0)));
+        w.tick(600);
+        assertEquals(1, w.results.size());
+        assertEquals("minecraft:air", w.world.get(triggerDig));
+        assertEquals("minecraft:air", w.world.get(unblockedLater), "reachPass=2 must still run and clear newly exposed cell");
+        assertEquals("minecraft:stone", w.world.get(alwaysBuried));
+        assertEquals(2, w.results.getFirst().evidence().get("completed"));
+        assertEquals("out_of_reach", w.results.getFirst().note());
+    }
 }

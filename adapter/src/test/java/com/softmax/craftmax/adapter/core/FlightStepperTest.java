@@ -70,4 +70,11 @@ class FlightStepperTest {
 		assertEquals(FlightStepper.Phase.ARRIVED, run(s, start, pillar, 200, end));
 		assertTrue(end[0].distance(target) <= 1.5);
 	}
+
+	@Test void fastFailsMultiVoxelSealedEnclosureWithoutStuckTicks() {
+		FlightStepper.Collider box = p -> Math.abs(p.x()) > 2 || Math.abs(p.z()) > 2 || p.y() < 77 || p.y() > 79;
+		FlightStepper s = new FlightStepper(new Vec3(20, 78, 0), SPEED, 1.0, 20);
+		Vec3[] end = new Vec3[1];
+		assertEquals(FlightStepper.Phase.NO_PATH, run(s, new Vec3(1.9, 78, 0), box, 2, end));
+	}
 }

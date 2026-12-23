@@ -15,7 +15,7 @@ final class BlockApproach {
     /** ... or this many milliseconds since the first flight started. */
     static final long MAX_MILLIS = Long.getLong("craftmax.block_approach.max_millis", 20_000L);
     /** Keep the first long-range hop separate from the local +/-2 stance search. */
-    private static final double FRONTIER_HOP = 6.0;
+    static final double FRONTIER_HOP = 6.0;
 
     private final BodyPort body;
     private final Set<Vec3> attempted = new HashSet<>();
@@ -26,6 +26,8 @@ final class BlockApproach {
     private int flights;
     private long started = -1;
     private boolean frontierAttempted;
+    private int maxFlights = MAX_FLIGHTS;
+    private long maxMillis = MAX_MILLIS;
 
     private void begin(Vec3 spot, long now) {
         flights++;
@@ -53,13 +55,25 @@ final class BlockApproach {
     }
     void clearAttempts() { attempted.clear(); frontierAttempted = false; }
     /** Area work can discard all per-cell state. Single-block reflexes retain their budget. */
-    void reset() { stop(); attempted.clear(); flights = 0; started = -1; frontierAttempted = false; }
-    /** True once the single-block search budget is spent. */
+    void reset() { reset(MAX_FLIGHTS, MAX_MILLIS); }
+    void reset(int maxFlights, long maxMillis) {
+        stop();
+        attempted.clear();
+        flights = 0;
+        started = -1;
+        frontierAttempted = false;
+        this.maxFlights = Math.max(0, Math.min(maxFlights, MAX_FLIGHTS));
+        this.maxMillis = Math.max(0L, Math.min(maxMillis, MAX_MILLIS));
+    }
+    long elapsed(long now) {
+        return started < 0 ? 0L : Math.max(0L, now - started);
+    }
+    /** True once the active search budget is spent. */
     boolean exhausted(long now) {
-        return (!active() && flights >= MAX_FLIGHTS) || expired(now);
+        return (!active() && flights >= maxFlights) || expired(now);
     }
     boolean expired(long now) {
-        return started >= 0 && now - started >= MAX_MILLIS;
+        return started >= 0 && now - started >= maxMillis;
     }
 
     private static final int[][] WALK_OFFSETS = {

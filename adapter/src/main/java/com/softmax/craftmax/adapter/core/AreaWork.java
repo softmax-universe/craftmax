@@ -77,7 +77,10 @@ public final class AreaWork {
         selectedCursor = frontierCursor = approachedCursor = -1;
         return null;
     }
-    private Result deferReach() {
+    private Result deferReach(long now) {
+        consecutiveReachDefers++;
+        failedApproachMs += approach.elapsed(now);
+        approach.reset();
         unreachable.add(cells.remove(cursor));
         selectedCursor = frontierCursor = approachedCursor = -1;
         return completion();
@@ -97,6 +100,8 @@ public final class AreaWork {
             unreachable.clear();
             reachPass++;
             changedSinceReachDefer = false;
+            consecutiveReachDefers = 0;
+            failedApproachMs = 0;
             selectedCursor = frontierCursor = approachedCursor = -1;
             return null;
         }
@@ -104,7 +109,10 @@ public final class AreaWork {
     }
     private BlockWork block;
     private final BlockApproach approach;
-    private int approachedCursor = -1, cellFlightStart;
+    private int approachedCursor = -1, consecutiveReachDefers;
+    private long failedApproachMs;
+    private final int maxFillY;
+    private Cell escapeCell;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -113,6 +121,13 @@ public final class AreaWork {
             action.op().equals("mc.clear_area")
                 ? clearOrder(plan(action, body.maxAreaCells()), body.position())
                 : snake(plan(action, body.maxAreaCells()), false, body.position()));
+        int topY = Integer.MIN_VALUE;
+        if (cells != null && !action.op().equals("mc.clear_area")) {
+            for (Cell c : cells) {
+                if (c.y() > topY) topY = c.y();
+            }
+        }
+        this.maxFillY = topY;
     }
     private List<Cell> clearOrder(List<Cell> candidates, Vec3 from) {
         List<Cell> ordered=new ArrayList<>(snake(candidates, true, from));
@@ -173,12 +188,25 @@ public final class AreaWork {
         if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
         selectedCursor=cursor;
         if(frontierCursor!=cursor) {unsupported.clear();frontierCursor=cursor;}
-        int best=-1, unresolved=-1, scanned=0;
+        int best=-1, unresolved=-1, escapeIdx=-1, scanned=0;
         int y=cells.get(cursor).y();
         boolean dig=action.op().equals("mc.clear_area");
         int layer=0; while(cursor+layer<cells.size() && cells.get(cursor+layer).y()==y) layer++;
         if(layer>=DENSE_LAYER) denseY=y;
         boolean dense=denseY==y; // stays dense while the layer drains below the threshold
+        boolean holdSkylight = !dig && dense && y == maxFillY && (int) Math.floor(body.position().y()) < y;
+        if (!holdSkylight) {
+            escapeCell = null;
+        } else if (escapeCell != null) {
+            boolean remaining = false;
+            for (int i = cursor; i < cells.size() && cells.get(i).y() == y; i++) {
+                if (cells.get(i).equals(escapeCell)) { remaining = true; break; }
+            }
+            if (!remaining) escapeCell = null;
+        }
+        Cell underRoof = holdSkylight
+            ? new Cell((int) Math.floor(body.position().x()), y, (int) Math.floor(body.position().z()))
+            : null;
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
             Cell c=cells.get(i);
             if(!body.claimedBlock(c)) continue;
@@ -190,7 +218,8 @@ public final class AreaWork {
             if(dig && body.blocks().clearAir(probe)) {best=i;break;}
             String observation=body.blocks().observeCheck(probe);
             if(observation!=null) {
-                if("out_of_reach".equals(observation) && unresolved<0 && !unsupported.contains(c)) unresolved=i;
+                if("out_of_reach".equals(observation) && unresolved<0 && !unsupported.contains(c)
+                    && (escapeCell == null || !c.equals(escapeCell))) unresolved=i;
                 continue;
             }
             // Observation alone cannot authorize a placement frontier. Defer
@@ -198,6 +227,13 @@ public final class AreaWork {
             // never hide other refusals or bypass the commit-time recheck.
             if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
             if(dig) {best=i;break;}
+            if (holdSkylight) {
+                if (escapeCell == null && c.equals(underRoof)) escapeCell = c;
+                if (c.equals(escapeCell)) {
+                    escapeIdx = i;
+                    continue;
+                }
+            }
             // Dense fill layers (a 2x2+ plane; #1207: a 2x4 canopy layer fell under the old 3x3 cut-off): take the farthest observable cell first. Nearer placements
             // would otherwise seal in the cells behind them under an existing canopy, leaving no stance
             // with line of sight (#1176). Small layers keep the plain first-observable order.
@@ -209,7 +245,7 @@ public final class AreaWork {
         // Unknown support is not permission to read or place: approach through
         // the ordinary bounded observation path. Do not bounce between already
         // observed unsupported cells until a commit/skip advances the frontier.
-        if(best<0) best=unresolved<0?cursor:unresolved;
+        if(best<0) best = unresolved >= 0 ? unresolved : (escapeIdx >= 0 ? escapeIdx : cursor);
         if(best!=cursor) {
             cells.add(cursor,cells.remove(best));
             approachedCursor=-1; // Approach offsets belong to the selected cell.
@@ -239,18 +275,27 @@ public final class AreaWork {
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
         return new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),cell.wire());
     }
-    private boolean startApproach(Cell cell, long now) {
-        // A visible endpoint need not have a traversable route. Try each finite
-        // candidate at most once per cell; never retry the same failed flight.
-        if (approachedCursor != cursor) {
-            approach.clearAttempts();
-            cellFlightStart = approach.flights();
-        }
-        approachedCursor = cursor;
-        if (changed.isEmpty() && !unreachable.isEmpty() && approach.flights() - cellFlightStart >= 2) {
-            return false;
-        }
+    private boolean areaReachCapHit(double distance) {
+        if (reachPass >= 2) return consecutiveReachDefers >= 2 && failedApproachMs >= 6_000L;
+        if (consecutiveReachDefers < 2) return false;
+        return failedApproachMs >= 20_000L
+            || (failedApproachMs >= 15_000L && distance <= BlockApproach.FRONTIER_HOP + 2.0);
+    }
+    private boolean startApproach(Cell cell, long now, boolean reach) {
+        // A visible endpoint need not have a traversable route. Bound per-cell and
+        // area-wide unreachable retries cleanly within BlockApproach's finite budget.
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        if (approachedCursor != cursor) {
+            approachedCursor = cursor;
+            double distance = body.position().distance(new Vec3(cell.x() + .5, cell.y() + .5, cell.z() + .5));
+            if (reach && areaReachCapHit(distance)) {
+                approach.reset();
+                return false;
+            }
+            boolean tight = reachPass >= 2 || consecutiveReachDefers >= 1;
+            approach.reset(tight ? 2 : BlockApproach.MAX_FLIGHTS, tight ? 3_000L : BlockApproach.MAX_MILLIS);
+        }
+        if (approach.exhausted(now)) return false;
         return approach.start(this::probe, cell, cells.subList(cursor, cells.size()), dig, now);
     }
     public Result tick(long now,BooleanSupplier active) {
@@ -313,8 +358,13 @@ public final class AreaWork {
                 stopApproach();selectedCursor=-1;continue;
             }
             if (approaching()) {
-                BlockApproach.Step moved = approach.step(now, active);
-                if (moved == BlockApproach.Step.INACTIVE) return new Result("failed","interrupted","task inactive",evidence());
+                BlockApproach.Step moved = approach.step(now, () -> active.getAsBoolean() && !approach.expired(now));
+                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
+                if (moved == BlockApproach.Step.INACTIVE) {
+                    approach.stop();
+                    selectedCursor = -1;
+                    continue;
+                }
                 if (moved == BlockApproach.Step.MOVING) return null;
                 // Reselect only after arrival: drain newly observable cells.
                 selectedCursor=-1;
@@ -322,9 +372,9 @@ public final class AreaWork {
             }
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.
-            if ("out_of_reach".equals(observationGate) && startApproach(cell, now)) return null;
+            if ("out_of_reach".equals(observationGate) && startApproach(cell, now, true)) return null;
             if ("out_of_reach".equals(observationGate) && (action.op().equals("mc.clear_area") || action.op().equals("mc.fill_area"))) {
-                Result r = deferReach();
+                Result r = deferReach(now);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
@@ -369,7 +419,8 @@ public final class AreaWork {
             if(dig && !craftedOk) args.put("naturalOnly",true);
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell, now)) return null;
+            if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell)))
+                && startApproach(cell, now, "out_of_reach".equals(gate))) return null;
             if (!dig && "no_support".equals(gate)) {
                 Result retry = deferSupport(cell);
                 if (retry != null) return retry;
@@ -381,7 +432,7 @@ public final class AreaWork {
                 fastSkips++; continue;
             }
             if ("out_of_reach".equals(gate) && (action.op().equals("mc.clear_area") || action.op().equals("mc.fill_area"))) {
-                Result r = deferReach();
+                Result r = deferReach(now);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
@@ -401,8 +452,10 @@ public final class AreaWork {
             }
             return new Result("failed","interrupted",result.note(),evidence());
         }
-        changed.addAll((List<?>)result.evidence().get("changed"));
-        if(action.op().equals("mc.clear_area") && !unreachable.isEmpty() && !((List<?>)result.evidence().get("changed")).isEmpty()) changedSinceReachDefer=true;
+        List<?> delta = (List<?>) result.evidence().get("changed");
+        changed.addAll(delta);
+        if (!delta.isEmpty()) consecutiveReachDefers = 0;
+        if(action.op().equals("mc.clear_area") && !unreachable.isEmpty() && !delta.isEmpty()) changedSinceReachDefer=true;
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;
         Result done=completion();

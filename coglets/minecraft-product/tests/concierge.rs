@@ -381,6 +381,7 @@ fn stray_stt_fragment_contract_guides_clarification_and_guards_capability_ticket
     let fast_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     let fast_inst = fast_prompt["instruction"].as_str().unwrap();
     assert!(fast_inst.contains("Algeria"), "{fast_inst}");
+    assert!(fast_inst.contains("in any language"), "{fast_inst}");
     assert!(fast_inst.contains("unrelated proper noun"), "{fast_inst}");
     assert!(fast_inst.contains("CLARIFY FIRST"), "{fast_inst}");
     assert!(fast_inst.contains("only use movement acknowledgements like 'Coming over.' when the owner actually asked"), "{fast_inst}");

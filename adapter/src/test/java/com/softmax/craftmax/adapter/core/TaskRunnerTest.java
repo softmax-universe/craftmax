@@ -365,6 +365,38 @@ class TaskRunnerTest {
         for (int i = 0; i < 65; i++) { now += 50; r.tick(); }
         assertTrue(cave.pos.distance(cave.owner) <= 2.0);
     }
+    @Test void stuckOwnerFollowInsideMultiVoxelEnclosureRelocatesToOpenAir() {
+        var box = new TaskRunnerTest.World() {
+            @Override public boolean blocked(Vec3 at) {
+                boolean outsidePocket = Math.abs(at.x()) > 2 || Math.abs(at.z()) > 2 || at.y() < 79 || at.y() > 81;
+                return outsidePocket && Math.abs(at.x()) <= 5;
+            }
+        };
+        box.pos = new Vec3(1.9, 80, 0);
+        box.owner = new Vec3(20, 80, 0);
+        var r = new TaskRunner(box, () -> now, (id, pos) -> stuck.add(id));
+        r.submit(new Action("bunker-f", "mc.follow", "h_1", 10, Map.of("player", "p_owner", "dist", 2, "seconds", 8)), results::add);
+        for (int i = 0; i < 5; i++) { now += 50; r.tick(); }
+        assertTrue(box.pos.distance(box.owner) <= 2.0);
+        assertTrue(results.isEmpty());
+    }
+    @Test void stuckOwnerFollowWhenRelocationRefusedFailsWithNoPath() {
+        var box = new TaskRunnerTest.World() {
+            @Override public boolean blocked(Vec3 at) {
+                boolean outsidePocket = Math.abs(at.x()) > 2 || Math.abs(at.z()) > 2 || at.y() < 79 || at.y() > 81;
+                return outsidePocket && Math.abs(at.x()) <= 5;
+            }
+        };
+        box.refuse = true;
+        box.pos = new Vec3(1.9, 80, 0);
+        box.owner = new Vec3(20, 80, 0);
+        var r = new TaskRunner(box, () -> now, (id, pos) -> stuck.add(id));
+        r.submit(new Action("bunker-refused", "mc.follow", "h_1", 10, Map.of("player", "p_owner", "dist", 2, "seconds", 8)), results::add);
+        for (int i = 0; i < 5 && results.isEmpty(); i++) { now += 50; r.tick(); }
+        assertEquals(1, results.size());
+        assertEquals("failed", results.getFirst().status());
+        assertEquals("no_path", results.getFirst().code());
+    }
     @Test void cumulativeReflexSuspensionsCannotExtendDeadlinePastBoundedBudget() {
         String[] hazard = {null};
         World host = new World() {

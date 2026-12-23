@@ -91,8 +91,13 @@ class AreaApproachTest {
         assertEquals(List.of(),r.evidence().get("changed"));
         assertEquals(List.of(),r.evidence().get("skipped"));
         assertEquals(0,w.reads);assertEquals(0,w.count);assertTrue(w.moves.isEmpty());
-        // Each selection scans only remaining endpoints: 19,18,...,1,0.
-        assertEquals(java.util.stream.IntStream.rangeClosed(1,19).boxed().toList(),
+        // Canonical 8-flight budget exhausts in ~16.4s (19,18,...,12 endpoints probed):
+        // 7 endpoints are checked 1..7 times, and the remaining 12 are checked 8 times.
+        assertEquals(
+            java.util.stream.Stream.concat(
+                java.util.stream.IntStream.rangeClosed(1, 7).boxed(),
+                java.util.Collections.nCopies(12, 8).stream()
+            ).toList(),
             w.endpointChecks.values().stream().sorted().toList());
         assertNull(w.runner.activeId());
     }
