@@ -102,8 +102,8 @@ export class WorldMemory {
   observe({id,op,args,source,result,landmark}) {
     if(source!=='adapter'||!['done','failed','cancelled','timed_out'].includes(result?.status))return false;
     const e=result.evidence;
-    if(!e||!Array.isArray(e.changed)||!Array.isArray(e.skipped)||e.completed!==e.changed.length||e.changed.length+e.skipped.length>96)return false;
-    const b=op==='mc.blueprint'&&point(args.size)?{min:args,max:Object.fromEntries(keys.map(k=>[k,args[k]+args.size[k]-1]))}:bounds([args,{x:args.x2,y:args.y2,z:args.z2}]);
+    if(!e||!Array.isArray(e.changed)||!Array.isArray(e.skipped)||e.completed!==e.changed.length||e.changed.length+e.skipped.length>2000)return false;
+    const b=op==='mc.blueprint'&&point(args?.size)&&keys.every(k=>args.size[k]>=1)?{min:args,max:Object.fromEntries(keys.map(k=>[k,args[k]+args.size[k]-1]))}:bounds([args,{x:args?.x2,y:args?.y2,z:args?.z2}]);
     if(!point(b.min)||!point(b.max))return false;
     const seen=new Set();
     for(const row of [...e.changed,...e.skipped]) {
