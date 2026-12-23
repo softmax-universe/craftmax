@@ -1,0 +1,155 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('ensure_stack', HERE / 'ensure_stack.py')
+stack = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(stack)
+
+# A launcher stand-in: serves both health endpoints like a started stack.
+SERVE = '''exec python3 - <<'PY'
+import http.server, os, threading
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(b'{"result":{"state":"ready"}}')
+    def log_message(self, *a): pass
+open(os.environ["TEST_PID"], "w").write(str(os.getpid()))
+servers = [http.server.HTTPServer(("127.0.0.1", int(os.environ[k])), H) for k in ("COMMAND_DECK_PORT", "COGLET_DAEMON_PORT")]
+threading.Thread(target=servers[0].serve_forever, daemon=True).start()
+servers[1].serve_forever()
+PY
+'''
+
+
+class EnsureTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        (self.home / 'repo/scripts').mkdir(parents=True)
+        (self.home / 'bin').mkdir()
+        self.opened = self.home / 'minecraft-checked'
+        # pgrep "finds" Minecraft, so no test launches it, and records that it was asked.
+        self.executable('bin/pgrep', f'#!/bin/sh\ntouch "{self.opened}"\n')
+        held = [socket.create_server(('127.0.0.1', 0)) for _ in range(2)]
+        ports = [str(s.getsockname()[1]) for s in held]
+        for s in held:
+            s.close()
+        self.pid = self.home / 'pid'
+        self.addCleanup(self.stop_stack)
+        self.config = {'repository': str(self.home / 'repo'), 'player': 'Tester',
+                       'env': {'COMMAND_DECK_PORT': ports[0], 'COGLET_DAEMON_PORT': ports[1], 'TEST_PID': str(self.pid)}}
+        self.env = {**os.environ, 'HOME': str(self.home), 'CRAFTMAX_APP_CONFIG': str(self.home / 'config.json'),
+                    'CRAFTMAX_APP_LOGS': str(self.home / 'logs'), 'PATH': f'{self.home}/bin:{os.environ["PATH"]}'}
+
+    def executable(self, name, text):
+        path = self.home / name
+        path.write_text(text)
+        path.chmod(0o755)
+
+    def stop_stack(self):
+        if self.pid.exists():
+            os.kill(int(self.pid.read_text()), 15)
+
+    def spawn(self):
+        (self.home / 'config.json').write_text(json.dumps(self.config))
+        return subprocess.Popen([sys.executable, str(HERE / 'ensure_stack.py')], env=self.env,
+                                stdout=subprocess.PIPE, text=True)
+
+    def ensure(self):
+        with self.spawn() as child:
+            output, _ = child.communicate(timeout=30)
+        return json.loads(output)
+
+    def launcher(self, text):
+        (self.home / 'repo/scripts/demo-coglet.sh').write_text(text)
+
+    def test_launcher_refusal_reaches_the_window_and_minecraft_stays_closed(self):
+        self.launcher('echo "building"\necho "CraftMax could not start: port 25865 is in use." >&2\n'
+                      'echo "Fabric fixture stopped"\nexit 1\n')
+        result = self.ensure()
+        self.assertEqual(result['state'], 'failed')
+        self.assertEqual(result['message'], 'CraftMax could not start: port 25865 is in use.')
+        self.assertIn('building', Path(result['log']).read_text())
+        self.assertEqual(Path(result['log']).stat().st_mode & 0o777, 0o600)
+        self.assertFalse(self.opened.exists())
+
+    def test_start_then_reopen_uses_one_stack(self):
+        self.launcher('echo started >> "$HOME/starts"\n' + SERVE)
+        # Finder can reopen the app while the first start is still running.
+        children = [self.spawn(), self.spawn()]
+        for child in children:
+            with child:
+                self.assertEqual(json.loads(child.communicate(timeout=30)[0])['state'], 'ready')
+        self.assertEqual((self.home / 'starts').read_text(), 'started\n')
+        self.assertTrue(self.opened.exists())
+
+    def test_killed_start_does_not_block_the_next_one(self):
+        self.launcher('echo $$ > "$TEST_PID"; exec sleep 60\n')
+        child = self.spawn()
+        deadline = time.monotonic() + 10
+        while not self.pid.exists() and time.monotonic() < deadline:
+            time.sleep(.05)
+        child.kill()
+        child.communicate()
+        self.stop_stack()
+        self.pid.unlink()
+        self.launcher(SERVE)
+        self.assertEqual(self.ensure()['state'], 'ready')
+
+    def test_setup_problems_are_named(self):
+        self.launcher('exit 0\n')
+        self.assertIn('without saying why', self.ensure()['message'])
+        self.config['commandPrefix'] = ['~/missing-tool', 'exec', '--']
+        self.assertIn('missing-tool could not run', self.ensure()['message'])
+        self.config['repository'] = '~/elsewhere'
+        self.assertIn('was not found in', self.ensure()['message'])
+        del self.config['player']
+        self.assertIn('must set "repository" and "player"', self.ensure()['message'])
+        self.env['CRAFTMAX_APP_CONFIG'] = str(self.home / 'none.json')
+        self.assertIn('not set up on this Mac', self.ensure()['message'])
+
+    def test_slow_start_is_reported_and_left_running(self):
+        self.launcher('echo $$ > "$TEST_PID"; exec sleep 60\n')
+        env = {**self.env, **self.config['env']}
+        with patch.object(stack, 'START_SECONDS', .6), patch.object(stack, 'LOGS', self.home / 'logs'), \
+             self.assertRaisesRegex(stack.Failed, 'still trying'):
+            stack.start_stack({'repository': self.home / 'repo'}, env)
+        os.kill(int(self.pid.read_text()), 0)
+
+    def test_old_logs_are_pruned(self):
+        logs = self.home / 'logs'
+        logs.mkdir()
+        for index in range(14):
+            (logs / f'demo-20260101-0000{index:02}-1.log').write_text('')
+        with patch.object(stack, 'LOGS', logs):
+            newest = stack.new_log('demo')
+        kept = sorted(logs.glob('demo-*.log'))
+        self.assertEqual(len(kept), stack.KEEP_LOGS)
+        self.assertEqual(kept[-1], newest)
+
+    def test_minecraft_command_uses_the_installed_version(self):
+        home = self.home / 'minecraft'
+        (home / 'versions/26.4').mkdir(parents=True)
+        library = {'downloads': {'artifact': {'path': 'a.jar'}}}
+        windows = {'downloads': {'artifact': {'path': 'w.jar'}}, 'rules': [{'action': 'allow', 'os': {'name': 'windows'}}]}
+        (home / 'versions/26.4/26.4.json').write_text(json.dumps({'libraries': [library, windows], 'assetIndex': {'id': 9}}))
+        (self.home / 'repo/demo').mkdir()
+        (self.home / 'repo/demo/jdk.sh').write_text('echo /jdk\n')
+        command = stack.minecraft_command({'repository': self.home / 'repo', 'player': 'Tester'}, {**self.env}, home)
+        self.assertEqual(command[0], '/jdk/bin/java')
+        self.assertEqual(command[command.index('-cp') + 1], f'{home}/libraries/a.jar:{home}/versions/26.4/26.4.jar')
+        self.assertEqual(command[command.index('--username') + 1], 'Tester')
+
+
+if __name__ == '__main__':
+    unittest.main()

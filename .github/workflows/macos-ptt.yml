@@ -1,10 +1,10 @@
 name: macos-ptt
 on:
   pull_request:
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', 'examples/macos-flightdeck/**', '.github/workflows/macos-ptt.yml']
   push:
     branches: [main]
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', '.github/workflows/macos-ptt.yml']
+    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', 'examples/macos-flightdeck/**', '.github/workflows/macos-ptt.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,12 @@ jobs:
           perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
             node --test examples/macos-app/test/*.test.mjs examples/flightdeck/test/daemon-flightdeck.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
             bash examples/macos-app/build.sh
+          '
+      - name: "Test: Flightdeck app startup helper and device-free native package"
+        run: |
+          perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
+            /usr/bin/python3 examples/macos-flightdeck/test_ensure_stack.py
+            bash examples/macos-flightdeck/build.sh
           '
       - name: "Test: CraftMax.app native ownership, identity and lifecycle probes (loopback mock, no TCC)"
         run: |
