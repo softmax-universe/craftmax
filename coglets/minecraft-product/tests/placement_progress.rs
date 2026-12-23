@@ -123,3 +123,58 @@ fn placement_only_build_plan_with_zero_removed_cells_resets_round_budget() {
     assert!(!h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("bounded")));
     assert_eq!(h.models.len(), 9);
 }
+
+#[test]
+fn clear_only_build_plan_with_empty_changed_and_positive_removed_cells_resets_budget() {
+    let mut h = MemoryHost::default();
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent":"clear the yard", "play_profile":"creative-sandbox", "advertised_ops":["mc.place","mc.clear_area","mc.query"]}),
+        CORR,
+    )
+    .unwrap();
+    for _ in 0..7 {
+        plan(&mut h, "place", door());
+        receipt(&mut h, json!([]));
+    }
+    assert_eq!(h.models.len(), 8);
+    plan(
+        &mut h,
+        "clear_area",
+        json!({"x":0,"y":89,"z":-33,"x2":4,"y2":92,"z2":-29,"floor_y":88}),
+    );
+    let flight = h
+        .actions
+        .iter()
+        .rev()
+        .find(|a| a.capability == "actor.assign_program")
+        .unwrap()
+        .id
+        .clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({
+            "action_id": flight,
+            "outcome_json": json!({
+                "source": "actor",
+                "result": {
+                    "status": "done",
+                    "code": "build_plan_completed",
+                    "evidence": {
+                        "changed": [],
+                        "completed_cells": 50,
+                        "completed_steps": 2,
+                        "removed_cells": 50
+                    }
+                }
+            })
+            .to_string()
+        }),
+        CORR,
+    )
+    .unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("bounded")));
+    assert_eq!(h.models.len(), 9);
+}

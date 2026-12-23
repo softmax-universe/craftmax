@@ -265,7 +265,7 @@ fn clear_floor_allows_construction_site_prep_and_out_of_bounds_gaze() {
     .unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "actor.assign_program"));
 
-    // 2) Non-construction clear_area whose bounds do not include looking_at (x=-60, z=0).
+    // 2) Non-construction clear_area whose bounds (even reversed x > x2 / z > z2) do not include looking_at (x=-60, z=0).
     let mut h2 = MemoryHost::default();
     let corr2 = "3".repeat(32);
     h2.event(
@@ -288,7 +288,7 @@ fn clear_floor_allows_construction_site_prep_and_out_of_bounds_gaze() {
             "decision_json": json!({
                 "action": {
                     "skill": "clear_area",
-                    "args_json": json!({"x": -71, "y": 93, "z": -8, "x2": -61, "y2": 100, "z2": 2, "floor_y": 92}).to_string()
+                    "args_json": json!({"x": -61, "y": 93, "z": 2, "x2": -71, "y2": 100, "z2": -8, "floor_y": 92}).to_string()
                 }
             }).to_string()
         }),
@@ -296,6 +296,39 @@ fn clear_floor_allows_construction_site_prep_and_out_of_bounds_gaze() {
     )
     .unwrap();
     assert!(h2.actions.iter().any(|a| a.capability == "actor.assign_program"));
+
+    // 3) In-bounds non-construction clear_area over vegetation still rejects floor_y >= looking_at.y.
+    let mut h3 = MemoryHost::default();
+    let corr3 = "4".repeat(32);
+    h3.event(
+        USER,
+        "user.request",
+        json!({
+            "intent": "clear this tree",
+            "advertised_ops": ["mc.clear_area", "mc.query"],
+            "owner_snapshot_json": json!({"looking_at": {"x": -65, "y": 92, "z": -3, "block": "minecraft:oak_log"}}).to_string()
+        }),
+        &corr3,
+    )
+    .unwrap();
+    let id3 = h3.models[0].id.clone();
+    h3.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": id3,
+            "decision_json": json!({
+                "action": {
+                    "skill": "clear_area",
+                    "args_json": json!({"x": -61, "y": 93, "z": 2, "x2": -71, "y2": 100, "z2": -8, "floor_y": 92}).to_string()
+                }
+            }).to_string()
+        }),
+        &corr3,
+    )
+    .unwrap();
+    let p3: Value = serde_json::from_str(h3.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p3["plan_validation_errors"].to_string().contains("clear_floor_excludes_target"));
 }
 
 #[test]

@@ -45,8 +45,8 @@ fn has_positive_progress(placement: bool, evidence: &Value) -> bool {
     if placement {
         return changed.is_some_and(|cells| !cells.is_empty());
     }
-    if changed.is_some_and(Vec::is_empty) {
-        return false;
+    if changed.is_some_and(|cells| !cells.is_empty()) {
+        return true;
     }
     let cell_counts: Vec<u64> = ["completed_cells", "completed", "removed_cells"]
         .into_iter()
@@ -54,6 +54,9 @@ fn has_positive_progress(placement: bool, evidence: &Value) -> bool {
         .collect();
     if !cell_counts.is_empty() {
         return cell_counts.into_iter().any(|n| n > 0);
+    }
+    if changed.is_some_and(Vec::is_empty) {
+        return false;
     }
     if let Some(steps) = evidence["completed_steps"].as_u64() {
         return steps > 0;
@@ -110,5 +113,21 @@ mod tests {
         });
         assert!(p2.receipt("actor.assign_program", "{}", &empty_build_plan, true, false).is_none());
         assert_eq!(p2.rounds, 7);
+
+        let mut p3 = Progress { rounds: 7, ..Progress::default() };
+        let clear_only_build_plan = json!({
+            "result": {
+                "status": "done",
+                "code": "build_plan_completed",
+                "evidence": {
+                    "changed": [],
+                    "completed_cells": 50,
+                    "completed_steps": 2,
+                    "removed_cells": 50
+                }
+            }
+        });
+        assert!(p3.receipt("actor.assign_program", "{}", &clear_only_build_plan, true, false).is_none());
+        assert_eq!(p3.rounds, 0);
     }
 }
