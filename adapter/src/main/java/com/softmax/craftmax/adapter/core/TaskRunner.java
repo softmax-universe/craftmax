@@ -343,6 +343,7 @@ public final class TaskRunner {
             if (spot != null && permitted(t) && clock.getAsLong() < t.deadline) body.move(spot, active);
         }
         if (task != t) return;
+        boolean toOwner = targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()));
         if(body.walks()) {
             if (t.leg == null || t.legGoal.distance(target) > .25 || body.position().distance(t.leg) <= 1) {
                 t.legGoal = target;
@@ -353,7 +354,6 @@ public final class TaskRunner {
             body.navigate(t.leg, t.leg.equals(target) ? radius : 1, now, active);
         }
         else {
-            boolean toOwner = targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()));
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);
@@ -396,6 +396,18 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
+            if (toOwner) {
+                Vec3 before = body.position();
+                Vec3 spot = findOpenNear(target);
+                if (spot != null && !spot.equals(before)) {
+                    body.move(spot, active);
+                    if (task != t || !active.getAsBoolean()) return;
+                    if (!body.position().equals(before)) {
+                        t.flight = null;
+                        return;
+                    }
+                }
+            }
             // Exhausted flight search is terminal, independently of the clock-based stuck notification.
             finish("failed", "no_path");
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {

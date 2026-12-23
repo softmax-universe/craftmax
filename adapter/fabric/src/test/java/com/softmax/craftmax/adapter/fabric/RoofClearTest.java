@@ -189,4 +189,26 @@ class RoofClearTest {
         assertEquals(264,changed);assertEquals(Set.of(new BlockPos(0,64,0)),blocks.keySet());
         assertEquals(0,refusedMoves);assertTrue(moves>42,"must recover after the stalled first flight");
     }
+    @Test void fillsTwentyFiveCellRoofAboveWalledRoomByEscapingThroughSkylight() {
+        for (int x = -41; x <= -37; x++) for (int z = -3; z <= 1; z++) {
+            blocks.put(new BlockPos(x, 80, z), Blocks.STONE_BRICKS.defaultBlockState());
+            if (x == -41 || x == -37 || z == -3 || z == 1) {
+                for (int y = 81; y <= 83; y++) {
+                    blocks.put(new BlockPos(x, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        pose.set(new Vec3(-38.5, 81.1, 0.5));
+        var work = new AreaWork(f.body, new Action("bunker-roof", "mc.fill_area", f.body.helper.id(), 60,
+            Map.of("x", -41, "y", 84, "z", -3, "x2", -37, "y2", 84, "z2", 1,
+                "block", "minecraft:stone_bricks", "mode", "overwrite")));
+        Result result = null;
+        for (int tick = 0; tick < 1200 && result == null; tick++) {
+            result = work.tick(tick * 50L, () -> true);
+            clearInvocations(f.f.entity, f.f.level, f.runtime, f.player);
+        }
+        assertNotNull(result, "roof fill above walled room must settle");
+        assertEquals("area_filled", result.code(), result.toString());
+        assertEquals(25, result.evidence().get("completed"));
+    }
 }
