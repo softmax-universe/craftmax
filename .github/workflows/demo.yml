@@ -26,11 +26,11 @@ jobs:
     env:
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -38,7 +38,7 @@ jobs:
             driver/package-lock.json
             minds/package-lock.json
             evals/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install gate dependencies (models remain recorded-only)
@@ -57,7 +57,7 @@ jobs:
             mv evals/out/scorecard.json "$RUNNER_TEMP/adversarial-scorecard.json"
           fi
           timeout 45s bash scripts/check.sh fast
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.score.outcome != 'skipped'
         with:
           name: regression-scorecard-fast
@@ -134,8 +134,8 @@ jobs:
       matrix:
         shard: ['1', '2', '3', '4', '5', '6', 'ops']
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -147,7 +147,7 @@ jobs:
       - name: Read pinned Coglet revision
         id: coglet-rev
         run: echo "rev=$(node --input-type=module -e "import {COGLET_REVISION} from './examples/flightdeck/coglet-host.mjs'; console.log(COGLET_REVISION)")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: coglet-cache
         with:
           path: examples/coglet-companion/.source/coglet
@@ -182,8 +182,8 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -210,8 +210,8 @@ jobs:
       matrix:
         suite: [binding, other]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -219,7 +219,7 @@ jobs:
             driver/package-lock.json
             connector/package-lock.json
             minds/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -252,8 +252,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -279,11 +279,11 @@ jobs:
       matrix:
         shard: ['1', '2', '3', '4', '5', 'replay', 'd1', 'counterfactual']
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Historical evidence is verified against exact original Git objects.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -292,7 +292,7 @@ jobs:
             connector/package-lock.json
             minds/package-lock.json
             evals/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: evals-modules
         with:
           path: |
@@ -334,8 +334,8 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -344,7 +344,7 @@ jobs:
           key: craftmax-adapter-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             craftmax-adapter-${{ runner.os }}-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
@@ -369,7 +369,7 @@ jobs:
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"
           timeout 90s bash -euo pipefail -c 'cd adapter && ./gradlew --no-daemon test -PexcludeTags=slow'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: adapter-test-reports

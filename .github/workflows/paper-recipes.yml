@@ -18,11 +18,11 @@ jobs:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
       PAPER_XMX: 1G
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -54,7 +54,7 @@ jobs:
       - name: Stop owned Paper
         if: always()
         run: demo/server.sh down
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: paper-recipes-logs
