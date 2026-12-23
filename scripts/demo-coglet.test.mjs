@@ -20,6 +20,7 @@ test('launcher owns daemon bootstrap, health gating, UI environment and teardown
     };
     put('scripts/demo-coglet.sh', readFileSync('scripts/demo-coglet.sh', 'utf8'));
     put('scripts/softmax-pip.mjs', readFileSync('scripts/softmax-pip.mjs', 'utf8'));
+    for (const file of ['demo/demo_runs.py', 'demo/fabric-server.py']) put(file, readFileSync(file, 'utf8'));
     put('scripts/demo-coglet-preflight.mjs', '');
     put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
     put('adapter/gradlew', '#!/usr/bin/env bash\nexit 0\n');
@@ -138,6 +139,30 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
+});
+
+test('a process group signalled twice still finishes stopping the owned server', async () => {
+  const { spawn } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const source = readFileSync('scripts/demo-coglet.sh', 'utf8');
+  const cleanup = source.slice(source.indexOf("owned=0\n"), source.indexOf('owned=1\n'));
+  await Promise.all(['SIGTERM', 'SIGINT', 'SIGHUP'].map(async signal => {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-signals-'));
+    try {
+      // A slow stop, like Minecraft saving its world.
+      writeFileSync(join(dir, 'server.sh'), 'echo stopping; sleep 1; echo stopped\n');
+      const child = spawn('bash', ['-c', `set -euo pipefail; SERVER="$1"; ${cleanup} owned=1; echo ready; while :; do sleep 0.1; done`, 'test', join(dir, 'server.sh')],
+        { detached: true, stdio: ['ignore', 'pipe', 'inherit'] });
+      let output = '';
+      child.stdout.on('data', data => {
+        output += data;
+        if (/^(ready|stopping)\n$/.test(data)) process.kill(-child.pid, signal);
+      });
+      const [status] = await once(child, 'close');
+      assert.equal(output, 'ready\nstopping\nstopped\n');
+      assert.equal(status, { SIGTERM: 143, SIGINT: 130, SIGHUP: 129 }[signal]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }));
 });
 
 test('offline owner derivation matches Java offline UUID and adapter lengths', () => {
