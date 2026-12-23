@@ -39,7 +39,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const online = (listing, player) => (listing.split(':')[1] ?? '').split(',').some(name => name.trim() === player);
 // Wait for the owner to join, then make them creative and spawn Pip. Command failures (a helper
 // already exists, claims) are expected and not fatal; only RCON loss aborts.
-export async function onJoinDemo(env = process.env, { connect = Rcon.connect, wait = sleep, attempts = 3600, intervalMs = 1000 } = {}) {
+export async function onJoinDemo(env = process.env, { connect = Rcon.connect, wait = sleep, attempts = Infinity, intervalMs = 1000 } = {}) {
   adapterOf(env); const player = validPlayer(env.CRAFTMAX_PLAYER);
   const rcon = await connect({ host: '127.0.0.1', port: Number(env.RCON_PORT), password: env.RCON_PASSWORD });
   try {

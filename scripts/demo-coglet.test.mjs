@@ -243,6 +243,14 @@ test('demo waits for the owner, then sets creative and auto-spawns Pip without m
   const never = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch' }, { attempts: 2, wait: async () => {},
     connect: async () => ({ close() {}, run: async () => 'There are 0 of a max of 20 players online: ' }) });
   assert.equal(never, null);
+  let latePolls = 0;
+  const late = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch', RCON_PORT: '1', RCON_PASSWORD: 'pw' }, {
+    wait: async () => {}, connect: async () => ({ close() {}, run: async c => {
+      if (c === 'list') return ++latePolls <= 3605 ? 'There are 0 of a max of 20 players online: ' : 'There are 1 of a max of 20 players online: Notch';
+      return 'ok';
+    } }) });
+  assert.equal(latePolls, 3606);
+  assert.equal(late.length, 5);
 });
 test('populated and snapshot joins place safely before claim/spawn, without world edits', async () => {
   const { onJoinDemo } = await import('./demo-coglet-setup.mjs');
