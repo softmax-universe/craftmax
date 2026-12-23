@@ -40,7 +40,7 @@ def main():
     run(["cargo", "build", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--bins"], env=env)
     ipc_env = dict(env, CRAFTMAX_NATIVE_BODY=str(ROOT / "host/target/debug/serve-body"))
     run(["node", "--test", "--test-concurrency=1", "runtime/body.test.mjs", "runtime/helper.test.mjs", "runtime/helper-queue.test.mjs", "runtime/helper-surface.test.mjs", "runtime/paper-observations.test.mjs"], env=ipc_env)
-    run(["cargo", "run", "--offline", "--locked", "-p", "coglet-runtime", "--no-default-features", "--features", "native-engine", "--example", "qualify_apple_guest", "--", str(wasm)], cwd=coglet, env=env)
+    run(["cargo", "run", "--offline", "--locked", "-p", "coglet-runtime", "--no-default-features", "--features", "native-engine", "--example", "qualify_apple_guest", "--", str(wasm)], cwd=coglet, env=dict(env, CARGO_TARGET_DIR=str(coglet / "target")))
     # Public canonical test fixture, deliberately NOT production build provenance.
     cases = json.loads((coglet / "conformance/abi/cases.json").read_text())
     setup = next(c for c in cases if c["name"] == "no-effects")["steps"][0]["send"]
