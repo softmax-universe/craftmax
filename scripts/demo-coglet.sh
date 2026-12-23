@@ -108,7 +108,10 @@ node scripts/demo-coglet-preflight.mjs
 umask 077
 PARENT="${CRAFTMAX_DEMO_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/craftmax/coglet-demo}"
 mkdir -p "$PARENT"
+# A killed launcher cannot run cleanup, and its detached servers keep the ports.
+if [[ "${CRAFTMAX_SERVER_ADAPTER:-fabric}" == fabric ]]; then python3 demo/demo_runs.py reclaim "$PARENT"; fi
 RUN="$(mktemp -d "$PARENT/run.XXXXXXXX")"
+python3 demo/demo_runs.py record "$RUN" launcher $$
 export CRAFTMAX_STATE="$RUN/server" CRAFTMAX_STATE_ROOT="$RUN/deck"
 export CRAFTMAX_INIT=1 COMMAND_DECK_PORT="${COMMAND_DECK_PORT:-25800}"
 export COGLET_BIN="${COGLET_BIN:-$ROOT/examples/coglet-companion/target/release/craftmax-coglet-companion}"
@@ -138,7 +141,10 @@ daemon=''
 joiner=''
 cleanup() {
   local result=$?
-  trap - EXIT INT TERM
+  trap - EXIT
+  # Ignored signals stay ignored in children: a second Ctrl-C, or a quit that
+  # signals the whole process group twice, must not kill the server's own stop.
+  trap '' HUP INT TERM
   if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
   if [[ -n "$deck" ]]; then
     kill -TERM "$deck" 2>/dev/null || true
@@ -149,6 +155,7 @@ cleanup() {
   exit "$result"
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 owned=1
@@ -172,6 +179,7 @@ export ADAPTER_TOKEN_FILE
 "$COGLET_BIN" --init --approve-bootstrap "$CRAFTMAX_STATE_ROOT"
 "$COGLET_BIN" --daemon "$CRAFTMAX_STATE_ROOT" "${COGLET_DAEMON_URL#http://}" >"$RUN/daemon.log" 2>&1 &
 daemon=$!
+python3 demo/demo_runs.py record "$RUN" daemon "$daemon" "$((10#$COGLET_DAEMON_PORT))" 2>/dev/null || true
 # Bound readiness and require our child's PID, not another daemon on this port.
 node --input-type=module - "$daemon" <<'NODE'
 const pid = Number(process.argv[2]);
@@ -204,6 +212,7 @@ if [[ "$with_softmax" == 1 ]]; then
 fi
 node examples/flightdeck/run.mjs &
 deck=$!
+python3 demo/demo_runs.py record "$RUN" deck "$deck" "$COMMAND_DECK_PORT" 2>/dev/null || true
 # Bash 3.2 (macOS) has no wait -n. A daemon exit is always unexpected here,
 # including status 0; stop the Deck/bridge and owned server through cleanup.
 while kill -0 "$daemon" 2>/dev/null; do

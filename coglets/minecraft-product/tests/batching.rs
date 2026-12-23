@@ -21,8 +21,10 @@ fn build_job() -> (MemoryHost, String) {
 #[test]
 fn local_planning_cannot_be_batched_with_physical_actions() {
     for name in ["expand_build_brief", "compose_site_plan", "refine_build_details"] {
-        for steps in [vec![json!({"skill":name,"args_json":"{}"})],
-            vec![place(0), json!({"skill":name,"args_json":"{}"})]] {
+        for steps in [
+            vec![place(0), json!({"skill":name,"args_json":"{}"})],
+            vec![json!({"skill":name,"args_json":"{}"}), place(0)],
+        ] {
             let (mut h, corr) = build_job();
             let req = h.models[0].id.clone();
             let decision = json!({"action":null,"actions":steps});
@@ -32,7 +34,70 @@ fn local_planning_cannot_be_batched_with_physical_actions() {
             let p: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
             assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().contains(name));
         }
+
+        let (mut h, corr) = build_job();
+        let req = h.models[0].id.clone();
+        let decision = json!({"action":null,"actions":[{"skill":name,"args_json":"{}"}]});
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+        assert_eq!(acts(&h), 0);
+        assert_eq!(h.models.len(), 2);
+        let p: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(p["plan_validation_errors"], json!([]));
     }
+}
+
+#[test]
+fn refine_build_details_can_share_batch_with_readonly_query_without_dropping_guards() {
+    let vox = || json!({"skill":"query","args_json":{"what":"voxel_projection","min":{"x":0,"y":70,"z":0},"max":{"x":4,"y":72,"z":4}}});
+    let refine = json!({"skill":"refine_build_details","args_json":{"missing_details":["verify hull"]}});
+
+    // Mixed [query(voxel_projection), refine_build_details] runs refine locally and dispatches mc.query in the same turn.
+    let (mut h, corr) = build_job();
+    let req = h.models[0].id.clone();
+    let decision = json!({"action":null,"actions":[vox(), refine]});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+    assert_eq!(acts(&h), 1, "mc.query must dispatch immediately alongside refine_build_details");
+    assert_eq!(h.models.len(), 1);
+    assert!(h.actions.iter().any(|a| a.capability == "product.thought" && a.args["skill"].as_text() == Some("refine_build_details")));
+
+    // Completing mc.query provides both finishing_plan and the voxel_projection receipt.
+    done(&mut h, &corr, "done");
+    assert_eq!(h.models.len(), 2);
+    let p: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p["finishing_plan"].is_object());
+
+    // [refine_build_details, query, query] does not clear fresh_queries at refine_build_details.
+    let (mut h2, corr2) = build_job();
+    let req2 = h2.models[0].id.clone();
+    let dup = json!({"action":null,"actions":[refine, vox(), vox()]});
+    h2.event(PLANNER, "model.result", json!({"request_id":req2,"decision_json":dup.to_string()}), &corr2).unwrap();
+    assert_eq!(acts(&h2), 0);
+    let p2: Value = serde_json::from_str(h2.models[1].input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p2["plan_validation_errors"][0]["reason"].as_str().unwrap().contains("duplicate_fresh_query"));
+
+    // Mixed [query, refine_build_details] still counts toward MAX_QUERY_ROUNDS (6).
+    let (mut h3, corr3) = build_job();
+    for i in 0..6 {
+        let req_i = h3.models.last().unwrap().id.clone();
+        let q = json!({"skill":"query","args_json":{"what":"voxel_projection","min":{"x":i,"y":70,"z":0},"max":{"x":i+2,"y":72,"z":2}}});
+        let dec = json!({"action":null,"actions":[q, refine]});
+        h3.event(PLANNER, "model.result", json!({"request_id":req_i,"decision_json":dec.to_string()}), &corr3).unwrap();
+        done(&mut h3, &corr3, "done");
+    }
+    let req_7 = h3.models.last().unwrap().id.clone();
+    let q7 = json!({"skill":"query","args_json":{"what":"voxel_projection","min":{"x":7,"y":70,"z":0},"max":{"x":9,"y":72,"z":2}}});
+    h3.event(PLANNER, "model.result", json!({"request_id":req_7,"decision_json":json!({"action":null,"actions":[q7, refine]}).to_string()}), &corr3).unwrap();
+    let p7: Value = serde_json::from_str(h3.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p7["plan_validation_errors"][0]["reason"].as_str().unwrap().contains("query_loop"));
+
+    // With a suspended goal on the stack and resume_suspended != false, [query, refine_build_details] rejects instead of clearing goal_stack.
+    let (mut h4, corr4) = build_job();
+    h4.event(USER, "user.steer", json!({"text":"why are we building that","supersede":true}), &corr4).unwrap();
+    let req_s = h4.models.last().unwrap().id.clone();
+    h4.event(PLANNER, "model.result", json!({"request_id":req_s,"decision_json":json!({"action":null,"actions":[vox(), refine]}).to_string()}), &corr4).unwrap();
+    let ps: Value = serde_json::from_str(h4.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(!ps["suspended_goals"].as_array().unwrap().is_empty(), "suspended goal must not be cleared");
+    assert!(ps["plan_validation_errors"][0]["reason"].as_str().unwrap().contains("suspended goal"));
 }
 
 #[test]

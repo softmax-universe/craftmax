@@ -113,7 +113,10 @@ Each run creates a new private local world under
 `~/.cache/craftmax/coglet-demo/` (override `CRAFTMAX_DEMO_ROOT`), starts the native
 Command Deck at `http://127.0.0.1:25800`, and retains world/state after Ctrl-C
 stops its owned processes. Join the printed Minecraft endpoint and claim/spawn
-your helper. This is a local demo, not a production installation. The separate
+your helper. If an earlier launcher was killed and left its servers on the same
+ports, the next launch stops them gracefully and keeps that world. It refuses, and
+says why, when someone is still playing there, when that launcher is still running,
+or when another program holds a port. This is a local demo, not a production installation. The separate
 six-guest village demo remains available as `demo/coglet-village.sh --recorded`.
 
 
