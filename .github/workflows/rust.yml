@@ -18,6 +18,10 @@ jobs:
         with:
           targets: wasm32-wasip1,wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a
+        with:
+          # The cache key ignores [profile] changes: bump this when Cargo.toml changes one, or the
+          # old artifacts are restored, rebuilt and never saved again.
+          key: deps-opt2
       - name: Dependency drift guard and negative controls
         run: |
           python3 scripts/coglet_pin.py
