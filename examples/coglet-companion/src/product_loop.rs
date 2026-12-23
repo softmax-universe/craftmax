@@ -214,24 +214,43 @@ fn superseded_steer_flight(journal: &Value) -> Option<(String, String)> {
     Some((id.to_owned(), op.to_owned()))
 }
 
-fn preflight_mc_rejection(op: &str, args: &Value, body: &Value) -> Option<Value> {
-    if !op.starts_with("mc.") || !args.is_object() {
-        return Some(json!({
-            "source": "adapter",
-            "result": {"status": "rejected", "code": "unsupported_op", "note": "native operation unavailable"}
-        }));
+fn has_valid_body(body: &Value) -> bool {
+    body.as_str().is_some_and(|s| !s.trim().is_empty())
+}
+
+fn no_body_rejection(source: &str) -> Value {
+    json!({
+        "source": source,
+        "result": {
+            "status": "rejected",
+            "code": "no_body",
+            "note": "No Minecraft helper is spawned or selected in the world yet."
+        }
+    })
+}
+
+fn preflight_action_rejection(op: &str, args: &Value, body: &Value) -> Option<Value> {
+    if matches!(op, "skill.run" | "actor.assign_program") {
+        return (!has_valid_body(body)).then(|| no_body_rejection("actor"));
     }
-    if !body.is_string() {
-        return Some(json!({
-            "source": "adapter",
-            "result": {
-                "status": "rejected",
-                "code": "no_body",
-                "note": "No Minecraft helper is spawned or selected in the world yet."
-            }
-        }));
+    if op.starts_with("mc.") {
+        if !args.is_object() {
+            return Some(json!({
+                "source": "adapter",
+                "result": {"status": "rejected", "code": "unsupported_op", "note": "native operation unavailable"}
+            }));
+        }
+        return (!has_valid_body(body)).then(|| no_body_rejection("adapter"));
     }
-    None
+    let source = if op.starts_with("kb.") {
+        "memory/minecraft"
+    } else {
+        "adapter"
+    };
+    Some(json!({
+        "source": source,
+        "result": {"status": "rejected", "code": "unsupported_op", "note": "native operation unavailable"}
+    }))
 }
 
 pub(crate) async fn pump(
@@ -443,6 +462,20 @@ pub(crate) async fn pump(
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
                 }
+                if let Some(mut outcome) = preflight_action_rejection(op, &args, &body) {
+                    if op == "mc.clear_area" {
+                        outcome["progress"] = json!({"completed_cells": 0});
+                    }
+                    let _ = api
+                        .product_event(
+                            BODY,
+                            "body.receipt",
+                            action["correlation_id"].clone(),
+                            json!({"action_id": action["id"], "outcome_json": compact_receipt(outcome).to_string()}),
+                        )
+                        .await;
+                    return;
+                }
                 if op == "skill.run" {
                     let outcome =
                         crate::skill_runner::run(&api, &action, &args, &t, &p, f.as_ref()).await;
@@ -476,26 +509,18 @@ pub(crate) async fn pump(
                         .await;
                     return;
                 }
-                let (mut outcome, completed_cells) = if let Some(rejected) =
-                    preflight_mc_rejection(op, &args, &body)
-                {
-                    (rejected, 0)
+                let (result, completed_cells) = if let Some(f) = f {
+                    approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p).await
                 } else {
-                    let (result, completed_cells) = if let Some(f) = f {
-                        approach::call_with_approach(&f, op, &body, &args, &action["id"], &t, &p)
-                            .await
-                    } else {
-                        (Err("Fabric unavailable".into()), 0)
-                    };
-                    // Preserve actual wire receipt; only a pre-dispatch superseded fence is cleanly cancelled.
-                    let outcome = match result {
-                        Ok(v) => json!({"source":"adapter","result":v["result"]}),
-                        Err(ref err) if is_superseded_dispatch(err) => {
-                            json!({"source":"adapter","result":{"status":"cancelled","code":"superseded"}})
-                        }
-                        Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
-                    };
-                    (outcome, completed_cells)
+                    (Err("Fabric unavailable".into()), 0)
+                };
+                // Preserve actual wire receipt; only a pre-dispatch superseded fence is cleanly cancelled.
+                let mut outcome = match result {
+                    Ok(v) => json!({"source":"adapter","result":v["result"]}),
+                    Err(ref err) if is_superseded_dispatch(err) => {
+                        json!({"source":"adapter","result":{"status":"cancelled","code":"superseded"}})
+                    }
+                    Err(_) => json!({"source":"transport","result":{"status":"uncertain"}}),
                 };
                 if op == "mc.clear_area" {
                     outcome["progress"] = json!({"completed_cells": completed_cells});
@@ -841,12 +866,34 @@ mod tests {
     }
     #[test]
     fn missing_body_rejects_with_no_body_instead_of_uncertain_transport() {
-        let out = preflight_mc_rejection("mc.goto", &json!({}), &Value::Null).unwrap();
-        assert_eq!(out["source"], "adapter");
-        assert_eq!(out["result"]["status"], "rejected");
-        assert_eq!(out["result"]["code"], "no_body");
-        assert!(preflight_mc_rejection("mc.goto", &json!({}), &json!("h_pip")).is_none());
-        let bad = preflight_mc_rejection("unknown.op", &json!({}), &json!("h_pip")).unwrap();
+        for missing in [Value::Null, json!(""), json!("   ")] {
+            let mc = preflight_action_rejection("mc.goto", &json!({}), &missing).unwrap();
+            assert_eq!(mc["source"], "adapter");
+            assert_eq!(mc["result"]["status"], "rejected");
+            assert_eq!(mc["result"]["code"], "no_body");
+
+            for actor_op in ["skill.run", "actor.assign_program"] {
+                let actor = preflight_action_rejection(actor_op, &json!({}), &missing).unwrap();
+                assert_eq!(actor["source"], "actor");
+                assert_eq!(actor["result"]["status"], "rejected");
+                assert_eq!(actor["result"]["code"], "no_body");
+            }
+        }
+        assert!(preflight_action_rejection("mc.goto", &json!({}), &json!("h_pip")).is_none());
+        assert!(preflight_action_rejection("skill.run", &json!({}), &json!("h_pip")).is_none());
+        assert!(
+            preflight_action_rejection("actor.assign_program", &json!({}), &json!("h_pip"))
+                .is_none()
+        );
+        let bad_args =
+            preflight_action_rejection("mc.goto", &Value::Null, &json!("h_pip")).unwrap();
+        assert_eq!(bad_args["source"], "adapter");
+        assert_eq!(bad_args["result"]["code"], "unsupported_op");
+        let bad_kb = preflight_action_rejection("kb.recall", &json!({}), &json!("h_pip")).unwrap();
+        assert_eq!(bad_kb["source"], "memory/minecraft");
+        assert_eq!(bad_kb["result"]["code"], "unsupported_op");
+        let bad = preflight_action_rejection("unknown.op", &json!({}), &json!("h_pip")).unwrap();
+        assert_eq!(bad["source"], "adapter");
         assert_eq!(bad["result"]["code"], "unsupported_op");
     }
 }
