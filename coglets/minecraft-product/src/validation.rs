@@ -68,7 +68,7 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     }
     let call = calls(job, &decision, builds, has_suspended)?;
     completed_fill(job, &call)?;
-    floor_targets(job, &call)?;
+    floor_targets(job, &decision, &call)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
         return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
     }
@@ -385,7 +385,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     Ok(())
 }
 
-fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
+fn check_clear_floor_target(job: &Job, building_plan: bool, args: &Value) -> Result<(), String> {
     let text = format!("{} {}", job.intent, job.active_request).to_lowercase();
     if let (Some(y), Some(y2), Some(floor)) = (args["y"].as_i64(), args["y2"].as_i64(), args["floor_y"].as_i64()) {
         let low_y = y.min(y2);
@@ -400,7 +400,22 @@ fn check_clear_floor_target(job: &Job, args: &Value) -> Result<(), String> {
             ));
         }
     }
+    if building_plan {
+        return Ok(());
+    }
     let Some(gaze) = job.command_owner_snapshot.as_ref().map(|s| &s["looking_at"]) else { return Ok(()); };
+    if let (Some(lx), Some(lz), Some(x), Some(x2), Some(z), Some(z2)) = (
+        gaze["x"].as_i64(),
+        gaze["z"].as_i64(),
+        args["x"].as_i64(),
+        args["x2"].as_i64(),
+        args["z"].as_i64(),
+        args["z2"].as_i64(),
+    ) {
+        if lx < x.min(x2) || lx > x.max(x2) || lz < z.min(z2) || lz > z.max(z2) {
+            return Ok(());
+        }
+    }
     let block = gaze["block"].as_str().or(gaze["id"].as_str()).unwrap_or("");
     let vegetation = ["_log", "_wood", "_stem", "_hyphae", "_leaves", "_sapling"].iter().any(|s| block.ends_with(s))
         || ["mangrove_roots", "bamboo", "cactus", "azalea"].iter().any(|s| block.contains(s));
@@ -467,7 +482,23 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
+fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Result<(), String> {
+    let building_plan = job.construction_required == Some(true)
+        || decision.construction_required == Some(true)
+        || decision.build_brief.is_some()
+        || calls.iter().any(|(op, a)| {
+            matches!(*op, "mc.place" | "mc.fill_area" | "mc.blueprint")
+                || (*op == "actor.assign_program"
+                    && a["program"] == "build_plan"
+                    && a["params"]["steps"].as_array().is_some_and(|steps| {
+                        steps.iter().any(|s| {
+                            matches!(
+                                s["op"].as_str(),
+                                Some("mc.place" | "mc.fill_area" | "mc.blueprint")
+                            )
+                        })
+                    }))
+        });
     for (op, args) in calls {
         if *op == "mc.query" && args["what"] == "structure" {
             if let (Some(floor),Some(y)) = (args["floor_y"].as_i64(),args["seed"]["y"].as_i64()) {
@@ -475,18 +506,18 @@ fn floor_targets(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
             }
         }
         if *op == "mc.clear_area" {
-            check_clear_floor_target(job, args)?;
+            check_clear_floor_target(job, building_plan, args)?;
             check_clear_no_progress(job, args)?;
         }
         if *op == "actor.assign_program" {
             if args["program"] == "clear_area" {
-                check_clear_floor_target(job, &args["params"])?;
+                check_clear_floor_target(job, building_plan, &args["params"])?;
                 check_clear_no_progress(job, &args["params"])?;
             }
             if args["program"] == "build_plan" {
                 for step in args["params"]["steps"].as_array().into_iter().flatten() {
                     if step["op"] == "mc.clear_area" {
-                        check_clear_floor_target(job, &step["args"])?;
+                        check_clear_floor_target(job, building_plan, &step["args"])?;
                         check_clear_no_progress(job, &step["args"])?;
                     }
                 }
