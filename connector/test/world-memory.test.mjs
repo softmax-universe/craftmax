@@ -100,3 +100,24 @@ test('close pair asks by visual names rather than mob identity or corner coordin
   assert.deepEqual(resolveLandmarks(null,m.recentBuilds),{candidates:[],selected:null,question:null});
   const board=m.blackboard(snapshot);assert.equal('cells' in board.recentBuilds[0],false);assert.equal(board.landmarks.question,r.question);
 });
+test('configured 2000-cell wire cap (112-cell blueprint + clear) is remembered and evicted',()=>{
+  const m=memory(), changed=[], skipped=[];
+  for(let dy=0;dy<4;dy++)for(let dx=0;dx<6;dx++)for(let dz=0;dz<6;dz++) {
+    const pos={x:10+dx,y:64+dy,z:10+dz};
+    if(dx===0||dx===5||dy===0||dy===3||dz===0||dz===5) changed.push({pos,from:air,to:stone});
+    else skipped.push({pos,code:'already_air'});
+  }
+  assert.equal(changed.length,112);
+  const bpArgs={x:10,y:64,z:10,block:stone,size:{x:6,y:4,z:6},shape:'hut'};
+  assert.equal(m.observe({id:'hut1',op:'mc.blueprint',args:bpArgs,source:'adapter',landmark:{name:'Stone Watchhut',kind:'hut'},
+    result:{status:'done',evidence:{changed,skipped:[],completed:changed.length}}}),true);
+  assert.equal(m.recentBuilds.length,1);assert.equal(m.recentBuilds[0].cells.length,112);
+  const clearArgs={x:10,y:64,z:10,x2:15,y2:67,z2:15,blocks:[stone]};
+  const clearChanged=changed.map(r=>({pos:r.pos,from:stone,to:air}));
+  assert.equal(m.observe({id:'clr1',op:'mc.clear_area',args:clearArgs,source:'adapter',
+    result:{status:'done',evidence:{changed:clearChanged,skipped,completed:clearChanged.length}}}),true);
+  assert.equal(m.recentBuilds.length,0);
+  const over=Array.from({length:2001},(_,i)=>row(cell(i)));
+  assert.equal(m.observe({id:'over',op:'mc.blueprint',args:{x:0,y:65,z:6,block:stone,size:{x:2001,y:1,z:1},shape:'floor'},
+    source:'adapter',result:{status:'done',evidence:{changed:over,skipped:[],completed:over.length}}}),false);
+});
