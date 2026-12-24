@@ -45,8 +45,8 @@ pub(super) fn is_hard_cancel(text: &str) -> bool {
 }
 pub(super) fn looks_like_question(text: &str) -> bool {
     let t = strip_vocatives(text);
-    t.contains('?') || ["why", "what", "where", "when", "how", "who", "is", "are", "does", "did", "can", "could", "would"].iter()
-        .any(|cue| t.strip_prefix(cue).is_some_and(|rest| rest.starts_with(char::is_whitespace)))
+    t.contains('?') || t.contains('？') || ["why", "what", "where", "when", "how", "who", "is", "are", "does", "did", "can", "could", "would"].iter()
+        .any(|cue| t.strip_prefix(cue).is_some_and(|rest| rest.starts_with(|c: char| c.is_whitespace() || c == '\'')))
 }
 pub(super) fn is_non_follow_mutating(op: &str, args_json: &str) -> bool {
     !matches!(op, "mc.stop" | "factory.request") && !crate::is_readonly_lookup(op)

@@ -404,3 +404,85 @@ fn stray_stt_fragment_contract_guides_clarification_and_guards_capability_ticket
     assert!(slow_inst.contains("single-word voice-transcription fragments"), "{slow_inst}");
     assert!(slow_inst.contains("completed_steps == total_steps"), "{slow_inst}");
 }
+
+#[test]
+fn non_question_come_here_steer_is_never_dropped_by_fast_question_and_qa_sees_prior_receipts() {
+    let mut h = MemoryHost::default();
+    let corr = "4".repeat(32);
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent": "Build me a house right there.", "fast_concierge": true, "advertised_ops": ["mc.place", "mc.fill_area", "mc.query"]}),
+        &corr,
+    )
+    .unwrap();
+    let fast_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({"request_id": fast_id, "decision_json": json!({"route":"plan","concierge_reply":"Building the house."}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    let slow_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": slow_id,
+            "decision_json": json!({
+                "construction_required": true,
+                "completion_requirements": [],
+                "action": {
+                    "skill": "build_plan",
+                    "args_json": json!({"steps":[{"skill":"place","args_json":{"x":-70,"y":100,"z":3,"block":"minecraft:red_terracotta"}}]}).to_string()
+                }
+            }).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    let build_id = h.actions.iter().rev().find(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    h.event(USER, "user.steer", json!({"text": "Come here.", "fast_concierge": true}), &corr).unwrap();
+    let steer_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let contract = steer_prompt["steering_contract"].as_str().unwrap();
+    assert!(contract.contains("Come here.") && contract.contains("MUST be replace"), "{contract}");
+
+    // Even if Fast mislabels "Come here." as steer_kind:"question" asking "Where should I build from?",
+    // finish_steer must suppress the bogus question reply and forward "Come here." via steering::apply.
+    let steer_id = h.models.last().unwrap().id.clone();
+    let say_before = h.actions.iter().filter(|a| a.capability == "face.say").count();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({"request_id": steer_id, "decision_json": json!({"steer_kind":"question","concierge_reply":"Where should I build from?"}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "face.say").count(), say_before, "must not speak bogus clarifying question");
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id": build_id, "outcome_json": json!({"source":"actor","result":{"status":"done","code":"build_plan_completed","evidence":{"completed_steps":1,"total_steps":1,"completed_cells":1,"removed_cells":0,"changed":[{"pos":{"x":-70,"y":100,"z":3},"to":"minecraft:red_terracotta"}]}}}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    let next_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(next_prompt["active_request"].as_str().unwrap().contains("Come here."), "{}", next_prompt["active_request"]);
+
+    // Complete that job and verify a follow-up question on a fresh turn sees prior_turn_receipts_json.
+    let finish_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({"request_id": finish_id, "decision_json": json!({"construction_required":true,"action":null,"disposition":"done","reply":"Done."}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    let corr2 = "5".repeat(32);
+    h.event(USER, "user.request", json!({"intent": "What did you do?", "fast_concierge": true}), &corr2).unwrap();
+    let qa_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(qa_prompt["adapter_receipts_json"], json!([]));
+    assert!(qa_prompt["prior_turn_receipts_json"].to_string().contains("red_terracotta"), "{}", qa_prompt["prior_turn_receipts_json"]);
+}

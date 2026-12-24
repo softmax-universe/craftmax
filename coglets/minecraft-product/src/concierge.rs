@@ -101,7 +101,7 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "or looks like a stray word, unrelated proper noun, voice-transcription fragment, or out-of-scope request with no clear Minecraft action or question in recent_turns (for example 'Algeria' or 'Clear history'), ",
             "choose answer with a brief honest clarifying question instead of routing to plan, saying 'On it', or claiming you will do it. ",
             "2) DIRECT ANSWER (route:\"answer\"): Answer conversation, greetings, simple general questions, and Questions ABOUT those activities (for example 'what is a dance?' or 'how do I build a fountain?') directly when no helper action or fresh world evidence is requested. ",
-            "You already have goal_ledger (recent goals with status, failures and receipts), recent_turns, memory_context and adapter_receipts_json. Never ask the owner what game, mod or quest this is and never claim generic blindness about your own goals or recent results. ",
+            "You already have goal_ledger (recent goals with status, failures and receipts), recent_turns, memory_context, adapter_receipts_json and prior_turn_receipts_json. Never ask the owner what game, mod or quest this is and never invent excuses or claim generic blindness about your own goals or what you just built/changed; cite exact facts from goal_ledger, adapter_receipts_json and prior_turn_receipts_json honestly. ",
             "When the owner asks about a recent goal or result that goal_ledger or adapter_receipts_json already records clearly, choose answer with a concise direct reply from that evidence so Slow does not add a duplicate or contradictory reply. Do not invent live world facts, progress, or action results. For answer give a concise nonempty reply. ",
             "3) MINECRAFT ACTION / INSPECTION (route:\"plan\"): Choose plan ONLY when the owner clearly asks for a concrete Minecraft action, continuation, or fresh world inspection, or when recent_turns shows you just asked a clarifying question and the owner supplies the missing piece (for example 'All the way to here')—then choose plan with a brief acknowledgement that reflects the composed task, not an unrelated move. ",
             "Requests to move or perform (dance, jump, bounce, spin, orbit, come, follow, build, ...) are never answers: choose plan. ",
@@ -126,7 +126,8 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "Cancel is terminal and executes no further planner turn or world action: reserve cancel strictly for pure stop/abort directives with no requested world change (such as 'stop', 'cancel that', 'never mind', 'forget it', or 'stop building'). ",
             "Any command asking to destroy, demolish, tear down, remove, delete, or undo something in the world (such as 'Destroy this.', 'Tear that down.', 'Remove it.', 'Undo that.') MUST be replace, never cancel, so the prior flight stops and the Slow planner executes the demolition/undo. Replace abandons prior work for unrelated work or when the owner relocates/restarts work at a different spot or depth (e.g. 'from inside the hole', 'over here instead') so wrong in-flight work stops immediately. ",
             "When the active goal is follow / follow_owner, a substantive build, clear, level or unrelated task is replace, not refine: supersede and interrupt following rather than keeping it underneath the new task. ",
-            "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
+            "Command, summon, or movement directives mid-mission (such as 'Come here.', 'Come to me.', 'Come beside me.', 'Follow me.') MUST be replace (e.g. 'Coming over.' / 'Following you.'), never question or confirm, so wrong/ongoing work stops and the helper moves immediately. ",
+            "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Reserve steer_kind: \"question\" strictly for actual questions asked BY the owner—NEVER ask a clarifying question back or use question for an imperative command like 'Come here.'. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
             "For question answer directly from evidence; otherwise acknowledge in 2-6 words of natural player-facing speech. Never prefix concierge_reply with steer_kind or internal labels like 'Refine:', 'Replace:', 'Cancel:', or 'Confirm:'. ",
             "The Slow planner alone composes authoritative next goals and goal_title from the transcript."
         )) } else { None },
@@ -139,6 +140,7 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
         "goal_ledger": goal_memory::prompt_ledger(&s.goals),
         "observation_wire_json": compact_fast_observation(&s.observation),
         "adapter_receipts_json": crate::receipts::compact_all(&job.receipts),
+        "prior_turn_receipts_json": if job.receipts.is_empty() { crate::receipts::compact_all(&s.last_work_receipts) } else { Vec::new() },
     }).to_string();
     ctx.llm(&LlmRequest {
         id: id.clone(), correlation_id: job.correlation.clone(),
@@ -197,9 +199,15 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     job.steering_text = Some(turn.text.clone());
     // Invalid Fast output is non-destructive. Slow sees the whole transcript and
     // flight context, rather than a keyword classifier silently replacing the goal.
-    let kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
+    let mut kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
+    let owner_question = goal_stack::looks_like_question(&turn.text);
+    let mut reply = reply;
+    if kind == SteerKind::Question && !owner_question {
+        kind = SteerKind::Unclassified;
+        reply = None;
+    }
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
-    if kind == SteerKind::Question || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
+    if (kind == SteerKind::Question && owner_question) || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
         if let Some(reply) = reply {
             let cleaned = strip_internal_steer_label(reply);
             if !cleaned.is_empty() { say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?; }
