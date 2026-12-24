@@ -48,6 +48,7 @@ final class FabricReflexes {
             for(int[] d:DIRS)
                 if(safeMove(p.add(d[0]*.3,0,d[1]*.3),active,true))return;
         } else if(reason.equals("drowning") || reason.equals("treadWater")) {
+            if(body.blocked(p) && liftFromOverhang(p,active))return;
             if(safeMove(p.add(0,.2,0),active,false))return;
             for(int[] d:DIRS) if(safeMove(p.add(d[0]*.2,.1,d[1]*.2),active,false))return;
         } else if(reason.equals("unstuck")) {
