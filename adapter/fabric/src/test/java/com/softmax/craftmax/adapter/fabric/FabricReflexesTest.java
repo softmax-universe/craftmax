@@ -110,14 +110,16 @@ class FabricReflexesTest {
     private void wallUnderWater(net.minecraft.world.level.block.Block above) {
         position.set(new Vec3(.5,65,.5));
         when(fixture.entity.isInLava()).thenReturn(false);
-        when(fixture.level.getBlockState(any())).thenAnswer(i -> {
+        doAnswer(i -> {
             int y=((BlockPos)i.getArgument(0)).getY();
             return (y==64 ? Blocks.STONE_BRICK_WALL : y==65 ? Blocks.WATER : y==66 ? above : Blocks.AIR).defaultBlockState();
-        });
-        when(fixture.level.getFluidState(any())).thenAnswer(i -> ((BlockPos)i.getArgument(0)).getY()==65
-            ? Fluids.WATER.defaultFluidState() : Fluids.EMPTY.defaultFluidState());
-        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class)))
-            .thenAnswer(i -> ((AABB)i.getArgument(1)).minY>=65.5);
+        }).when(fixture.level).getBlockState(any());
+        doAnswer(i -> ((BlockPos)i.getArgument(0)).getY()==65
+            ? Fluids.WATER.defaultFluidState() : Fluids.EMPTY.defaultFluidState())
+            .when(fixture.level).getFluidState(any());
+        doAnswer(i -> ((AABB)i.getArgument(1)).minY>=65.5)
+            .when(fixture.level).noCollision(eq(fixture.entity),any(AABB.class));
+        when(fixture.entity.isInWater()).thenAnswer(i -> position.get().y()<66);
     }
 
     @Test void bodyInsideWallOverhangEscapesWater() {
