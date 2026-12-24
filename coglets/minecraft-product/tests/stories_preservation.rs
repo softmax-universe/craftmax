@@ -363,34 +363,57 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
     )
     .unwrap();
 
-    // Blind 9x9 flat fill_area over roof_y=100 without voxel_projection is refused locally.
-    let bad_plan_id = h.models.last().unwrap().id.clone();
-    let acts_before = h.actions.iter().filter(|a| a.capability != "product.thought").count();
-    h.event(
-        PLANNER,
-        "model.result",
-        json!({
-            "request_id": bad_plan_id,
-            "decision_json": json!({
-                "preserve_existing": true,
-                "construction_required": true,
-                "action": {
-                    "skill": "build_plan",
-                    "args_json": {
-                        "name": "flat_cap_attempt",
-                        "steps": [{"skill": "fill_area", "args_json": {"x": -70, "y": 100, "z": 3, "x2": -62, "y2": 100, "z2": 11, "block": "minecraft:red_terracotta", "mode": "overwrite"}}]
-                    }
-                }
-            }).to_string()
-        }),
-        &corr,
-    )
-    .unwrap();
-    assert_eq!(h.actions.iter().filter(|a| a.capability != "product.thought").count(), acts_before);
-    let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
+    // Push >= FULL_RECEIPTS unrelated queries so the structure receipt compacts.
+    for i in 0..3 {
+        let q = h.models.last().unwrap().id.clone();
+        let args = json!({"what": "heightmap", "radius": 2 + i});
+        h.event(
+            PLANNER,
+            "model.result",
+            json!({"request_id": q, "decision_json": json!({"preserve_existing": true, "construction_required": true, "action": {"skill": "query", "args_json": args}}).to_string()}),
+            &corr,
+        )
+        .unwrap();
+        let aid = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id": aid, "outcome_json": json!({"source":"adapter","result":{"status":"done","evidence":{"what":"heightmap"}}}).to_string()}),
+            &corr,
+        )
+        .unwrap();
+    }
 
-    // After inspecting voxel_projection, pitched_roof clears local restriction and dispatches cleanly.
+    // Blind multi-layer and eave-level flat fill_area overwrites over roof band y=96..=101 must STILL be refused locally after compaction.
+    for (y, y2) in [(100, 100), (97, 98)] {
+        let bad_plan_id = h.models.last().unwrap().id.clone();
+        let acts_before = h.actions.iter().filter(|a| a.capability != "product.thought").count();
+        h.event(
+            PLANNER,
+            "model.result",
+            json!({
+                "request_id": bad_plan_id,
+                "decision_json": json!({
+                    "preserve_existing": true,
+                    "construction_required": true,
+                    "action": {
+                        "skill": "build_plan",
+                        "args_json": {
+                            "name": "flat_cap_attempt",
+                            "steps": [{"skill": "fill_area", "args_json": {"x": -70, "y": y, "z": 3, "x2": -62, "y2": y2, "z2": 11, "block": "minecraft:red_terracotta", "mode": "overwrite"}}]
+                        }
+                    }
+                }).to_string()
+            }),
+            &corr,
+        )
+        .unwrap();
+        assert_eq!(h.actions.iter().filter(|a| a.capability != "product.thought").count(), acts_before);
+        let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+        assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
+    }
+
+    // After inspecting voxel_projection (status: "done"), pitched_roof clears local restriction and dispatches cleanly.
     let proj_req = h.models.last().unwrap().id.clone();
     h.event(
         PLANNER,
@@ -439,4 +462,100 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
     )
     .unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+}
+
+#[test]
+fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
+    let mut h = MemoryHost::default();
+    let corr = "c".repeat(32);
+    h.event(
+        USER,
+        "user.request",
+        json!({
+            "intent": "Make the roof red.",
+            "play_profile": "creative-sandbox",
+            "advertised_ops": ["mc.query", "mc.clear_area", "mc.fill_area", "mc.place"]
+        }),
+        &corr,
+    )
+    .unwrap();
+    let q_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": q_id,
+            "decision_json": json!({
+                "preserve_existing": true,
+                "construction_required": true,
+                "completion_requirements": [{"name": "red roof", "any_of": ["minecraft:red_nether_brick_stairs", "minecraft:red_terracotta"]}],
+                "action": {"skill": "query", "args_json": {"what": "structure", "seed": {"x": -67, "y": 99, "z": 6}, "floor_y": 90}}
+            }).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    let struct_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({
+            "action_id": struct_act,
+            "outcome_json": json!({
+                "source": "adapter",
+                "result": {
+                    "status": "done",
+                    "code": "queried",
+                    "evidence": {
+                        "what": "structure",
+                        "found": true,
+                        "roof_y": 100,
+                        "bounds": {"min": {"x": -70, "y": 96, "z": 3}, "max": {"x": -62, "y": 100, "z": 11}},
+                        "materials": [{"block": "minecraft:oak_planks", "count": 41}, {"block": "minecraft:oak_stairs", "count": 72}]
+                    }
+                }
+            }).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    let proj_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({"request_id": proj_id, "decision_json": json!({"preserve_existing": true, "construction_required": true, "action": {"skill": "query", "args_json": {"what": "voxel_projection", "min": {"x": -70, "y": 96, "z": 3}, "max": {"x": -62, "y": 100, "z": 11}}}}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    let proj_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id": proj_act, "outcome_json": json!({"source":"adapter","result":{"status":"cancelled","evidence":{"what":"voxel_projection"}}}).to_string()}),
+        &corr,
+    )
+    .unwrap();
+    let bad_plan_id = h.models.last().unwrap().id.clone();
+    h.event(
+        PLANNER,
+        "model.result",
+        json!({
+            "request_id": bad_plan_id,
+            "decision_json": json!({
+                "preserve_existing": true,
+                "construction_required": true,
+                "action": {
+                    "skill": "build_plan",
+                    "args_json": {
+                        "name": "flat_cap_attempt",
+                        "steps": [{"skill": "fill_area", "args_json": {"x": -70, "y": 100, "z": 3, "x2": -62, "y2": 100, "z2": 11, "block": "minecraft:red_terracotta", "mode": "overwrite"}}]
+                    }
+                }
+            }).to_string()
+        }),
+        &corr,
+    )
+    .unwrap();
+    let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
 }

@@ -109,6 +109,13 @@ fn summarize_receipt(raw: &str) -> String {
     if let Some(steps) = evidence.get("steps").and_then(|n| n.as_u64().or_else(|| n.as_array().map(|a| a.len() as u64))) {
         line.push_str(&format!(" steps={steps}"));
     }
+    let blocks: Vec<String> = crate::requirements::confirmed_blocks(&v).into_iter().take(3).collect();
+    if !blocks.is_empty() {
+        let suffix = format!(" blocks={}", blocks.join(","));
+        if line.len() + suffix.len() < 238 {
+            line.push_str(&suffix);
+        }
+    }
     line.chars().take(320).collect()
 }
 pub(crate) fn compact_actor_args(op: &str, raw_args: &str) -> Option<(String, String)> {
@@ -165,7 +172,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         // Structure facts are bounded guard evidence, not lossy planner prose.
         if v["op"] == "mc.query" {
             let e = &outcome["result"]["evidence"];
-            for key in ["what", "found", "block_count", "bounds"] {
+            for key in ["what", "found", "block_count", "bounds", "roof_y", "materials"] {
                 if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
             }
             // can_reach: keep the verdict and a bounded step count, never the path itself.

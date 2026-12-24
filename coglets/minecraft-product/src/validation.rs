@@ -674,6 +674,7 @@ fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]
         serde_json::from_str::<Value>(raw).is_ok_and(|r| {
             r["op"] == "mc.query"
                 && r["superseded"] != true
+                && r["outcome"]["result"]["status"] == "done"
                 && r["outcome"]["result"]["evidence"]["what"] == "voxel_projection"
         })
     });
@@ -681,6 +682,7 @@ fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]
         return Ok(());
     }
     let n = |v: &Value| v.as_i64();
+    let roof_band_lo = roof_y.saturating_sub(4);
     for args in fill_boxes(calls) {
         if args["block"].as_str().is_some_and(|b| b.ends_with("_stairs")) {
             continue;
@@ -695,10 +697,11 @@ fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]
         ) else {
             continue;
         };
-        let (width, depth, height) = ((x2 - x).abs() + 1, (z2 - z).abs() + 1, (y2 - y).abs() + 1);
-        if height == 1 && width >= 3 && depth >= 3 && (y >= roof_y - 1 && y <= roof_y + 1) {
+        let (width, depth) = ((x2 - x).abs() + 1, (z2 - z).abs() + 1);
+        let (lo_y, hi_y) = (y.min(y2), y.max(y2));
+        if width >= 3 && depth >= 3 && hi_y >= roof_band_lo && lo_y <= roof_y + 1 {
             return Err(format!(
-                "roof_shape_uninspected: structure reports pitched/sloped *_stairs ({stair_count} blocks) up to roof_y={roof_y} and no query(voxel_projection) has inspected the roof slope yet; do not place a {width}x{depth} flat fill_area cap over y={y}. Run query(voxel_projection) over the roof bounds first, then preserve the pitched slope (clear old roof materials and rebuild with pitched_roof using a matching stair block such as minecraft:red_nether_brick_stairs, minecraft:brick_stairs, or minecraft:crimson_stairs, or matching sloped tiers)"
+                "roof_shape_uninspected: structure reports pitched/sloped *_stairs ({stair_count} blocks) up to roof_y={roof_y} and no query(voxel_projection) has inspected the roof slope yet; do not place a {width}x{depth} flat fill_area cap across y={lo_y}..={hi_y}. Run query(voxel_projection) over the roof bounds first, then preserve the pitched slope (clear old roof materials and rebuild with pitched_roof using a matching stair block such as minecraft:red_nether_brick_stairs, minecraft:brick_stairs, or minecraft:crimson_stairs, or matching sloped tiers)"
             ));
         }
     }

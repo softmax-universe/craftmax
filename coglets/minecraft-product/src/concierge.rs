@@ -202,9 +202,20 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     let mut kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
     let owner_question = goal_stack::looks_like_question(&turn.text);
     let mut reply = reply;
+    let mut suppressed_reply = false;
     if kind == SteerKind::Question && !owner_question {
-        kind = SteerKind::Unclassified;
+        if goal_stack::is_pure_stop(&turn.text) {
+            return steering::stop(ctx, s, job);
+        }
+        kind = if steering::additive_steering(&turn.text) {
+            SteerKind::Refine
+        } else if is_confirmation(&turn.text) {
+            SteerKind::Confirm
+        } else {
+            SteerKind::Replace
+        };
         reply = None;
+        suppressed_reply = true;
     }
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
     if (kind == SteerKind::Question && owner_question) || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
@@ -226,8 +237,11 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
         ("text".into(), Cbor::Text(turn.text)),
     ]);
     if let Some(snapshot) = turn.snapshot { payload.insert("owner_snapshot_json".into(), Cbor::Text(snapshot.to_string())); }
-    // Mark even a silent Fast turn acknowledged, preventing a duplicate Slow preamble.
-    payload.insert("concierge_reply".into(), Cbor::Text(reply.unwrap_or_default()));
+    // Mark an intentional Fast silence acknowledged, preventing a duplicate Slow preamble;
+    // when a bogus question reply was suppressed, leave concierge_reply unset so Slow can reply.
+    if !suppressed_reply {
+        payload.insert("concierge_reply".into(), Cbor::Text(reply.unwrap_or_default()));
+    }
     let mut event = e.clone();
     event.kind = "user.steer".into();
     event.payload = payload;

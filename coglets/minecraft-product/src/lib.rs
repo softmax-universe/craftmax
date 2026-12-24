@@ -458,6 +458,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             s.goal = None;
             s.goal_snapshot = None;
             s.goal_receipts.clear();
+            s.last_work_receipts.clear();
             s.recent_requests.clear();
             s.recent_turns.clear();
             if let Some(job) = s.active.take() {
