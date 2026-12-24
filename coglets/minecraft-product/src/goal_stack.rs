@@ -44,9 +44,31 @@ pub(super) fn is_hard_cancel(text: &str) -> bool {
         t == *cue || t.strip_prefix(cue).is_some_and(|rest| rest.starts_with(|c: char| !c.is_ascii_alphabetic())))
 }
 pub(super) fn looks_like_question(text: &str) -> bool {
-    let t = strip_vocatives(text);
-    t.contains('?') || ["why", "what", "where", "when", "how", "who", "is", "are", "does", "did", "can", "could", "would"].iter()
-        .any(|cue| t.strip_prefix(cue).is_some_and(|rest| rest.starts_with(char::is_whitespace)))
+    let t = strip_vocatives(text).replace('’', "'");
+    if t.contains('?') || t.contains('？') {
+        return true;
+    }
+    let first = t
+        .split(|c: char| !c.is_ascii_alphabetic() && c != '\'')
+        .next()
+        .unwrap_or("");
+    matches!(
+        first,
+        "why" | "why's"
+            | "what" | "what's" | "what're"
+            | "where" | "where's"
+            | "when" | "when's"
+            | "how" | "how's"
+            | "who" | "who's"
+            | "which" | "whose"
+            | "is" | "isn't" | "are" | "aren't"
+            | "was" | "wasn't" | "were" | "weren't"
+            | "do" | "don't" | "does" | "doesn't" | "did" | "didn't"
+            | "can" | "can't" | "could" | "couldn't"
+            | "will" | "won't" | "would" | "wouldn't"
+            | "should" | "shouldn't"
+            | "have" | "haven't" | "has" | "hasn't"
+    )
 }
 pub(super) fn is_non_follow_mutating(op: &str, args_json: &str) -> bool {
     !matches!(op, "mc.stop" | "factory.request") && !crate::is_readonly_lookup(op)

@@ -74,6 +74,7 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     }
     if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
         missing_base_clear(job, &call)?;
+        uninspected_pitched_roof_overwrite(job, &call)?;
     }
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -618,4 +619,91 @@ fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
         }
     }
     out
+}
+
+fn fill_boxes<'a>(calls: &'a [(&'static str, Value)]) -> Vec<&'a Value> {
+    let mut boxes = Vec::new();
+    for (op, args) in calls {
+        if *op == "mc.fill_area" {
+            boxes.push(args);
+        }
+        if *op == "actor.assign_program" && args["program"] == "build_plan" {
+            for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                if step["op"] == "mc.fill_area" {
+                    boxes.push(&step["args"]);
+                }
+            }
+        }
+    }
+    boxes
+}
+
+fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let Some(row) = job
+        .receipts
+        .iter()
+        .rev()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .find(|r| {
+            r["op"] == "mc.query"
+                && r["superseded"] != true
+                && r["outcome"]["result"]["evidence"]["what"] == "structure"
+                && r["outcome"]["result"]["evidence"]["found"] == true
+        })
+    else {
+        return Ok(());
+    };
+    let evidence = &row["outcome"]["result"]["evidence"];
+    let stair_count: u64 = evidence["materials"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["block"].as_str().is_some_and(|b| b.ends_with("_stairs")))
+        .filter_map(|m| m["count"].as_u64())
+        .sum();
+    if stair_count < 4 {
+        return Ok(());
+    }
+    let Some(roof_y) = evidence["roof_y"]
+        .as_i64()
+        .or_else(|| evidence["bounds"]["max"]["y"].as_i64())
+    else {
+        return Ok(());
+    };
+    let has_projection = job.receipts.iter().any(|raw| {
+        serde_json::from_str::<Value>(raw).is_ok_and(|r| {
+            r["op"] == "mc.query"
+                && r["superseded"] != true
+                && r["outcome"]["result"]["status"] == "done"
+                && r["outcome"]["result"]["evidence"]["what"] == "voxel_projection"
+        })
+    });
+    if has_projection {
+        return Ok(());
+    }
+    let n = |v: &Value| v.as_i64();
+    let roof_band_lo = roof_y.saturating_sub(4);
+    for args in fill_boxes(calls) {
+        if args["block"].as_str().is_some_and(|b| b.ends_with("_stairs")) {
+            continue;
+        }
+        let (Some(x), Some(x2), Some(y), Some(y2), Some(z), Some(z2)) = (
+            n(&args["x"]),
+            n(&args["x2"]),
+            n(&args["y"]),
+            n(&args["y2"]),
+            n(&args["z"]),
+            n(&args["z2"]),
+        ) else {
+            continue;
+        };
+        let (width, depth) = ((x2 - x).abs() + 1, (z2 - z).abs() + 1);
+        let (lo_y, hi_y) = (y.min(y2), y.max(y2));
+        if width >= 3 && depth >= 3 && hi_y >= roof_band_lo && lo_y <= roof_y + 1 {
+            return Err(format!(
+                "roof_shape_uninspected: structure reports pitched/sloped *_stairs ({stair_count} blocks) up to roof_y={roof_y} and no query(voxel_projection) has inspected the roof slope yet; do not place a {width}x{depth} flat fill_area cap across y={lo_y}..={hi_y}. Run query(voxel_projection) over the roof bounds first, then preserve the pitched slope (clear old roof materials and rebuild with pitched_roof using a matching stair block such as minecraft:red_nether_brick_stairs, minecraft:brick_stairs, or minecraft:crimson_stairs, or matching sloped tiers)"
+            ));
+        }
+    }
+    Ok(())
 }

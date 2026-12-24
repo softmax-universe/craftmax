@@ -1,6 +1,6 @@
 //! Owner steering cues and planner context; no dispatch authority.
 // Legacy non-Fast ingress retains its established compatibility behavior.
-fn additive_steering(text: &str) -> bool {
+pub(super) fn additive_steering(text: &str) -> bool {
     let text = text.to_ascii_lowercase();
     ["as well", "and add", "also", "too"].iter().any(|cue| text.contains(cue))
 }
