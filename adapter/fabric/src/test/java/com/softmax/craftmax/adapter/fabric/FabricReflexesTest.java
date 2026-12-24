@@ -106,6 +106,33 @@ class FabricReflexesTest {
         Vec3 start=position.get(); new FabricReflexes(body).reflex("lava",0,active::get);
         assertEquals(start,position.get());
     }
+    /** Water at y=65 on a wall at y=64 whose collision reaches y=65.5. */
+    private void wallUnderWater(net.minecraft.world.level.block.Block above) {
+        position.set(new Vec3(.5,65,.5));
+        when(fixture.entity.isInLava()).thenReturn(false);
+        when(fixture.level.getBlockState(any())).thenAnswer(i -> {
+            int y=((BlockPos)i.getArgument(0)).getY();
+            return (y==64 ? Blocks.STONE_BRICK_WALL : y==65 ? Blocks.WATER : y==66 ? above : Blocks.AIR).defaultBlockState();
+        });
+        when(fixture.level.getFluidState(any())).thenAnswer(i -> ((BlockPos)i.getArgument(0)).getY()==65
+            ? Fluids.WATER.defaultFluidState() : Fluids.EMPTY.defaultFluidState());
+        when(fixture.level.noCollision(eq(fixture.entity),any(AABB.class)))
+            .thenAnswer(i -> ((AABB)i.getArgument(1)).minY>=65.5);
+    }
+
+    @Test void bodyInsideWallOverhangEscapesWater() {
+        wallUnderWater(Blocks.AIR);
+        var reflexes=new FabricReflexes(body);
+        for(int tick=0;tick<10;tick++)reflexes.reflex("treadWater",tick*100,()->true);
+        assertTrue(position.get().y()>=66,"must leave the water, not stay wedged in the wall");
+    }
+
+    @Test void wallOverhangLiftDoesNotEnterACeiling() {
+        wallUnderWater(Blocks.STONE);
+        Vec3 start=position.get(); new FabricReflexes(body).reflex("treadWater",0,()->true);
+        assertEquals(start,position.get());
+    }
+
     @Test void walkerDoesNotAcquireFlyingLavaAscent() {
         doReturn(true).when(body).walks();
         Vec3 start=position.get(); new FabricReflexes(body).reflex("lava",0,()->true);
