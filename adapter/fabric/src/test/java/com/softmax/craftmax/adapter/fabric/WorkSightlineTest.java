@@ -56,6 +56,27 @@ class WorkSightlineTest {
         blocks.put(TARGET,Blocks.WATER.defaultBlockState());
         assertNull(reach());
     }
+    @Test void cellWalledByWaterAndSolidsIsReachableFromSomeStance() {
+        // A fountain core: stone above and behind, placed water on the other three sides.
+        blocks.put(TARGET,Blocks.STONE_BRICKS.defaultBlockState());
+        blocks.put(TARGET.above(),Blocks.STONE_BRICKS.defaultBlockState());
+        blocks.put(TARGET.below(),Blocks.STONE.defaultBlockState());
+        blocks.put(TARGET.south(),Blocks.STONE_BRICKS.defaultBlockState());
+        for (var side:List.of(TARGET.north(),TARGET.east(),TARGET.west()))
+            blocks.put(side,Blocks.WATER.defaultBlockState());
+        var place=new Action("core","mc.place",f.body.helper.id(),60,Map.of("x",0,"y",66,"z",0));
+        assertNull(f.body.observeCheckFrom(place,new com.softmax.craftmax.adapter.core.Vec3(.5,66.1,-1.5)));
+    }
+    @Test void targetWithSixSolidNeighboursStaysHidden() {
+        for (var d:Direction.values()) blocks.put(TARGET.relative(d),Blocks.SPRUCE_LEAVES.defaultBlockState());
+        blocks.put(TARGET,Blocks.SPRUCE_LEAVES.defaultBlockState());
+        var place=new Action("star","mc.place",f.body.helper.id(),60,Map.of("x",0,"y",66,"z",0));
+        for (var d:Direction.values()) for (int reach=1;reach<=3;reach++) {
+            var p=TARGET.relative(d,reach);
+            assertEquals("out_of_reach",f.body.observeCheckFrom(place,
+                new com.softmax.craftmax.adapter.core.Vec3(p.getX()+.5,p.getY()+.1,p.getZ()+.5)),d+" "+reach);
+        }
+    }
     @Test void solidAndWaterloggedBlocksAndLavaStillOcclude() {
         for (var occluder:List.of(Blocks.STONE.defaultBlockState(),Blocks.OAK_LEAVES.defaultBlockState(),
                 Blocks.LAVA.defaultBlockState(),Blocks.OAK_SLAB.defaultBlockState()
