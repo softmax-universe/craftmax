@@ -125,7 +125,10 @@ impl Adapter {
         let mut result = Ok(());
         while !stop.load(Ordering::SeqCst) {
             if let Err(e) = link.poll(now()) {
-                result = Err(e);
+                // The peer closing during a requested stop is not a failure.
+                if !stop.load(Ordering::SeqCst) {
+                    result = Err(e);
+                }
                 break;
             }
             if !announced && link.peer().is_negotiated() {
