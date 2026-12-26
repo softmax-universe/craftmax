@@ -1,0 +1,28 @@
+name: Offline build-pillar verifier
+on:
+  pull_request:
+    paths:
+      - 'evals/harbor/build-pillar/**'
+      - 'evals/jobs/build-score.mjs'
+      - 'evals/jobs/build-tasks.json'
+      - '.github/workflows/harbor-build-pillar.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/harbor/build-pillar/**'
+      - 'evals/jobs/build-score.mjs'
+      - 'evals/jobs/build-tasks.json'
+      - '.github/workflows/harbor-build-pillar.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  build-pillar-verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test evals/harbor/build-pillar/verify.test.mjs
