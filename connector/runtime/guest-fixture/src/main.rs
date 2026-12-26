@@ -107,7 +107,7 @@ impl Host {
                 if Instant::now() >= self.deadline || self.serving.is_finished() {
                     return Err(format!(
                         "session ended before the guest settled: {}",
-                        json!(records)
+                        json!(records.iter().map(|r| json!({"ev": r["events"].as_array().map(|e| e.iter().map(|e| e["kind"].clone()).collect::<Vec<_>>()), "a": r["actions"].as_array().map(Vec::len), "s": r["status"], "inbox": r["input_files"]["/data/inbox.jsonl"].as_str().map(|h| String::from_utf8_lossy(&hex::decode(h).unwrap()).into_owned())})).collect::<Vec<_>>())
                     ));
                 }
             }
