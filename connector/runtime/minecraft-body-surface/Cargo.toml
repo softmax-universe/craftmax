@@ -1,0 +1,21 @@
+[package]
+name = "craftmax-minecraft-body-surface"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+coglet-surface-rust = { workspace = true }
+coglet-types = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+hex = "0.4"
+libc = "0.2"
+tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+signal-hook = "0.3"
+
+[dev-dependencies]
+coglet-runtime = { workspace = true, features = ["device"] }
+tempfile = "3"
