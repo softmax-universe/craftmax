@@ -83,7 +83,8 @@ async fn reject_receipt(cancel_fails: bool) -> (Vec<String>, String) {
         let stop: Value = serde_json::from_str(frame.to_text().unwrap()).unwrap();
         assert_eq!(stop["method"], "mc.stop");
         assert_eq!(stop["params"]["body"], "h_pip");
-        let ack = json!({"jsonrpc":"2.0","id":stop["id"],"result":{"status":"done","code":"stopped"}});
+        let ack =
+            json!({"jsonrpc":"2.0","id":stop["id"],"result":{"status":"done","code":"stopped"}});
         peer.send(Message::Text(ack.to_string().into()))
             .await
             .unwrap();
@@ -101,7 +102,10 @@ async fn reject_receipt(cancel_fails: bool) -> (Vec<String>, String) {
     })
     .await
     .unwrap();
-    assert!(cancelled.has_changed().unwrap(), "running skills are cancelled");
+    assert!(
+        cancelled.has_changed().unwrap(),
+        "running skills are cancelled"
+    );
     let notice = loop {
         let frame = live.try_recv().unwrap();
         if frame["type"] == "chat" {
@@ -116,7 +120,12 @@ async fn a_twice_rejected_receipt_releases_the_turn_stops_the_body_and_replies()
     let (kinds, notice) = reject_receipt(false).await;
     assert_eq!(
         kinds,
-        ["body.receipt", "body.receipt", "body.receipt", "host.cancel"]
+        [
+            "body.receipt",
+            "body.receipt",
+            "body.receipt",
+            "host.cancel"
+        ]
     );
     assert!(notice.contains("stopped that request"), "{notice}");
 }

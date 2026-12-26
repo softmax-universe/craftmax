@@ -122,7 +122,13 @@ fn bare_confirmation_after_clean_completion_does_not_resurrect_completed_goal() 
         &c1,
     )
     .unwrap();
-    let act = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let act = h
+        .actions
+        .iter()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     h.event(
         BODY,
         "body.receipt",
@@ -183,11 +189,27 @@ fn bare_confirmation_after_clean_completion_does_not_resurrect_completed_goal() 
     .unwrap();
     // A subsequent real nudge ("You're not done") still recovers the completed goal + receipts.
     let c3 = "c".repeat(32);
-    h.event(USER, "user.request", json!({"intent": "You're not done"}), &c3)
-        .unwrap();
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent": "You're not done"}),
+        &c3,
+    )
+    .unwrap();
     let nudge_prompt = prompt_json(&h, h.models.len() - 1);
-    assert!(nudge_prompt["active_request"].as_str().unwrap().contains("Clear this tree"));
-    assert_eq!(nudge_prompt["adapter_receipts_json"].as_array().unwrap().len(), 1);
+    assert!(
+        nudge_prompt["active_request"]
+            .as_str()
+            .unwrap()
+            .contains("Clear this tree")
+    );
+    assert_eq!(
+        nudge_prompt["adapter_receipts_json"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[test]
@@ -224,7 +246,10 @@ fn legacy_checkpoint_with_recent_requests_and_job_recent_user_requests_migrates_
     h.event(USER, "user.request", json!({"intent": "Add a roof"}), &c2)
         .unwrap();
     let p = prompt_json(&h, 0);
-    assert_eq!(p["recent_user_requests"], json!(["Come here", "Build a house"]));
+    assert_eq!(
+        p["recent_user_requests"],
+        json!(["Come here", "Build a house"])
+    );
     let turns = p["recent_turns"].as_array().unwrap();
     assert_eq!(turns.len(), 3);
     assert_eq!(turns[0]["text"], "Come here");

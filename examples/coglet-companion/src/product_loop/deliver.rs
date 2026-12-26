@@ -5,8 +5,7 @@ use serde_json::{Value, json};
 use std::future::Future;
 
 const LOST_REPLY: &str = "I hit an internal error and stopped that request. Please ask again.";
-const STUCK_REPLY: &str =
-    "I hit an internal error and couldn't confirm that I stopped. Please press Stop, then ask again.";
+const STUCK_REPLY: &str = "I hit an internal error and couldn't confirm that I stopped. Please press Stop, then ask again.";
 
 /// Stand-in for a rejected event: same identity and status, none of the bulk.
 fn fallback(kind: &str, payload: &Value) -> Value {
@@ -21,7 +20,10 @@ fn fallback(kind: &str, payload: &Value) -> Value {
     let original = &outcome["result"]["evidence"];
     let mut evidence = json!({"truncated":true});
     // Skipped must stay distinct from done, as in `compact_receipt`.
-    if original["skipped"].as_array().is_some_and(|s| !s.is_empty()) {
+    if original["skipped"]
+        .as_array()
+        .is_some_and(|s| !s.is_empty())
+    {
         evidence["skipped"] = json!([{"code":"truncated"}]);
     }
     // Small facts the guest needs in order to accept or interpret the receipt.
@@ -147,7 +149,10 @@ mod tests {
 
     #[test]
     fn model_result_fallback_is_a_terminal_error() {
-        let slim = fallback("model.result", &json!({"request_id":"r1","decision_json":"{}"}));
+        let slim = fallback(
+            "model.result",
+            &json!({"request_id":"r1","decision_json":"{}"}),
+        );
         assert_eq!(slim["request_id"], "r1");
         assert_eq!(slim["retryable"], false);
         assert!(slim.get("decision_json").is_none());

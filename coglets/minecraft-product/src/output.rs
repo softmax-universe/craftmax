@@ -1,9 +1,9 @@
 //! Action emission and `product.report` helpers shared by the product policy.
-use crate::steering::STEER_REPLACE;
 use crate::receipts::receipt_done;
-use crate::{bad, clip_chars, intent_status, push_turn, Job, TurnRecord, ID};
+use crate::steering::STEER_REPLACE;
+use crate::{ID, Job, TurnRecord, bad, clip_chars, intent_status, push_turn};
 use coglet_guest_rust::{Action, Context, Host, HostError};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub(crate) fn emit<H: Host>(
     ctx: &mut Context<'_, H>,
@@ -33,17 +33,30 @@ pub(crate) fn say<H: Host>(
     }
     Ok(())
 }
-pub(crate) fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
+pub(crate) fn report<H: Host>(
+    ctx: &mut Context<'_, H>,
+    job: &Job,
+    status: &str,
+) -> Result<(), HostError> {
     report_with_goal(ctx, job, status, None, None)
 }
 // Reuse progress metadata on existing action/thought events, without extra reports.
 pub(crate) fn mission_progress(job: &Job, phase: &str) -> Value {
-    let done = job.receipts.iter()
+    let done = job
+        .receipts
+        .iter()
         .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(receipt_done).count();
+        .filter(receipt_done)
+        .count();
     json!({"done":done,"total":job.rounds.max(job.receipts.len() as u64),"unit":"steps","phase":phase})
 }
-pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str, goal_status: Option<&str>, reason: Option<&str>) -> Result<(), HostError> {
+pub(crate) fn report_with_goal<H: Host>(
+    ctx: &mut Context<'_, H>,
+    job: &Job,
+    status: &str,
+    goal_status: Option<&str>,
+    reason: Option<&str>,
+) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
     let intent: String = job
         .intent
@@ -61,21 +74,30 @@ pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, sta
         .count();
     // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
     let total = job.rounds.max(job.receipts.len() as u64);
-    let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
+    let done = if intent_status == "done" {
+        total.max(done as u64)
+    } else {
+        done as u64
+    };
     let mut payload = json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
         "mission":job.correlation,"intent":intent,"intent_status":intent_status,
         "progress":{"done":done,"total":total,"unit":"steps","phase":phase}});
-    if let Some(value) = goal_status { payload["goal_status"] = json!(value); }
-    if let Some(value) = reason { payload["reason"] = json!(value); }
-    if status == "refused" {
-        if let Some(r) = job.validation_errors.last().and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
+    if let Some(value) = goal_status {
+        payload["goal_status"] = json!(value);
     }
-    emit(
-        ctx,
-        "product.report",
-        payload,
-        &job.correlation,
-    )?;
+    if let Some(value) = reason {
+        payload["reason"] = json!(value);
+    }
+    if status == "refused" {
+        if let Some(r) = job
+            .validation_errors
+            .last()
+            .and_then(|v| v["reason"].as_str())
+        {
+            payload["reason"] = json!(clip_chars(r, 240));
+        }
+    }
+    emit(ctx, "product.report", payload, &job.correlation)?;
     Ok(())
 }
 pub(crate) fn is_world_state(wire: &str) -> bool {

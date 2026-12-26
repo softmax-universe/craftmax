@@ -1,6 +1,6 @@
 //! Canonical bounded conversation transcript (`State.recent_turns`) with
 //! per-turn gaze/owner coordinates and legacy `recent_requests` migration.
-use crate::{clip_chars, Job, RECENT_REQUESTS, RECENT_REQUEST_CHARS};
+use crate::{Job, RECENT_REQUEST_CHARS, RECENT_REQUESTS, clip_chars};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -17,14 +17,21 @@ pub(crate) struct TurnRecord {
 }
 
 fn coord_i64(v: &Value) -> Option<i64> {
-    v.as_i64()
-        .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.floor() as i64))
+    v.as_i64().or_else(|| {
+        v.as_f64()
+            .filter(|f| f.is_finite())
+            .map(|f| f.floor() as i64)
+    })
 }
 
 fn vec3_from(v: Option<&Value>) -> Option<[i64; 3]> {
     let obj = v?;
     let p = obj.get("pos").unwrap_or(obj);
-    Some([coord_i64(&p["x"])?, coord_i64(&p["y"])?, coord_i64(&p["z"])?])
+    Some([
+        coord_i64(&p["x"])?,
+        coord_i64(&p["y"])?,
+        coord_i64(&p["z"])?,
+    ])
 }
 
 pub(crate) fn push_turn(
@@ -39,7 +46,12 @@ pub(crate) fn push_turn(
     }
     let target_pos = snapshot.and_then(|s| vec3_from(s.get("looking_at")));
     let owner_pos = snapshot.and_then(|s| vec3_from(s.get("pos")));
-    turns.push(TurnRecord { role: role.into(), text, target_pos, owner_pos });
+    turns.push(TurnRecord {
+        role: role.into(),
+        text,
+        target_pos,
+        owner_pos,
+    });
     while turns.len() > MAX_TURNS {
         turns.remove(0);
     }

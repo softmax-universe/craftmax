@@ -10,9 +10,12 @@ pub struct BlockRequirement {
 }
 
 fn registry_id(block: &str) -> bool {
-    block.strip_prefix("minecraft:").is_some_and(|name| !name.is_empty()
-        && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'))
-        && block != "minecraft:air"
+    block.strip_prefix("minecraft:").is_some_and(|name| {
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+    }) && block != "minecraft:air"
 }
 
 fn dedup_registry_ids(ids: &[String]) -> Vec<String> {
@@ -30,25 +33,38 @@ fn normalized_set(ids: &[String]) -> std::collections::BTreeSet<&str> {
 }
 
 pub(crate) fn validate(job: &Job, proposed: &Option<Vec<BlockRequirement>>) -> Result<(), String> {
-    let Some(requirements) = proposed else { return Ok(()); };
+    let Some(requirements) = proposed else {
+        return Ok(());
+    };
     let mut merged = job.completion_requirements.clone().unwrap_or_default();
     for requirement in requirements {
         let canonical = dedup_registry_ids(&requirement.any_of);
-        if requirement.name.trim().is_empty() || requirement.name.len() > 80
+        if requirement.name.trim().is_empty()
+            || requirement.name.len() > 80
             || requirement.name.chars().any(char::is_control)
             || !(1..=16).contains(&requirement.any_of.len())
-            || !canonical.iter().all(|block| registry_id(block)) {
+            || !canonical.iter().all(|block| registry_id(block))
+        {
             return Err("completion_requirements: use a nonempty name (<=80 bytes) and 1..16 exact non-air minecraft registry IDs in any_of".into());
         }
         if canonical.len() > 1 && canonical.iter().any(|block| block == "minecraft:water") {
             return Err("completion_requirements: minecraft:water must be its own requirement; any other alternative (stone, ice) could settle a water feature without water".into());
         }
-        if let Some(previous) = merged.iter().find(|previous| previous.name == requirement.name) {
+        if let Some(previous) = merged
+            .iter()
+            .find(|previous| previous.name == requirement.name)
+        {
             if normalized_set(&previous.any_of) != normalized_set(&canonical) {
-                return Err(format!("completion_requirements: retained requirement '{}' cannot be weakened or redefined; leave completion_requirements null to keep retained requirements unchanged, or report an obstruction instead", requirement.name));
+                return Err(format!(
+                    "completion_requirements: retained requirement '{}' cannot be weakened or redefined; leave completion_requirements null to keep retained requirements unchanged, or report an obstruction instead",
+                    requirement.name
+                ));
             }
         } else {
-            merged.push(BlockRequirement { name: requirement.name.clone(), any_of: canonical });
+            merged.push(BlockRequirement {
+                name: requirement.name.clone(),
+                any_of: canonical,
+            });
         }
     }
     if requirements.len() > 32 || merged.len() > 32 {
@@ -61,7 +77,10 @@ pub(crate) fn retain(job: &mut Job, proposed: Option<Vec<BlockRequirement>>) {
     if let Some(requirements) = proposed {
         let retained = job.completion_requirements.get_or_insert_with(Vec::new);
         for requirement in requirements {
-            if retained.iter().any(|existing| existing.name == requirement.name) {
+            if retained
+                .iter()
+                .any(|existing| existing.name == requirement.name)
+            {
                 continue;
             }
             retained.push(BlockRequirement {
@@ -73,33 +92,70 @@ pub(crate) fn retain(job: &mut Job, proposed: Option<Vec<BlockRequirement>>) {
 }
 
 pub(crate) fn confirmed_blocks(row: &Value) -> Vec<String> {
-    if row["superseded"] == true || row["verified"] != true || !receipt_complete(row)
-        || !matches!(row["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")) {
+    if row["superseded"] == true
+        || row["verified"] != true
+        || !receipt_complete(row)
+        || !matches!(
+            row["op"].as_str(),
+            Some(
+                "mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run"
+            )
+        )
+    {
         return vec![];
     }
     if let Some(retained) = row["confirmed_blocks"].as_array() {
-        return retained.iter().filter_map(Value::as_str).filter(|block| registry_id(block)).map(str::to_owned).collect();
+        return retained
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|block| registry_id(block))
+            .map(str::to_owned)
+            .collect();
     }
     let mut blocks = Vec::new();
-    for cell in row["outcome"]["result"]["evidence"]["changed"].as_array().into_iter().flatten() {
-        if !["x", "y", "z"].iter().all(|axis| cell["pos"][axis].as_i64().is_some()) { continue; }
+    for cell in row["outcome"]["result"]["evidence"]["changed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        if !["x", "y", "z"]
+            .iter()
+            .all(|axis| cell["pos"][axis].as_i64().is_some())
+        {
+            continue;
+        }
         if let Some(block) = cell["to"].as_str().filter(|block| registry_id(block)) {
-            if !blocks.iter().any(|existing| existing == block) { blocks.push(block.to_owned()); }
+            if !blocks.iter().any(|existing| existing == block) {
+                blocks.push(block.to_owned());
+            }
         }
     }
     blocks
 }
 
 pub(crate) fn missing(job: &Job) -> Vec<String> {
-    if job.construction_required != Some(true) { return vec![]; }
+    if job.construction_required != Some(true) {
+        return vec![];
+    }
     let Some(requirements) = &job.completion_requirements else {
         return vec!["completion_requirements declaration for active_request (unknown)".into()];
     };
-    let blocks: Vec<String> = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .flat_map(|row| confirmed_blocks(&row)).collect();
-    let missing: Vec<String> = requirements.iter()
-        .filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
-        .map(|requirement| requirement.name.clone()).collect();
+    let blocks: Vec<String> = job
+        .receipts
+        .iter()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .flat_map(|row| confirmed_blocks(&row))
+        .collect();
+    let missing: Vec<String> = requirements
+        .iter()
+        .filter(|requirement| {
+            !requirement
+                .any_of
+                .iter()
+                .any(|block| blocks.contains(block))
+        })
+        .map(|requirement| requirement.name.clone())
+        .collect();
     missing
 }
 
@@ -118,16 +174,27 @@ mod tests {
     fn only_exact_verified_changed_cells_are_feature_evidence() {
         let valid = placement();
         assert_eq!(confirmed_blocks(&valid), vec!["minecraft:spruce_door"]);
-        for patch in [json!({"verified":false}), json!({"verified":null}), json!({"superseded":true}),
-            json!({"op":"mc.query"}), json!({"outcome":{"source":"model","result":{"status":"done"}}})] {
+        for patch in [
+            json!({"verified":false}),
+            json!({"verified":null}),
+            json!({"superseded":true}),
+            json!({"op":"mc.query"}),
+            json!({"outcome":{"source":"model","result":{"status":"done"}}}),
+        ] {
             let mut row = valid.clone();
-            for (key, value) in patch.as_object().unwrap() { row[key] = value.clone(); }
+            for (key, value) in patch.as_object().unwrap() {
+                row[key] = value.clone();
+            }
             assert!(confirmed_blocks(&row).is_empty(), "{row}");
         }
-        for changed in [json!([]), json!([null]), json!([{"to":"minecraft:spruce_door"}]),
+        for changed in [
+            json!([]),
+            json!([null]),
+            json!([{"to":"minecraft:spruce_door"}]),
             json!([{"pos":{"x":"1","y":70,"z":0},"to":"minecraft:spruce_door"}]),
             json!([{"pos":{"x":1,"y":70,"z":0},"to":"note: minecraft:spruce_door"}]),
-            json!([{"pos":{"x":1,"y":70,"z":0},"to":"minecraft:air"}])] {
+            json!([{"pos":{"x":1,"y":70,"z":0},"to":"minecraft:air"}]),
+        ] {
             let mut row = valid.clone();
             row["outcome"]["result"]["evidence"]["changed"] = changed;
             assert!(confirmed_blocks(&row).is_empty(), "{row}");
@@ -151,7 +218,14 @@ mod tests {
             for _ in 0..4 {
                 crate::receipts::compact_evidence(&mut rows);
                 let compacted: Value = serde_json::from_str(&rows[0]).unwrap();
-                assert_eq!(confirmed_blocks(&compacted), if verified { vec!["minecraft:spruce_door"] } else { vec![] });
+                assert_eq!(
+                    confirmed_blocks(&compacted),
+                    if verified {
+                        vec!["minecraft:spruce_door"]
+                    } else {
+                        vec![]
+                    }
+                );
                 assert!(compacted["outcome"]["result"]["evidence"]["changed"].is_null());
                 assert!(compacted["args_json"].as_str().unwrap().len() < 512);
             }
@@ -173,7 +247,10 @@ mod tests {
         let initial = vec![
             BlockRequirement {
                 name: "walls".into(),
-                any_of: vec!["minecraft:oak_planks".into(), "minecraft:stone_bricks".into()],
+                any_of: vec![
+                    "minecraft:oak_planks".into(),
+                    "minecraft:stone_bricks".into(),
+                ],
             },
             BlockRequirement {
                 name: "water".into(),
@@ -182,7 +259,10 @@ mod tests {
         ];
         validate(&job, &Some(initial.clone())).unwrap();
         retain(&mut job, Some(initial));
-        assert_eq!(job.completion_requirements.as_ref().unwrap()[1].any_of, vec!["minecraft:water"]);
+        assert_eq!(
+            job.completion_requirements.as_ref().unwrap()[1].any_of,
+            vec!["minecraft:water"]
+        );
 
         // Reordered/duplicate set with same name is accepted and does not duplicate retained entries.
         let reordered = vec![BlockRequirement {

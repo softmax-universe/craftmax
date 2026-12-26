@@ -2,7 +2,7 @@
 mod common;
 use common::MemoryHost;
 use craftmax_minecraft_product::{BODY, PLANNER, USER, WORLD};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[test]
 fn come_here_without_gaze_dispatches_owner_target_and_waits_for_receipt() {
@@ -26,8 +26,10 @@ fn come_here_without_gaze_dispatches_owner_target_and_waits_for_receipt() {
     let prompt: Value =
         serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     let instruction = prompt["instruction"].as_str().unwrap();
-    assert!(instruction
-        .contains("For come here, come to me or come beside me, use come with args_json {}"));
+    assert!(
+        instruction
+            .contains("For come here, come to me or come beside me, use come with args_json {}")
+    );
     assert!(instruction.contains("does not require looking_at or a command-time gaze target"));
     assert!(instruction.contains("An acknowledgement alone does not satisfy a movement request"));
     let request = h.models.last().unwrap().id.clone();

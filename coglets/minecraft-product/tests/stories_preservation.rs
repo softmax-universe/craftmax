@@ -292,7 +292,13 @@ fn structure_evidence_survives_receipt_compaction_1242() {
             json!({"preserve_existing":true,"construction_required":true,"completion_requirements":[],"action":{"skill":"query",
             "args_json":json!({"what":"voxel_projection","min":{"x":392,"y":77,"z":8},"max":{"x":397,"y":80+i,"z":12}}).to_string()}}),
         );
-        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let id = h
+            .actions
+            .iter()
+            .rfind(|a| a.capability == "minecraft.act")
+            .unwrap()
+            .id
+            .clone();
         h.event(
             BODY,
             "body.receipt",
@@ -303,8 +309,16 @@ fn structure_evidence_survives_receipt_compaction_1242() {
     }
     let acts = world_acts(&h);
     plan(&mut h, clear_decision());
-    assert_eq!(world_acts(&h), acts, "clear after compaction must not reach the world");
-    assert!(refusal(&h).contains("preserve_existing_structure"), "{}", refusal(&h));
+    assert_eq!(
+        world_acts(&h),
+        acts,
+        "clear after compaction must not reach the world"
+    );
+    assert!(
+        refusal(&h).contains("preserve_existing_structure"),
+        "{}",
+        refusal(&h)
+    );
 }
 
 #[test]
@@ -338,7 +352,14 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
         &corr,
     )
     .unwrap();
-    let struct_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let struct_act = h
+        .actions
+        .iter()
+        .rev()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     h.event(
         BODY,
         "body.receipt",
@@ -374,7 +395,14 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
             &corr,
         )
         .unwrap();
-        let aid = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let aid = h
+            .actions
+            .iter()
+            .rev()
+            .find(|a| a.capability == "minecraft.act")
+            .unwrap()
+            .id
+            .clone();
         h.event(
             BODY,
             "body.receipt",
@@ -387,7 +415,11 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
     // Blind multi-layer and eave-level flat fill_area overwrites over roof band y=96..=101 must STILL be refused locally after compaction.
     for (y, y2) in [(100, 100), (97, 98)] {
         let bad_plan_id = h.models.last().unwrap().id.clone();
-        let acts_before = h.actions.iter().filter(|a| a.capability != "product.thought").count();
+        let acts_before = h
+            .actions
+            .iter()
+            .filter(|a| a.capability != "product.thought")
+            .count();
         h.event(
             PLANNER,
             "model.result",
@@ -408,9 +440,23 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
             &corr,
         )
         .unwrap();
-        assert_eq!(h.actions.iter().filter(|a| a.capability != "product.thought").count(), acts_before);
-        let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-        assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
+        assert_eq!(
+            h.actions
+                .iter()
+                .filter(|a| a.capability != "product.thought")
+                .count(),
+            acts_before
+        );
+        let p: Value =
+            serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap())
+                .unwrap();
+        assert!(
+            p["plan_validation_errors"]
+                .to_string()
+                .contains("roof_shape_uninspected"),
+            "{}",
+            p["plan_validation_errors"]
+        );
     }
 
     // After inspecting voxel_projection (status: "done"), pitched_roof clears local restriction and dispatches cleanly.
@@ -429,7 +475,14 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
         &corr,
     )
     .unwrap();
-    let proj_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let proj_act = h
+        .actions
+        .iter()
+        .rev()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     h.event(
         BODY,
         "body.receipt",
@@ -461,7 +514,11 @@ fn pitched_roof_recolor_blocks_flat_cap_until_voxel_projection_inspected() {
         &corr,
     )
     .unwrap();
-    assert!(h.actions.iter().any(|a| a.capability == "actor.assign_program"));
+    assert!(
+        h.actions
+            .iter()
+            .any(|a| a.capability == "actor.assign_program")
+    );
 }
 
 #[test]
@@ -495,7 +552,14 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
         &corr,
     )
     .unwrap();
-    let struct_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let struct_act = h
+        .actions
+        .iter()
+        .rev()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     h.event(
         BODY,
         "body.receipt",
@@ -527,7 +591,14 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
         &corr,
     )
     .unwrap();
-    let proj_act = h.actions.iter().rev().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let proj_act = h
+        .actions
+        .iter()
+        .rev()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
     h.event(
         BODY,
         "body.receipt",
@@ -556,6 +627,13 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
         &corr,
     )
     .unwrap();
-    let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
+    let p: Value =
+        serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(
+        p["plan_validation_errors"]
+            .to_string()
+            .contains("roof_shape_uninspected"),
+        "{}",
+        p["plan_validation_errors"]
+    );
 }

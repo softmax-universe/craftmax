@@ -9,7 +9,9 @@ fn minimal_observation(prompt: &Value) -> Value {
     let parsed;
     let obs = match &prompt["observation_wire_json"] {
         Value::String(raw) => {
-            let Ok(v) = serde_json::from_str::<Value>(raw) else { return Value::Null; };
+            let Ok(v) = serde_json::from_str::<Value>(raw) else {
+                return Value::Null;
+            };
             parsed = v;
             &parsed
         }
@@ -57,7 +59,10 @@ pub(crate) fn bound_prompt_json(
     }
 
     // Tier 2: compact suspended goals (drop nested receipts & build_plan).
-    if let Some(list) = prompt.get_mut("suspended_goals").and_then(Value::as_array_mut) {
+    if let Some(list) = prompt
+        .get_mut("suspended_goals")
+        .and_then(Value::as_array_mut)
+    {
         for item in list {
             if let Some(obj) = item.as_object_mut() {
                 obj.insert("adapter_receipts_json".into(), json!([]));
@@ -71,15 +76,25 @@ pub(crate) fn bound_prompt_json(
     }
 
     // Tier 3: shed build history, cached build plans, older turns, and older validation errors.
-    if let Some(world) = prompt.pointer_mut("/memory_context/world").and_then(Value::as_object_mut) {
+    if let Some(world) = prompt
+        .pointer_mut("/memory_context/world")
+        .and_then(Value::as_object_mut)
+    {
         world.insert("builds".into(), json!([]));
     }
     prompt["build_plan"] = Value::Null;
     prompt["finishing_plan"] = Value::Null;
     prompt["recent_turns"] = json!(recent_turns.last().into_iter().collect::<Vec<_>>());
-    if let Some(errs) = prompt.get_mut("plan_validation_errors").and_then(Value::as_array_mut) {
+    if let Some(errs) = prompt
+        .get_mut("plan_validation_errors")
+        .and_then(Value::as_array_mut)
+    {
         if let Some(mut last) = errs.pop() {
-            if let Some(reason) = last.get("reason").and_then(Value::as_str).map(|r| clip_chars(r, 400)) {
+            if let Some(reason) = last
+                .get("reason")
+                .and_then(Value::as_str)
+                .map(|r| clip_chars(r, 400))
+            {
                 last["reason"] = json!(reason);
             }
             *errs = vec![last];
@@ -116,7 +131,10 @@ pub(crate) fn bound_prompt_json(
     prompt["plan_validation_errors"] = json!([]);
     out = prompt.to_string();
     if out.len() > PROMPT_HARD_BYTES {
-        if let Some(active) = prompt["active_request"].as_str().map(|s| clip_chars(s, 1024)) {
+        if let Some(active) = prompt["active_request"]
+            .as_str()
+            .map(|s| clip_chars(s, 1024))
+        {
             prompt["active_request"] = json!(active);
         }
         out = prompt.to_string();
@@ -152,7 +170,9 @@ mod tests {
         let parsed: Value = serde_json::from_str(&out).unwrap();
         assert!(parsed["memory_context"].is_null());
         assert!(parsed["goal_ledger"].is_null());
-        let obs_raw = parsed["observation_wire_json"].as_str().expect("string wire_json");
+        let obs_raw = parsed["observation_wire_json"]
+            .as_str()
+            .expect("string wire_json");
         let obs: Value = serde_json::from_str(obs_raw).unwrap();
         assert_eq!(obs["method"], "mc.state");
         assert_eq!(obs["params"]["data"]["kind"], "allay");
