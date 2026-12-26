@@ -58,7 +58,10 @@ pub(super) async fn event(api: &Api, source: &str, kind: &str, turn: Value, payl
         eprintln!("could not release the stalled turn: {error}");
     }
     if let Ok(mut t) = api.telemetry.lock() {
-        match t.notice(&format!("lost:{}", turn.as_str().unwrap_or_default()), LOST_REPLY) {
+        match t.notice(
+            &format!("lost:{}", turn.as_str().unwrap_or_default()),
+            LOST_REPLY,
+        ) {
             Ok(frame) => {
                 let _ = api.events.send(frame);
             }
@@ -78,7 +81,13 @@ mod tests {
         deliver("model.result", payload, |p| {
             sent.push(p);
             let first = sent.len() == 1;
-            async move { if first { Err("over budget".into()) } else { Ok(Value::Null) } }
+            async move {
+                if first {
+                    Err("over budget".into())
+                } else {
+                    Ok(Value::Null)
+                }
+            }
         })
         .await
         .unwrap();

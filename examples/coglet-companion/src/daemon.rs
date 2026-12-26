@@ -508,7 +508,12 @@ impl Owner {
                     // A cancel releases a stuck turn, so it may replace a wedged guest.
                     if kind == "host.cancel" {
                         return self.send_product_event_recoverable(
-                            &source, &kind, &correlation, &payload, true, true,
+                            &source,
+                            &kind,
+                            &correlation,
+                            &payload,
+                            true,
+                            true,
                         );
                     }
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)

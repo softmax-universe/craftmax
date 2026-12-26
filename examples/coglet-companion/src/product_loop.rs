@@ -351,12 +351,14 @@ pub(crate) async fn pump(
                         json!({"request_id":request["id"],"error":"model unavailable or outcome uncertain","retryable":false})
                     }
                 };
-                deliver::event(&api, PLANNER,
-                        "model.result",
-                        request["correlation_id"].clone(),
-                        payload,
-                    )
-                    .await;
+                deliver::event(
+                    &api,
+                    PLANNER,
+                    "model.result",
+                    request["correlation_id"].clone(),
+                    payload,
+                )
+                .await;
             });
         }
         for action in journal["actions"]
