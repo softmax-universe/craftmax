@@ -12,7 +12,8 @@ No server plugin or game server is included or installed.
   Keep the image private. This slice builds locally; no registry release exists.
 - An operator-approved supervisor supplies the configuration, enrolled process
   identity and fixed helper permissions. That supervisor is not included yet.
-  Its peer must share the service's process namespace. Neither a claimed helper
+  That peer owns the listening control socket and must share the
+  service's process namespace. Neither a claimed helper
   identity nor a mounted socket is authentication by itself.
 - The service runs as UID/GID 10001, without root or Linux capabilities.
   Supply an owned mode-0600 configuration, separately mounted mode-0600 bearer
@@ -21,8 +22,8 @@ No server plugin or game server is included or installed.
   read-only; keep state outside the image. Do not copy credentials into builds.
 - Every non-loopback server connection requires verified TLS. There is no
   insecure-certificate override or bundled model. No model/provider is selected.
-- Preserve the entire durable state directory, including its database, journals,
-  audit and kill marker. Do not delete a lock to bypass another writer. Permission
+- Preserve the entire durable state directory, including its ledger, binding pin
+  and kill latch. Do not delete a lock to bypass another writer. Permission
   or enrollment changes require explicit reconciliation, not silent reuse.
 
 ## Local archive verification (no registry or signing identity required)
@@ -71,10 +72,10 @@ publisher identity, registry publication, hosted cutover or complete job service
 ## Suggested mechanism
 
 The approved supervisor first supplies `/srv/helper/config.json`, credential
-files below `/srv/helper/secrets/`, and `/srv/helper/state/`, with the ownership
-and permissions above. All paths inside that file must be absolute container
+files below `/srv/helper/secrets/`, `/srv/helper/state/` and the control socket
+directory `/srv/helper/control/`, with the ownership and permissions above. All paths inside that file must be absolute container
 paths. Enrollment refers to the peer's UID/PID as visible in the shared process
-namespace. Start that peer only when the service has its socket ready.
+namespace. Start that peer and let its socket listen before starting the service.
 
 For a future registry release, set IMAGE to its separately verified registry
 digest below. For a qualified local archive use the verified local IMAGE from
@@ -89,6 +90,7 @@ by this foundation. Deployment parameters (not an executable default):
       -v /srv/helper/config.json:/config/service.json:ro \
       -v /srv/helper/secrets:/secrets:ro \
       -v /srv/helper/state:/state \
+      -v /srv/helper/control:/run/control \
       "$IMAGE" provision --config /config/service.json
 
 Provision only ONCE under a new identity/state. Reprovisioning an existing state

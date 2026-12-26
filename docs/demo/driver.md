@@ -127,9 +127,9 @@ length/diagnostic/drop checks still apply at the final durable boundary. Two-lin
 hint/role and cached primary-only variants stay intact; invalid/late model replies
 leave the adapter's fallback armed. Other packs require separate vocabulary review.
 
-`connector/runtime/endpoint.mjs` uses the same constructor vocabulary/root with
-one authenticated authority per socket/server/generation and current route fencing.
-Config and IPC grants are routing permissions, not owner/class speech authority.
+The runtime body adapter (`connector/runtime/minecraft-body-surface`) sends only
+the reviewed `answerApproved` lines, on the owner state the game server reports.
+Configuration and grants are routing permissions, not owner/class speech authority.
 
 The automatic AST/import census covers driver/connector/minds/evals/ops plus local
 import closure. Every executable AST/invocation/import identity is review-pinned;

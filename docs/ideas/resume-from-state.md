@@ -80,7 +80,7 @@ The current callback accepts a host authorization function, but the physical wor
 supplies `authorize:()=>true` (`minds/test-support/recovery-worker.js:5`) and literal
 fixture revisions (`minds/test-support/recovery-endpoint.js:8`). These are not a
 production authority implementation. Connector incarnation/grant/route fences
-(`connector/runtime/endpoint.mjs:122-138`) protect sends, not world resources.
+(the former Node endpoint child) protect sends, not world resources.
 `driver/src/text-authority.mjs` supplies text session/body custody, not exclusive
 world/container ownership. The current wire supplies no claim/custody revision feed.
 

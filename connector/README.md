@@ -365,7 +365,7 @@ removal with zero cancellations. Run `node connector/paper/verify-mesh.mjs DIR`
 on its evidence directory. The heavy proof runs on main/schedule/manual only.
 [Capture and remaining scope](../docs/evidence/mesh/README.md).
 
-The authenticated runtime binding still uses its immutable supervisor snapshot;
+The runtime adapter still uses its immutable supervisor configuration;
 this opt-in host component does not bypass its enrollment or grant fences.
 Production runtime integration and a real runtime-image secret scan remain open;
 no source archive/JAR scan is misrepresented as an image scan. Issue #45 stays open.
@@ -711,7 +711,7 @@ The CLI emits ordered JSON rows (trigger, decision, model call if recorded, acti
 received result if present); missing/ambiguous IDs, malformed rows, gaps, broken
 causes and incomplete tails exit nonzero. Empty/missing receipts never imply done.
 No report credential, report endpoint, production mind host or live model is added.
-The runtime binding's separate durable admission ledger is unchanged.
+The runtime adapter keeps its own durable admission ledger.
 
 Checks:
 
