@@ -37,10 +37,6 @@ pub enum Hollow { #[default] Solid, Shell, Sides }
 pub struct Cell { pub pos: Pos, pub block: String, pub soft: bool, pub accept: Vec<String> }
 impl Cell {
     pub fn is_air(&self) -> bool { self.block == "minecraft:air" }
-    pub fn satisfies(&self, got: &str) -> bool {
-        self.block == got || self.accept.iter().any(|n| n == got)
-            || (self.is_air() && air(got)) || (self.soft && !self.is_air() && full_cube(got))
-    }
 }
 #[derive(Clone, Debug)]
 pub struct CompiledBlueprint {
