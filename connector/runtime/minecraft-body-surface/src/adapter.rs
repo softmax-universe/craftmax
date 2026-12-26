@@ -49,7 +49,7 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
     let pin = hex::encode(Sha256::digest(binding.to_string()));
     let path = state.join("binding.sha256");
     match std::fs::read_to_string(&path) {
-        Ok(old) if old == pin => Ok(()),
+        Ok(old) if old == pin => Ok(false),
         Ok(_) => Err("binding changed: reconcile and rotate the surface identity".into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if state.join("ledger.log").exists() {
