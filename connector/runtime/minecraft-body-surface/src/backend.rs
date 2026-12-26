@@ -190,6 +190,8 @@ impl GameBackend {
             });
         }
         // Latch only after the body state is cleared; `stop_all` takes the lock.
+        // The latch revokes all grants, so the SDK may discard the event above;
+        // the runtime then learns of the kill from its `kill` message.
         drop(state);
         if killed && let Some(kill) = self.kill.lock().unwrap_or_else(|e| e.into_inner()).clone() {
             kill.trigger("authenticated adapter kill");
