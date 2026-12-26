@@ -48,6 +48,7 @@ final class FabricReflexes {
             for(int[] d:DIRS)
                 if(safeMove(p.add(d[0]*.3,0,d[1]*.3),active,true))return;
         } else if(reason.equals("drowning") || reason.equals("treadWater")) {
+            if(body.blocked(p) && liftFromOverhang(p,active))return;
             if(safeMove(p.add(0,.2,0),active,false))return;
             for(int[] d:DIRS) if(safeMove(p.add(d[0]*.2,.1,d[1]*.2),active,false))return;
         } else if(reason.equals("unstuck")) {
@@ -75,6 +76,20 @@ final class FabricReflexes {
         }
         if(!active.getAsBoolean())return false;
         body.move(to,active); return body.position().distance(to)<.01;
+    }
+    /** Walls and fences collide 1.5 blocks high. A body inside that overhang fails every
+     * swept step, so hop to the first clear pose above it, through shapeless cells only. */
+    private boolean liftFromOverhang(Vec3 from,BooleanSupplier active) {
+        double height=body.entity.getBoundingBox().getYsize();
+        for(int i=1;i<=6;i++) {
+            Vec3 to=from.add(0,i*.1,0);
+            if(body.blocked(to))continue;
+            for(BlockPos c:List.of(at(from),at(to),at(to.add(0,height,0))))
+                if(dangerous(c) || !body.level().getBlockState(c).getCollisionShape(body.level(),c).isEmpty())return false;
+            if(!active.getAsBoolean())return false;
+            body.move(to,active); return body.position().distance(to)<.01;
+        }
+        return false;
     }
     boolean atOpenSky() {
         BlockPos p=at(body.position()).above();
