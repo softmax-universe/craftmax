@@ -3,8 +3,9 @@
 mod support;
 
 use coglet_runtime::socket::SurfaceListener;
+use coglet_surface_rust::KillSwitch;
 use coglet_runtime::{ContractProfile, DurableStore, RuntimeService, SurfaceBinding};
-use craftmax_minecraft_body_surface::{Adapter, CATALOG, PIN, catalog, peer, reset};
+use craftmax_minecraft_body_surface::{Adapter, CATALOG, Config, PIN, catalog, peer, reset};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -129,6 +130,7 @@ fn runtime_exchanges_actions_events_and_exact_decimals() {
     );
 }
 
+// behavior: safety.body-kill-latch
 #[test]
 fn kill_latches_stops_the_body_and_cancels_in_flight_work() {
     let dir = tempfile::tempdir().unwrap();
@@ -194,6 +196,7 @@ fn wrong_runtime_pid_is_refused_before_hello() {
     assert!(received.is_empty());
 }
 
+// behavior: safety.body-reply-lines
 #[test]
 fn text_authority_admits_only_reviewed_lines() {
     for (text, allowed) in [(APPROVED, true), ("meet me at www.example.com", false)] {
@@ -214,4 +217,98 @@ fn text_authority_admits_only_reviewed_lines() {
             }
         }
     }
+}
+
+/// Run the adapter against the real runtime with one `mc.goto` in flight.
+fn goto_under_fault(
+    mode: &'static str,
+    after: impl FnOnce(&KillSwitch),
+) -> (tempfile::TempDir, Config, Vec<String>, Result<(), String>) {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), mode);
+    let config = config(dir.path(), server);
+    let service = runtime(
+        &dir.path().join("runtime.wal"),
+        "mc.goto",
+        json!({"x":4,"y":78,"z":0}),
+    );
+    let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();
+    let listener = SurfaceListener::bind(&config.socket, config.runtime_uid, binding)
+        .unwrap()
+        .with_service(service)
+        .unwrap();
+    let runtime = std::thread::spawn(move || listener.serve_one());
+    let socket = config.socket.clone();
+    let adapter = Adapter::open(config.clone()).unwrap();
+    let kill = adapter.kill_switch();
+    let adapter = std::thread::spawn(move || adapter.run(&socket, &AtomicBool::new(false)));
+    let mut methods = vec![seen.recv_timeout(Duration::from_secs(20)).unwrap()];
+    after(&kill);
+    while methods.last().is_none_or(|m| m != "closed") {
+        methods.push(seen.recv_timeout(Duration::from_secs(10)).unwrap());
+    }
+    let result = adapter.join().unwrap();
+    let _ = runtime.join().unwrap();
+    (dir, config, methods, result)
+}
+
+// behavior: safety.body-stop-confirmed
+#[test]
+fn unconfirmed_stop_drops_the_game_link() {
+    for mode in ["stop-refused", "stop-silent"] {
+        let (_dir, config, methods, result) = goto_under_fault(mode, |kill| {
+            kill.trigger("test");
+        });
+        assert_eq!(methods, ["mc.goto", "mc.stop", "closed"], "{mode}");
+        assert_eq!(result.unwrap_err(), "game connection lost", "{mode}");
+        assert!(Adapter::open(config).unwrap().kill_switch().is_latched());
+    }
+}
+
+#[test]
+fn game_loss_and_sequence_gaps_fail_admitted_work() {
+    for mode in ["close", "gap"] {
+        let (dir, _config, _methods, result) = goto_under_fault(mode, |_| {});
+        assert_eq!(result.unwrap_err(), "game connection lost", "{mode}");
+        let outcome = state(dir.path())["dispatches"][ACTION]["outcome"]["status"].clone();
+        assert_eq!(outcome, "failed", "{mode}");
+    }
+}
+
+#[test]
+fn a_kill_reported_by_the_game_latches_and_stops() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "killed");
+    let config = config(dir.path(), server);
+    let actions = [("mc.goto".to_owned(), json!({"x":4,"y":78,"z":0}))];
+    let driven = std::thread::spawn({
+        let config = config.clone();
+        move || peer::drive(config, &actions)
+    });
+    for method in ["mc.goto", "mc.stop"] {
+        assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), method);
+    }
+    wait("latch", || config.state.join("kill.latch").is_file());
+    // The driver gets no result for a killed body; it gives up.
+    assert!(driven.join().unwrap().is_err());
+}
+
+#[test]
+fn oversized_receipts_fail_with_a_marker() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "large");
+    let config = config(dir.path(), server);
+    let actions = [("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}))];
+    let outcomes = peer::drive(config, &actions).unwrap();
+    assert_eq!(outcomes[0]["result"]["code"], "receipt_too_large");
+    assert_eq!(outcomes[0]["outcome"]["status"], "failed");
+}
+
+#[test]
+fn an_adapter_without_extensions_gets_a_plain_hello() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "legacy");
+    let actions = [("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}))];
+    let outcomes = peer::drive(config(dir.path(), server), &actions).unwrap();
+    assert_eq!(outcomes[0]["outcome"]["status"], "succeeded");
 }

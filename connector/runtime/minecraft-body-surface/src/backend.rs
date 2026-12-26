@@ -11,6 +11,13 @@ use serde_json::{Value, json, value::RawValue};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+/// How long the game has to confirm a safety stop before the link is dropped.
+const STOP_ACK: Duration = Duration::from_secs(2);
+/// Largest game result carried in `mc.result`; matches the catalog. The margin
+/// below the 1 MiB surface frame holds the rest of the event.
+const RESULT_DATA_MAX: usize = 1_040_000;
 
 /// One frame for the game server. A fenced frame is dropped after a kill.
 pub(crate) struct Frame {
@@ -36,6 +43,10 @@ struct State {
     data_class: Option<String>,
     reply_chars: Value,
     in_flight: HashMap<String, InFlight>,
+    /// Safety stops the game has not yet confirmed.
+    stops: HashMap<String, Instant>,
+    /// The owner named by the latest `body.appeared`.
+    owner: Option<String>,
     /// Replies the server's moderation dropped; never sent again by this process.
     dropped: HashSet<String>,
     next_id: u64,
@@ -84,6 +95,7 @@ impl GameBackend {
         state.link = Some(link);
         state.reply_chars = reply_chars;
         state.lost = false;
+        state.stops.clear();
     }
 
     pub(crate) fn has_route(&self) -> bool {
@@ -100,6 +112,7 @@ impl GameBackend {
         state.lost = true;
         state.link = None;
         state.route = None;
+        state.stops.clear();
         let pending: Vec<InFlight> = state.in_flight.drain().map(|(_, f)| f).collect();
         if let Some(sink) = &state.sink {
             for flight in pending {
@@ -155,6 +168,7 @@ impl GameBackend {
                 });
                 state.online = data["owner"]["online"] == true;
                 state.data_class = data["owner"]["data_class"].as_str().map(str::to_owned);
+                state.owner = data["owner"]["player"].as_str().map(str::to_owned);
                 state.appeared = Some(payload.clone());
             }
             "body.gone" | "body.departed" => {
@@ -163,7 +177,8 @@ impl GameBackend {
                 state.online = false;
             }
             "mc.state" => state.online = data["owner"]["online"] == true,
-            "mc.heard" => {
+            // Delegates are heard too; only the owner sets the class.
+            "mc.heard" if state.owner.is_some() && data["player"].as_str() == state.owner.as_deref() => {
                 if let Some(class) = data["data_class"].as_str() {
                     state.data_class = Some(class.to_owned());
                 }
@@ -179,15 +194,32 @@ impl GameBackend {
         Ok(())
     }
 
-    /// A terminal JSON-RPC response. Unknown ids (our own stops) are ignored.
-    pub(crate) fn response(&self, id: &str, result: Option<&str>, error: Option<&str>) {
+    /// A safety stop has gone unconfirmed for too long.
+    pub(crate) fn stop_overdue(&self) -> bool {
+        self.state().stops.values().any(|sent| sent.elapsed() >= STOP_ACK)
+    }
+
+    /// A terminal JSON-RPC response. An error means a safety stop was refused:
+    /// the caller must drop the link, which cancels the body's tasks.
+    pub(crate) fn response(
+        &self,
+        id: &str,
+        result: Option<&str>,
+        error: Option<&str>,
+    ) -> Result<(), String> {
         let mut state = self.state();
-        let Some(flight) = state.in_flight.remove(id) else {
-            return;
-        };
         let parsed: Value = result
             .and_then(|r| serde_json::from_str(r).ok())
             .unwrap_or_default();
+        if state.stops.remove(id).is_some() {
+            return match parsed["status"].as_str() {
+                Some("done") => Ok(()),
+                _ => Err("game refused a safety stop".into()),
+            };
+        }
+        let Some(flight) = state.in_flight.remove(id) else {
+            return Ok(());
+        };
         let status = parsed["status"]
             .as_str()
             .filter(|s| ["done", "rejected", "failed", "cancelled", "timed_out"].contains(s))
@@ -199,13 +231,20 @@ impl GameBackend {
             state.dropped.insert(text.clone());
         }
         let Some(sink) = state.sink.clone() else {
-            return;
+            return Ok(());
         };
+        let mut data = result.or(error).unwrap_or("{}").to_owned();
+        let (mut status, mut code) = (status, code.unwrap_or_default());
+        // An oversized receipt would be discarded by the schema check: say so
+        // and fail the action rather than report success without evidence.
+        if data.len() > RESULT_DATA_MAX {
+            data = json!({"truncated": true, "bytes": data.len()}).to_string();
+            (status, code) = ("failed", "receipt_too_large");
+        }
         sink.native(Native::Extension {
             kind: RESULT_EVENT.into(),
             payload: json!({"body": self.body, "id": flight.wire_id, "request": id,
-                "op": flight.op, "status": status, "code": code.unwrap_or_default(),
-                "data": result.or(error).unwrap_or("{}")}),
+                "op": flight.op, "status": status, "code": code, "data": data}),
         });
         sink.complete(
             &flight.token,
@@ -215,6 +254,7 @@ impl GameBackend {
                 _ => Err(ApiError::unavailable("game did not confirm completion")),
             },
         );
+        Ok(())
     }
 
     fn frame(&self, id: &str, op: &str, deadline_s: u64, args: &Value) -> String {
@@ -225,9 +265,12 @@ impl GameBackend {
 
     fn send_stop(&self, state: &mut State) {
         state.next_id += 1;
-        let text = self.frame(&format!("stop-{}", state.next_id), "mc.stop", 5, &json!({}));
-        if let Some(link) = &state.link {
-            let _ = link.send(Frame { text, fence: None });
+        let id = format!("stop-{}", state.next_id);
+        let text = self.frame(&id, "mc.stop", 5, &json!({}));
+        if let Some(link) = &state.link
+            && link.send(Frame { text, fence: None }).is_ok()
+        {
+            state.stops.insert(id, Instant::now());
         }
     }
 

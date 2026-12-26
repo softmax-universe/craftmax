@@ -191,17 +191,14 @@ impl Southbound {
             (None, Some(_)) => "unix-peer".into(),
             (None, None) => return Err("network endpoints require a token".into()),
         };
-        let hello = json!({"jsonrpc": "2.0", "id": "hello", "method": "hello", "params":
-            {"version": "0.1", "token": token, "extensions": ["owner_snapshot_v1"]}});
-        socket
-            .send(Message::text(hello.to_string()))
-            .map_err(|e| e.to_string())?;
-        let reply = match socket.read().map_err(|e| e.to_string())? {
-            Message::Text(text) => {
-                serde_json::from_str::<Value>(&text).map_err(|e| e.to_string())?
-            }
-            _ => return Err("hello reply must be text".into()),
-        };
+        let mut params = json!({"version": "0.1", "token": token,
+            "extensions": ["owner_snapshot_v1"]});
+        let mut reply = hello(&mut socket, &params)?;
+        // An older adapter refuses the extension: retry once without it.
+        if reply["error"]["data"]["code"] == "bad_args" {
+            params.as_object_mut().map(|p| p.remove("extensions"));
+            reply = hello(&mut socket, &params)?;
+        }
         if reply["id"] != "hello" || reply["result"]["version"] != "0.1" {
             return Err("game server refused hello".into());
         }
@@ -234,6 +231,17 @@ impl Drop for Southbound {
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
+    }
+}
+
+fn hello(socket: &mut Socket, params: &Value) -> Result<Value, String> {
+    let request = json!({"jsonrpc": "2.0", "id": "hello", "method": "hello", "params": params});
+    socket
+        .send(Message::text(request.to_string()))
+        .map_err(|e| e.to_string())?;
+    match socket.read().map_err(|e| e.to_string())? {
+        Message::Text(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
+        _ => Err("hello reply must be text".into()),
     }
 }
 
@@ -270,7 +278,7 @@ fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<
             &id,
             message.result.map(RawValue::get),
             message.error.map(RawValue::get),
-        );
+        )?;
         Ok(true)
     }
 }
@@ -293,6 +301,9 @@ fn run(
                 .send(Message::Ping(Default::default()))
                 .map_err(|e| e.to_string())?;
             pinged = Instant::now();
+        }
+        if backend.stop_overdue() {
+            return Err("game did not confirm a safety stop".into());
         }
         let stopping = stop.load(Ordering::SeqCst);
         for frame in frames.try_iter() {

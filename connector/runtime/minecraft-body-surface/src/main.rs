@@ -22,6 +22,9 @@ fn load(path: &str) -> Result<Config, String> {
 }
 
 fn serve(config: Config) -> Result<(), String> {
+    // Registered first: a SIGUSR1 during startup stays pending instead of
+    // killing the process before it can latch.
+    let mut signals = signal_hook::iterator::Signals::new([SIGUSR1]).map_err(|e| e.to_string())?;
     let socket = config.socket.clone();
     let adapter = Adapter::open(config)?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -30,7 +33,6 @@ fn serve(config: Config) -> Result<(), String> {
     }
     // SIGUSR1 latches from its own thread, even while the control loop is busy.
     let kill = adapter.kill_switch();
-    let mut signals = signal_hook::iterator::Signals::new([SIGUSR1]).map_err(|e| e.to_string())?;
     std::thread::spawn(move || {
         for _ in signals.forever() {
             kill.trigger("local operator off-switch");

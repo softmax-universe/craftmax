@@ -84,7 +84,7 @@ cargo +1.100.0 fmt --package craftmax-coglet-companion -- --check
 If the check reports a diff, drop `-- --check` to apply it, review the changes
 and include them in the revision before dispatch.
 
-All eight Coglet-consuming packages are members of the root Cargo workspace.
+All nine Coglet-consuming packages are members of the root Cargo workspace.
 `Cargo.toml` owns the exact Coglet git revision in workspace dependencies and
 `workspace.metadata.coglet`; member manifests must use `workspace = true`.
 The root `Cargo.lock` is the only lockfile for these packages. The independent

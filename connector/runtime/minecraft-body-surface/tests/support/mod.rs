@@ -26,7 +26,11 @@ fn appeared() -> String {
 }
 
 /// Serve one connection. Actions other than `held` complete immediately.
-/// Every received action method is reported on the channel.
+/// Every received action method, then `closed`, is reported on the channel.
+///
+/// Fault modes: `stop-refused` and `stop-silent` hold `mc.goto` and mishandle
+/// `mc.stop`; `close`, `gap` and `killed` answer `mc.goto` with that fault;
+/// `large` returns an oversized result; `legacy` refuses hello extensions.
 pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
     let parent = dir.join("game");
     std::fs::DirBuilder::new()
@@ -44,6 +48,12 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             let request: Value = serde_json::from_str(&text).unwrap();
             let method = request["method"].as_str().unwrap().to_owned();
             if method == "hello" {
+                if held == "legacy" && !request["params"]["extensions"].is_null() {
+                    let refusal = json!({"jsonrpc":"2.0","id":request["id"],"error":
+                        {"code":-32602,"message":"bad","data":{"code":"bad_args"}}});
+                    ws.send(Message::text(refusal.to_string())).unwrap();
+                    continue;
+                }
                 let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":{"version":"0.1",
                     "server":"fake","limits":{"reply_chars":{"minor":120,"adult":300}}}});
                 ws.send(Message::text(reply.to_string())).unwrap();
@@ -51,7 +61,20 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
                 continue;
             }
             let _ = methods.send(method.clone());
-            if method == held {
+            if method == held || (method == "mc.goto" && held.starts_with("stop-")) {
+                continue;
+            }
+            if method == "mc.stop" && held == "stop-silent" {
+                continue;
+            }
+            if method == "mc.goto" && held == "close" {
+                break;
+            }
+            if method == "mc.goto" && (held == "gap" || held == "killed") {
+                let seq = if held == "gap" { 5 } else { 2 };
+                let gone = json!({"jsonrpc":"2.0","method":"body.gone","params":
+                    {"seq":seq,"at":2,"body":BODY,"data":{"reason":"killed"}}});
+                ws.send(Message::text(gone.to_string())).unwrap();
                 continue;
             }
             if method == "mc.dig" {
@@ -62,8 +85,16 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             }
             let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":
                 {"status":"done","code":"stopped","note":"","evidence":{}}});
+            let mut reply = reply;
+            if method == "mc.stop" && held == "stop-refused" {
+                reply["result"]["status"] = json!("rejected");
+            }
+            if method == "mc.dig" && held == "large" {
+                reply["result"]["note"] = json!("x".repeat(1_045_000));
+            }
             ws.send(Message::text(reply.to_string())).unwrap();
         }
+        let _ = methods.send("closed".into());
     });
     let server = Server {
         url: format!("ws+unix://{}", path.display()),

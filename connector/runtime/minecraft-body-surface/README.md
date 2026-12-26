@@ -39,7 +39,12 @@ cargo test -p craftmax-minecraft-body-surface
 * The latch is set by `SIGUSR1` or by the game reporting `body.gone` with reason
   `killed`. It sends `mc.stop`, cancels in-flight actions and survives restarts.
 * A cancelled, expired or revoked action sends `mc.stop`, which stops all work of
-  the body.
+  the body. If the game refuses that stop, or does not confirm it within 2 s, the
+  adapter drops the game link (which cancels the body's tasks) and exits.
+* A game result over 1,040,000 bytes is replaced by a `truncated` marker and the
+  action fails with `receipt_too_large`.
+* The one grant lasts `grant_us` (default 60 s, from start) and is not renewed.
+  The process does not exit on expiry: the supervisor owns the session length.
 * `mc.reply` sends only the reviewed `answerApproved` lines of
   `minds/reply-filter/rules.json`, within the owner's class length, to an online
   owner.
