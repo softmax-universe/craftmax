@@ -285,9 +285,10 @@ fn a_kill_reported_by_the_game_keeps_the_adapter_connected() {
         ("first", "killed", &["mc.goto", "mc.stop"][..]),
         ("restart", "killed-body", &["mc.stop"][..]),
     ] {
-        let games = dir.path().join(run);
-        std::fs::create_dir(&games).unwrap();
-        let (server, seen) = game(&games, mode);
+        // The same game address: the ledger is bound to it.
+        let _ = std::fs::remove_dir_all(dir.path().join("game"));
+        let _ = std::fs::remove_dir_all(dir.path().join("sock"));
+        let (server, seen) = game(dir.path(), mode);
         let config = config(dir.path(), server);
         let service = runtime(&wal, "mc.goto", json!({"x":4,"y":78,"z":0}));
         let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();

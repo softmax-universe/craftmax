@@ -68,7 +68,7 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             if killed {
                 let refusal = json!({"jsonrpc":"2.0","id":request["id"],"result":
                     {"status":"rejected","code":"killed","note":"","evidence":{}}});
-                ws.send(Message::text(refusal.to_string())).unwrap();
+                let _ = ws.send(Message::text(refusal.to_string()));
                 continue;
             }
             if method == held || (method == "mc.goto" && held.starts_with("stop-")) {
