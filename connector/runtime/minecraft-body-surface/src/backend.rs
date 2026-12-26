@@ -189,7 +189,7 @@ impl GameBackend {
                 payload,
             });
         }
-        // `stop_all` takes the state lock.
+        // Latch only after the body state is cleared; `stop_all` takes the lock.
         drop(state);
         if killed && let Some(kill) = self.kill.lock().unwrap_or_else(|e| e.into_inner()).clone() {
             kill.trigger("authenticated adapter kill");

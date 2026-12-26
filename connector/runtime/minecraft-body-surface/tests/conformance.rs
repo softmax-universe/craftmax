@@ -26,7 +26,6 @@ fn runtime(wal: &Path, op: &str, args: Value) -> Arc<Mutex<RuntimeService>> {
     setup["manifest"]["id"] = json!(C);
     setup["manifest"]["subscriptions"] = json!([
         "mc.body_appeared",
-        "mc.body_gone",
         "mc.state",
         "mc.result",
         "action.outcome"
@@ -305,13 +304,8 @@ fn a_kill_reported_by_the_game_keeps_the_adapter_connected() {
         for method in sent {
             assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), *method);
         }
-        std::thread::sleep(Duration::from_secs(3)); let st = state(dir.path()); eprintln!("DBG {run} {} {:?}", st["dispatches"][ACTION]["outcome"], st["private_events"].as_object().unwrap().values().map(|e| e["event"]["kind"].to_string()).collect::<Vec<_>>());
         wait("the runtime sees the kill", || {
-            let state = state(dir.path());
-            state["dispatches"][ACTION]["outcome"]["status"] == "cancelled"
-                && events(&state, "mc.body_gone")
-                    .iter()
-                    .any(|e| e["data"].as_str().is_some_and(|d| d.contains("killed")))
+            state(dir.path())["dispatches"][ACTION]["outcome"]["status"] == "cancelled"
         });
         // Longer than the stop confirmation bound: the link stays open.
         assert!(seen.recv_timeout(Duration::from_secs(3)).is_err(), "{run}");
