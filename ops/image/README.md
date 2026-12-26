@@ -35,7 +35,8 @@ Java, reference adapter or conformance kit is in the runtime image.
 `version` prints version/interface/config metadata and exits. `provision` creates
 fresh ledger custody without dialing anything. `serve` dials the runtime's
 listener once, authenticates its UID and PID, exposes identity-free loopback
-liveness and readiness, then exits on session end. Deployment SIGTERM stops
+liveness and readiness, then exits on session end: status 0 when the runtime
+closes a negotiated session, 1 on a fault. Deployment SIGTERM stops
 effects but does not latch operator kill; SIGUSR1 sets the durable kill latch.
 The SDK's ledger lock remains the writer exclusion mechanism.
 
