@@ -87,9 +87,11 @@ jobs:
             ~/.cargo/git/db
             examples/coglet-companion/target
             examples/coglet-companion/.source
-          key: factory-companion-v3-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
+          # An exact hit is never saved again, so hash everything that changes what gets built:
+          # profiles and features (the manifests) and the toolchain (this file).
+          key: factory-companion-v4-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'coglets/minecraft-product/Cargo.toml', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh', '.github/workflows/factory-companion.yml') }}
           restore-keys: |
-            factory-companion-v3-${{ runner.os }}-
+            factory-companion-v4-${{ runner.os }}-
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Locked native check
