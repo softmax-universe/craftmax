@@ -1,4 +1,4 @@
-//! behavior: feedback.rejected-turn-event
+// behavior: feedback.rejected-turn-event
 use super::*;
 use futures_util::{SinkExt, StreamExt};
 use std::time::Duration;
