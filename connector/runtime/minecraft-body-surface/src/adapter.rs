@@ -111,12 +111,16 @@ impl Adapter {
     }
 
     pub fn run(self, socket: &Path, stop: &AtomicBool) -> Result<(), String> {
+        // Dial the game first: the runtime link allows only 3 s of silence.
+        let game = Southbound::connect(&self.config.server, self.backend.clone())?;
+        if self.surface.kill_switch().is_latched() {
+            // A latched restart had no game link to stop through at open.
+            self.backend.stop_all();
+        }
         let started = Instant::now();
         let now = || START + started.elapsed().as_micros() as u64;
-        // The runtime is authenticated before the game is dialled.
         let mut link =
             SocketConnection::connect(socket, self.config.runtime_uid, self.surface, START)?;
-        let game = Southbound::connect(&self.config.server, self.backend.clone())?;
         let mut announced = false;
         let mut result = Ok(());
         while !stop.load(Ordering::SeqCst) {
