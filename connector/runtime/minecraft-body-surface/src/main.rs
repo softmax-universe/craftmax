@@ -30,7 +30,9 @@ fn status(ready: bool) {
 fn serve(config: Config) -> Result<(), String> {
     // Registered first: a SIGUSR1 during startup stays pending instead of
     // killing the process before it can latch.
-    let mut signals = signal_hook::iterator::Signals::new([SIGUSR1]).map_err(|e| e.to_string())?;
+    let killed = Arc::new(AtomicBool::new(false));
+    signal_hook::flag::register(SIGUSR1, killed.clone()).map_err(|e| e.to_string())?;
+    let signals = signal_hook::iterator::Signals::new([SIGUSR1]).map_err(|e| e.to_string())?;
     let stop = Arc::new(AtomicBool::new(false));
     for signal in [SIGINT, SIGTERM] {
         signal_hook::flag::register(signal, stop.clone()).map_err(|e| e.to_string())?;
