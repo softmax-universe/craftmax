@@ -111,6 +111,7 @@ pub(crate) fn model(
         input_micro_per_token: 1,
         output_micro_per_token: 1,
         timeout: Duration::from_secs(if fast { 10 } else { 60 }),
+        chat: Default::default(),
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -146,6 +147,7 @@ pub(crate) fn model(
         Admission {
             coglet: PRODUCT,
             llm_complete_granted: true,
+            llm_chat_granted: false,
         },
         request,
     )?;
