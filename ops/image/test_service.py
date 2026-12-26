@@ -19,6 +19,7 @@ from service import load_config, read_private, VERSION
 ROOT = Path(__file__).resolve().parents[2]
 SERVICE = Path(__file__).parent / 'service.py'
 PEER = 'craftmax-surface-peer'  # Verification image only.
+FAKE_ADAPTERS = Path(__file__).resolve().parent / 'fake-adapter'  # Verification image only.
 C = 'coglet:' + '1' * 64
 S = 'surface:' + 'a' * 64
 TOKEN = '729087310456'  # Existing synthetic endpoint canary; never a broker value.
