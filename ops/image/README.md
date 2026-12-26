@@ -122,7 +122,7 @@ One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:
       "configVersion": 2,
       "interfaceVersion": "0.2",
       "state": "/state",
-      "socket": "/run/runtime/surface.sock",
+      "socket": "/run/control/surface.sock",
       "surface": "surface:<64 lowercase hex>",
       "coglet": "coglet:<64 lowercase hex>",
       "body": "h_00000001",
