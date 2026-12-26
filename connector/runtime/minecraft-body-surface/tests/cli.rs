@@ -11,14 +11,14 @@ use std::time::{Duration, Instant};
 use support::{config, game};
 
 const BIN: &str = env!("CARGO_BIN_EXE_craftmax-minecraft-body-surface");
+const PEER: &str = env!("CARGO_BIN_EXE_craftmax-surface-peer");
 
 #[test]
 fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
     let dir = tempfile::tempdir().unwrap();
     let (server, seen) = game(dir.path(), "");
     let config = config(dir.path(), server);
-    let mut peer = Command::new(BIN)
-        .arg("peer")
+    let mut peer = Command::new(PEER)
         .arg(&config.socket)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

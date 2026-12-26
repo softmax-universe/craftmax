@@ -10,7 +10,7 @@ mod backend;
 pub mod peer;
 mod southbound;
 
-pub use adapter::{Adapter, reset};
+pub use adapter::{Adapter, provision, reset};
 pub use backend::GameBackend;
 
 use coglet_surface_rust::{ContractProfile, TrustedExtensionCatalog};

@@ -100,6 +100,15 @@ pub fn reset(config: &Config) -> Result<(), String> {
     open(config)?.0.reset_kill()
 }
 
+/// Create the ledger and binding pin without dialing anything. Refuses existing
+/// custody, so it can never reassign receipts or clear a latch.
+pub fn provision(config: &Config) -> Result<(), String> {
+    if config.state.join("binding.sha256").exists() || config.state.join("ledger.log").exists() {
+        return Err("state is already provisioned".into());
+    }
+    open(config).map(drop)
+}
+
 /// One authenticated runtime session. Never reconnects or replays.
 pub struct Adapter {
     config: Config,
@@ -123,6 +132,17 @@ impl Adapter {
     }
 
     pub fn run(self, socket: &Path, stop: &AtomicBool) -> Result<(), String> {
+        self.run_reporting(socket, stop, |_| {})
+    }
+
+    /// `run`, telling `report` whenever readiness changes: negotiated, body
+    /// route present, grant unexpired and not latched.
+    pub fn run_reporting(
+        self,
+        socket: &Path,
+        stop: &AtomicBool,
+        mut report: impl FnMut(bool),
+    ) -> Result<(), String> {
         // Dial the game first: the runtime link allows only 3 s of silence.
         let game = Southbound::connect(&self.config.server, self.backend.clone())?;
         if self.surface.kill_switch().is_latched() {
@@ -131,6 +151,9 @@ impl Adapter {
         }
         let started = Instant::now();
         let now = || START + started.elapsed().as_micros() as u64;
+        let expires = START.saturating_add(self.config.grant_us);
+        let kill = self.surface.kill_switch();
+        let mut ready = false;
         let mut link =
             SocketConnection::connect(socket, self.config.runtime_uid, self.surface, START)?;
         let mut announced = false;
@@ -146,6 +169,15 @@ impl Adapter {
             if !announced && link.peer().is_negotiated() {
                 self.backend.announce();
                 announced = true;
+            }
+            let next = announced
+                && self.backend.has_route()
+                && !self.backend.is_lost()
+                && !kill.is_latched()
+                && now() < expires;
+            if next != ready {
+                ready = next;
+                report(ready);
             }
             if self.backend.is_lost() {
                 // Publish the failed outcomes before closing the runtime link.

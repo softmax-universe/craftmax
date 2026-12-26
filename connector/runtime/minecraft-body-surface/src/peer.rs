@@ -137,7 +137,7 @@ impl Peer {
     }
 }
 
-/// `peer SOCKET`: JSON lines on stdin are sent, every received message is
+/// `craftmax-surface-peer SOCKET`: JSON lines on stdin are sent, every received message is
 /// printed. For tests written in another language.
 pub fn relay(path: &Path) -> Result<(), String> {
     let listener = listen(path)?;

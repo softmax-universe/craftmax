@@ -1,14 +1,15 @@
 # Surface 0.2 Minecraft body adapter
 
-Expand phase: this runs beside the Python/Node Surface 0.1 bridge in `../`, which
-stays in service until the cutover. One process binds one coglet to one body,
-with the pinned `mc` catalog `../minecraft-body.catalog.v1.json`. It is separate
-from the `intent.work` WorkRouter binding in `../minecraft-native`.
+The runtime side of the Minecraft connector. One process binds one coglet to one
+body, with the pinned `mc` catalog `../minecraft-body.catalog.v1.json`, and
+connects to the runtime's `SurfaceListener`. It is separate from the
+`intent.work` WorkRouter binding in `../minecraft-native`.
 
 ```sh
 craftmax-minecraft-body-surface serve config.json   # one runtime session
+craftmax-minecraft-body-surface provision config.json  # create custody, dial nothing
 craftmax-minecraft-body-surface reset config.json   # clear the kill latch, while stopped
-craftmax-minecraft-body-surface peer SOCKET         # test peer: JSON lines in and out
+craftmax-surface-peer SOCKET                          # test peer: JSON lines in and out
 craftmax-minecraft-body-surface drive < request.json  # {"config":..,"actions":[[op,args]]}
 cargo test -p craftmax-minecraft-body-surface
 ```
@@ -52,7 +53,10 @@ cargo test -p craftmax-minecraft-body-surface
   `minds/reply-filter/rules.json`, within the owner's class length, to an online
   owner.
 
-## Not yet at parity with the 0.1 bridge
+`serve` prints `{"status":"not_ready"}` once signals are handled, then a line on
+each readiness change.
+
+## Limits
 
 * No durable owner-wide reply ledger. Lines the server drops are remembered only
   until the process exits.
