@@ -510,6 +510,31 @@ class AreaWorkTest {
         assertEquals(0,w.count);assertEquals("area_cleared",w.results.getLast().code());
         assertEquals("not_in_claim",((Map<?,?>)((List<?>)w.results.getLast().evidence().get("skipped")).getFirst()).get("code"));
     }
+    @Test void replaceModeOccupiedNoteDoesNotClaimADifferentBlock(){
+        for(String mode:List.of("replace_natural","overwrite")) {
+            World w=new World(){
+                public boolean creativeAreaPlace(){return true;}
+                public String check(Action a,String old){return "occupied";}
+            };
+            var args=new LinkedHashMap<String,Object>(box(1,1,0,1,1,0));args.put("block","minecraft:dirt");args.put("mode",mode);
+            w.submit(action("mc.fill_area",args));w.tick(10);
+            assertEquals("done",w.results.getFirst().status());
+            assertEquals("No blocks changed; skipped cells by code: {occupied=1}."
+                +" occupied = the cell could not be filled because a block or an entity is there.",w.results.getFirst().note());
+        }
+    }
+    @Test void unchangedBlueprintSaysSoButUnchangedClearKeepsEmptyNote(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:stone");
+        w.submit(action("mc.blueprint",Map.of("x",0,"y",1,"z",0,"shape","pillar","size",Map.of("x",1,"y",1,"z",1),"block","minecraft:dirt")));w.tick(10);
+        assertEquals("No blocks changed; skipped cells by code: {occupied=1}."
+            +" occupied = a different block is already there and was kept.",w.results.getFirst().note());
+        World clear=new World();
+        clear.submit(action("mc.clear_area",box(0,1,0,0,1,0)));clear.tick(10);
+        assertEquals(0,clear.count);assertEquals("done",clear.results.getFirst().status());
+        assertEquals("",clear.results.getFirst().note());
+    }
+    // behavior: feedback.unchanged-placement-note
     @Test void fillOverMatchingBlockIsIdempotentAlreadyPlacedButDifferentBlockStaysOccupied(){
         World w=new World();
         w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
