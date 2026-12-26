@@ -204,7 +204,8 @@ jobs:
   connector-runtime-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # A cold build of the Coglet runtime takes more than 5 minutes.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@1.100.0
