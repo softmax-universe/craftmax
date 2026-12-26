@@ -115,6 +115,16 @@ format fixtures and mocks, explicitly NOT physical acceptance. Until the actual
 CI proof is inspected, #45's image-and-logs box remains unchecked. Enrollment,
 certificate issuance, fleet adoption and launch qualification remain separate.
 
+## Changes from version 1 (removed behaviour)
+
+- One process serves one server, coglet and body, not several of each.
+- `villager.*` and `menu.open` are not offered.
+- No owner-wide reply ledger survives a restart.
+- No `endpoint-audit.jsonl`: the durable record of each game wire frame and
+  dispatch is gone. The ledger keeps admissions and outcomes only.
+- Version 1 configuration is rejected, and version 1 state is refused.
+- The service dials the runtime's socket instead of listening on it.
+
 ## Configuration v2 (trusted supervisor only)
 
 One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:
