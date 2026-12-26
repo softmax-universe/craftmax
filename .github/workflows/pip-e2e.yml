@@ -32,12 +32,12 @@ jobs:
     runs-on: [self-hosted, linux, x64, pip-e2e]
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify opt-in runner prerequisites (do not print private config)
@@ -56,7 +56,7 @@ jobs:
       - name: Verify loop custody and feedback unit tests (no live models)
         run: node --test evals/test/pip-e2e-loop.test.mjs
       - name: Restore prior non-secret scorecard only
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/pip-e2e-baseline/live-previous.json
           key: pip-e2e-scorecard-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -86,13 +86,13 @@ jobs:
           exit "$status"
       - name: Save non-secret baseline even when evaluated scenarios failed
         if: ${{ always() && steps.loop.outputs.baseline_ready == 'true' && !cancelled() }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/pip-e2e-baseline/live-previous.json
           key: pip-e2e-scorecard-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload sanitized scores and evidence digests only
         if: ${{ always() && !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pip-e2e-sanitized-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pip-e2e-${{ github.run_id }}-${{ github.run_attempt }}/sanitized-summary.json
