@@ -58,11 +58,7 @@ fn game(dir: &Path, status: &'static str) -> (Server, std::sync::mpsc::Receiver<
             let method = request["method"].as_str().unwrap().to_owned();
             let hello = method == "hello";
             // A safety stop is always confirmed.
-            let status = if method == "mc.stop" {
-                "done"
-            } else {
-                status
-            };
+            let status = if method == "mc.stop" { "done" } else { status };
             let result = if hello {
                 json!({"version":"0.1","server":"fake","limits":{"reply_chars":{"minor":120,"adult":300}}})
             } else {

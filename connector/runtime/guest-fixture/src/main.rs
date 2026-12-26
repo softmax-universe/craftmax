@@ -23,8 +23,8 @@ type Result<T> = std::result::Result<T, String>;
 fn setup() -> Result<Value> {
     // Retained public ABI fixture supplies the provenance record only. No scripted guest.
     // Retained no-effects setup from Coglet 73a54076 conformance/abi/cases.json.
-    let mut s: Value = serde_json::from_str(include_str!("../abi-setup.json"))
-        .map_err(|e| e.to_string())?;
+    let mut s: Value =
+        serde_json::from_str(include_str!("../abi-setup.json")).map_err(|e| e.to_string())?;
     for key in ["operation", "inputs", "guest_script"] {
         s.as_object_mut().unwrap().remove(key);
     }
@@ -165,13 +165,13 @@ fn verify(evidence: &Value) -> Result<()> {
     if actions.len() != 2
         || actions[0]["capability"] != "mc.dig"
         || actions[1]["capability"] != "mc.place"
-        || actions.iter().any(|a| {
-            a["outcome"]["status"] != "succeeded" || a["result"]["status"] != "done"
-        })
+        || actions
+            .iter()
+            .any(|a| a["outcome"]["status"] != "succeeded" || a["result"]["status"] != "done")
         || records.len() != 5
-        || records.iter().any(|r| {
-            r["status"] != "committed" || r["usage"]["compute"].as_u64().unwrap_or(0) == 0
-        })
+        || records
+            .iter()
+            .any(|r| r["status"] != "committed" || r["usage"]["compute"].as_u64().unwrap_or(0) == 0)
     {
         return Err(format!("guest/receipt invariant failed: {evidence}"));
     }
