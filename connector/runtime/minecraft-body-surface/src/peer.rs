@@ -165,7 +165,14 @@ pub fn drive(config: Config, actions: &[(String, Value)]) -> Result<Vec<Value>, 
     let adapter = Adapter::open(config)?;
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
-    let thread = std::thread::spawn(move || adapter.run(&socket, &flag));
+    let thread = std::thread::spawn(move || {
+        let result = adapter.run(&socket, &flag);
+        if result.is_err() {
+            // Unblocks `accept` when the adapter failed before connecting.
+            let _ = UnixStream::connect(&socket);
+        }
+        result
+    });
     let outcomes = (|| {
         let mut peer = Peer::accept(&listener)?;
         peer.event("mc.body_appeared", |_| true)?;
