@@ -70,7 +70,10 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
     // SAFETY: signalling our own unreaped child.
     unsafe { libc::kill(adapter.id() as libc::pid_t, libc::SIGUSR1) };
     assert_eq!(wait("kill")["reason"], "local operator off-switch");
-    assert_eq!(seen.recv_timeout(Duration::from_secs(5)).unwrap(), "mc.stop");
+    assert_eq!(
+        seen.recv_timeout(Duration::from_secs(5)).unwrap(),
+        "mc.stop"
+    );
     assert_eq!(wait("health")["state"], "stopped");
     // SAFETY: as above.
     unsafe { libc::kill(adapter.id() as libc::pid_t, libc::SIGTERM) };
