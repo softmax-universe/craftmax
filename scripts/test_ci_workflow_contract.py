@@ -120,6 +120,11 @@ class WorkflowContract(unittest.TestCase):
         self.assertNotIn('CARGO_PROFILE_', build)
         keys = [re.search(r'^          key: (.+?)-\$', job, re.M).group(1) for job in (build, tests)]
         self.assertNotEqual(*keys)
+        # An exact cache hit is never re-saved: a [profile] edit must change both keys.
+        for job in (build, tests):
+            key = re.search(r'^          key: (.+)$', job, re.M).group(1)
+            for path in ('Cargo.toml', 'examples/coglet-companion/Cargo.toml', '.github/workflows/factory-companion.yml'):
+                self.assertIn(f"'{path}'", key)
 
     def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
