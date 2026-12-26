@@ -76,7 +76,16 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
 }
 
 fn open(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
-    pin_binding(config)?;
+    let pinned = pin_binding(config)?;
+    open_pinned(config).inspect_err(|_| {
+        // A rejected first configuration must stay correctable.
+        if pinned && !config.state.join("ledger.log").exists() {
+            let _ = std::fs::remove_file(config.state.join("binding.sha256"));
+        }
+    })
+}
+
+fn open_pinned(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
     let mut operations: Vec<String> = config
         .operations
         .iter()
