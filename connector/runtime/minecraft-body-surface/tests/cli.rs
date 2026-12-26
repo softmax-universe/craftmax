@@ -2,9 +2,11 @@
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 mod support;
 
+use craftmax_minecraft_body_surface::Config;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
