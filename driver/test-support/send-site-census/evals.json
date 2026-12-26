@@ -1431,6 +1431,14 @@
     "sendSites": [],
     "imports": []
   },
+  "evals/colympics/cargo-score.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6d3a8153294c6fbf3d792d07acbff37da71d26b8627cb3db212ee71d5841501a",
+    "callsSignature": "8e1e0f5b0143da8064b7458e3f63c655c2abe6a657db00f003146d991df3821d",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": []
+  },
   "evals/colympics/maze-score.mjs": {
     "classification": "fixture-only",
     "executableSignature": "e09de5b14f0d39db6b0f6a71a3b6acac68f2e4c1544b1a78c566a4f44a668064",
