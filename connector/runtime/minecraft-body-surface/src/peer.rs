@@ -89,12 +89,12 @@ impl Peer {
             at,
         };
         while peer.epoch == 0 {
-            peer.next()?;
+            peer.receive_frame()?;
         }
         Ok(peer)
     }
 
-    pub fn next(&mut self) -> Result<Value, String> {
+    pub fn receive_frame(&mut self) -> Result<Value, String> {
         let message = receive(&mut self.reader)?;
         if message["type"] == "grants" {
             self.epoch = message["body"]["epoch"].as_u64().unwrap_or_default();
@@ -121,7 +121,7 @@ impl Peer {
     pub fn event(&mut self, kind: &str, done: impl Fn(&Value) -> bool) -> Result<Value, String> {
         let end = Instant::now() + Duration::from_secs(40);
         while Instant::now() < end {
-            let message = self.next()?;
+            let message = self.receive_frame()?;
             let body = &message["body"];
             if message["type"] == "accept" && body["accepted"] == false {
                 return Err(format!("action refused: {}", body["error"]));
