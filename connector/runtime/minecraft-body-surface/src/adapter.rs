@@ -180,7 +180,8 @@ impl Adapter {
         while !stop.load(Ordering::SeqCst) {
             if let Err(e) = link.poll(now()) {
                 // The peer closing during a requested stop is not a failure.
-                if !stop.load(Ordering::SeqCst) {
+                // Nor is it once negotiated: that is how a session ends.
+                if !stop.load(Ordering::SeqCst) && !(announced && runtime_closed(&e)) {
                     result = Err(e);
                 }
                 break;
