@@ -137,12 +137,11 @@ impl Host {
         drop(self.service);
         let store = DurableStore::open(wal)?;
         let state = store.state().ok_or("empty runtime WAL")?;
-        let results: Vec<&Value> = state["private_events"]
-            .as_object()
-            .into_iter()
-            .flat_map(|events| events.values())
-            .filter(|e| e["event"]["kind"] == "mc.result")
-            .map(|e| &e["event"]["payload"])
+        let results: Vec<&Value> = records
+            .iter()
+            .flat_map(|r| r["events"].as_array().into_iter().flatten())
+            .filter(|e| e["kind"] == "mc.result")
+            .map(|e| &e["payload"])
             .collect();
         let actions: Vec<Value> = records
             .iter()
