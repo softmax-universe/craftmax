@@ -189,7 +189,9 @@ pub fn drive(config: Config, actions: &[(String, Value)]) -> Result<Vec<Value>, 
     })();
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
     let adapter = thread.join().map_err(|_| "adapter panicked")?;
-    let outcomes = outcomes?;
-    adapter?;
-    Ok(outcomes)
+    match (outcomes, adapter) {
+        (Ok(outcomes), Ok(())) => Ok(outcomes),
+        (Err(peer), Err(adapter)) => Err(format!("{adapter} (peer: {peer})")),
+        (Err(error), _) | (_, Err(error)) => Err(error),
+    }
 }
