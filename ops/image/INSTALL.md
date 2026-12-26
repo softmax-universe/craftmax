@@ -122,6 +122,8 @@ then let the supervisor enroll a fresh peer and start the approved replacement
 digest. Do not mutate helper/server bindings to make an old state open. Apply
 the same procedure to rollback; incompatible state requires explicit recovery.
 No database migration or arbitrary-version downgrade is qualified here.
+Version 1 state is refused, including a killed one. Reconcile its receipts and
+the reason for any kill, keep it, and provision a new, empty state directory.
 
 Do not claim this drain-only foundation proves lossless mid-job upgrades. Obtain
 passing complete-service story/upgrade qualification before enabling player jobs.
