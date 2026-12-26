@@ -89,6 +89,9 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             if method == "mc.stop" && held == "stop-refused" {
                 reply["result"]["status"] = json!("rejected");
             }
+            if method == "mc.dig" && held == "near-limit" {
+                reply["result"]["note"] = json!("x".repeat(1_000_000));
+            }
             if method == "mc.dig" && held == "large" {
                 reply["result"]["note"] = json!("x".repeat(1_045_000));
             }

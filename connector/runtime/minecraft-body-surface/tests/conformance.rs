@@ -312,3 +312,38 @@ fn an_adapter_without_extensions_gets_a_plain_hello() {
     let outcomes = peer::drive(config(dir.path(), server), &actions).unwrap();
     assert_eq!(outcomes[0]["outcome"]["status"], "succeeded");
 }
+
+#[test]
+fn a_receipt_near_the_frame_limit_reaches_the_runtime() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "near-limit");
+    let config = config(dir.path(), server);
+    let service = runtime(
+        &dir.path().join("runtime.wal"),
+        "mc.dig",
+        json!({"x":4,"y":78,"z":0}),
+    );
+    let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();
+    let listener = SurfaceListener::bind(&config.socket, config.runtime_uid, binding)
+        .unwrap()
+        .with_service(service)
+        .unwrap();
+    let runtime = std::thread::spawn(move || listener.serve_one());
+    let socket = config.socket.clone();
+    let adapter = Adapter::open(config).unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
+    wait("durable large result", || {
+        dir.path().join("runtime.wal").exists() && {
+            let state = state(dir.path());
+            state["dispatches"][ACTION]["outcome"]["status"] == "succeeded"
+                && events(&state, "mc.result")
+                    .iter()
+                    .any(|r| r["data"].as_str().is_some_and(|d| d.len() > 1_000_000))
+        }
+    });
+    stop.store(true, Ordering::SeqCst);
+    adapter.join().unwrap().unwrap();
+    let _ = runtime.join().unwrap();
+}
