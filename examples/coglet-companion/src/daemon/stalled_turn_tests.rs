@@ -90,13 +90,8 @@ async fn reject_receipt(cancel_fails: bool) -> (Vec<String>, String) {
             .unwrap();
     };
     let payload = json!({"action_id":"a1","outcome_json":"{}"});
-    let delivery = crate::product_loop::deliver::event(
-        &api,
-        "body",
-        "body.receipt",
-        json!(turn),
-        payload,
-    );
+    let delivery =
+        crate::product_loop::deliver::event(&api, "body", "body.receipt", json!(turn), payload);
     tokio::time::timeout(Duration::from_secs(6), async {
         tokio::join!(delivery, adapter)
     })
