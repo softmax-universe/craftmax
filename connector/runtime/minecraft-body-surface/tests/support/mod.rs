@@ -13,7 +13,8 @@ pub const S: &str = "surface:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 pub const BODY: &str = "h_00000001";
 pub const APPROVED: &str = "I can help with Minecraft jobs inside your claim.";
 /// Sent verbatim: the decimal text must reach the runtime unchanged.
-pub const STATE: &str = r#"{"hp":19.333333333333332,"pos":{"x":1,"y":78,"z":0},"owner":{"online":true}}"#;
+pub const STATE: &str =
+    r#"{"hp":19.333333333333332,"pos":{"x":1,"y":78,"z":0},"owner":{"online":true}}"#;
 
 fn appeared() -> String {
     json!({"jsonrpc":"2.0","method":"body.appeared","params":{"seq":1,"at":1,"body":BODY,"data":{
@@ -27,7 +28,10 @@ fn appeared() -> String {
 /// Every received action method is reported on the channel.
 pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
     let parent = dir.join("game");
-    std::fs::DirBuilder::new().mode(0o700).create(&parent).unwrap();
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&parent)
+        .unwrap();
     let path = parent.join("s");
     let listener = UnixListener::bind(&path).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();

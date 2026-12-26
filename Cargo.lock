@@ -809,6 +809,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "coglet-surface-rust"
+version = "0.1.0"
+source = "git+https://github.com/softmax-universe/coglet?rev=b3295dbea02727adcd4e01222f7d76c2b9e8586d#b3295dbea02727adcd4e01222f7d76c2b9e8586d"
+dependencies = [
+ "coglet-decision-core",
+ "coglet-extension-catalog",
+ "coglet-types",
+ "getrandom 0.4.4",
+ "libc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "coglet-transform"
 version = "0.1.0"
 source = "git+https://github.com/softmax-universe/coglet?rev=b3295dbea02727adcd4e01222f7d76c2b9e8586d#b3295dbea02727adcd4e01222f7d76c2b9e8586d"
@@ -1007,6 +1021,25 @@ dependencies = [
  "url",
  "wasm-encoder 0.245.1",
  "wasmparser 0.245.1",
+]
+
+[[package]]
+name = "craftmax-minecraft-body-surface"
+version = "0.1.0"
+dependencies = [
+ "coglet-runtime",
+ "coglet-surface-rust",
+ "coglet-types",
+ "hex",
+ "libc",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "signal-hook",
+ "tempfile",
+ "tungstenite",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -3785,6 +3818,16 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "signal-hook"
+version = "0.3.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d881a16cf4426aa584979d30bd82cb33429027e42122b169753d6ef1085ed6e2"
+dependencies = [
+ "libc",
+ "signal-hook-registry",
+]
 
 [[package]]
 name = "signal-hook-registry"

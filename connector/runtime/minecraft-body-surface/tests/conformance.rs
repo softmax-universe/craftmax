@@ -23,8 +23,12 @@ fn runtime(wal: &Path, op: &str, args: Value) -> Arc<Mutex<RuntimeService>> {
     }
     setup["contract_profile"] = json!("surface-0.2");
     setup["manifest"]["id"] = json!(C);
-    setup["manifest"]["subscriptions"] =
-        json!(["mc.body_appeared", "mc.state", "mc.result", "action.outcome"]);
+    setup["manifest"]["subscriptions"] = json!([
+        "mc.body_appeared",
+        "mc.state",
+        "mc.result",
+        "action.outcome"
+    ]);
     setup["initial_actions"] = json!([{"coglet":C,"id":ACTION,"capability":op,"args":args,
         "deadline":50_000_000,"correlation_id":"5".repeat(32)}]);
     setup["initial_effect_ids"]["actions"] = json!([ACTION]);
@@ -102,7 +106,10 @@ fn runtime_exchanges_actions_events_and_exact_decimals() {
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
     let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
-    assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), "mc.dig");
+    assert_eq!(
+        seen.recv_timeout(Duration::from_secs(20)).unwrap(),
+        "mc.dig"
+    );
     wait("durable outcome and state", || {
         let state = state(dir.path());
         state["dispatches"][ACTION]["outcome"]["status"] == "succeeded"
@@ -116,7 +123,10 @@ fn runtime_exchanges_actions_events_and_exact_decimals() {
     adapter.join().unwrap().unwrap();
     let _ = runtime.join().unwrap();
     // Disconnect reaches the game as a physical stop.
-    assert_eq!(seen.recv_timeout(Duration::from_secs(5)).unwrap(), "mc.stop");
+    assert_eq!(
+        seen.recv_timeout(Duration::from_secs(5)).unwrap(),
+        "mc.stop"
+    );
 }
 
 #[test]
@@ -141,16 +151,27 @@ fn kill_latches_stops_the_body_and_cancels_in_flight_work() {
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
     let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
-    assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), "mc.goto");
+    assert_eq!(
+        seen.recv_timeout(Duration::from_secs(20)).unwrap(),
+        "mc.goto"
+    );
     assert!(kill.trigger("test"));
-    assert_eq!(seen.recv_timeout(Duration::from_secs(5)).unwrap(), "mc.stop");
+    assert_eq!(
+        seen.recv_timeout(Duration::from_secs(5)).unwrap(),
+        "mc.stop"
+    );
     wait("cancelled outcome", || {
         state(dir.path())["dispatches"][ACTION]["outcome"]["status"] == "cancelled"
     });
     stop.store(true, Ordering::SeqCst);
     adapter.join().unwrap().unwrap();
     let _ = runtime.join().unwrap();
-    assert!(Adapter::open(config.clone()).unwrap().kill_switch().is_latched());
+    assert!(
+        Adapter::open(config.clone())
+            .unwrap()
+            .kill_switch()
+            .is_latched()
+    );
     reset(&config).unwrap();
     assert!(!Adapter::open(config).unwrap().kill_switch().is_latched());
 }

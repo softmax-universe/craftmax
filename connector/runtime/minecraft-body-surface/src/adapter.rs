@@ -28,8 +28,14 @@ fn pin_binding(config: &Config) -> Result<(), String> {
     if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o777 != 0o700 {
         return Err("state must be an owned 0700 directory".into());
     }
-    let binding = serde_json::json!([config.surface, config.coglet, config.body,
-        config.server.url, config.operations, config.events]);
+    let binding = serde_json::json!([
+        config.surface,
+        config.coglet,
+        config.body,
+        config.server.url,
+        config.operations,
+        config.events
+    ]);
     let pin = hex::encode(Sha256::digest(binding.to_string()));
     let path = state.join("binding.sha256");
     match std::fs::read_to_string(&path) {

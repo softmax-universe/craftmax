@@ -103,7 +103,10 @@ impl GameBackend {
         let pending: Vec<InFlight> = state.in_flight.drain().map(|(_, f)| f).collect();
         if let Some(sink) = &state.sink {
             for flight in pending {
-                sink.complete(&flight.token, Err(ApiError::unavailable("game connection lost")));
+                sink.complete(
+                    &flight.token,
+                    Err(ApiError::unavailable("game connection lost")),
+                );
             }
         }
     }
@@ -247,11 +250,16 @@ impl GameBackend {
 
     fn admit(&self, state: &State, req: &ActionRequest, now: u64) -> Result<u64, ApiError> {
         if !state.route.as_ref().is_some_and(|r| r.contains(&req.op)) {
-            return Err(ApiError::unavailable("body route or capability unavailable"));
+            return Err(ApiError::unavailable(
+                "body route or capability unavailable",
+            ));
         }
         let remaining = req.deadline.saturating_sub(now) / 1_000_000;
         if remaining < 1 {
-            return Err(ApiError::new(Code::DeadlineExceeded, "under one second left"));
+            return Err(ApiError::new(
+                Code::DeadlineExceeded,
+                "under one second left",
+            ));
         }
         if req.op == "mc.reply"
             && !Self::text_allowed(state, req.args["text"].as_str().unwrap_or_default())

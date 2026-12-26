@@ -9,9 +9,9 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use tungstenite::client::IntoClientRequest;
@@ -156,8 +156,8 @@ fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
             .to_owned()
             .try_into()
             .map_err(|_| "invalid TLS server name")?;
-        let client = rustls::ClientConnection::new(Arc::new(config), name)
-            .map_err(|e| e.to_string())?;
+        let client =
+            rustls::ClientConnection::new(Arc::new(config), name).map_err(|e| e.to_string())?;
         Box::new(rustls::StreamOwned::new(client, stream))
     } else {
         Box::new(stream)
@@ -252,7 +252,8 @@ fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<
     let message: Incoming = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if let Some(method) = message.method {
         let params = message.params.ok_or("notification without params")?.get();
-        let next = serde_json::from_str::<Value>(params).map_err(|e| e.to_string())?["seq"].as_u64();
+        let next =
+            serde_json::from_str::<Value>(params).map_err(|e| e.to_string())?["seq"].as_u64();
         if next != Some(*seq + 1) {
             return Err("event sequence gap or regression".into());
         }
