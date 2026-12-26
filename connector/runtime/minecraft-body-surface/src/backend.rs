@@ -178,7 +178,9 @@ impl GameBackend {
             }
             "mc.state" => state.online = data["owner"]["online"] == true,
             // Delegates are heard too; only the owner sets the class.
-            "mc.heard" if state.owner.is_some() && data["player"].as_str() == state.owner.as_deref() => {
+            "mc.heard"
+                if state.owner.is_some() && data["player"].as_str() == state.owner.as_deref() =>
+            {
                 if let Some(class) = data["data_class"].as_str() {
                     state.data_class = Some(class.to_owned());
                 }
@@ -196,7 +198,10 @@ impl GameBackend {
 
     /// A safety stop has gone unconfirmed for too long.
     pub(crate) fn stop_overdue(&self) -> bool {
-        self.state().stops.values().any(|sent| sent.elapsed() >= STOP_ACK)
+        self.state()
+            .stops
+            .values()
+            .any(|sent| sent.elapsed() >= STOP_ACK)
     }
 
     /// A terminal JSON-RPC response. An error means a safety stop was refused:

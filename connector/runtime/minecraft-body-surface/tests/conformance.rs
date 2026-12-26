@@ -3,8 +3,8 @@
 mod support;
 
 use coglet_runtime::socket::SurfaceListener;
-use coglet_surface_rust::KillSwitch;
 use coglet_runtime::{ContractProfile, DurableStore, RuntimeService, SurfaceBinding};
+use coglet_surface_rust::KillSwitch;
 use craftmax_minecraft_body_surface::{Adapter, CATALOG, Config, PIN, catalog, peer, reset};
 use serde_json::{Value, json};
 use std::path::Path;
