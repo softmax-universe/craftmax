@@ -12,13 +12,13 @@ python3 ops/image/context.py | "$engine" build -f ops/image/Dockerfile --target 
 "$engine" run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
     --tmpfs /tmp:rw,noexec,nosuid,mode=1777 --tmpfs /run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700 \
     "$image-check"
-"$engine" run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,noexec,nosuid,mode=1777 --entrypoint python3 "$image-check" \
-    -m unittest discover -s connector/runtime -p 'test_*.py' -v
+"$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --entrypoint python3 "$image-check" -c \
+    'import subprocess; r=subprocess.run(["craftmax-minecraft-body-surface"],capture_output=True); assert r.returncode==1 and r.stderr.startswith(b"usage: craftmax-minecraft-body-surface"), r; print("PASS packaged Surface 0.2 adapter runs")'
 python3 ops/image/context.py | "$engine" build -f ops/image/Dockerfile --target runtime -t "$image" -
 "$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" version
 "$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint python3 "$image" -c \
-    'import os,pathlib; assert os.getuid()==10001; assert all(not pathlib.Path(p).exists() for p in ("/app/adapter", "/app/demo", "/app/connector/runtime/fixture.mjs", "/app/connector/test", "/app/ops/image/test_service.py")); print("PASS runtime payload: non-root, no reference server/adapter/test fixture")'
+    'import os,pathlib; assert os.getuid()==10001; assert all(not pathlib.Path(p).exists() for p in ("/app/adapter", "/app/demo", "/app/connector/runtime/fixture.mjs", "/app/connector/test", "/app/ops/image/test_service.py", "/usr/local/bin/craftmax-surface-peer")); print("PASS runtime payload: non-root, no reference server/adapter/test fixture")'
 "$engine" run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint node "$image" --input-type=module -e \
     'import assert from "node:assert/strict"; const catalog=await import("./connector/capability-catalog.mjs"); assert.equal(typeof catalog.toolName,"function"); const sdk=await import("@softmax/craftmax-client"); assert.equal(typeof sdk.Connector,"function"); const {ownerTextRoot}=await import("./driver/src/text-authority.mjs"); assert.equal(ownerTextRoot(),"/state/.craftmax-text-safety"); for (const p of ["core/index.js","model-port/index.js","instructions/index.js","limits/index.js","memory/index.js","menu/index.js","replies/index.js","reply-filter/index.js","villager/mind.js"]) await import("./minds/"+p); console.log("PASS Minecraft capability catalog, trusted endpoint authority and nine packaged mind modules import offline; persistent owner root under /state")'
 image_id="$("$engine" image inspect "$image" --format '{{.Id}}')"

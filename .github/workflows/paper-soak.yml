@@ -1018,17 +1018,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install connector and runtime dependencies
+      - name: Install connector dependencies
         run: |
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix connector ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
       - name: Connector dependency audit, bounded fuzz and secret boundary
         run: |
           npm --prefix connector audit --omit=dev
-          python3 -m pip install pip-audit==2.10.1
-          python3 -m pip_audit -r connector/runtime/requirements.txt --no-deps --disable-pip
           bash scripts/check.sh secrets
           node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs
           export TRIVY="$(bash connector/security/install-trivy.sh)"

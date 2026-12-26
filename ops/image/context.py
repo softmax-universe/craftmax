@@ -9,6 +9,11 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 EXACT = {
+    'Cargo.toml', 'Cargo.lock',
+    'connector/runtime/minecraft-body.catalog.v1.json',
+    'connector/runtime/minecraft-body.catalog.v1.sha256',
+    'connector/runtime/minecraft-body-surface/Cargo.toml',
+    'connector/runtime/fixture.mjs',
     'ops/image/Dockerfile', 'ops/image/service.py', 'ops/image/test_service.py',
     'ops/image/version.json', 'ops/image/package.json', 'ops/image/package-lock.json',
     'driver/src/schema.mjs', 'driver/src/text-authority.mjs',
@@ -20,7 +25,6 @@ EXACT = {
     'sdk/js/src/transport.mjs', 'sdk/js/src/trace.mjs', 'sdk/js/src/close-diagnostic.mjs',
     'minds/package.json', 'connector/test/endpoint.mjs',
     'minds/village-director/dialogue.js', 'minds/village-director/evidence.js',
-    'connector/runtime/requirements.txt', 'connector/runtime/upstream.json',
     # Connector skill-controller imports, their transitive runtime modules,
     # and built-in policies loaded by library.mjs. Keep these exact: a tracked
     # config, generated skill, test fixture or arbitrary JS is not a build input.
@@ -67,10 +71,8 @@ def allowed(name):
         return True
     if len(parts) == 2 and parts[0] == 'connector' and name.endswith('.mjs'):
         return True
-    if len(parts) == 3 and parts[:2] == ('connector', 'runtime'):
-        return name.endswith(('.py', '.mjs'))
-    if parts[:3] in [('connector', 'runtime', 'vendor'), ('connector', 'runtime', 'upstream')]:
-        return name.endswith(('.py', '.json', '.md', '.toml'))
+    if parts[:4] == ('connector', 'runtime', 'minecraft-body-surface', 'src'):
+        return name.endswith('.rs')
     if parts[:3] == ('sdk', 'js', 'src') and len(parts) == 4:
         return name.endswith(('.mjs', '.d.ts', '.d.mts'))
     if parts[0] == 'spec':

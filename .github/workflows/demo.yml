@@ -205,43 +205,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
     runs-on: ${{ vars.CI_RUNNER_8VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [binding, other]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            driver/package-lock.json
-            connector/package-lock.json
-            minds/package-lock.json
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: connector/runtime/requirements.txt
-      - name: Install connector runtime Node and Python dependencies
-        run: |
-          npm --prefix driver ci --no-audit --no-fund
-          npm --prefix connector ci --no-audit --no-fund
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
-      - name: "Test: Authenticated runtime binding and pinned actual coglet conformance"
-        run: |
-          timeout 100s bash -euo pipefail -c '
-            if [ "${{ matrix.suite }}" = "binding" ]; then
-              python3 -m unittest discover -s connector/runtime -p "test_binding.py" -v
-            else
-              python3 -m unittest discover -s connector/runtime -p "test_adapter_kill.py" -v
-              python3 -m unittest discover -s connector/runtime -p "test_event_numbers.py" -v
-              python3 -m unittest discover -s connector/runtime -p "test_host_turn.py" -v
-              python3 connector/runtime/run_conformance.py
-            fi
-          '
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: "Test: Surface 0.2 Minecraft body adapter against the real coglet-runtime listener"
+        run: cargo test --locked -p craftmax-minecraft-body-surface
 
   minds-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'minds'
