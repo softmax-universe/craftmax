@@ -32,7 +32,9 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
     // over them would forget both.
     for name in ["killed", "receipts.sqlite"] {
         match std::fs::symlink_metadata(state.join(name)) {
-            Ok(_) => return Err("version 1 state is not migrated: use a new state directory".into()),
+            Ok(_) => {
+                return Err("version 1 state is not migrated: use a new state directory".into());
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
             Err(e) => return Err(e.to_string()),
         }
