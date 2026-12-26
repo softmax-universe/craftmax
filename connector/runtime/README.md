@@ -7,6 +7,10 @@ the game's JSON-RPC WebSocket on the other side. Grants, admission, the durable
 ledger (`ledger.log`) and the kill latch (`kill.latch`) belong to the pinned
 `coglet-surface-rust` SDK.
 
+`vendor/` is the unused Surface 0.1 Python SDK. Nothing runs, imports or ships it
+in the endpoint image. It is deleted in a separate change because one diff with
+the cutover is too large to review.
+
 ## Required invariants
 
 * Peer UID (and PID, when the supervisor pins `runtime_pid`) is checked from the
