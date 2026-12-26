@@ -387,19 +387,35 @@ fn a_rejected_first_configuration_can_be_corrected() {
     provision(&config).unwrap();
 }
 
-/// The SDK's guard: an empty ledger would let a retried action run again.
+/// An empty ledger would let a retried action run again.
 #[test]
 fn a_lost_ledger_fails_closed() {
+    // Alone, and with the SDK's identity file, which its own guard needs.
+    for lost in [&["ledger.log"][..], &["ledger.log", "identity"]] {
+        let dir = tempfile::tempdir().unwrap();
+        let (server, _seen) = game(dir.path(), "");
+        let config = config(dir.path(), server);
+        provision(&config).unwrap();
+        for name in lost {
+            std::fs::remove_file(config.state.join(name)).unwrap();
+        }
+        let refused = Adapter::open(config.clone()).err().unwrap();
+        assert!(refused.contains("ledger lost"), "{refused}");
+        assert!(provision(&config).is_err());
+        assert!(!config.state.join("ledger.log").exists());
+    }
+}
+
+#[test]
+fn a_provision_interrupted_before_the_pin_can_be_finished() {
     let dir = tempfile::tempdir().unwrap();
     let (server, _seen) = game(dir.path(), "");
     let config = config(dir.path(), server);
     provision(&config).unwrap();
-    let ledger = config.state.join("ledger.log");
-    std::fs::remove_file(&ledger).unwrap();
-    let refused = Adapter::open(config.clone()).err().unwrap();
-    assert!(refused.contains("ledger lost"), "{refused}");
-    assert!(provision(&config).is_err());
-    assert!(!ledger.exists());
+    let pin = config.state.join("binding.sha256");
+    std::fs::rename(&pin, config.state.join("binding.sha256.tmp")).unwrap();
+    provision(&config).unwrap();
+    assert!(pin.is_file());
 }
 
 #[test]

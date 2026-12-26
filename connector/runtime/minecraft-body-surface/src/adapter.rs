@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const START: u64 = 1_000;
+const PENDING_PIN: &str = "binding.sha256.tmp";
 
 /// EOF, or the reset an AF_UNIX peer leaves when it closes with data unread.
 /// The SDK reports both only as text.
@@ -25,7 +26,8 @@ fn runtime_closed(error: &str) -> bool {
 
 /// Bind supervisor policy to the ledger: a changed configuration must not
 /// reassign retained receipts to another coglet, body or server.
-/// Returns true when this call created the pin.
+/// The pin is published only once the ledger exists, so a published pin without
+/// a ledger means the ledger was lost. Returns true while publication is due.
 fn pin_binding(config: &Config) -> Result<bool, String> {
     let state = &config.state;
     // Version 1 receipts and its operator kill are not read here, so opening
@@ -60,14 +62,20 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
     let pin = hex::encode(Sha256::digest(binding.to_string()));
     let path = state.join("binding.sha256");
     match std::fs::read_to_string(&path) {
-        Ok(old) if old == pin => Ok(false),
+        Ok(old) if old == pin && state.join("ledger.log").exists() => Ok(false),
+        Ok(old) if old == pin => Err(
+            "unavailable: ledger lost; reconcile and provision a new surface identity".into(),
+        ),
         Ok(_) => Err("binding changed: reconcile and rotate the surface identity".into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let partial = state.join(PENDING_PIN);
             if state.join("ledger.log").exists() {
-                return Err("missing binding custody".into());
+                // Only a first open interrupted before publication may finish.
+                return match std::fs::read_to_string(&partial) {
+                    Ok(old) if old == pin => Ok(true),
+                    _ => Err("missing binding custody".into()),
+                };
             }
-            // Renamed into place: an interrupted write never leaves a partial pin.
-            let partial = state.join("binding.sha256.tmp");
             let write = || -> std::io::Result<()> {
                 let mut file = std::fs::OpenOptions::new()
                     .write(true)
@@ -77,7 +85,6 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
                     .open(&partial)?;
                 file.write_all(pin.as_bytes())?;
                 file.sync_all()?;
-                std::fs::rename(&partial, &path)?;
                 std::fs::File::open(state)?.sync_all()
             };
             write().map(|()| true).map_err(|e| e.to_string())
@@ -87,13 +94,16 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
 }
 
 fn open(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
-    let pinned = pin_binding(config)?;
-    open_pinned(config).inspect_err(|_| {
-        // A rejected first configuration must stay correctable.
-        if pinned && !config.state.join("ledger.log").exists() {
-            let _ = std::fs::remove_file(config.state.join("binding.sha256"));
-        }
-    })
+    let pending = pin_binding(config)?;
+    let opened = open_pinned(config)?;
+    if pending {
+        // Renamed into place: an interrupted write never leaves a partial pin.
+        let state = &config.state;
+        std::fs::rename(state.join(PENDING_PIN), state.join("binding.sha256"))
+            .and_then(|()| std::fs::File::open(state)?.sync_all())
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(opened)
 }
 
 fn open_pinned(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
@@ -136,7 +146,8 @@ pub fn reset(config: &Config) -> Result<(), String> {
 /// Create the ledger and binding pin without dialing anything. Refuses existing
 /// custody, so it can never reassign receipts or clear a latch.
 pub fn provision(config: &Config) -> Result<(), String> {
-    if config.state.join("binding.sha256").exists() || config.state.join("ledger.log").exists() {
+    let has = |name| config.state.join(name).exists();
+    if has("binding.sha256") || has("ledger.log") && !has(PENDING_PIN) {
         return Err("state is already provisioned".into());
     }
     open(config).map(drop)
