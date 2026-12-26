@@ -63,9 +63,9 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
     let path = state.join("binding.sha256");
     match std::fs::read_to_string(&path) {
         Ok(old) if old == pin && state.join("ledger.log").exists() => Ok(false),
-        Ok(old) if old == pin => Err(
-            "unavailable: ledger lost; reconcile and provision a new surface identity".into(),
-        ),
+        Ok(old) if old == pin => {
+            Err("unavailable: ledger lost; reconcile and provision a new surface identity".into())
+        }
         Ok(_) => Err("binding changed: reconcile and rotate the surface identity".into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let partial = state.join(PENDING_PIN);
