@@ -19,6 +19,8 @@ use tungstenite::{Message, WebSocket};
 
 const HANDSHAKE: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
+const PING: Duration = Duration::from_secs(10);
+const SILENCE: Duration = Duration::from_secs(30);
 
 trait Stream: Read + Write + Send {}
 impl<T: Read + Write + Send> Stream for T {}
@@ -143,9 +145,10 @@ fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
     });
     timeout(HANDSHAKE).map_err(|e| e.to_string())?;
     let boxed: Box<dyn Stream> = if tls {
-        let roots = rustls::RootCertStore::from_iter(webpki_roots());
+        let roots =
+            rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
         let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            ring_provider(),
         ))
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?
@@ -166,8 +169,10 @@ fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
     Ok((socket, timeout))
 }
 
-fn webpki_roots() -> Vec<rustls::pki_types::TrustAnchor<'static>> {
-    webpki_roots::TLS_SERVER_ROOTS.to_vec()
+// Same provider as the rest of the Coglet stack; newer rustls flags it as not post-quantum.
+#[allow(deprecated)]
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
 }
 
 pub(crate) struct Southbound {
@@ -234,10 +239,11 @@ impl Drop for Southbound {
     }
 }
 
-fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<(), String> {
+/// Returns whether a frame arrived.
+fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<bool, String> {
     let text = match socket.read() {
         Ok(Message::Text(text)) => text,
-        Ok(Message::Ping(_) | Message::Pong(_)) => return Ok(()),
+        Ok(Message::Ping(_) | Message::Pong(_)) => return Ok(true),
         Ok(_) => return Err("unexpected game frame".into()),
         Err(tungstenite::Error::Io(e))
             if matches!(
@@ -245,7 +251,7 @@ fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<
                 io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
             ) =>
         {
-            return Ok(());
+            return Ok(false);
         }
         Err(e) => return Err(e.to_string()),
     };
@@ -258,7 +264,8 @@ fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<
             return Err("event sequence gap or regression".into());
         }
         *seq += 1;
-        backend.notification(&method, params)
+        backend.notification(&method, params)?;
+        Ok(true)
     } else {
         let id = message.id.ok_or("response without id")?;
         backend.response(
@@ -266,7 +273,7 @@ fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<
             message.result.map(RawValue::get),
             message.error.map(RawValue::get),
         );
-        Ok(())
+        Ok(true)
     }
 }
 
@@ -303,6 +310,8 @@ fn run(
             let _ = socket.flush();
             return Ok(());
         }
-        receive(&mut socket, backend, &mut seq)?;
+        if receive(&mut socket, backend, &mut seq)? {
+            heard = Instant::now();
+        }
     }
 }
