@@ -114,7 +114,8 @@ capacity. Do not publish this port or the local control socket to the internet.
 A normal container stop closes endpoint effects and exits; it does not authorize
 replaying an uncertain action. A local USR1 signal is a persistent operator kill,
 not an update request. It remains latched across restarts. There is no remote
-reset operation in this image.
+reset operation in this image. To clear the latch, stop the service and run its
+command again with `reset` in place of `serve`, with the same config and state.
 
 Until the job-resume proof lands, stop admission and allow jobs to finish before
 an update. Verify the predecessor exited, retain the complete state directory,

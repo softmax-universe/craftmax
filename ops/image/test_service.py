@@ -231,6 +231,11 @@ class ServiceTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.state/'ledger.log').exists())
 
+    def test_reset_never_provisions(self):
+        result = subprocess.run(self.command('reset'), capture_output=True, timeout=30)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.state/'ledger.log').exists())
+
     def test_real_service_auth_action_health_durable_receipt_and_stop(self):
         self.endpoint()
         self.provision()
@@ -282,9 +287,15 @@ class ServiceTests(unittest.TestCase):
         self.receive('kill')
         self.await_ready(503)
         self.assertTrue((self.state/'kill.latch').is_file())
+        # A running service holds the ledger, so it cannot be reset under it.
+        busy = subprocess.run(self.command('reset'), capture_output=True, timeout=30)
+        self.assertNotEqual(busy.returncode, 0)
         self.process.terminate()
         self.assertEqual(self.process.wait(timeout=5), 0)
         self.assertTrue((self.state/'kill.latch').is_file())
+        result = subprocess.run(self.command('reset'), capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertFalse((self.state/'kill.latch').exists())
 
     def test_operator_kill_latches_when_the_adapter_misses_it(self):
         self.provision()

@@ -33,7 +33,8 @@ adapter's explicit identity/ledger reconciliation. No the host server code, Pape
 Java, reference adapter or conformance kit is in the runtime image.
 
 `version` prints version/interface/config metadata and exits. `provision` creates
-fresh ledger custody without dialing anything. `serve` dials the runtime's
+fresh ledger custody without dialing anything. `reset` clears the operator kill
+latch of provisioned state while the service is stopped. `serve` dials the runtime's
 listener once, authenticates its UID and PID, exposes identity-free loopback
 liveness and readiness, then exits on session end: status 0 when the runtime
 closes a negotiated session, 1 on a fault. Deployment SIGTERM stops

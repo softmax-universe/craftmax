@@ -1,6 +1,7 @@
 """Single-session packaged endpoint service; the supervisor still owns jobs.
 
 No automatic enrollment, reconnect, grant renewal, kill reset or action replay.
+An operator clears the kill latch with the explicit local `reset` command.
 """
 import argparse
 from contextlib import contextmanager
@@ -158,6 +159,17 @@ def provision(snapshot):
         raise RuntimeError('adapter provisioning failed')
 
 
+def reset(snapshot, state):
+    """Explicit local operator reset. A running service holds the ledger lock."""
+    if not (state / 'binding.sha256').is_file():
+        raise ValueError('provision the state before resetting')
+    with private_snapshot(snapshot) as path:
+        result = subprocess.run([ADAPTER, 'reset', path], capture_output=True, timeout=30)
+    if result.returncode:
+        report_error(result.stderr)
+        raise RuntimeError('adapter reset failed')
+
+
 def serve(snapshot, state, port=8080):
     if not (state / 'binding.sha256').is_file():
         raise ValueError('provision the state before serving')
@@ -192,12 +204,16 @@ def serve(snapshot, state, port=8080):
     # SIGTERM/SIGINT are a deployment stop; SIGUSR1 is the adapter's durable
     # operator kill. The adapter handles both once it has written a status line.
     def forward(number, _):
-        if number == signal.SIGUSR1:
-            latch_kill(state)
+        # Stop effects first: the durable write below may be slow or fail.
         if listening:
             child.send_signal(number)
         else:
             pending.append(number)
+        if number == signal.SIGUSR1:
+            try:
+                latch_kill(state)
+            except OSError:  # The adapter still latches; do not kill it first.
+                print('service could not write the kill latch', file=sys.stderr)
 
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGUSR1):
         signal.signal(number, forward)
@@ -231,7 +247,7 @@ def serve(snapshot, state, port=8080):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['version', 'provision', 'serve'])
+    parser.add_argument('command', choices=['version', 'provision', 'reset', 'serve'])
     parser.add_argument('--config')
     args = parser.parse_args()
     if args.command == 'version':
@@ -242,6 +258,8 @@ def main():
     snapshot, state = load_config(args.config)
     if args.command == 'provision':
         provision(snapshot)
+    elif args.command == 'reset':
+        reset(snapshot, state)
     else:
         serve(snapshot, state)
 
