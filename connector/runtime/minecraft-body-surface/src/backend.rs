@@ -1,0 +1,317 @@
+//! The game as a `coglet-surface-rust` backend.
+//!
+//! Effects are queued to the southbound thread under the same lock `stop_all`
+//! takes, and each queued action carries its kill fence.
+
+use crate::RESULT_EVENT;
+use coglet_surface_rust::backend::{KillFence, Native, Sink};
+use coglet_surface_rust::{ActionRequest, ApiError, Backend, Code, KillSwitch};
+use serde::Deserialize;
+use serde_json::{Value, json, value::RawValue};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::mpsc::Sender;
+use std::sync::{Mutex, MutexGuard};
+
+/// One frame for the game server. A fenced frame is dropped after a kill.
+pub(crate) struct Frame {
+    pub text: String,
+    pub fence: Option<KillFence>,
+}
+
+struct InFlight {
+    token: String,
+    wire_id: String,
+    op: String,
+    text: Option<String>,
+}
+
+#[derive(Default)]
+struct State {
+    sink: Option<Sink>,
+    link: Option<Sender<Frame>>,
+    /// Operations the body advertised in its latest `body.appeared`.
+    route: Option<BTreeSet<String>>,
+    appeared: Option<Value>,
+    online: bool,
+    data_class: Option<String>,
+    reply_chars: Value,
+    in_flight: HashMap<String, InFlight>,
+    /// Replies the server's moderation dropped; never sent again by this process.
+    dropped: HashSet<String>,
+    next_id: u64,
+    lost: bool,
+}
+
+#[derive(Deserialize)]
+struct Notification<'a> {
+    body: &'a str,
+    seq: u64,
+    at: u64,
+    #[serde(borrow)]
+    data: &'a RawValue,
+}
+
+pub struct GameBackend {
+    body: String,
+    operations: BTreeSet<String>,
+    state: Mutex<State>,
+    kill: Mutex<Option<KillSwitch>>,
+}
+
+impl GameBackend {
+    pub fn new(body: &str, operations: impl IntoIterator<Item = String>) -> Self {
+        let mut operations: BTreeSet<String> = operations.into_iter().collect();
+        operations.insert(RESULT_EVENT.into());
+        Self {
+            body: body.into(),
+            operations,
+            state: Mutex::default(),
+            kill: Mutex::default(),
+        }
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Lets an authenticated adapter-side kill latch the surface.
+    pub fn set_kill_switch(&self, kill: KillSwitch) {
+        *self.kill.lock().unwrap_or_else(|e| e.into_inner()) = Some(kill);
+    }
+
+    pub(crate) fn attach(&self, link: Sender<Frame>, reply_chars: Value) {
+        let mut state = self.state();
+        state.link = Some(link);
+        state.reply_chars = reply_chars;
+        state.lost = false;
+    }
+
+    pub(crate) fn has_route(&self) -> bool {
+        self.state().route.is_some()
+    }
+
+    pub(crate) fn is_lost(&self) -> bool {
+        self.state().lost
+    }
+
+    /// The game connection ended: fail admitted work, never replay it.
+    pub(crate) fn lost(&self) {
+        let mut state = self.state();
+        state.lost = true;
+        state.link = None;
+        state.route = None;
+        let pending: Vec<InFlight> = state.in_flight.drain().map(|(_, f)| f).collect();
+        if let Some(sink) = &state.sink {
+            for flight in pending {
+                sink.complete(&flight.token, Err(ApiError::unavailable("game connection lost")));
+            }
+        }
+    }
+
+    /// Deliver the current appearance to a newly negotiated runtime.
+    pub(crate) fn announce(&self) {
+        let state = self.state();
+        if let (Some(sink), Some(payload)) = (&state.sink, &state.appeared) {
+            sink.native(Native::Extension {
+                kind: "mc.body_appeared".into(),
+                payload: payload.clone(),
+            });
+        }
+    }
+
+    /// A schema-checked-by-kind game notification. `data` is forwarded as its
+    /// original JSON text, so decimals survive the float-free wire unchanged.
+    pub(crate) fn notification(&self, method: &str, params: &str) -> Result<(), String> {
+        let n: Notification = serde_json::from_str(params).map_err(|e| e.to_string())?;
+        if n.body != self.body {
+            return Ok(());
+        }
+        let kind = match method {
+            "body.appeared" => "mc.body_appeared",
+            "body.gone" => "mc.body_gone",
+            "body.arrived" => "mc.body_arrived",
+            "body.departed" => "mc.body_departed",
+            "body.stopped" => "mc.body_stopped",
+            "mc.state" | "mc.heard" | "mc.stuck" | "mc.clicked" => method,
+            _ => return Ok(()),
+        };
+        let data: Value = serde_json::from_str(n.data.get()).map_err(|e| e.to_string())?;
+        let payload = json!({"body": n.body, "seq": n.seq, "at": n.at, "data": n.data.get()});
+        let killed = method == "body.gone" && data["reason"] == "killed";
+        if killed && let Some(kill) = self.kill.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+            kill.trigger("authenticated adapter kill");
+            return Ok(());
+        }
+        let mut state = self.state();
+        match method {
+            "body.appeared" => {
+                state.route = data["capabilities"]["ops"].as_array().map(|ops| {
+                    ops.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                });
+                state.online = data["owner"]["online"] == true;
+                state.data_class = data["owner"]["data_class"].as_str().map(str::to_owned);
+                state.appeared = Some(payload.clone());
+            }
+            "body.gone" | "body.departed" => {
+                state.route = None;
+                state.appeared = None;
+                state.online = false;
+            }
+            "mc.state" => state.online = data["owner"]["online"] == true,
+            "mc.heard" => {
+                if let Some(class) = data["data_class"].as_str() {
+                    state.data_class = Some(class.to_owned());
+                }
+            }
+            _ => {}
+        }
+        if let Some(sink) = &state.sink {
+            sink.native(Native::Extension {
+                kind: kind.into(),
+                payload,
+            });
+        }
+        Ok(())
+    }
+
+    /// A terminal JSON-RPC response. Unknown ids (our own stops) are ignored.
+    pub(crate) fn response(&self, id: &str, result: Option<&str>, error: Option<&str>) {
+        let mut state = self.state();
+        let Some(flight) = state.in_flight.remove(id) else {
+            return;
+        };
+        let parsed: Value = result
+            .and_then(|r| serde_json::from_str(r).ok())
+            .unwrap_or_default();
+        let status = match parsed["status"].as_str() {
+            Some(s @ ("done" | "rejected" | "failed" | "cancelled" | "timed_out")) => s,
+            _ => "failed",
+        };
+        let code = parsed["code"].as_str().filter(|c| c.len() <= 64);
+        if code == Some("moderation_dropped")
+            && let Some(text) = &flight.text
+        {
+            state.dropped.insert(text.clone());
+        }
+        let Some(sink) = state.sink.clone() else {
+            return;
+        };
+        sink.native(Native::Extension {
+            kind: RESULT_EVENT.into(),
+            payload: json!({"body": self.body, "id": flight.wire_id, "request": id,
+                "op": flight.op, "status": status, "code": code.unwrap_or_default(),
+                "data": result.or(error).unwrap_or("{}")}),
+        });
+        sink.complete(
+            &flight.token,
+            match status {
+                "done" => Ok(()),
+                "cancelled" => Err(ApiError::new(Code::Cancelled, "game cancelled the action")),
+                _ => Err(ApiError::unavailable("game did not confirm completion")),
+            },
+        );
+    }
+
+    fn frame(&self, id: &str, op: &str, deadline_s: u64, args: &Value) -> String {
+        json!({"jsonrpc": "2.0", "id": id, "method": op,
+            "params": {"body": self.body, "deadline_s": deadline_s, "args": args}})
+        .to_string()
+    }
+
+    fn send_stop(&self, state: &mut State) {
+        state.next_id += 1;
+        let text = self.frame(&format!("stop-{}", state.next_id), "mc.stop", 5, &json!({}));
+        if let Some(link) = &state.link {
+            let _ = link.send(Frame { text, fence: None });
+        }
+    }
+
+    /// Text authority: only a reviewed exact line, within the owner's class
+    /// budget, to an online owner, and never one moderation already dropped.
+    fn text_allowed(state: &State, text: &str) -> bool {
+        let Some(class @ ("minor" | "adult")) = state.data_class.as_deref() else {
+            return false;
+        };
+        let rules: Value = serde_json::from_str(crate::REPLY_RULES).unwrap_or_default();
+        state.online
+            && !state.dropped.contains(text)
+            && state.reply_chars[class]
+                .as_u64()
+                .is_some_and(|max| text.encode_utf16().count() as u64 <= max)
+            && rules["answerApproved"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v == text))
+    }
+
+    fn admit(&self, state: &State, req: &ActionRequest, now: u64) -> Result<u64, ApiError> {
+        if !state.route.as_ref().is_some_and(|r| r.contains(&req.op)) {
+            return Err(ApiError::unavailable("body route or capability unavailable"));
+        }
+        let remaining = req.deadline.saturating_sub(now) / 1_000_000;
+        if remaining < 1 {
+            return Err(ApiError::new(Code::DeadlineExceeded, "under one second left"));
+        }
+        if req.op == "mc.reply"
+            && !Self::text_allowed(state, req.args["text"].as_str().unwrap_or_default())
+        {
+            return Err(ApiError::denied("text_suppressed"));
+        }
+        Ok(remaining.min(60))
+    }
+}
+
+impl Backend for GameBackend {
+    fn operations(&self) -> BTreeSet<String> {
+        self.operations.clone()
+    }
+    fn bind(&self, sink: Sink) {
+        self.state().sink = Some(sink);
+    }
+    fn preflight(&self, req: &ActionRequest, now: u64) -> Result<(), ApiError> {
+        self.admit(&self.state(), req, now).map(|_| ())
+    }
+    fn execute(&self, req: &ActionRequest, now: u64) -> Result<(), ApiError> {
+        let mut state = self.state();
+        req.kill_fence.check()?;
+        let deadline_s = self.admit(&state, req, now)?;
+        state.next_id += 1;
+        let id = format!("act-{}", state.next_id);
+        let text = self.frame(&id, &req.op, deadline_s, &req.args);
+        let flight = InFlight {
+            token: req.id.clone(),
+            wire_id: req.wire_id.clone(),
+            op: req.op.clone(),
+            text: req.args["text"].as_str().map(str::to_owned),
+        };
+        let sent = state.link.as_ref().is_some_and(|link| {
+            link.send(Frame {
+                text,
+                fence: Some(req.kill_fence.clone()),
+            })
+            .is_ok()
+        });
+        if !sent {
+            return Err(ApiError::unavailable("game connection unavailable"));
+        }
+        state.in_flight.insert(id, flight);
+        Ok(())
+    }
+    fn cancel(&self, token: &str) {
+        let mut state = self.state();
+        let before = state.in_flight.len();
+        state.in_flight.retain(|_, f| f.token != token);
+        if state.in_flight.len() != before {
+            self.send_stop(&mut state);
+        }
+    }
+    fn revoke(&self, _coglet: &str) {
+        self.stop_all();
+    }
+    fn stop_all(&self) {
+        let mut state = self.state();
+        state.in_flight.clear();
+        self.send_stop(&mut state);
+    }
+}
