@@ -5,7 +5,9 @@ use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const OFF_SWITCH: &str = "local operator off-switch";
 
 const USAGE: &str = "usage: craftmax-minecraft-body-surface serve CONFIG | provision CONFIG \
                      | reset CONFIG | drive (stdin: {config, actions})";
