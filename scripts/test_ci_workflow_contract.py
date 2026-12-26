@@ -110,6 +110,17 @@ class WorkflowContract(unittest.TestCase):
             self.assertIn(f'examples/coglet-companion/.source/coglet/coglets/{guest}/manifest.json', text)
         self.assertIn('chmod +x "$COGLET_BIN"', text)
 
+    def test_native_reruns_and_test_cache(self):
+        text = (WORKFLOWS / 'factory-companion.yml').read_text()
+        # "Re-run failed jobs" must find the artifact an earlier attempt uploaded.
+        self.assertNotIn('github.run_attempt', text)
+        self.assertIn('overwrite: true', text)
+        build = text.split('\n  build-companion:\n')[1].split('\n  flightdeck-and-smoke:\n')[0]
+        tests = text.split('\n  rust-tests:\n')[1].split('\n  factory-companion:\n')[0]
+        self.assertNotIn('CARGO_PROFILE_', build)
+        keys = [re.search(r'^          key: (.+?)-\$', job, re.M).group(1) for job in (build, tests)]
+        self.assertNotEqual(*keys)
+
     def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])

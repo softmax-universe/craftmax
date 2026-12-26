@@ -53,7 +53,7 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: companion-release-${{ github.run_id }}
           path: examples/coglet-companion
       - name: Restore companion binary permissions
         run: chmod +x "$COGLET_BIN"
@@ -98,7 +98,9 @@ jobs:
       - name: Upload built companion binary and embedded guest inputs
         uses: actions/upload-artifact@v4
         with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: companion-release-${{ github.run_id }}
+          # One name per run, so "Re-run failed jobs" finds the earlier attempt's build.
+          overwrite: true
           retention-days: 1
           compression-level: 1
           include-hidden-files: true
@@ -123,7 +125,7 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: companion-release-${{ github.run_id }}
           path: examples/coglet-companion
       - name: Restore companion binary permissions
         run: chmod +x "$COGLET_BIN"
@@ -147,6 +149,10 @@ jobs:
     env:
       CARGO_BUILD_JOBS: 4
       CARGO_TARGET_DIR: ${{ github.workspace }}/examples/coglet-companion/target
+      # Tests only: thin LTO and one codegen unit make each test binary slow to link.
+      # build-companion keeps the release profile from Cargo.toml.
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@1.100.0
@@ -159,12 +165,13 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             examples/coglet-companion/target
-          key: factory-companion-v3-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'examples/coglet-companion/Cargo.lock', 'scripts/coglet_pin.py', 'examples/coglet-companion/build.sh') }}
+          # Not build-companion's key: an exact hit on it never saves the test build.
+          key: factory-companion-tests-v1-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'examples/coglet-companion/Cargo.toml', 'coglets/minecraft-product/Cargo.toml', 'scripts/coglet_pin.py', '.github/workflows/factory-companion.yml') }}
           restore-keys: |
-            factory-companion-v3-${{ runner.os }}-
+            factory-companion-tests-v1-${{ runner.os }}-
       - uses: actions/download-artifact@v4
         with:
-          name: companion-release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: companion-release-${{ github.run_id }}
           path: examples/coglet-companion
       - name: Minecraft product policy
         run: cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
