@@ -39,16 +39,35 @@ fn serve(config: Config) -> Result<(), String> {
     }
     // The first line says signals are handled: a supervisor may forward them.
     status(false);
+    let state = config.state.clone();
+    let result = session(config, signals, &killed, &stop);
+    // Startup may fail, or the session may end, before the signal thread runs.
+    if killed.load(Ordering::SeqCst) {
+        latch(&state).map_err(|e| format!("kill latch not written: {e}"))?;
+    }
+    result
+}
+
+fn session(
+    config: Config,
+    mut signals: signal_hook::iterator::Signals,
+    killed: &AtomicBool,
+    stop: &AtomicBool,
+) -> Result<(), String> {
     let socket = config.socket.clone();
     let adapter = Adapter::open(config)?;
-    // SIGUSR1 latches from its own thread, even while the control loop is busy.
     let kill = adapter.kill_switch();
+    // A kill sent during startup latches before the first effect.
+    if killed.load(Ordering::SeqCst) {
+        kill.trigger(OFF_SWITCH);
+    }
+    // SIGUSR1 latches from its own thread, even while the control loop is busy.
     std::thread::spawn(move || {
         for _ in signals.forever() {
-            kill.trigger("local operator off-switch");
+            kill.trigger(OFF_SWITCH);
         }
     });
-    adapter.run_reporting(&socket, &stop, status)
+    adapter.run_reporting(&socket, stop, status)
 }
 
 fn drive() -> Result<(), String> {
