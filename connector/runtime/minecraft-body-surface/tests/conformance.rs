@@ -305,6 +305,7 @@ fn a_kill_reported_by_the_game_keeps_the_adapter_connected() {
         for method in sent {
             assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), *method);
         }
+        std::thread::sleep(Duration::from_secs(3)); let st = state(dir.path()); eprintln!("DBG {run} {} {:?}", st["dispatches"][ACTION]["outcome"], st["private_events"].as_object().unwrap().values().map(|e| e["event"]["kind"].to_string()).collect::<Vec<_>>());
         wait("the runtime sees the kill", || {
             let state = state(dir.path());
             state["dispatches"][ACTION]["outcome"]["status"] == "cancelled"
