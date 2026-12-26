@@ -173,7 +173,16 @@ public final class AreaWork {
         return (cursor==cells.size() && deferred.isEmpty() && unreachable.isEmpty()) || changed.size()>=requested ? new Result("done",switch(action.op()) {
             case "mc.collect" -> "collected";
             case "mc.clear_area" -> "area_cleared";case "mc.fill_area" -> "area_filled";default -> "blueprint_built";
-        },collect && changed.size()<requested?"Collected "+changed.size()+" of "+requested+" visible blocks; snapshot exhausted.":"",evidence()) : null;
+        },collect && changed.size()<requested?"Collected "+changed.size()+" of "+requested+" visible blocks; snapshot exhausted.":unchangedNote(),evidence()) : null;
+    }
+    /** A placement composite that wrote nothing is still `done`; say so instead of reading as success. */
+    private String unchangedNote() {
+        if(!changed.isEmpty() || skipped.isEmpty() || !Set.of("mc.fill_area","mc.blueprint").contains(action.op())) return "";
+        Map<Object,Integer> codes=new TreeMap<>();
+        for(Object s:skipped) codes.merge(((Map<?,?>)s).get("code"),1,Integer::sum);
+        String note="No blocks changed; skipped cells by code: "+codes+".";
+        if(codes.containsKey("occupied")) note+=" occupied = a different block is already there and was kept.";
+        return note;
     }
     private Result skip(Cell c,String code,BooleanSupplier active) {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
