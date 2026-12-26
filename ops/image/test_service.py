@@ -302,7 +302,7 @@ class ServiceTests(unittest.TestCase):
             try:
                 if self.http('/ready')[0] == 200:
                     break
-            except urllib.error.URLError:
+            except OSError:  # Not listening yet.
                 pass
             self.assertLess(time.monotonic(), end)
             time.sleep(.02)
