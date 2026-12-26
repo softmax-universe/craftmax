@@ -123,6 +123,9 @@ impl Peer {
         while Instant::now() < end {
             let message = self.receive_frame()?;
             let body = &message["body"];
+            if message["type"] == "kill" {
+                return Err(format!("surface killed: {}", body["reason"]));
+            }
             if message["type"] == "accept" && body["accepted"] == false {
                 return Err(format!("action refused: {}", body["error"]));
             }
