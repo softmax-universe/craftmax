@@ -1,7 +1,7 @@
 package com.softmax.craftmax.adapter.fabric;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -18,6 +18,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class WorkClip extends ClipContext {
     WorkClip(Vec3 from, Vec3 to, Entity entity) { super(from, to, Block.COLLIDER, Fluid.ANY, entity); }
     @Override public VoxelShape getFluidShape(FluidState fluid, BlockGetter level, BlockPos pos) {
-        return fluid.is(FluidTags.WATER) ? Shapes.empty() : super.getFluidShape(fluid, level, pos);
+        return fluid.getType().isSame(Fluids.WATER) ? Shapes.empty() : super.getFluidShape(fluid, level, pos);
     }
 }
