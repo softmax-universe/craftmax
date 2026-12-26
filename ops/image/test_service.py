@@ -81,10 +81,12 @@ class ServiceTests(unittest.TestCase):
         self.config['server'] = dict(url=server['url'], tokenFile=str(self.secret))
         self.save()
 
-    def listen(self):
-        """Start the runtime side of the socket; the service dials it."""
+    def listen(self, pid_offset=0):
+        """Start the runtime side of the socket; the service dials it and checks its PID."""
         self.peer = subprocess.Popen([PEER, str(self.socket)], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, text=True)
+        self.config['runtime_pid'] = self.peer.pid + pid_offset
+        self.save()
         self.messages = queue.Queue()
 
         def read(stream):
@@ -285,10 +287,8 @@ class ServiceTests(unittest.TestCase):
 
     def test_wrong_peer_is_refused_before_hello(self):
         self.endpoint()
-        self.config['runtime_pid'] = os.getpid()+1_000_000
-        self.save()
         self.provision()
-        self.listen()
+        self.listen(pid_offset=1_000_000)
         self.launch()
         self.assertNotEqual(self.process.wait(timeout=10), 0)
         self.assertEqual(self.peer.wait(timeout=5), 0)
