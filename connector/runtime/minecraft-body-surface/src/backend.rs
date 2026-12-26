@@ -190,9 +190,7 @@ impl GameBackend {
             .unwrap_or_default();
         let status = parsed["status"]
             .as_str()
-            .filter(|s| {
-                ["done", "rejected", "failed", "cancelled", "timed_out"].contains(s)
-            })
+            .filter(|s| ["done", "rejected", "failed", "cancelled", "timed_out"].contains(s))
             .unwrap_or("failed");
         let code = parsed["code"].as_str().filter(|c| c.len() <= 64);
         if code == Some("moderation_dropped")
