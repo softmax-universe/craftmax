@@ -1,3 +1,4 @@
+use coglet_surface_rust::store::latch;
 use craftmax_minecraft_body_surface::{Adapter, Config, peer, provision, reset};
 use serde_json::{Value, json};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
