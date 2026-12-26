@@ -41,7 +41,8 @@ cargo test -p craftmax-minecraft-body-surface
 * A cancelled, expired or revoked action sends `mc.stop`, which stops all work of
   the body. If the game refuses that stop, or does not confirm it within 2 s, the
   adapter drops the game link (which cancels the body's tasks) and exits.
-* A game result over 1,040,000 bytes is replaced by a `truncated` marker and the
+* A game result over 261,000 bytes (the SDK caps one event at 262,144, below the
+  game's 1 MiB receipts) is replaced by a `truncated` marker and the
   action fails with `receipt_too_large`.
 * The one grant lasts `grant_us` (default 60 s, from start) and is not renewed.
   The process does not exit on expiry: the supervisor owns the session length.

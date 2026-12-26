@@ -87,6 +87,8 @@ and include them in the revision before dispatch.
 All nine Coglet-consuming packages are members of the root Cargo workspace.
 `Cargo.toml` owns the exact Coglet git revision in workspace dependencies and
 `workspace.metadata.coglet`; member manifests must use `workspace = true`.
+The Surface 0.2 body adapter's tests run in CI only on `main` (`rust.yml`); run
+`cargo test --locked -p craftmax-minecraft-body-surface` before pushing it.
 The root `Cargo.lock` is the only lockfile for these packages. The independent
 Azalea test client retains its own manifest/lockfile to isolate its prereleases.
 

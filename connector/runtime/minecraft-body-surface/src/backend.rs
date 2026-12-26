@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 /// How long the game has to confirm a safety stop before the link is dropped.
 const STOP_ACK: Duration = Duration::from_secs(2);
 /// Largest game result carried in `mc.result`; matches the catalog. The margin
-/// below the 1 MiB surface frame holds the rest of the event.
-const RESULT_DATA_MAX: usize = 1_040_000;
+/// below the SDK's 262,144-byte event limit holds the rest of the payload.
+const RESULT_DATA_MAX: usize = 261_000;
 
 /// One frame for the game server. A fenced frame is dropped after a kill.
 pub(crate) struct Frame {
