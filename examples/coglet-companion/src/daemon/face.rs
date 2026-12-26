@@ -7,7 +7,7 @@ use coglet_hub::face_presence::{
     FaceHandle, FaceInbound, FacePresenceConfig, FacePresenceError, FacePresenceHost,
     FacePresenceSnapshot, FaceTts, load_or_create_identity,
 };
-use coglet_llm::pcm_synthesizer::{PCM_CONTENT_TYPE, PcmSynthesizer, PcmSynthesizerConfig};
+use coglet_llm::pcm_synthesizer::{PcmSynthesizer, PcmSynthesizerConfig};
 use coglet_proto::conversation::Mood;
 use std::{
     sync::{Arc, Mutex},
@@ -160,6 +160,9 @@ fn tts_config_and_secret() -> Option<(String, String)> {
     }?;
     Some(("https://api.openai.com/v1/audio/speech".into(), key))
 }
+/// Wire type of the 24 kHz mono stream that `PcmSynthesizer` returns.
+const PCM_CONTENT_TYPE: &str = "audio/pcm;rate=24000;channels=1;format=s16le";
+
 /// `PcmSynthesizerConfig` accepts only `[A-Za-z0-9-._/]{1,128}` model and voice tokens.
 fn tts_token(name: &str) -> Option<String> {
     non_empty_env(name).filter(|s| {
@@ -579,7 +582,8 @@ pub(super) fn spawn(api: Api, host: FacePresenceHost, mut inbound: mpsc::Receive
                         });
                     }
                 }
-                FaceInbound::ForegroundChanged { .. } => (),
+                // Standalone mode has no Hub update inbox, so there is nothing to dismiss.
+                FaceInbound::ForegroundChanged { .. } | FaceInbound::DismissUpdates { .. } => (),
                 FaceInbound::ConsumeUpdates {
                     turn_id,
                     generation,
