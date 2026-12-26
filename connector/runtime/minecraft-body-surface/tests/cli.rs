@@ -7,16 +7,35 @@ use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::mpsc::channel;
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 use support::{config, game};
 
 const BIN: &str = env!("CARGO_BIN_EXE_craftmax-minecraft-body-surface");
 const PEER: &str = env!("CARGO_BIN_EXE_craftmax-surface-peer");
 
-#[test]
-fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
+/// `serve` with a negotiated session against the test peer.
+struct Session {
+    _dir: tempfile::TempDir,
+    config: Config,
+    peer: Child,
+    stdin: ChildStdin,
+    messages: Receiver<Value>,
+    adapter: Child,
+    seen: Receiver<String>,
+}
+
+fn wait(messages: &Receiver<Value>, kind: &str) -> Value {
+    loop {
+        let message = messages.recv_timeout(Duration::from_secs(10)).unwrap();
+        if message["type"] == kind {
+            break message["body"].clone();
+        }
+    }
+}
+
+fn session() -> Session {
     let dir = tempfile::tempdir().unwrap();
     let (server, seen) = game(dir.path(), "");
     let config = config(dir.path(), server);
@@ -38,20 +57,14 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
             let _ = lines.send(serde_json::from_str::<Value>(&line).unwrap());
         }
     });
-    let wait = |kind: &str| loop {
-        let message = messages.recv_timeout(Duration::from_secs(10)).unwrap();
-        if message["type"] == kind {
-            break message["body"].clone();
-        }
-    };
 
     let mut runtime = config.clone();
     // The supervisor pins the peer process.
     runtime.runtime_pid = Some(peer.id());
     let path = write_config(dir.path(), &runtime);
-    let mut adapter = Command::new(BIN).arg("serve").arg(&path).spawn().unwrap();
+    let adapter = Command::new(BIN).arg("serve").arg(&path).spawn().unwrap();
 
-    let hello = wait("hello");
+    let hello = wait(&messages, "hello");
     let mut stdin = peer.stdin.take().unwrap();
     writeln!(
         stdin,
@@ -60,15 +73,40 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
             "correlation_id":hello["correlation_id"]}})
     )
     .unwrap();
-    wait("grants");
+    wait(&messages, "grants");
+    Session {
+        _dir: dir,
+        config,
+        peer,
+        stdin,
+        messages,
+        adapter,
+        seen,
+    }
+}
+
+#[test]
+fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
+    let Session {
+        _dir,
+        config,
+        mut peer,
+        stdin,
+        messages,
+        mut adapter,
+        seen,
+    } = session();
     // SAFETY: signalling our own unreaped child.
     unsafe { libc::kill(adapter.id() as libc::pid_t, libc::SIGUSR1) };
-    assert_eq!(wait("kill")["reason"], "local operator off-switch");
+    assert_eq!(
+        wait(&messages, "kill")["reason"],
+        "local operator off-switch"
+    );
     assert_eq!(
         seen.recv_timeout(Duration::from_secs(5)).unwrap(),
         "mc.stop"
     );
-    assert_eq!(wait("health")["state"], "stopped");
+    assert_eq!(wait(&messages, "health")["state"], "stopped");
     // SAFETY: as above.
     unsafe { libc::kill(adapter.id() as libc::pid_t, libc::SIGTERM) };
     assert!(adapter.wait().unwrap().success());
@@ -76,6 +114,15 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
     drop(stdin);
     let _ = peer.kill();
     let _ = peer.wait();
+}
+
+#[test]
+fn the_runtime_closing_a_session_is_a_clean_exit() {
+    let mut session = session();
+    session.peer.kill().unwrap();
+    session.peer.wait().unwrap();
+    assert!(session.adapter.wait().unwrap().success());
+    assert!(!session.config.state.join("kill.latch").exists());
 }
 
 #[test]
