@@ -10,7 +10,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const START: u64 = 1_000;
 
@@ -106,7 +106,10 @@ fn open_pinned(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
     operations.push(RESULT_EVENT.into());
     operations.sort();
     operations.dedup();
-    let backend = Arc::new(GameBackend::new(&config.body, operations.clone()));
+    let backend = Arc::new(
+        GameBackend::new(&config.body, operations.clone())
+            .with_min_interval(config.min_interval_ms),
+    );
     let mut surface = sdk::Config::new(&config.surface);
     surface.bound_coglets = vec![config.coglet.clone()];
     surface.versions = vec!["0.2".into()];
@@ -182,6 +185,8 @@ impl Adapter {
         let started = Instant::now();
         let now = || START + started.elapsed().as_micros() as u64;
         let expires = START.saturating_add(self.config.grant_us);
+        self.backend
+            .grant_until(started + Duration::from_micros(self.config.grant_us));
         let kill = self.surface.kill_switch();
         let mut ready = false;
         let mut link =
@@ -189,6 +194,7 @@ impl Adapter {
         let mut announced = false;
         let mut result = Ok(());
         while !stop.load(Ordering::SeqCst) {
+            self.backend.beat(Some(Instant::now()));
             if let Err(e) = link.poll(now()) {
                 // The peer closing during a requested stop is not a failure.
                 // Nor is it once negotiated: that is how a session ends.
@@ -217,6 +223,7 @@ impl Adapter {
                 break;
             }
         }
+        self.backend.beat(None);
         let closed = link.disconnect(now());
         drop(game);
         result.and(closed)

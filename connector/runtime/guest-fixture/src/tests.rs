@@ -104,6 +104,7 @@ fn exercise(status: &'static str) -> (Vec<String>, Value) {
         operations: ["mc.dig", "mc.place"].map(str::to_owned).into(),
         events: vec![],
         grant_us: 60_000_000,
+        min_interval_ms: 0,
     })
     .unwrap();
     let stop = Arc::new(AtomicBool::new(false));

@@ -4,6 +4,7 @@
 //! takes, and each queued action carries its kill fence.
 
 use crate::RESULT_EVENT;
+use crate::guard::Guard;
 use coglet_surface_rust::backend::{KillFence, Native, Sink};
 use coglet_surface_rust::{ActionRequest, ApiError, Backend, Code, KillSwitch};
 use serde::Deserialize;
@@ -15,14 +16,18 @@ use std::time::{Duration, Instant};
 
 /// How long the game has to confirm a safety stop before the link is dropped.
 const STOP_ACK: Duration = Duration::from_secs(2);
+/// Longest silence of the control loop before the game link is dropped.
+const LEASE: Duration = Duration::from_millis(400);
 /// Largest game result carried in `mc.result`; matches the catalog. The margin
 /// below the SDK's 262,144-byte event limit holds the rest of the payload.
 const RESULT_DATA_MAX: usize = 261_000;
 
-/// One frame for the game server. A fenced frame is dropped after a kill.
+/// One frame for the game server. A fenced frame is dropped after a kill, and
+/// any frame once `until` has passed.
 pub(crate) struct Frame {
     pub text: String,
     pub fence: Option<KillFence>,
+    pub until: Option<Instant>,
 }
 
 struct InFlight {
@@ -51,6 +56,8 @@ struct State {
     dropped: HashSet<String>,
     next_id: u64,
     lost: bool,
+    guard: Guard,
+    grant_until: Option<Instant>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +74,9 @@ pub struct GameBackend {
     operations: BTreeSet<String>,
     state: Mutex<State>,
     kill: Mutex<Option<KillSwitch>>,
+    min_interval_ms: u64,
+    /// Last sign of life from the control loop, while it is running.
+    lease: Mutex<Option<Instant>>,
 }
 
 impl GameBackend {
@@ -78,7 +88,33 @@ impl GameBackend {
             operations,
             state: Mutex::default(),
             kill: Mutex::default(),
+            min_interval_ms: 0,
+            lease: Mutex::default(),
         }
+    }
+
+    /// Refuse an action sent sooner than this after the previous one.
+    pub fn with_min_interval(mut self, ms: u64) -> Self {
+        self.min_interval_ms = ms;
+        self
+    }
+
+    fn lease(&self) -> MutexGuard<'_, Option<Instant>> {
+        self.lease.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The control loop is running; `None` while it is not expected to.
+    pub(crate) fn beat(&self, at: Option<Instant>) {
+        *self.lease() = at;
+    }
+
+    pub(crate) fn stalled(&self) -> bool {
+        self.lease().is_some_and(|at| at.elapsed() >= LEASE)
+    }
+
+    /// No action frame leaves after the grant ends.
+    pub(crate) fn grant_until(&self, at: Instant) {
+        self.state().grant_until = Some(at);
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -90,10 +126,11 @@ impl GameBackend {
         *self.kill.lock().unwrap_or_else(|e| e.into_inner()) = Some(kill);
     }
 
-    pub(crate) fn attach(&self, link: Sender<Frame>, reply_chars: Value) {
+    pub(crate) fn attach(&self, link: Sender<Frame>, limits: &Value) {
         let mut state = self.state();
         state.link = Some(link);
-        state.reply_chars = reply_chars;
+        state.reply_chars = limits["reply_chars"].clone();
+        state.guard.pace(self.min_interval_ms, limits);
         state.lost = false;
         state.stops.clear();
     }
@@ -112,6 +149,7 @@ impl GameBackend {
         state.lost = true;
         state.link = None;
         state.route = None;
+        state.guard.reset_route();
         state.stops.clear();
         let pending: Vec<InFlight> = state.in_flight.drain().map(|(_, f)| f).collect();
         if let Some(sink) = &state.sink {
@@ -157,6 +195,7 @@ impl GameBackend {
         let mut state = self.state();
         match method {
             "body.appeared" => {
+                state.guard.reset_route();
                 state.route = data["capabilities"]["ops"].as_array().map(|ops| {
                     ops.iter()
                         .filter_map(|v| v.as_str().map(str::to_owned))
@@ -169,6 +208,7 @@ impl GameBackend {
             }
             "body.gone" | "body.departed" => {
                 state.route = None;
+                state.guard.reset_route();
                 state.appeared = None;
                 state.online = false;
             }
@@ -224,10 +264,15 @@ impl GameBackend {
             // lost, so such a refusal confirms that no work is running.
             return match (parsed["status"].as_str(), parsed["code"].as_str()) {
                 (Some("done"), _)
-                | (Some("rejected"), Some("killed" | "unknown_body" | "switched_off")) => Ok(()),
+                | (Some("rejected"), Some("killed" | "unknown_body" | "switched_off")) => {
+                    state.guard.stopped();
+                    Ok(())
+                }
                 _ => Err("game refused a safety stop".into()),
             };
         }
+        // Counted even for a cancelled action, whose flight is already gone.
+        state.guard.receipt(id, &parsed);
         let Some(flight) = state.in_flight.remove(id) else {
             return Ok(());
         };
@@ -279,7 +324,13 @@ impl GameBackend {
         let id = format!("stop-{}", state.next_id);
         let text = self.frame(&id, "mc.stop", 5, &json!({}));
         if let Some(link) = &state.link
-            && link.send(Frame { text, fence: None }).is_ok()
+            && link
+                .send(Frame {
+                    text,
+                    fence: None,
+                    until: None,
+                })
+                .is_ok()
         {
             state.stops.insert(id, Instant::now());
         }
@@ -320,6 +371,7 @@ impl GameBackend {
         {
             return Err(ApiError::denied("text_suppressed"));
         }
+        state.guard.check(&req.op, &req.args)?;
         Ok(remaining.min(60))
     }
 }
@@ -347,16 +399,23 @@ impl Backend for GameBackend {
             op: req.op.clone(),
             text: req.args["text"].as_str().map(str::to_owned),
         };
+        let left = Duration::from_micros(req.deadline.saturating_sub(now).min(3_600_000_000));
+        let deadline = Instant::now() + left;
+        let until = state
+            .grant_until
+            .map_or(deadline, |grant| grant.min(deadline));
         let sent = state.link.as_ref().is_some_and(|link| {
             link.send(Frame {
                 text,
                 fence: Some(req.kill_fence.clone()),
+                until: Some(until),
             })
             .is_ok()
         });
         if !sent {
             return Err(ApiError::unavailable("game connection unavailable"));
         }
+        state.guard.sent(&id, &req.op, &req.args);
         state.in_flight.insert(id, flight);
         Ok(())
     }

@@ -419,3 +419,55 @@ fn a_receipt_near_the_frame_limit_reaches_the_runtime() {
     adapter.join().unwrap().unwrap();
     let _ = runtime.join().unwrap();
 }
+
+#[test]
+fn a_fourth_identical_failing_mutation_is_not_sent() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "surprise");
+    let mut config = config(dir.path(), server);
+    config.min_interval_ms = 0;
+    let dig = ("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}));
+    let error = peer::drive(config, &vec![dig; 4]).unwrap_err();
+    assert!(error.contains("stall_detected"), "{error}");
+    assert_eq!(seen.try_iter().filter(|m| m == "mc.dig").count(), 3);
+}
+
+#[test]
+fn actions_closer_than_the_interval_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "");
+    let mut config = config(dir.path(), server);
+    config.min_interval_ms = 20_000;
+    let dig = ("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}));
+    let error = peer::drive(config, &vec![dig; 2]).unwrap_err();
+    assert!(error.contains("paced"), "{error}");
+    assert_eq!(seen.try_iter().filter(|m| m == "mc.dig").count(), 1);
+}
+
+#[test]
+fn a_stalled_control_loop_drops_the_game_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    let service = runtime(
+        &dir.path().join("runtime.wal"),
+        "mc.dig",
+        json!({"x":4,"y":78,"z":0}),
+    );
+    let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();
+    let listener = SurfaceListener::bind(&config.socket, config.runtime_uid, binding)
+        .unwrap()
+        .with_service(service)
+        .unwrap();
+    let runtime = std::thread::spawn(move || listener.serve_one());
+    let socket = config.socket.clone();
+    let adapter = Adapter::open(config).unwrap();
+    let result = adapter.run_reporting(&socket, &AtomicBool::new(false), |ready| {
+        if ready {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
+    let _ = runtime.join().unwrap();
+    assert_eq!(result.unwrap_err(), "game connection lost");
+    while seen.recv_timeout(Duration::from_secs(5)).unwrap() != "closed" {}
+}

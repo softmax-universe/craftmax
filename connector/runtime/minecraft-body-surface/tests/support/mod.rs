@@ -31,7 +31,7 @@ fn appeared() -> String {
 /// Fault modes: `stop-refused` and `stop-silent` hold `mc.goto` and mishandle
 /// `mc.stop`; `close`, `gap` and `killed` answer `mc.goto` with that fault, and
 /// after `killed` (or from the start with `killed-body`) every action is refused;
-/// `large` returns an oversized result; `legacy` refuses hello extensions.
+/// `surprise` fails every `mc.dig`; `large` returns an oversized result; `legacy` refuses hello extensions.
 pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
     let parent = dir.join("game");
     std::fs::DirBuilder::new()
@@ -100,6 +100,9 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             if method == "mc.stop" && held == "stop-refused" {
                 reply["result"]["status"] = json!("rejected");
             }
+            if method == "mc.dig" && held == "surprise" {
+                reply["result"]["status"] = json!("failed");
+            }
             if method == "mc.dig" && held == "near-limit" {
                 reply["result"]["note"] = json!("x".repeat(260_500));
             }
@@ -137,5 +140,6 @@ pub fn config(dir: &Path, server: Server) -> Config {
             .map(str::to_owned)
             .into(),
         grant_us: 60_000_000,
+        min_interval_ms: 100,
     }
 }
