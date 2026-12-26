@@ -456,6 +456,41 @@
       }
     ]
   },
+  "ops/replay-viewer/play.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "9e57a45b21f808f79021346c6bfa271de4afcc06a4c33a9ff9dc463b5783a32e",
+    "callsSignature": "d123048f881a5352acb400daeec344c93be3826944a54ff4d0b6b2ac481facc8",
+    "callCount": 24,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "3c4740b4b92367a13e9cb584ac3d62e7d70bae911e190b58dd9a5617cbe4f571"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./tape.mjs",
+        "target": "ops/replay-viewer/tape.mjs",
+        "signature": "2a426b2c8d35558ad55b6828f9abece371196e68ace7a363da6fe7062497c729"
+      }
+    ]
+  },
+  "ops/replay-viewer/tape.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "b63f9a694cc7d6f22299bfcdb4b3c6bcbbd2f5615941fb0e87a19d4ac0ef175e",
+    "callsSignature": "3f952906d732d3b847e9305c6e2bcaa5fe17f5c0f4850c745120299c7423d85d",
+    "callCount": 167,
+    "sendSites": [],
+    "imports": []
+  },
   "ops/report/projected-result.mjs": {
     "classification": "fixture-only",
     "executableSignature": "e08ecec3427beb2bc554c83ae0e1fccf73c749ecc61129138f768c44fdc627c8",
