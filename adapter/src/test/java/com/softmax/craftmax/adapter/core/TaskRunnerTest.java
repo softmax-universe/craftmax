@@ -216,6 +216,19 @@ class TaskRunnerTest {
         r.submit(new Action("denied","mc.goto","h_1",5,Map.of("x",20000,"y",80,"z",20000)),results::add);
         assertEquals("not_in_claim",results.getLast().code());
     }
+    @Test void gotoFromASealedPocketArrivesOnlyWithCreativeFastTravel() {
+        for (boolean fast : new boolean[]{true, false}) {
+            World host = new World() {
+                public boolean blocked(Vec3 p) { double d = p.distance(new Vec3(0,80,0)); return d > 2 && d < 4; }
+                public boolean fastTravel() { return fast; }
+            };
+            var r = new TaskRunner(host, () -> now, (id, pos) -> {});
+            var out = new ArrayList<Result>();
+            r.submit(new Action("sealed","mc.goto","h_1",30,Map.of("x",10,"y",80,"z",0)), out::add);
+            for (int i = 0; i < 100; i++) { now += 50; r.tick(); }
+            assertEquals(fast ? "arrived" : "no_path", out.getFirst().code());
+        }
+    }
     @Test void followTracksAMovingOwnerAndCompletesAtEqualDeadline() {
         runner.submit(new Action("f","mc.follow","h_1",3,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
         tick(25); world.owner=new Vec3(15,80,0); tick(35);

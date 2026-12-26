@@ -396,9 +396,10 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            if (toOwner) {
+            // Creative fast travel also gets a sealed-in body out to any other destination.
+            if (toOwner || body.fastTravel()) {
                 Vec3 before = body.position();
-                Vec3 spot = findOpenNear(target);
+                Vec3 spot = !toOwner && !body.blocked(target) ? target : findOpenNear(target);
                 if (spot != null && !spot.equals(before)) {
                     body.move(spot, active);
                     if (task != t || !active.getAsBoolean()) return;

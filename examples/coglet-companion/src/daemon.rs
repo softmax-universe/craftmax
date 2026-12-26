@@ -505,6 +505,12 @@ impl Owner {
                     if kind == "body.receipt" {
                         self.flush_before_receipt()?;
                     }
+                    // A cancel releases a stuck turn, so it may replace a wedged guest.
+                    if kind == "host.cancel" {
+                        return self.send_product_event_recoverable(
+                            &source, &kind, &correlation, &payload, true, true,
+                        );
+                    }
                     self.dispatch_product_event(&source, &kind, &correlation, &payload)
                 });
                 if result.is_err() && kind == "world.observation" {

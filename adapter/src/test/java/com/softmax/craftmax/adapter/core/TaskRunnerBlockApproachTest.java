@@ -68,6 +68,28 @@ class TaskRunnerBlockApproachTest {
         assertEquals("done", results.get(1).status());
     }
 
+    /** The body is inside a closed shell; every reachable stance is outside it. */
+    static class SealedBody extends Body {
+        final boolean fast;
+        SealedBody(Port port, boolean fast) { super(port, true); this.fast = fast; port.feet = new Vec3(0, 70, 0); }
+        @Override public boolean blocked(Vec3 p) { double d = p.distance(new Vec3(0, 70, 0)); return d > 2 && d < 4; }
+        @Override public boolean fastTravel() { return fast; }
+    }
+
+    @Test void creativeFastTravelLeavesASealedPocketToReachAnElevatedBlock() {
+        Port port = new Port(); TaskRunner r = runner(new SealedBody(port, true));
+        r.submit(dig("d1"), results::add); tick(r, 400);
+        assertEquals("done", results.getFirst().status());
+        assertEquals(1, port.commits);
+    }
+
+    @Test void sealedBodyWithoutFastTravelStaysOutOfReach() {
+        Port port = new Port(); TaskRunner r = runner(new SealedBody(port, false));
+        r.submit(dig("d1"), results::add); tick(r, 400);
+        assertEquals("out_of_reach", results.getFirst().note());
+        assertEquals(0, port.commits);
+    }
+
     @Test void legacyBodyKeepsTheOriginalOutOfReachGate() {
         Port port = new Port(); Body body = new Body(port, false);
         TaskRunner r = runner(body);

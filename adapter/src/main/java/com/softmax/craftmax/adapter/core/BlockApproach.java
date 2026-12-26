@@ -167,6 +167,12 @@ final class BlockApproach {
             if (!active.getAsBoolean() || flight != current) return Step.INACTIVE;
             if (current.phase() == FlightStepper.Phase.MOVING) return Step.MOVING;
             flight = null;
+            // Creative fast travel: enter a validated stance that flight cannot reach (the body
+            // built itself in, or the route exceeds the bounded search). move() still checks it.
+            if (current.phase() == FlightStepper.Phase.NO_PATH && body.fastTravel()) {
+                body.move(current.target(), active);
+                if (!active.getAsBoolean()) return Step.INACTIVE;
+            }
         }
         return Step.DONE;
     }
