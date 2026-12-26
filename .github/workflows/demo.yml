@@ -209,8 +209,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Build the adapter tests
+        run: cargo test --locked -p craftmax-minecraft-body-surface --no-run
       - name: "Test: Surface 0.2 Minecraft body adapter against the real coglet-runtime listener"
-        run: cargo test --locked -p craftmax-minecraft-body-surface
+        run: timeout 45s cargo test --locked -p craftmax-minecraft-body-surface
 
   minds-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'minds'
