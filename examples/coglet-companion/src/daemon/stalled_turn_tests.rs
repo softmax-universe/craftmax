@@ -92,7 +92,7 @@ async fn reject_receipt(cancel_fails: bool) -> (Vec<String>, String) {
     let payload = json!({"action_id":"a1","outcome_json":"{}"});
     let delivery = crate::product_loop::deliver::event(
         &api,
-        crate::guests::BODY,
+        "body",
         "body.receipt",
         json!(turn),
         payload,
