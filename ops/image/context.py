@@ -15,6 +15,7 @@ EXACT = {
     'connector/runtime/minecraft-body-surface/Cargo.toml',
     'connector/runtime/fixture.mjs',
     'ops/image/Dockerfile', 'ops/image/service.py', 'ops/image/test_service.py',
+    'ops/image/fake-adapter/craftmax-minecraft-body-surface',
     'ops/image/version.json', 'ops/image/package.json', 'ops/image/package-lock.json',
     'driver/src/schema.mjs', 'driver/src/text-authority.mjs',
     'driver/src/creative-build-job.mjs',
