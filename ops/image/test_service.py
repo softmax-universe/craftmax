@@ -285,6 +285,31 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.process.wait(timeout=5), 0)
         self.assertTrue((self.state/'kill.latch').is_file())
 
+    def test_operator_kill_latches_when_the_adapter_misses_it(self):
+        self.provision()
+        fake = self.root / 'craftmax-minecraft-body-surface'
+        fake.write_text(f'#!{sys.executable}\n'
+                        'import signal, time\n'
+                        'signal.signal(signal.SIGUSR1, signal.SIG_IGN)\n'
+                        'print('{"status":"connected"}', flush=True)\n'
+                        'time.sleep(3)\n')
+        fake.chmod(0o700)
+        path = f'{self.root}{os.pathsep}{os.environ["PATH"]}'
+        self.process = subprocess.Popen(self.command('serve'), stderr=subprocess.PIPE,
+                                        env=os.environ | dict(PATH=path))
+        end = time.monotonic() + 5
+        while True:
+            try:
+                if self.http('/ready')[0] == 200:
+                    break
+            except urllib.error.URLError:
+                pass
+            self.assertLess(time.monotonic(), end)
+            time.sleep(.02)
+        self.process.send_signal(signal.SIGUSR1)
+        self.assertEqual(self.process.wait(timeout=10), 0)
+        self.assertTrue((self.state/'kill.latch').is_file())
+
     def test_wrong_peer_is_refused_before_hello(self):
         self.endpoint()
         self.provision()

@@ -124,6 +124,18 @@ certificate issuance, fleet adoption and launch qualification remain separate.
   dispatch is gone. The ledger keeps admissions and outcomes only.
 - Version 1 configuration is rejected, and version 1 state is refused.
 - The service dials the runtime's socket instead of listening on it.
+- A lost game connection ends the service. The old bridge reconnected.
+- Game messages are no longer checked against the wire schema or rate limited;
+  their size stays limited to 1 MiB.
+- Action arguments are checked for names, types and integer ranges only. String
+  patterns and cross-field rules are left to the game server.
+- `wss` trusts the built-in public roots only: a private CA, including one named
+  by `NODE_EXTRA_CA_CERTS`, is no longer honoured.
+- `minIntervalMs` is now `min_interval_ms`.
+
+Action pacing (`paced`), the cap on a fourth identical failing mutation
+(`stall_detected`), the 400 ms stall lease and the send-time expiry check are
+kept. The adapter's README describes them.
 
 ## Configuration v2 (trusted supervisor only)
 
@@ -142,13 +154,14 @@ One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:
       "server": {"url":"wss://server.example/", "tokenFile":"/secrets/server-a"},
       "operations": ["mc.stop"],
       "events": ["mc.body_appeared"],
-      "grant_us": 60000000
+      "grant_us": 60000000,
+      "min_interval_ms": 100
     }
 
 Placeholders are invalid on purpose; enrollment comes from the supervisor, never
 world input. UID/PID are the runtime's, measured in the shared container PID
 namespace. Bounds: one server, coglet and body; <=64 unique operations/events
-each; grant 1s..1h (no renewal). Version 1 state and configuration are not
+each; grant 1s..1h (no renewal); `min_interval_ms` 1..60000 (optional). Version 1 state and configuration are not
 migrated. Non-loopback cleartext, URL credentials/query/fragment, inline bearer
 values, non-private/oversized/FIFO/symlink credentials and other interface
 versions fail before a server dial. Secret errors are generic. Private paths must

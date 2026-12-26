@@ -20,6 +20,34 @@ from urllib.parse import urlsplit
 # Packaged Surface 0.2 adapter. It dials the runtime; it never listens for it.
 ADAPTER = 'craftmax-minecraft-body-surface'
 VERSION = json.loads((Path(__file__).parent / 'version.json').read_text())
+# Adapter errors that name no path or credential, so an operator may see them.
+SAFE_ERRORS = {
+    'version 1 state is not migrated: use a new state directory',
+    'binding changed: reconcile and rotate the surface identity',
+    'state is already provisioned',
+    'missing binding custody',
+    'game connection lost',
+}
+
+
+def report_error(stderr):
+    for line in stderr.decode('utf-8', 'replace').splitlines():
+        if line in SAFE_ERRORS:
+            print(line, file=sys.stderr)
+
+
+def latch_kill(state):
+    """Persist the operator kill here too: the adapter may be gone or not listening."""
+    fd = os.open(state / 'kill.latch', os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def read_private(path, limit):
@@ -59,7 +87,7 @@ def load_config(path):
     config = json.loads(read_private(path, 65536), object_pairs_hook=unique_object)
     required = {'configVersion', 'interfaceVersion', 'state', 'socket', 'runtime_uid',
                 'runtime_pid', 'surface', 'coglet', 'body', 'operations', 'server'}
-    optional = {'events', 'grant_us'}
+    optional = {'events', 'grant_us', 'min_interval_ms'}
     if (not isinstance(config, dict) or not required <= config.keys()
             or config.keys() - required - optional):
         raise ValueError('unknown or missing configuration field')
@@ -68,7 +96,8 @@ def load_config(path):
     if config['interfaceVersion'] != VERSION['interfaceVersion']:
         raise ValueError('unsupported interface version')
     for key, low, high in [('runtime_uid', 0, 2**31-1), ('runtime_pid', 1, 2**31-1),
-                           ('grant_us', 1_000_000, 3_600_000_000)]:
+                           ('grant_us', 1_000_000, 3_600_000_000),
+                           ('min_interval_ms', 1, 60_000)]:
         if key in config and not integer(config[key], low, high):
             raise ValueError('invalid bounded integer')
     for key, pattern in [('surface', r'surface:[0-9a-f]{64}'), ('coglet', r'coglet:[0-9a-f]{64}'),
@@ -122,7 +151,10 @@ def private_snapshot(snapshot):
 
 def provision(snapshot):
     with private_snapshot(snapshot) as path:
-        subprocess.run([ADAPTER, 'provision', path], check=True, capture_output=True, timeout=30)
+        result = subprocess.run([ADAPTER, 'provision', path], capture_output=True, timeout=30)
+    if result.returncode:
+        report_error(result.stderr)
+        raise RuntimeError('adapter provisioning failed')
 
 
 def serve(snapshot, state, port=8080):
@@ -159,6 +191,8 @@ def serve(snapshot, state, port=8080):
     # SIGTERM/SIGINT are a deployment stop; SIGUSR1 is the adapter's durable
     # operator kill. The adapter handles both once it has written a status line.
     def forward(number, _):
+        if number == signal.SIGUSR1:
+            latch_kill(state)
         if listening:
             child.send_signal(number)
         else:
@@ -167,10 +201,11 @@ def serve(snapshot, state, port=8080):
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGUSR1):
         signal.signal(number, forward)
     try:
+        # Its errors may name private paths: only the known ones are passed on.
+        errors = tempfile.TemporaryFile()
         with private_snapshot(snapshot) as path:
-            # Its errors may name private paths, so they are not passed on.
             child = subprocess.Popen([ADAPTER, 'serve', path], stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL)
+                                     stderr=errors)
             # The first status line follows the configuration read.
             child.stdout.readline()
         listening = True
@@ -181,6 +216,8 @@ def serve(snapshot, state, port=8080):
             ready = json.loads(line)['status'] == 'connected'
         ready = False
         if child.wait():
+            errors.seek(0)
+            report_error(errors.read(65536))
             raise RuntimeError('adapter session failed')
     finally:
         if child and child.poll() is None:

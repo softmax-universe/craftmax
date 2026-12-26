@@ -47,6 +47,15 @@ cargo test -p craftmax-minecraft-body-surface
 * A game result over 261,000 bytes (the SDK caps one event at 262,144, below the
   game's 1 MiB receipts) is replaced by a `truncated` marker and the
   action fails with `receipt_too_large`.
+* Actions closer together than `min_interval_ms` (default 100), or than the
+  rates the game server advertises, are refused as `paced`.
+* An expected mutation (the list in `connector/expected-delta.mjs`) is refused as
+  `paced` while another awaits its receipt. After three identical ones that
+  failed or changed nothing, the next is refused as `stall_detected`. A new body
+  route or a restart clears the count.
+* If the control loop makes no progress for 400 ms, the game thread drops the
+  link (which cancels the body's tasks). No action frame is sent after its
+  deadline or the grant's end.
 * The one grant lasts `grant_us` (default 60 s, from start) and is not renewed.
   The process does not exit on expiry: the supervisor owns the session length.
 * `mc.reply` sends only the reviewed `answerApproved` lines of
@@ -65,5 +74,10 @@ each readiness change.
   wire that the version 1 bridge wrote to `endpoint-audit.jsonl`.
 * Version 1 state (`killed` or `receipts.sqlite`) is refused. Start a new state
   directory, after reconciling the old receipts and the reason for any kill.
+* One connection per process: a lost game link ends it, with no reconnect.
+* Game messages are limited to 1 MiB and checked only for the fields read here,
+  not against the wire schema, and their rate is not limited.
+* `wss://` trusts the built-in public roots only. A private CA is not supported,
+  and `NODE_EXTRA_CA_CERTS` has no effect.
 * One body per process, and the server token is inline in the config (the image
   service uses `tokenFile`).

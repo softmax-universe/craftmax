@@ -181,6 +181,10 @@ pub fn drive(config: Config, actions: &[(String, Value)]) -> Result<Vec<Value>, 
         peer.event("mc.body_appeared", |_| true)?;
         let mut outcomes = Vec::new();
         for (index, (op, args)) in actions.iter().enumerate() {
+            // Stay clear of the adapter's action pacing.
+            if index > 0 {
+                std::thread::sleep(Duration::from_millis(100));
+            }
             let id = format!("{:032x}", index + 1);
             peer.act(&coglet, &id, op, args)?;
             let result = peer.event(crate::RESULT_EVENT, |p| p["id"] == id.as_str())?;
