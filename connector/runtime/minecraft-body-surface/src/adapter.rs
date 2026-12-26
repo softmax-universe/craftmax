@@ -14,6 +14,15 @@ use std::time::Instant;
 
 const START: u64 = 1_000;
 
+/// EOF, or the reset an AF_UNIX peer leaves when it closes with data unread.
+/// The SDK reports both only as text.
+fn runtime_closed(error: &str) -> bool {
+    error == "closed: EOF"
+        || [libc::ECONNRESET, libc::EPIPE]
+            .iter()
+            .any(|&code| error == std::io::Error::from_raw_os_error(code).to_string())
+}
+
 /// Bind supervisor policy to the ledger: a changed configuration must not
 /// reassign retained receipts to another coglet, body or server.
 /// Returns true when this call created the pin.
