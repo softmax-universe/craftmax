@@ -287,15 +287,9 @@ class ServiceTests(unittest.TestCase):
 
     def test_operator_kill_latches_when_the_adapter_misses_it(self):
         self.provision()
-        fake = self.root / 'craftmax-minecraft-body-surface'
-        fake.write_text(f'#!{sys.executable}\n'
-                        'import signal, time\n'
-                        'signal.signal(signal.SIGUSR1, signal.SIG_IGN)\n'
-                        'print(\'{"status":"not_ready"}\', flush=True)\n'
-                        'print(\'{"status":"connected"}\', flush=True)\n'
-                        'time.sleep(3)\n')
-        fake.chmod(0o700)
-        path = f'{self.root}{os.pathsep}{os.environ["PATH"]}'
+        # A lost exec bit would let PATH fall through to the real adapter.
+        self.assertTrue(os.access(FAKE_ADAPTERS / 'craftmax-minecraft-body-surface', os.X_OK))
+        path = f'{FAKE_ADAPTERS}{os.pathsep}{os.environ["PATH"]}'
         self.process = subprocess.Popen(self.command('serve'), stderr=subprocess.PIPE,
                                         env=os.environ | dict(PATH=path))
         end = time.monotonic() + 5
