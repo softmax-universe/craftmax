@@ -46,15 +46,7 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
     let mut runtime = config.clone();
     // The supervisor pins the peer process.
     runtime.runtime_pid = Some(peer.id());
-    let path = dir.path().join("config.json");
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&path)
-        .unwrap()
-        .write_all(serde_json::to_string(&runtime).unwrap().as_bytes())
-        .unwrap();
+    let path = write_config(dir.path(), &runtime);
     let mut adapter = Command::new(BIN).arg("serve").arg(&path).spawn().unwrap();
 
     let hello = wait("hello");
