@@ -69,7 +69,7 @@ fn pin_binding(config: &Config) -> Result<bool, String> {
                 std::fs::rename(&partial, &path)?;
                 std::fs::File::open(state)?.sync_all()
             };
-            write().map_err(|e| e.to_string())
+            write().map(|()| true).map_err(|e| e.to_string())
         }
         Err(e) => Err(e.to_string()),
     }
