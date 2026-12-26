@@ -40,8 +40,8 @@ class ContextTests(unittest.TestCase):
     def test_documented_tmpfs_matches_authenticated_service_check(self):
         # The first check.sh run actually performs authenticated startup/actions.
         # Keep its writable mounts identical to the operator deployment example:
-        # Endpoint.start uses an anonymous tempfile under /tmp, independently of
-        # the service snapshot under /run/helper. A read-only root needs both.
+        # The service keeps adapter errors in an anonymous tempfile under /tmp,
+        # independently of the service snapshot under /run/helper. A read-only root needs both.
         install = (HERE/'INSTALL.md').read_text()
         check = (HERE/'check.sh').read_text()
         deployment = install.split('    docker run ', 1)[1].split('provision --config', 1)[0]

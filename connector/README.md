@@ -1,8 +1,8 @@
 # Connector transport foundation (Part of #41)
 
 `index.mjs` is the endpoint-facing library. The separate [authenticated runtime
-binding](runtime/README.md) reuses a byte-pinned actual coglet SDK, CBOR protocol
-and durable custody. Neither component runs helper minds, chooses models or
+binding](runtime/minecraft-body-surface/README.md) is the Rust Surface 0.2 adapter,
+built on the pinned coglet SDK and its durable ledger. Neither component runs helper minds, chooses models or
 installs anything on a host server.
 
 Install and verify from the repository root (Node 22+):
