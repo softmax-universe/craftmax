@@ -1,6 +1,7 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
 pub(crate) mod approach;
+pub(crate) mod deliver;
 mod follow;
 mod level;
 pub(crate) mod model_route;
@@ -350,14 +351,14 @@ pub(crate) async fn pump(
                         json!({"request_id":request["id"],"error":"model unavailable or outcome uncertain","retryable":false})
                     }
                 };
-                let _ = api
-                    .product_event(
-                        PLANNER,
-                        "model.result",
-                        request["correlation_id"].clone(),
-                        payload,
-                    )
-                    .await;
+                deliver::event(
+                    &api,
+                    PLANNER,
+                    "model.result",
+                    request["correlation_id"].clone(),
+                    payload,
+                )
+                .await;
             });
         }
         for action in journal["actions"]
@@ -423,7 +424,7 @@ pub(crate) async fn pump(
                     let outcome =
                         crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root)
                             .await;
-                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                    deliver::event(&api, BODY, "body.receipt", action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
                 }
@@ -460,7 +461,7 @@ pub(crate) async fn pump(
                         })
                     };
                     let outcome = result.unwrap_or_else(|error| json!({"source":"memory/skills","result":{"status":"failed","reason":error}}));
-                    let _ = api.product_event(BODY, "body.receipt", action["correlation_id"].clone(),
+                    deliver::event(&api, BODY, "body.receipt", action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
                 }
@@ -468,9 +469,7 @@ pub(crate) async fn pump(
                     if op == "mc.clear_area" {
                         outcome["progress"] = json!({"completed_cells": 0});
                     }
-                    let _ = api
-                        .product_event(
-                            BODY,
+                    deliver::event(&api, BODY,
                             "body.receipt",
                             action["correlation_id"].clone(),
                             json!({"action_id": action["id"], "outcome_json": compact_receipt(outcome).to_string()}),
@@ -482,7 +481,7 @@ pub(crate) async fn pump(
                     let outcome =
                         crate::skill_runner::run(&api, &action, &args, &t, &p, f.as_ref()).await;
                     await_post_result_state(&t, &outcome).await;
-                    let _ = api.product_event(BODY,"body.receipt",action["correlation_id"].clone(),
+                    deliver::event(&api, BODY,"body.receipt",action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
                     return;
                 }
@@ -501,9 +500,7 @@ pub(crate) async fn pump(
                         }
                     };
                     await_post_result_state(&t, &outcome).await;
-                    let _ = api
-                        .product_event(
-                            BODY,
+                    deliver::event(&api, BODY,
                             "body.receipt",
                             action["correlation_id"].clone(),
                             json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),
@@ -528,9 +525,7 @@ pub(crate) async fn pump(
                     outcome["progress"] = json!({"completed_cells": completed_cells});
                 }
                 await_post_result_state(&t, &outcome).await;
-                let _ = api
-                    .product_event(
-                        BODY,
+                deliver::event(&api, BODY,
                         "body.receipt",
                         action["correlation_id"].clone(),
                         json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),

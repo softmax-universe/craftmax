@@ -10,9 +10,9 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_DIR = REPO_ROOT / "docs" / "behavior"
-TEST_DIRS = ("driver/test", "scripts", "connector", "minds", "adapter", "coglets", "ops", "evals")
+TEST_DIRS = ("driver/test", "scripts", "connector", "minds", "adapter", "coglets", "ops", "evals", "examples")
 TEST_EXTS = frozenset({".mjs", ".js", ".ts", ".py", ".rs", ".java"})
-SKIP_DIRS = frozenset({".git", "node_modules", "target", ".venv", "__pycache__", "build", "dist"})
+SKIP_DIRS = frozenset({".git", "node_modules", "target", ".venv", "__pycache__", "build", "dist", ".build", ".source"})
 
 BEHAVIOR_ID = r"[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+"
 ROW_RE = re.compile(r"^- \*\*(" + BEHAVIOR_ID + r")\*\*(.*)$")
