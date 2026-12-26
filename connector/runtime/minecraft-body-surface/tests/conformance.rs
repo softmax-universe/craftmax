@@ -181,6 +181,33 @@ fn kill_latches_stops_the_body_and_cancels_in_flight_work() {
 }
 
 #[test]
+fn an_empty_latch_file_from_the_service_wrapper_latches_the_adapter() {
+    use std::os::unix::fs::OpenOptionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    assert!(
+        !Adapter::open(config.clone())
+            .unwrap()
+            .kill_switch()
+            .is_latched()
+    );
+    // What `latch_kill` in ops/image/service.py leaves behind.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(config.state.join("kill.latch"))
+        .unwrap();
+    assert!(
+        Adapter::open(config)
+            .unwrap()
+            .kill_switch()
+            .is_latched()
+    );
+}
+
+#[test]
 fn wrong_runtime_pid_is_refused_before_hello() {
     let dir = tempfile::tempdir().unwrap();
     let (server, _seen) = game(dir.path(), "");
