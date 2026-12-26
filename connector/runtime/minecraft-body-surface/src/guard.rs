@@ -106,8 +106,11 @@ impl Guard {
         };
     }
 
-    /// A confirmed safety stop: nothing is running any more.
-    pub fn stopped(&mut self) {
-        self.pending = None;
+    /// A confirmed safety stop: nothing sent before it is still running.
+    pub fn stopped(&mut self, stop: &str) {
+        // `act-N` and `stop-N` share one counter.
+        let number = |id: &str| id.rsplit('-').next().and_then(|n| n.parse::<u64>().ok());
+        self.pending
+            .take_if(|(pending, _)| number(pending) < number(stop));
     }
 }

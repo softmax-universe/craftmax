@@ -265,7 +265,7 @@ impl GameBackend {
             return match (parsed["status"].as_str(), parsed["code"].as_str()) {
                 (Some("done"), _)
                 | (Some("rejected"), Some("killed" | "unknown_body" | "switched_off")) => {
-                    state.guard.stopped();
+                    state.guard.stopped(id);
                     Ok(())
                 }
                 _ => Err("game refused a safety stop".into()),
