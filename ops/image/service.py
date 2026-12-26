@@ -26,6 +26,7 @@ SAFE_ERRORS = {
     'binding changed: reconcile and rotate the surface identity',
     'state is already provisioned',
     'missing binding custody',
+    'unavailable: ledger lost; reconcile and provision a new surface identity',
     'game connection lost',
 }
 
