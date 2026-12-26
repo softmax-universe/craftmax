@@ -277,7 +277,18 @@ fn run(
     stop: &AtomicBool,
     mut seq: u64,
 ) -> Result<(), String> {
+    let (mut heard, mut pinged) = (Instant::now(), Instant::now());
     loop {
+        // A half-open game link must not look healthy.
+        if heard.elapsed() >= SILENCE {
+            return Err("game server silent".into());
+        }
+        if pinged.elapsed() >= PING {
+            socket
+                .send(Message::Ping(Default::default()))
+                .map_err(|e| e.to_string())?;
+            pinged = Instant::now();
+        }
         let stopping = stop.load(Ordering::SeqCst);
         for frame in frames.try_iter() {
             if frame.fence.is_some_and(|f| f.is_stopped()) {
