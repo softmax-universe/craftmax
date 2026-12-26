@@ -396,8 +396,8 @@ public final class TaskRunner {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
         } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
-            // Creative fast travel also gets a sealed-in body out to any other destination.
-            if (toOwner || body.fastTravel()) {
+            // Creative fast travel also gets a sealed-in body out to any other goto destination.
+            if (toOwner || !follow && body.fastTravel()) {
                 Vec3 before = body.position();
                 Vec3 spot = !toOwner && !body.blocked(target) ? target : findOpenNear(target);
                 // A target on a block corner or inside a wall: try around its cell centre too.

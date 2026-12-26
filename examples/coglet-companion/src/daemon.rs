@@ -24,6 +24,8 @@ mod obs_sync;
 mod pcm;
 pub(crate) mod settings;
 mod skills;
+#[cfg(test)]
+mod stalled_turn_tests;
 mod stream;
 
 #[path = "restore_control.rs"]
@@ -122,7 +124,7 @@ pub(crate) struct Api {
     pub(super) telemetry: crate::telemetry::Shared,
     tx: crate::mailbox::OwnerTx<Work>,
     pub(super) events: broadcast::Sender<Value>,
-    fabric: Option<Fabric>,
+    pub(super) fabric: Option<Fabric>,
     pub(crate) rcon: Option<crate::rcon::RconHud>,
     last_hud_partial: std::sync::Arc<
         std::sync::Mutex<Option<(String, Option<String>, String, std::time::Instant)>>,

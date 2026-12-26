@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 use std::future::Future;
 
 const LOST_REPLY: &str = "I hit an internal error and stopped that request. Please ask again.";
+const STUCK_REPLY: &str =
+    "I hit an internal error and couldn't confirm that I stopped. Please press Stop, then ask again.";
 
 /// Stand-in for a rejected event: same identity and status, none of the bulk.
 fn fallback(kind: &str, payload: &Value) -> Value {
@@ -16,9 +18,26 @@ fn fallback(kind: &str, payload: &Value) -> Value {
         .as_str()
         .and_then(|raw| serde_json::from_str(raw).ok())
         .unwrap_or_default();
+    let original = &outcome["result"]["evidence"];
+    let mut evidence = json!({"truncated":true});
+    // Skipped must stay distinct from done, as in `compact_receipt`.
+    if original["skipped"].as_array().is_some_and(|s| !s.is_empty()) {
+        evidence["skipped"] = json!([{"code":"truncated"}]);
+    }
+    // Small facts the guest needs in order to accept or interpret the receipt.
+    for key in [
+        "fill_skipped",
+        "ticket_id",
+        "requested_capability",
+        "installed_skill_id",
+    ] {
+        if let Some(value) = original.get(key) {
+            evidence[key] = value.clone();
+        }
+    }
     let outcome = json!({"source":outcome["source"],"truncated":true,"result":{
         "status":outcome["result"]["status"],"code":outcome["result"]["code"],
-        "note":"","evidence":{"truncated":true}}});
+        "note":"","evidence":evidence}});
     json!({"action_id":payload["action_id"],"outcome_json":outcome.to_string()})
 }
 
@@ -31,10 +50,14 @@ where
         return Ok(());
     };
     eprintln!("product guest rejected {kind}: {error}");
+    // A transient host failure must not cost the full evidence.
+    if send(payload.clone()).await.is_ok() {
+        return Ok(());
+    }
     send(fallback(kind, &payload)).await.map(|_| ())
 }
 
-pub(super) async fn event(api: &Api, source: &str, kind: &str, turn: Value, payload: Value) {
+pub(crate) async fn event(api: &Api, source: &str, kind: &str, turn: Value, payload: Value) {
     let delivered = deliver(kind, payload, |payload| {
         api.product_event(source, kind, turn.clone(), payload)
     })
@@ -50,17 +73,44 @@ pub(super) async fn event(api: &Api, source: &str, kind: &str, turn: Value, payl
     if !waiting {
         return;
     }
-    // Release the turn, then say why.
-    if let Err(error) = api
+    // Release the turn and halt the body as Stop does, then say what happened.
+    let body = api
+        .telemetry
+        .lock()
+        .ok()
+        .and_then(|t| t.binding["body"].as_str().map(str::to_owned));
+    api.skill_cancel
+        .send_modify(|generation| *generation = generation.wrapping_add(1));
+    let released = api
         .product_event(crate::guests::USER, "host.cancel", turn.clone(), json!({}))
-        .await
-    {
+        .await;
+    if let Err(error) = &released {
         eprintln!("could not release the stalled turn: {error}");
     }
+    let halted = match (&api.fabric, body) {
+        (Some(fabric), Some(body)) => fabric
+            .call(
+                "mc.stop".into(),
+                json!({"body":body,"args":{},"deadline_s":5}),
+            )
+            .await
+            .is_ok_and(|receipt| {
+                let ack = receipt
+                    .pointer("/result/result")
+                    .unwrap_or(&receipt["result"]);
+                ack["status"] == "done"
+            }),
+        _ => true,
+    };
+    let reply = if released.is_ok() && halted {
+        LOST_REPLY
+    } else {
+        STUCK_REPLY
+    };
     if let Ok(mut t) = api.telemetry.lock() {
         match t.notice(
             &format!("lost:{}", turn.as_str().unwrap_or_default()),
-            LOST_REPLY,
+            reply,
         ) {
             Ok(frame) => {
                 let _ = api.events.send(frame);
@@ -92,8 +142,33 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(sent.len(), 2);
-        assert_eq!(sent[1]["request_id"], "r1");
-        assert_eq!(sent[1]["retryable"], false);
+        assert_eq!(sent[1], sent[0], "the original is retried first");
+    }
+
+    #[test]
+    fn model_result_fallback_is_a_terminal_error() {
+        let slim = fallback("model.result", &json!({"request_id":"r1","decision_json":"{}"}));
+        assert_eq!(slim["request_id"], "r1");
+        assert_eq!(slim["retryable"], false);
+        assert!(slim.get("decision_json").is_none());
+    }
+
+    #[test]
+    fn receipt_fallback_keeps_skipped_and_factory_identity() {
+        let outcome = json!({"source":"factory","result":{"status":"done","evidence":{
+            "skipped":[{"code":"out_of_reach"}],"ticket_id":"t1","installed_skill_id":"a/b",
+            "requested_capability":"dance","blocks":[1]}}});
+        let slim = fallback(
+            "body.receipt",
+            &json!({"action_id":"a1","outcome_json":outcome.to_string()}),
+        );
+        let slim: Value = serde_json::from_str(slim["outcome_json"].as_str().unwrap()).unwrap();
+        let evidence = &slim["result"]["evidence"];
+        assert_eq!(evidence["skipped"], json!([{"code":"truncated"}]));
+        assert_eq!(evidence["ticket_id"], "t1");
+        assert_eq!(evidence["installed_skill_id"], "a/b");
+        assert_eq!(evidence["requested_capability"], "dance");
+        assert!(evidence.get("blocks").is_none());
     }
 
     #[tokio::test]
@@ -108,8 +183,9 @@ mod tests {
         })
         .await;
         assert!(result.is_err());
-        assert_eq!(sent[1]["action_id"], "a1");
-        let slim: Value = serde_json::from_str(sent[1]["outcome_json"].as_str().unwrap()).unwrap();
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[2]["action_id"], "a1");
+        let slim: Value = serde_json::from_str(sent[2]["outcome_json"].as_str().unwrap()).unwrap();
         assert_eq!(slim["source"], "adapter");
         assert_eq!(slim["result"]["status"], "done");
         assert!(slim["result"]["evidence"].get("cells").is_none());

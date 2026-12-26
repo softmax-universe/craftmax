@@ -1,7 +1,7 @@
 //! Minecraft product outbox wiring. Guest policy and provider accounting stay native.
 use crate::{Result, fabric::Fabric, telemetry::Shared};
 pub(crate) mod approach;
-mod deliver;
+pub(crate) mod deliver;
 mod follow;
 mod level;
 pub(crate) mod model_route;

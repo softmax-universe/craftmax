@@ -49,6 +49,23 @@ fn compacted_partial_or_truncated_area_never_becomes_complete() {
     }
 }
 
+/// The host's stand-in for a rejected receipt is accepted and stays incomplete.
+#[test]
+fn fallback_receipt_of_a_skipped_actor_program_never_becomes_complete() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Build a wall.","advertised_ops":["mc.place","mc.fill_area"]}), &corr).unwrap();
+    let steps = json!({"steps":[{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:stone\"}"}]});
+    plan(&mut h, &corr, json!({"action":{"skill":"build_plan","args_json":steps.to_string()}}));
+    let id = h.actions.iter().rev().find(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    let outcome = json!({"source":"actor","truncated":true,"result":{"status":"done","code":null,"note":"",
+        "evidence":{"truncated":true,"skipped":[{"code":"truncated"}]}}});
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":outcome.to_string()}), &corr).unwrap();
+    plan(&mut h, &corr, json!({"reply":"Done.","action":null,"disposition":"done","construction_required":true}));
+    let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
+    assert_eq!(report.args["status"].as_text(), Some("needs_help"));
+}
+
 #[test]
 fn compacted_actor_program_preserves_failed_identity_and_forbids_blind_retry() {
     for retry in [false, true] {
