@@ -361,7 +361,8 @@ test('load capture and stop-probe send sites remain fixture-only and product-unr
   }
   assert.deepEqual(census.modules.get('ops/load/fleet.mjs').calls
     .filter(call => ['ws.send', 'e.latest.send', 'observed.act'].includes(call.callee))
-    .map(call => call.callee).sort(), ['e.latest.send', 'observed.act', 'ws.send']);
+    .map(call => call.callee).sort(), ['e.latest.send', 'e.latest.send', 'e.latest.send',
+      'observed.act', 'observed.act', 'ws.send']);
 });
 
 test('mutation: raw socket send added to existing concrete host is rejected', () => {

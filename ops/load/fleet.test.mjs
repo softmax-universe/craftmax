@@ -112,6 +112,45 @@ test('failure closes owned sockets and does not reflect arbitrary exception stri
   if(before.openFds!==null)assert.ok(after.openFds<=before.openFds+1,`${before.openFds} -> ${after.openFds}`);
 });
 
+test('arrival profile is opt-in with bounded validated CLI controls',()=>{
+  const c=parseArgs(['--profile','arrival','--size','3','--arrival-ms','40','--click-percent','25','--max-batch','2']);
+  assert.equal(c.profile,'arrival');assert.equal(c.arrivalMs,40);assert.equal(c.maxBatch,2);assert.equal(c.clickPercent,25);
+  for(const args of [['--arrival-ms','1'],['--profile','other'],['--profile','arrival','--max-batch','0'],
+    ['--profile','arrival','--click-percent','101'],['--profile','arrival','--arrival-ms','60001']])assert.throws(()=>parseArgs(args));
+});
+
+const arrivalConfig={profile:'arrival',size:4,adapters:2,rounds:3,intervalMs:200,arrivalMs:60};
+test('small arrival sockets deliver owner-bound instructions and clicks, then remove every route',async()=>{
+  const r=await runFleet({...arrivalConfig,clickPercent:50});
+  assert.equal(r.status,'passed-fixture-only');assert.equal(r.failed,0);assert.equal(r.routes,0);
+  assert.ok(r.ownerInputs>0);assert.equal(r.workload.scheduled,12);
+  assert.equal(r.workload.emitted+r.workload.missed,12);
+  for(const k of ['ownerInputs','heard','probes','completed','adapterApplications'])assert.equal(r[k],r.workload.emitted,k);
+  assert.ok(r.clicked>0);assert.ok(r.workload.late<=r.workload.emitted);
+  assert.equal(r.workload.expectedActive,0);assert.equal(r.workload.retainedScheduleEntries,4);
+  assert.equal(r.workload.maxInFlight,2);assert.equal(r.acceptance['T-LOAD-fleet'],'not-proven');
+  assert.doesNotMatch(r.metrics,/\b[hp]_[0-9a-f]{8}\b|fixture-token/);
+  const instructions=await runFleet({...arrivalConfig,size:2,adapters:2,clickPercent:0});
+  assert.equal(instructions.status,'passed-fixture-only');assert.equal(instructions.clicked,0);
+  assert.ok(instructions.heard>0);
+});
+
+test('arrival misses busy inputs without retrying rejected receipts',async()=>{
+  const r=await runFleet({...arrivalConfig,rounds:2},{beforeRound:({endpoints})=>{
+    for(const e of endpoints)e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'killed',note:'',evidence:{}}}));
+  }});
+  assert.equal(r.status,'failed');assert.ok(r.failed>0);assert.equal(r.completed,0);
+  assert.equal(r.probes,r.workload.emitted);assert.equal(r.adapterApplications,r.probes);
+  assert.equal(r.workload.emitted+r.workload.missed,8);
+});
+
+test('open-loop arrival drops batch overload instead of delaying the owner schedule',async()=>{
+  const r=await runFleet({...arrivalConfig,size:10,arrivalMs:0,maxBatch:1});
+  assert.equal(r.status,'passed-fixture-only');assert.ok(r.workload.missed>=27);
+  assert.ok(r.workload.emitted<=3);assert.equal(r.workload.emitted+r.workload.missed,30);
+  assert.equal(r.workload.expectedActive,0);assert.equal(r.routes,0);
+});
+
 test('CLI exits nonzero rather than claiming unsupported 24-hour/recovery coverage',async()=>{
   for(const args of [['--soak','24h'],['--scenario','recovery']]){
     await assert.rejects(exec(process.execPath,[fileURLToPath(new URL('./fleet.mjs',import.meta.url)),...args]),e=>e.code===2&&/No soak\/recovery acceptance yet/.test(e.stderr));
