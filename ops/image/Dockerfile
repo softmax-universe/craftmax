@@ -53,4 +53,5 @@ COPY --from=adapter /src/target/release/craftmax-surface-peer /usr/local/bin/
 COPY connector/test/endpoint.mjs /app/connector/test/endpoint.mjs
 COPY connector/runtime/fixture.mjs /app/connector/runtime/
 COPY ops/image/test_service.py /app/ops/image/
+COPY ops/image/fake-adapter/ /app/ops/image/fake-adapter/
 ENTRYPOINT ["python3", "-m", "unittest", "discover", "-s", "ops/image", "-p", "test_*.py", "-v"]
