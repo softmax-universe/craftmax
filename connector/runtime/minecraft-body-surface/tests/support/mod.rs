@@ -11,6 +11,7 @@ use tungstenite::Message;
 pub const C: &str = "coglet:1111111111111111111111111111111111111111111111111111111111111111";
 pub const S: &str = "surface:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 pub const BODY: &str = "h_00000001";
+#[allow(dead_code)] // not every test binary that shares this module uses it
 pub const APPROVED: &str = "I can help with Minecraft jobs inside your claim.";
 /// Sent verbatim: the decimal text must reach the runtime unchanged.
 pub const STATE: &str =
