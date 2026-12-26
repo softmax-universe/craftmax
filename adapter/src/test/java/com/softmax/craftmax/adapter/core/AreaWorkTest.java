@@ -524,6 +524,15 @@ class AreaWorkTest {
         assertEquals("already_placed",codes.get(Map.of("x",0,"y",1,"z",0)));
         assertEquals("occupied",codes.get(Map.of("x",1,"y",1,"z",0)));
         assertEquals(0,w.results.getFirst().evidence().get("completed"));
+        assertEquals("No blocks changed; skipped cells by code: {already_placed=1, occupied=1}."
+            +" occupied = a different block is already there and was kept.",w.results.getFirst().note());
+    }
+    @Test void fillThatChangesSomethingKeepsEmptyNote(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+        w.submit(action("mc.fill_area",args));w.tick(10);
+        assertEquals(1,w.count);assertEquals("",w.results.getFirst().note());
     }
     @Test void enclosedInteriorUnreachableCellDoesNotAbortLowerReachableClearCells() {
         AreaWork.Cell sealedCenter = new AreaWork.Cell(1, 2, 1);
