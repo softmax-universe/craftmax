@@ -88,7 +88,8 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
                 killed = held == "killed";
                 continue;
             }
-            if method == "mc.dig" {
+            // One notification only: these fakes repeat `mc.dig`.
+            if method == "mc.dig" && held != "surprise" && held != "paced" {
                 let state = format!(
                     r#"{{"jsonrpc":"2.0","method":"mc.state","params":{{"seq":2,"at":2,"body":"{BODY}","data":{STATE}}}}}"#
                 );

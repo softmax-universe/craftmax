@@ -435,7 +435,7 @@ fn a_fourth_identical_failing_mutation_is_not_sent() {
 #[test]
 fn actions_closer_than_the_interval_are_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let (server, seen) = game(dir.path(), "");
+    let (server, seen) = game(dir.path(), "paced");
     let mut config = config(dir.path(), server);
     config.min_interval_ms = 20_000;
     let dig = ("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}));
