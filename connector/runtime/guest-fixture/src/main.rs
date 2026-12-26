@@ -97,9 +97,13 @@ impl Host {
                     .iter()
                     .map(|r| r["actions"].as_array().map_or(0, Vec::len))
                     .sum();
+                // `mc.result` wakes the guest directly, the outcome through its inbox.
                 let receipts = records
                     .iter()
-                    .filter(|r| r["events"][0]["kind"] == "runtime.inbox")
+                    .filter(|r| {
+                        let kind = &r["events"][0]["kind"];
+                        kind == "mc.result" || kind == "runtime.inbox"
+                    })
                     .count();
                 if actions > 0 && receipts == 2 * actions {
                     return Ok(());
@@ -107,7 +111,7 @@ impl Host {
                 if Instant::now() >= self.deadline || self.serving.is_finished() {
                     return Err(format!(
                         "session ended before the guest settled: {}",
-                        json!(records.iter().map(|r| json!({"ev": r["events"].as_array().map(|e| e.iter().map(|e| e["kind"].clone()).collect::<Vec<_>>()), "a": r["actions"].as_array().map(Vec::len), "s": r["status"], "inbox": r["input_files"]["/data/inbox.jsonl"].as_str().map(|h| String::from_utf8_lossy(&hex::decode(h).unwrap()).into_owned())})).collect::<Vec<_>>())
+                        json!(records)
                     ));
                 }
             }

@@ -49,7 +49,11 @@ fn game(dir: &Path, status: &'static str) -> (Server, std::sync::mpsc::Receiver<
     std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         let mut ws = tungstenite::accept(stream).unwrap();
-        while let Ok(Message::Text(text)) = ws.read() {
+        while let Ok(message) = ws.read() {
+            // The adapter pings an idle link.
+            let Message::Text(text) = message else {
+                continue;
+            };
             let request: Value = serde_json::from_str(&text).unwrap();
             let method = request["method"].as_str().unwrap().to_owned();
             let hello = method == "hello";
