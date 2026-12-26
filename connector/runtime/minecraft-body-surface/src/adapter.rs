@@ -1,0 +1,142 @@
+//! The serialized control loop: SDK surface north, game thread south.
+
+use crate::southbound::Southbound;
+use crate::{Config, GameBackend, RESULT_EVENT, catalog};
+use coglet_surface_rust::transport::SocketConnection;
+use coglet_surface_rust::{self as sdk, KillSwitch, Surface};
+use sha2::{Digest, Sha256};
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+const START: u64 = 1_000;
+
+/// Bind supervisor policy to the ledger: a changed configuration must not
+/// reassign retained receipts to another coglet, body or server.
+fn pin_binding(config: &Config) -> Result<(), String> {
+    let state = &config.state;
+    match std::fs::DirBuilder::new().mode(0o700).create(state) {
+        Ok(()) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+        Err(e) => return Err(e.to_string()),
+    }
+    let meta = std::fs::symlink_metadata(state).map_err(|e| e.to_string())?;
+    // SAFETY: geteuid has no preconditions.
+    if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o777 != 0o700 {
+        return Err("state must be an owned 0700 directory".into());
+    }
+    let binding = serde_json::json!([config.surface, config.coglet, config.body,
+        config.server.url, config.operations, config.events]);
+    let pin = hex::encode(Sha256::digest(binding.to_string()));
+    let path = state.join("binding.sha256");
+    match std::fs::read_to_string(&path) {
+        Ok(old) if old == pin => Ok(()),
+        Ok(_) => Err("binding changed: reconcile and rotate the surface identity".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if state.join("ledger.log").exists() {
+                return Err("missing binding custody".into());
+            }
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(path)
+                .map_err(|e| e.to_string())?;
+            file.write_all(pin.as_bytes())
+                .and_then(|()| file.sync_all())
+                .map_err(|e| e.to_string())
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+fn open(config: &Config) -> Result<(Surface, Arc<GameBackend>), String> {
+    pin_binding(config)?;
+    let mut operations: Vec<String> = config
+        .operations
+        .iter()
+        .chain(&config.events)
+        .cloned()
+        .collect();
+    operations.push(RESULT_EVENT.into());
+    operations.sort();
+    operations.dedup();
+    let backend = Arc::new(GameBackend::new(&config.body, operations.clone()));
+    let mut surface = sdk::Config::new(&config.surface);
+    surface.bound_coglets = vec![config.coglet.clone()];
+    surface.versions = vec!["0.2".into()];
+    surface.extension_catalog = Some(catalog()?);
+    surface.runtime_uid = Some(config.runtime_uid);
+    surface.runtime_pid = config.runtime_pid;
+    surface.start_clock = START;
+    surface.grants = vec![sdk::GrantSpec {
+        coglet: config.coglet.clone(),
+        operations,
+        resources: Vec::new(),
+        expires: START.saturating_add(config.grant_us),
+    }];
+    let surface = Surface::open(surface, &config.state, backend.clone())?;
+    backend.set_kill_switch(surface.kill_switch());
+    Ok((surface, backend))
+}
+
+/// Explicit local operator reset of the latch, while no adapter is running.
+pub fn reset(config: &Config) -> Result<(), String> {
+    open(config)?.0.reset_kill()
+}
+
+/// One authenticated runtime session. Never reconnects or replays.
+pub struct Adapter {
+    config: Config,
+    surface: Surface,
+    backend: Arc<GameBackend>,
+}
+
+impl Adapter {
+    pub fn open(config: Config) -> Result<Self, String> {
+        let (surface, backend) = open(&config)?;
+        Ok(Self {
+            config,
+            surface,
+            backend,
+        })
+    }
+
+    /// Usable from any thread, independently of the control loop.
+    pub fn kill_switch(&self) -> KillSwitch {
+        self.surface.kill_switch()
+    }
+
+    pub fn run(self, socket: &Path, stop: &AtomicBool) -> Result<(), String> {
+        let started = Instant::now();
+        let now = || START + started.elapsed().as_micros() as u64;
+        // The runtime is authenticated before the game is dialled.
+        let mut link =
+            SocketConnection::connect(socket, self.config.runtime_uid, self.surface, START)?;
+        let game = Southbound::connect(&self.config.server, self.backend.clone())?;
+        let mut announced = false;
+        let mut result = Ok(());
+        while !stop.load(Ordering::SeqCst) {
+            if let Err(e) = link.poll(now()) {
+                result = Err(e);
+                break;
+            }
+            if !announced && link.peer().is_negotiated() {
+                self.backend.announce();
+                announced = true;
+            }
+            if self.backend.is_lost() {
+                // Publish the failed outcomes before closing the runtime link.
+                let _ = link.poll(now());
+                result = Err("game connection lost".into());
+                break;
+            }
+        }
+        let closed = link.disconnect(now());
+        drop(game);
+        result.and(closed)
+    }
+}
