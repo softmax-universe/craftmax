@@ -83,3 +83,51 @@ fn operator_signal_latches_and_deployment_stop_exits_cleanly() {
     let _ = peer.kill();
     let _ = peer.wait();
 }
+
+#[test]
+fn a_kill_during_a_failing_startup_still_latches() {
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::DirBuilderExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&config.state)
+        .unwrap();
+    // A FIFO as the binding pin holds startup until the test lets it fail.
+    let pin = config.state.join("binding.sha256");
+    let name = std::ffi::CString::new(pin.as_os_str().as_bytes()).unwrap();
+    // SAFETY: a valid NUL-terminated path.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let path = write_config(dir.path(), &config);
+    let mut adapter = Command::new(BIN)
+        .arg("serve")
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut status = String::new();
+    BufReader::new(adapter.stdout.take().unwrap())
+        .read_line(&mut status)
+        .unwrap();
+    // SAFETY: signalling our own unreaped child.
+    unsafe { libc::kill(adapter.id() as libc::pid_t, libc::SIGUSR1) };
+    std::thread::sleep(Duration::from_millis(100));
+    std::fs::write(&pin, "another binding").unwrap();
+    assert!(!adapter.wait().unwrap().success());
+    assert!(config.state.join("kill.latch").is_file());
+}
+
+fn write_config(dir: &Path, config: &Config) -> PathBuf {
+    let path = dir.join("config.json");
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)
+        .unwrap()
+        .write_all(serde_json::to_string(config).unwrap().as_bytes())
+        .unwrap();
+    path
+}
