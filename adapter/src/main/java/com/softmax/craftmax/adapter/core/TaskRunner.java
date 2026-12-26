@@ -400,6 +400,9 @@ public final class TaskRunner {
             if (toOwner || body.fastTravel()) {
                 Vec3 before = body.position();
                 Vec3 spot = !toOwner && !body.blocked(target) ? target : findOpenNear(target);
+                // A target on a block corner or inside a wall: try around its cell centre too.
+                if (spot == null && !toOwner)
+                    spot = findOpenNear(new Vec3(Math.floor(target.x())+.5, Math.floor(target.y())+.1, Math.floor(target.z())+.5));
                 if (spot != null && !spot.equals(before)) {
                     body.move(spot, active);
                     if (task != t || !active.getAsBoolean()) return;
