@@ -40,7 +40,9 @@ cargo test -p craftmax-minecraft-body-surface
   `killed`. It sends `mc.stop`, cancels in-flight actions and survives restarts.
 * A cancelled, expired or revoked action sends `mc.stop`, which stops all work of
   the body. If the game refuses that stop, or does not confirm it within 2 s, the
-  adapter drops the game link (which cancels the body's tasks) and exits.
+  adapter drops the game link (which cancels the body's tasks) and exits. A
+  refusal with `killed`, `unknown_body` or `switched_off` confirms the stop: the
+  body cannot be running work, and the adapter stays connected.
 * A game result over 261,000 bytes (the SDK caps one event at 262,144, below the
   game's 1 MiB receipts) is replaced by a `truncated` marker and the
   action fails with `receipt_too_large`.

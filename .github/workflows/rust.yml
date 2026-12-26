@@ -2,7 +2,7 @@ name: CraftMax Rust workspace
 on:
   push:
     branches: [main]
-    paths: ['Cargo.toml', 'Cargo.lock', '**/Cargo.lock', '**/*.rs', '**/Cargo.toml', 'scripts/coglet_pin.py', 'scripts/test_coglet_pin.py', '.github/workflows/rust.yml']
+    paths: ['Cargo.toml', 'Cargo.lock', '**/Cargo.lock', '**/*.rs', '**/Cargo.toml', 'scripts/coglet_pin.py', 'scripts/test_coglet_pin.py', '.github/workflows/rust.yml', 'connector/runtime/minecraft-body.catalog.v1.json*', 'minds/reply-filter/rules.json', 'spec/v0.1/ops/**']
   workflow_dispatch:
 permissions:
   contents: read

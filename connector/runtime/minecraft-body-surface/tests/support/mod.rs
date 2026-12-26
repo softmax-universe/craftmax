@@ -29,7 +29,8 @@ fn appeared() -> String {
 /// Every received action method, then `closed`, is reported on the channel.
 ///
 /// Fault modes: `stop-refused` and `stop-silent` hold `mc.goto` and mishandle
-/// `mc.stop`; `close`, `gap` and `killed` answer `mc.goto` with that fault;
+/// `mc.stop`; `close`, `gap` and `killed` answer `mc.goto` with that fault, and
+/// after `killed` (or from the start with `killed-body`) every action is refused;
 /// `large` returns an oversized result; `legacy` refuses hello extensions.
 pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
     let parent = dir.join("game");
@@ -44,6 +45,7 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
     std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         let mut ws = tungstenite::accept(stream).unwrap();
+        let mut killed = held == "killed-body";
         while let Ok(Message::Text(text)) = ws.read() {
             let request: Value = serde_json::from_str(&text).unwrap();
             let method = request["method"].as_str().unwrap().to_owned();
@@ -57,10 +59,18 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
                 let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":{"version":"0.1",
                     "server":"fake","limits":{"reply_chars":{"minor":120,"adult":300}}}});
                 ws.send(Message::text(reply.to_string())).unwrap();
-                ws.send(Message::text(appeared())).unwrap();
+                if !killed {
+                    ws.send(Message::text(appeared())).unwrap();
+                }
                 continue;
             }
             let _ = methods.send(method.clone());
+            if killed {
+                let refusal = json!({"jsonrpc":"2.0","id":request["id"],"result":
+                    {"status":"rejected","code":"killed","note":"","evidence":{}}});
+                ws.send(Message::text(refusal.to_string())).unwrap();
+                continue;
+            }
             if method == held || (method == "mc.goto" && held.starts_with("stop-")) {
                 continue;
             }
@@ -75,6 +85,7 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
                 let gone = json!({"jsonrpc":"2.0","method":"body.gone","params":
                     {"seq":seq,"at":2,"body":BODY,"data":{"reason":"killed"}}});
                 ws.send(Message::text(gone.to_string())).unwrap();
+                killed = held == "killed";
                 continue;
             }
             if method == "mc.dig" {

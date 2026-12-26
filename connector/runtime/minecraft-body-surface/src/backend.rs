@@ -154,10 +154,6 @@ impl GameBackend {
         let data: Value = serde_json::from_str(n.data.get()).map_err(|e| e.to_string())?;
         let payload = json!({"body": n.body, "seq": n.seq, "at": n.at, "data": n.data.get()});
         let killed = method == "body.gone" && data["reason"] == "killed";
-        if killed && let Some(kill) = self.kill.lock().unwrap_or_else(|e| e.into_inner()).clone() {
-            kill.trigger("authenticated adapter kill");
-            return Ok(());
-        }
         let mut state = self.state();
         match method {
             "body.appeared" => {
@@ -193,6 +189,11 @@ impl GameBackend {
                 payload,
             });
         }
+        // `stop_all` takes the state lock.
+        drop(state);
+        if killed && let Some(kill) = self.kill.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+            kill.trigger("authenticated adapter kill");
+        }
         Ok(())
     }
 
@@ -217,8 +218,11 @@ impl GameBackend {
             .and_then(|r| serde_json::from_str(r).ok())
             .unwrap_or_default();
         if state.stops.remove(id).is_some() {
-            return match parsed["status"].as_str() {
-                Some("done") => Ok(()),
+            // The game refuses every action for a body it has already frozen or
+            // lost, so such a refusal confirms that no work is running.
+            return match (parsed["status"].as_str(), parsed["code"].as_str()) {
+                (Some("done"), _)
+                | (Some("rejected"), Some("killed" | "unknown_body" | "switched_off")) => Ok(()),
                 _ => Err("game refused a safety stop".into()),
             };
         }

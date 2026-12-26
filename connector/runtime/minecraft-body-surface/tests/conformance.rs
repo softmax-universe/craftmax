@@ -26,6 +26,7 @@ fn runtime(wal: &Path, op: &str, args: Value) -> Arc<Mutex<RuntimeService>> {
     setup["manifest"]["id"] = json!(C);
     setup["manifest"]["subscriptions"] = json!([
         "mc.body_appeared",
+        "mc.body_gone",
         "mc.state",
         "mc.result",
         "action.outcome"
@@ -275,22 +276,65 @@ fn game_loss_and_sequence_gaps_fail_admitted_work() {
     }
 }
 
+// behavior: safety.body-stop-confirmed
 #[test]
-fn a_kill_reported_by_the_game_latches_and_stops() {
+fn a_kill_reported_by_the_game_keeps_the_adapter_connected() {
     let dir = tempfile::tempdir().unwrap();
-    let (server, seen) = game(dir.path(), "killed");
-    let config = config(dir.path(), server);
-    let actions = [("mc.goto".to_owned(), json!({"x":4,"y":78,"z":0}))];
-    let driven = std::thread::spawn({
-        let config = config.clone();
-        move || peer::drive(config, &actions)
-    });
-    for method in ["mc.goto", "mc.stop"] {
-        assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), method);
+    let wal = dir.path().join("runtime.wal");
+    // The kill, then a latched restart while the game still has the body killed.
+    for (run, mode, sent) in [
+        ("first", "killed", &["mc.goto", "mc.stop"][..]),
+        ("restart", "killed-body", &["mc.stop"][..]),
+    ] {
+        let games = dir.path().join(run);
+        std::fs::create_dir(&games).unwrap();
+        let (server, seen) = game(&games, mode);
+        let config = config(dir.path(), server);
+        let service = runtime(&wal, "mc.goto", json!({"x":4,"y":78,"z":0}));
+        let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();
+        let listener = SurfaceListener::bind(&config.socket, config.runtime_uid, binding)
+            .unwrap()
+            .with_service(service)
+            .unwrap();
+        let runtime = std::thread::spawn(move || listener.serve_one());
+        let socket = config.socket.clone();
+        let adapter = Adapter::open(config.clone()).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
+        for method in sent {
+            assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), *method);
+        }
+        wait("the runtime sees the kill", || {
+            let state = state(dir.path());
+            state["dispatches"][ACTION]["outcome"]["status"] == "cancelled"
+                && events(&state, "mc.body_gone")
+                    .iter()
+                    .any(|e| e["data"].as_str().is_some_and(|d| d.contains("killed")))
+        });
+        // Longer than the stop confirmation bound: the link stays open.
+        assert!(seen.recv_timeout(Duration::from_secs(3)).is_err(), "{run}");
+        assert!(!adapter.is_finished(), "{run}");
+        stop.store(true, Ordering::SeqCst);
+        adapter.join().unwrap().unwrap();
+        let _ = runtime.join().unwrap();
+        assert!(config.state.join("kill.latch").is_file());
     }
-    wait("latch", || config.state.join("kill.latch").is_file());
-    // The driver gets no result for a killed body; it gives up.
-    assert!(driven.join().unwrap().is_err());
+}
+
+#[test]
+fn an_interrupted_binding_write_does_not_block_later_starts() {
+    use std::os::unix::fs::DirBuilderExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&config.state)
+        .unwrap();
+    std::fs::write(config.state.join("binding.sha256.tmp"), "").unwrap();
+    Adapter::open(config.clone()).unwrap();
+    Adapter::open(config).unwrap();
 }
 
 #[test]

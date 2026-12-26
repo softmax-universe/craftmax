@@ -45,15 +45,21 @@ fn pin_binding(config: &Config) -> Result<(), String> {
             if state.join("ledger.log").exists() {
                 return Err("missing binding custody".into());
             }
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(path)
-                .map_err(|e| e.to_string())?;
-            file.write_all(pin.as_bytes())
-                .and_then(|()| file.sync_all())
-                .map_err(|e| e.to_string())
+            // Renamed into place: an interrupted write never leaves a partial pin.
+            let partial = state.join("binding.sha256.tmp");
+            let write = || -> std::io::Result<()> {
+                let mut file = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create(true)
+                    .truncate(true)
+                    .mode(0o600)
+                    .open(&partial)?;
+                file.write_all(pin.as_bytes())?;
+                file.sync_all()?;
+                std::fs::rename(&partial, &path)?;
+                std::fs::File::open(state)?.sync_all()
+            };
+            write().map_err(|e| e.to_string())
         }
         Err(e) => Err(e.to_string()),
     }
