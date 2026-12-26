@@ -8,6 +8,7 @@ members = [
     "coglets/minecraft-villager/host",
     "coglets/minecraft-villager/local-runtime",
     "connector/runtime/guest-fixture",
+    "connector/runtime/minecraft-body-surface",
     "connector/runtime/minecraft-native",
     "examples/coglet-companion",
 ]
