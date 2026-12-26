@@ -3,7 +3,7 @@
 use crate::southbound::Southbound;
 use crate::{Config, GameBackend, RESULT_EVENT, catalog};
 use coglet_surface_rust::transport::SocketConnection;
-use coglet_surface_rust::{self as sdk, KillSwitch, Surface};
+use coglet_surface_rust::{self as sdk, Backend, KillSwitch, Surface};
 use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
