@@ -46,8 +46,9 @@ replay, or changes to the frozen surface-0.1 or Minecraft wire protocols.
 
 - [x] AIDE 2 0.6.0 bridge registration/actions/sensors have loopback wire regressions.
 - [x] Shipped supervisor/backend/image use AIDE 2 without legacy shim imports (#88).
-- [x] Legacy runtime shim, transport and AIDE 1 fixtures are removed; non-AIDE
-  binding, numeric carriage, adapter-kill tests and native/WAMR guest remain.
+- [x] Legacy runtime shim, transport and AIDE 1 fixtures are removed; the
+  native/WAMR guest remains. The non-AIDE binding, numeric carriage and
+  adapter-kill tests went with the Surface 0.1 bridge.
 
 ## Evidence & Outcome
 
