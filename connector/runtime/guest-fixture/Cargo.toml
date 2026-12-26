@@ -9,6 +9,7 @@ build = "build.rs"
 coglet-runtime = { workspace = true, features = ["native-engine"] }
 coglet-types = { workspace = true }
 coglet-engine-wamr = { workspace = true }
+craftmax-minecraft-body-surface = { path = "../minecraft-body-surface" }
 serde_json = "1"
 hex = "0.4"
 libc = "0.2"
@@ -19,3 +20,4 @@ serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"
+tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
