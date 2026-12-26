@@ -199,12 +199,7 @@ fn an_empty_latch_file_from_the_service_wrapper_latches_the_adapter() {
         .mode(0o600)
         .open(config.state.join("kill.latch"))
         .unwrap();
-    assert!(
-        Adapter::open(config)
-            .unwrap()
-            .kill_switch()
-            .is_latched()
-    );
+    assert!(Adapter::open(config).unwrap().kill_switch().is_latched());
 }
 
 #[test]
