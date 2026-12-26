@@ -132,6 +132,8 @@ certificate issuance, fleet adoption and launch qualification remain separate.
 - `wss` trusts the built-in public roots only: a private CA, including one named
   by `NODE_EXTRA_CA_CERTS`, is no longer honoured.
 - `minIntervalMs` is now `min_interval_ms`.
+- A reply that is not on the approved list is refused (`text_suppressed`) and
+  nothing is sent. The old bridge sent the reviewed fallback line instead.
 
 Action pacing (`paced`), the cap on a fourth identical failing mutation
 (`stall_detected`), the 400 ms stall lease and the send-time expiry check are
