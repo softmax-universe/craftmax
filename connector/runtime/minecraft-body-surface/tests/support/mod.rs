@@ -90,7 +90,7 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
                 reply["result"]["status"] = json!("rejected");
             }
             if method == "mc.dig" && held == "near-limit" {
-                reply["result"]["note"] = json!("x".repeat(1_000_000));
+                reply["result"]["note"] = json!("x".repeat(std::env::var("SZ").map_or(1_000_000, |v| v.parse().unwrap())));
             }
             if method == "mc.dig" && held == "large" {
                 reply["result"]["note"] = json!("x".repeat(1_045_000));
