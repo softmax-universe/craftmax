@@ -188,10 +188,12 @@ impl GameBackend {
         let parsed: Value = result
             .and_then(|r| serde_json::from_str(r).ok())
             .unwrap_or_default();
-        let status = match parsed["status"].as_str() {
-            Some(s @ ("done" | "rejected" | "failed" | "cancelled" | "timed_out")) => s,
-            _ => "failed",
-        };
+        let status = parsed["status"]
+            .as_str()
+            .filter(|s| {
+                ["done", "rejected", "failed", "cancelled", "timed_out"].contains(s)
+            })
+            .unwrap_or("failed");
         let code = parsed["code"].as_str().filter(|c| c.len() <= 64);
         if code == Some("moderation_dropped")
             && let Some(text) = &flight.text
