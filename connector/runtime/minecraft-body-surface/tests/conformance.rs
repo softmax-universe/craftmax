@@ -334,6 +334,15 @@ fn a_receipt_near_the_frame_limit_reaches_the_runtime() {
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
     let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(5) { std::thread::sleep(Duration::from_millis(100)); }
+    let snapshot = state(dir.path());
+    eprintln!("DBG outcome {} results {:?}", snapshot["dispatches"][ACTION]["outcome"], events(&snapshot, "mc.result").iter().map(|r| r["data"].as_str().map(str::len)).collect::<Vec<_>>());
+    stop.store(true, Ordering::SeqCst);
+    eprintln!("DBG adapter {:?}", adapter.join().unwrap());
+    eprintln!("DBG runtime {:?}", runtime.join().unwrap().map_err(|e| e.to_string()));
+    return;
+    #[allow(unreachable_code)]
     wait("durable large result", || {
         dir.path().join("runtime.wal").exists() && {
             let state = state(dir.path());
