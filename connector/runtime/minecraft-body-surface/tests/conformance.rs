@@ -334,6 +334,36 @@ fn an_interrupted_binding_write_does_not_block_later_starts() {
 }
 
 #[test]
+fn version_1_state_is_refused() {
+    use std::os::unix::fs::DirBuilderExt;
+    for name in ["killed", "receipts.sqlite"] {
+        let dir = tempfile::tempdir().unwrap();
+        let (server, _seen) = game(dir.path(), "");
+        let config = config(dir.path(), server);
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&config.state)
+            .unwrap();
+        std::fs::write(config.state.join(name), "").unwrap();
+        let refused = "version 1 state is not migrated: use a new state directory";
+        assert_eq!(provision(&config).unwrap_err(), refused);
+        assert_eq!(Adapter::open(config.clone()).err().unwrap(), refused);
+        assert!(!config.state.join("binding.sha256").exists());
+    }
+}
+
+#[test]
+fn a_rejected_first_configuration_can_be_corrected() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    let mut bad = config.clone();
+    bad.operations = vec!["mc.unknown".into()];
+    assert!(provision(&bad).is_err());
+    provision(&config).unwrap();
+}
+
+#[test]
 fn oversized_receipts_fail_with_a_marker() {
     let dir = tempfile::tempdir().unwrap();
     let (server, _seen) = game(dir.path(), "large");
