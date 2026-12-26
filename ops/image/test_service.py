@@ -291,7 +291,7 @@ class ServiceTests(unittest.TestCase):
         fake.write_text(f'#!{sys.executable}\n'
                         'import signal, time\n'
                         'signal.signal(signal.SIGUSR1, signal.SIG_IGN)\n'
-                        'print('{"status":"connected"}', flush=True)\n'
+                        'print(\'{"status":"connected"}\', flush=True)\n'
                         'time.sleep(3)\n')
         fake.chmod(0o700)
         path = f'{self.root}{os.pathsep}{os.environ["PATH"]}'
