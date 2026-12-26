@@ -1,142 +1,113 @@
+//! The real Wasm guest, runtime and body adapter against a fake game server.
+//! These are unit fixtures, not Paper evidence.
+
 use super::*;
+use craftmax_minecraft_body_surface::{Adapter, Config, Server};
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::os::unix::net::UnixListener;
+use std::sync::atomic::{AtomicBool, Ordering};
+use tungstenite::Message;
+
 static NATIVE: Mutex<()> = Mutex::new(());
+
 #[test]
 fn real_wasm_guest_orders_dig_then_place_after_successful_outcome() {
     let _guard = NATIVE.lock().unwrap();
-    exercise(true);
+    let (methods, evidence) = exercise("done");
+    assert_eq!(methods[..2], ["mc.dig", "mc.place"]);
+    verify(&evidence).unwrap();
+    let records = evidence["records"].as_array().unwrap();
+    assert!(
+        records
+            .iter()
+            .all(|r| r["engine"]["build"] == coglet_engine_wamr::BUILD)
+    );
 }
+
 #[test]
 fn real_wasm_guest_does_not_place_after_failed_dig() {
     let _guard = NATIVE.lock().unwrap();
-    exercise(false);
+    let (methods, evidence) = exercise("failed");
+    assert!(!methods.contains(&"mc.place".into()), "{methods:?}");
+    let actions = evidence["actions"].as_array().unwrap();
+    assert_eq!(actions.len(), 1, "{evidence}");
+    assert_eq!(actions[0]["outcome"]["status"], "failed");
+    assert!(verify(&evidence).is_err());
 }
-fn send(
-    session: &mut SurfaceSession,
-    service: &Arc<Mutex<RuntimeService>>,
-    kind: &str,
-    body: Value,
-) {
-    let raw = cbor(&json!({"type":kind,"body":body})).unwrap();
-    assert_eq!(session.send(&raw, sample(service).unwrap()), 0, "{kind}");
+
+/// Answer every action with `status` on a private `ws+unix://` socket.
+fn game(dir: &Path, status: &'static str) -> (Server, std::sync::mpsc::Receiver<String>) {
+    let parent = dir.join("game");
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&parent)
+        .unwrap();
+    let path = parent.join("s");
+    let listener = UnixListener::bind(&path).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let (methods, seen) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut ws = tungstenite::accept(stream).unwrap();
+        while let Ok(Message::Text(text)) = ws.read() {
+            let request: Value = serde_json::from_str(&text).unwrap();
+            let method = request["method"].as_str().unwrap().to_owned();
+            let hello = method == "hello";
+            let result = if hello {
+                json!({"version":"0.1","server":"fake","limits":{"reply_chars":{"minor":120,"adult":300}}})
+            } else {
+                let _ = methods.send(method);
+                json!({"status":status,"code":"stopped","note":"","evidence":{}})
+            };
+            let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":result});
+            let _ = ws.send(Message::text(reply.to_string()));
+            if hello {
+                let appeared = json!({"jsonrpc":"2.0","method":"body.appeared","params":{
+                    "seq":1,"at":1,"body":"h_00000001","data":{
+                    "owner":{"player":"p_1","data_class":"adult","online":true},
+                    "capabilities":{"ops":["mc.dig","mc.place","mc.stop"]}}}});
+                ws.send(Message::text(appeared.to_string())).unwrap();
+            }
+        }
+    });
+    let server = Server {
+        url: format!("ws+unix://{}", path.display()),
+        token: None,
+        peer_uid: None,
+        peer_pid: Some(std::process::id()),
+    };
+    (server, seen)
 }
-fn pump(session: &mut SurfaceSession, service: &Arc<Mutex<RuntimeService>>) -> Vec<Value> {
-    session.pump_dispatch(sample(service).unwrap()).unwrap();
-    std::iter::from_fn(|| session.pop())
-        .map(|r| decode(&r).unwrap())
-        .collect()
-}
-fn outcome(id: &str, code: &str) -> Value {
-    json!({"id":id,"correlation_id":id,"status":"succeeded","result":{"id":"endpoint-receipt","source":"adapter","result":{"status":"done","code":code,"note":"","evidence":{"changed":[],"held":null}}}})
-}
-fn exercise(success: bool) {
+
+fn exercise(status: &'static str) -> (Vec<String>, Value) {
     let tmp = tempfile::tempdir().unwrap();
-    let service = open(&tmp.path().join("runtime.wal")).unwrap();
-    let mut session = SurfaceSession::with_service(
-        SurfaceBinding::new(S.into(), vec![C.into()]).unwrap(),
-        service.clone(),
-    )
+    let (server, seen) = game(tmp.path(), status);
+    let socket = tmp.path().join("sock/runtime");
+    let wal = tmp.path().join("runtime.wal");
+    let host = Host::listen(&socket, &wal).unwrap();
+    let adapter = Adapter::open(Config {
+        surface: S.into(),
+        coglet: C.into(),
+        body: "h_00000001".into(),
+        state: tmp.path().join("state"),
+        socket: socket.clone(),
+        // SAFETY: geteuid has no preconditions.
+        runtime_uid: unsafe { libc::geteuid() },
+        runtime_pid: Some(std::process::id()),
+        server,
+        operations: ["mc.dig", "mc.place"].map(str::to_owned).into(),
+        events: vec![],
+        grant_us: 60_000_000,
+    })
     .unwrap();
-    send(
-        &mut session,
-        &service,
-        "hello",
-        json!({"surface":S,"offer":{"versions":["0.1"]},"clock":1000000,"correlation_id":"1".repeat(32)}),
-    );
-    let hello = decode(&session.pop().unwrap()).unwrap();
-    assert_eq!(hello["body"]["selection"]["version"], "0.1");
-    send(
-        &mut session,
-        &service,
-        "capabilities",
-        json!({"revision":1,"clock":1000100,"correlation_id":"2".repeat(32),"entries":[{"name":"mc.control","events":[],"reads":[],"actions":["mc.dig","mc.place"],"exclusive":[],"schemas":{"mc.dig":uri("mc.dig"),"mc.place":uri("mc.place")}}]}),
-    );
-    send(
-        &mut session,
-        &service,
-        "grants",
-        json!({"epoch":1,"correlation_id":"3".repeat(32),"entries":[{"coglet":C,"operations":["mc.dig","mc.place"],"resources":[],"expires":60000000}]}),
-    );
-    let first = pump(&mut session, &service);
-    let digs: Vec<_> = first.iter().filter(|m| m["type"] == "act").collect();
-    assert_eq!(
-        digs.len(),
-        1,
-        "{first:?}; records={:?}",
-        service.lock().unwrap().records()
-    );
-    assert_eq!(digs[0]["body"]["action"]["capability"], "mc.dig");
-    let a = "a".repeat(32);
-    let b = "b".repeat(32);
-    send(
-        &mut session,
-        &service,
-        "accept",
-        json!({"id":a,"correlation_id":a,"accepted":true}),
-    );
-    assert!(
-        pump(&mut session, &service)
-            .iter()
-            .all(|m| m["type"] != "act"),
-        "accept is not outcome"
-    );
-    if !success {
-        send(
-            &mut session,
-            &service,
-            "event",
-            json!({"source":S,"kind":"action.outcome","seq":1,"logical_time":1000200,"correlation_id":a,"payload":{"id":a,"correlation_id":a,"status":"failed","error":{"code":"unavailable","message":"actual endpoint refused","retryable":false}}}),
-        );
-        assert!(
-            pump(&mut session, &service)
-                .iter()
-                .all(|m| m["type"] != "act")
-        );
-        let locked = service.lock().unwrap();
-        let records = locked.records();
-        assert_eq!(records.len(), 2);
-        assert_eq!(records[1]["status"], "committed");
-        assert!(records[1]["actions"].as_array().unwrap().is_empty());
-        assert!(records[1]["usage"]["compute"].as_u64().unwrap() > 0);
-        return;
-    }
-    send(
-        &mut session,
-        &service,
-        "event",
-        json!({"source":S,"kind":"action.outcome","seq":1,"logical_time":1000200,"correlation_id":a,"payload":outcome(&a,"broken")}),
-    );
-    let second = pump(&mut session, &service);
-    let places: Vec<_> = second.iter().filter(|m| m["type"] == "act").collect();
-    assert_eq!(places.len(),1,"{second:?}; records={}",json!(service.lock().unwrap().records().iter().map(|r|json!({"events":r["events"],"status":r["status"],"calls":r["calls"],"actions":r["actions"],"failure":r["failure"]})).collect::<Vec<_>>()));
-    assert_eq!(places[0]["body"]["action"]["capability"], "mc.place");
-    send(
-        &mut session,
-        &service,
-        "accept",
-        json!({"id":b,"correlation_id":b,"accepted":true}),
-    );
-    send(
-        &mut session,
-        &service,
-        "event",
-        json!({"source":S,"kind":"action.outcome","seq":2,"logical_time":1000300,"correlation_id":b,"payload":outcome(&b,"placed")}),
-    );
-    assert!(
-        pump(&mut session, &service)
-            .iter()
-            .all(|m| m["type"] != "act")
-    );
-    let locked = service.lock().unwrap();
-    let records = locked.records();
-    assert_eq!(records.len(), 3, "{records:?}");
-    for record in records {
-        assert_eq!(record["status"], "committed");
-        assert!(record["usage"]["compute"].as_u64().unwrap() > 0);
-        assert_eq!(record["engine"]["build"], coglet_engine_wamr::BUILD);
-    }
-    assert_eq!(records[0]["actions"][0]["capability"], "mc.dig");
-    assert_eq!(records[1]["events"][0]["kind"], "runtime.inbox");
-    assert!(records[1]["input_files"]["/data/inbox.jsonl"].is_string());
-    assert_eq!(records[1]["actions"][0]["capability"], "mc.place");
-    assert!(records[2]["actions"].as_array().unwrap().is_empty());
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
+    let settled = host.settled();
+    stop.store(true, Ordering::SeqCst);
+    let adapter = adapter.join().unwrap();
+    settled.unwrap_or_else(|e| panic!("{e}; adapter={adapter:?}"));
+    adapter.unwrap();
+    let evidence = host.finish(&wal).unwrap();
+    (seen.try_iter().collect(), evidence)
 }
