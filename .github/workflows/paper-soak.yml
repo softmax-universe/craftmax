@@ -25,10 +25,10 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - id: plan
@@ -49,13 +49,13 @@ jobs:
       CRAFTMAX_MAX_HELPERS_PER_OWNER: 2
       CRAFTMAX_CLAIM_RADIUS: 8
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -68,7 +68,7 @@ jobs:
       - run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
       - name: Fresh isolated phase and public story CLIs
         run: node demo/story-shards.mjs run '${{ matrix.phase }}' '${{ matrix.shard }}' evals/out/shards
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: story-shard-${{ matrix.phase }}-${{ matrix.shard }}
           path: evals/out/shards/*.json
@@ -80,22 +80,22 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: test '${{ needs.story-shard.result }}' = success
       - run: npm --prefix evals ci --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: story-shard-*
           merge-multiple: true
           path: evals/out/shards
       - name: Full catalog comparison (only NBR01 fails; restored recovers)
         run: node demo/story-shards.mjs aggregate evals/out/shards
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: complete-story-baseline
           path: evals/out/shards/baseline.json
@@ -118,18 +118,18 @@ jobs:
       matrix:
         group: [connector, programs, stories, soak]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             driver/package-lock.json
             evals/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -204,7 +204,7 @@ jobs:
         run: |
           npm --prefix connector ci --no-audit --no-fund
           CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.group == 'stories'
         with:
           name: build-quality-recorded-paper
@@ -214,13 +214,13 @@ jobs:
         if: matrix.group == 'stories'
         timeout-minutes: 15
         run: CRAFTMAX_CB7_OUT=evals/out/cb7 node --test evals/creative-build/paper.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.group == 'stories'
         with:
           name: cb7-recorded-paper
           path: evals/out/cb7/
           if-no-files-found: error
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: matrix.group == 'stories'
         with:
           name: complete-story-baseline
@@ -230,7 +230,7 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_STORY_RESULTS=evals/out/sharded/baseline.json bash scripts/check.sh stories
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.group == 'stories'
         with:
           name: regression-scorecard-stories
@@ -251,7 +251,7 @@ jobs:
       - name: Stop Paper
         if: always()
         run: demo/server.sh down
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: demo-evidence-${{ matrix.group }}
@@ -270,13 +270,13 @@ jobs:
     steps:
       - name: Select owned fixture state
         run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/full-wrapper-paper" >> "$GITHUB_ENV"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -306,7 +306,7 @@ jobs:
                   if sock.connect_ex(('127.0.0.1', port)) == 0:
                       raise SystemExit(f'owned fixture port remains open: {port}')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: full-wrapper-${{ github.sha }}
@@ -328,11 +328,11 @@ jobs:
       CRAFTMAX_GATE_BASE: origin/main
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Select physical measurement (diff errors fail, never skip)
@@ -351,7 +351,7 @@ jobs:
       - name: Prose-only pass (offline gate still required)
         if: steps.scope.outputs.physical == 'false'
         run: echo "Known prose-only diff; physical score inputs unchanged."
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: steps.scope.outputs.physical == 'true'
         with:
           path: |
@@ -378,7 +378,7 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes CRAFTMAX_ISOLATION_PAPER=1 node --test --test-name-pattern='elevated mine spawn' evals/jobs/isolation-paper.test.mjs
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.scope.outputs.physical == 'true'
         with:
           name: complete-story-baseline
@@ -395,7 +395,7 @@ jobs:
       - name: Stop owned Paper
         if: always() && steps.scope.outputs.physical == 'true'
         run: demo/server.sh down
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.scope.outputs.physical == 'true'
         with:
           name: regression-scorecard-physical
@@ -412,15 +412,15 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: driver/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -475,7 +475,7 @@ jobs:
           eval "$(demo/server.sh env)"
           node --test driver/smoke/block-states-paper.test.mjs
           node --test driver/smoke/entity-movement.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: paper-smoke-logs
@@ -547,16 +547,16 @@ jobs:
             extra: ""
             world_replay: "node --test evals/replay/world-paper.test.mjs"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: driver/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -619,7 +619,7 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" ${{ matrix.owner_team }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.owner_team != ''
         with:
           name: owner-team-trials
@@ -640,7 +640,7 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_PATH_DISPOSABLE=yes CRAFTMAX_PATH_REPORT="$RUNNER_TEMP/path-worlds.json" node --test driver/bench/golem.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.shard == 'build' && matrix.transport == 'ws'
         with:
           name: path-reference-worlds
@@ -668,7 +668,7 @@ jobs:
           npm --prefix evals ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes timeout 5m bash scripts/check.sh jobs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.shard == 'saved-jobs'
         with:
           name: saved-haul-jobs-${{ matrix.transport }}
@@ -682,13 +682,13 @@ jobs:
       - name: Preserve final WSS interaction lifecycle
         if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
         run: python3 demo/capture-close.py "${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" "$CRAFTMAX_CLOSE_EVIDENCE" failure
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
         with:
           name: wss-interaction-close-evidence
           path: ${{ runner.temp }}/wss-close/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: paper-shard-${{ matrix.transport }}-${{ matrix.shard }}-logs
@@ -705,15 +705,15 @@ jobs:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
       PAPER_XMX: 1G
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: driver/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -735,7 +735,7 @@ jobs:
           node evals/jobs/run.mjs --only golem
       - name: Preserve actual golem summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: golem-trials
           path: evals/out/golem-candidate.json
@@ -751,15 +751,15 @@ jobs:
       PAPER_XMX: 1G
       CRAFTMAX_MAX_HELPERS_PER_OWNER: 2
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: driver/package-lock.json
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -799,7 +799,7 @@ jobs:
           CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only basement-owner
       - name: Preserve actual trial summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: team-trials
           path: |
@@ -824,10 +824,10 @@ jobs:
       CRAFTMAX_KIT_GROUP: ${{ matrix.group }}
       CRAFTMAX_KIT_VARIANT: ${{ matrix.variant }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Loopback-only extracted-kit reference and mutant qualification
@@ -836,7 +836,7 @@ jobs:
         run: |
           export TRIVY="$(bash connector/security/install-trivy.sh)"
           CRAFTMAX_SCAN_IMAGE=1 bash demo/kit-selftest.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: kit-${{ matrix.group }}-${{ matrix.variant }}
@@ -849,13 +849,13 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: kit-*
           path: dist/kit-qualification
@@ -865,7 +865,7 @@ jobs:
         run: |
           test "$SHARD_RESULT" = success
           node demo/kit-selftest-verify.mjs dist/kit-qualification --aggregate
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: kit-qualification
@@ -879,13 +879,13 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -905,7 +905,7 @@ jobs:
           (cd adapter && ./gradlew --no-daemon jar -x test)
           npm --prefix connector run paper:restart
           node connector/paper/verify-restart.mjs "$CRAFTMAX_RESTART_OUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: connector-restart-evidence
@@ -919,10 +919,10 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Build and exercise mesh discovery and token rotation
@@ -935,7 +935,7 @@ jobs:
           (cd adapter && ./gradlew --no-daemon jar -x test)
           npm --prefix connector run paper:mesh
           node connector/paper/verify-mesh.mjs "$CRAFTMAX_MESH_OUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: connector-mesh-evidence
@@ -952,10 +952,10 @@ jobs:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
       FABRIC_XMX: 1G
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Build Fabric adapter on Java 25
@@ -986,7 +986,7 @@ jobs:
       - name: Stop owned Fabric and proxy
         if: always()
         run: demo/fabric-server.sh down
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: fabric-26-4-evidence
@@ -1005,17 +1005,17 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             driver/package-lock.json
             connector/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install connector and runtime dependencies
@@ -1038,10 +1038,10 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/craftmax/jdk
@@ -1050,7 +1050,7 @@ jobs:
           key: craftmax-adapter-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             craftmax-adapter-${{ runner.os }}-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -1066,10 +1066,10 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -1093,10 +1093,10 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -1110,11 +1110,11 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
