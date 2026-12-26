@@ -61,5 +61,9 @@ each readiness change.
 * No durable owner-wide reply ledger. Lines the server drops are remembered only
   until the process exits.
 * `villager.*` and `menu.open` are outside the single `mc` namespace.
+* No endpoint audit log: the ledger keeps admissions and outcomes, not the game
+  wire that the version 1 bridge wrote to `endpoint-audit.jsonl`.
+* Version 1 state (`killed` or `receipts.sqlite`) is refused. Start a new state
+  directory, after reconciling the old receipts and the reason for any kill.
 * One body per process, and the server token is inline in the config (the image
   service uses `tokenFile`).
