@@ -296,13 +296,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return items;
     }
     boolean visible(net.minecraft.world.phys.Vec3 to, BlockPos target, double radius) {
-        return visibleFrom(entity.position(), to, target, radius);
+        return visibleFrom(entity.position(), to, target, radius, false);
     }
-    boolean visibleFrom(net.minecraft.world.phys.Vec3 feet, net.minecraft.world.phys.Vec3 to, BlockPos target, double radius) {
+    private boolean visibleFrom(net.minecraft.world.phys.Vec3 feet, net.minecraft.world.phys.Vec3 to, BlockPos target, double radius, boolean work) {
         double eyeOffset = entity.getEyePosition().y - entity.position().y;
         net.minecraft.world.phys.Vec3 eye = feet.add(0, eyeOffset, 0);
         if (feet.distanceToSqr(to) > radius*radius || eye.distanceToSqr(to) > radius*radius) return false;
-        BlockHitResult hit = level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
+        BlockHitResult hit = level().clip(work ? new WorkClip(eye, to, entity) : new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
         return hit.getType() == HitResult.Type.MISS || target != null && target.equals(hit.getBlockPos());
     }
     boolean nativeInteraction(BlockPos p) {
@@ -320,7 +320,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         String policy = workRefusal(); if (policy != null) return policy;
         if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
         String subzone=runtime.subzones.fence(this,p); if(subzone!=null)return subzone;
-        return visibleFrom(feet,net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+        return visibleFrom(feet,net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4, true) ? null : "out_of_reach";
     }
     static boolean simple(BlockState s) { Identifier id = BuiltInRegistries.BLOCK.getKey(s.getBlock()); return id.getNamespace().equals("minecraft") && SIMPLE.contains(id.getPath()); }
     static Block requested(Action a) {
