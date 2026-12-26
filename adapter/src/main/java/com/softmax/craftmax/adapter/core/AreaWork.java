@@ -181,7 +181,10 @@ public final class AreaWork {
         Map<Object,Integer> codes=new TreeMap<>();
         for(Object s:skipped) codes.merge(((Map<?,?>)s).get("code"),1,Integer::sum);
         String note="No blocks changed; skipped cells by code: "+codes+".";
-        if(codes.containsKey("occupied")) note+=" occupied = a different block is already there and was kept.";
+        // Replace modes skip on the host gate, which also refuses an entity in an air cell.
+        if(codes.containsKey("occupied")) note+=replacing()
+            ? " occupied = the cell could not be filled because a block or an entity is there."
+            : " occupied = a different block is already there and was kept.";
         return note;
     }
     private Result skip(Cell c,String code,BooleanSupplier active) {
