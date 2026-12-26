@@ -16,8 +16,18 @@ const START: u64 = 1_000;
 
 /// Bind supervisor policy to the ledger: a changed configuration must not
 /// reassign retained receipts to another coglet, body or server.
-fn pin_binding(config: &Config) -> Result<(), String> {
+/// Returns true when this call created the pin.
+fn pin_binding(config: &Config) -> Result<bool, String> {
     let state = &config.state;
+    // Version 1 receipts and its operator kill are not read here, so opening
+    // over them would forget both.
+    for name in ["killed", "receipts.sqlite"] {
+        match std::fs::symlink_metadata(state.join(name)) {
+            Ok(_) => return Err("version 1 state is not migrated: use a new state directory".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
     match std::fs::DirBuilder::new().mode(0o700).create(state) {
         Ok(()) => (),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
