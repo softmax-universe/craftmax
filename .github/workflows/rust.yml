@@ -13,11 +13,11 @@ jobs:
     env:
       CARGO_BUILD_JOBS: 4
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           targets: wasm32-wasip1,wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           # The cache key ignores [profile] changes: bump this when Cargo.toml changes one, or the
           # old artifacts are restored, rebuilt and never saved again.
@@ -26,7 +26,7 @@ jobs:
         run: |
           python3 scripts/coglet_pin.py
           python3 -m unittest discover -s scripts -p test_coglet_pin.py -v
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install loopback test dependencies
