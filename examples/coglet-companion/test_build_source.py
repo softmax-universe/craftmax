@@ -94,6 +94,31 @@ class BuildSourceTest(unittest.TestCase):
                 else:
                     path.unlink()
 
+    def test_product_uses_execution_optimization_only_for_its_build(self):
+        # Execute the real script with recorded Cargo calls and disposable
+        # artifacts, so environment leakage and later build overrides are visible.
+        cargo = self.bin / 'cargo'
+        cargo.write_text('''#!/bin/sh
+printf '%s|%s|%s\\n' "$*" "${CARGO_PROFILE_RELEASE_OPT_LEVEL-unset}" "${CARGO_PROFILE_RELEASE_LTO-unset}" >> "$BUILD_CALLS"
+out="${CARGO_TARGET_DIR}/wasm32-wasip1/release"
+mkdir -p "$out"
+for name in coglet_factory coglet_fast_loop_reference coglet_fast_loop_work coglet_face coglet_memory_guest craftmax_minecraft_product; do
+  touch "$out/$name.wasm"
+done
+''')
+        self.env['BUILD_CALLS'] = str(self.root / 'calls')
+        (self.work / 'source_tree.py').write_text('print("test-source")\n')
+        result = self.run_build(self.old)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [line.split('|') for line in
+                 (self.root / 'calls').read_text().splitlines()]
+        product = [call for call in calls if 'minecraft-product/Cargo.toml' in call[0]]
+        self.assertEqual(len(product), 1)
+        self.assertEqual(product[0][1:], ['3', 'true'])
+        reference = [call for call in calls if '/coglets/fast-loop/Cargo.toml' in call[0]]
+        self.assertEqual(reference[0][1:], ['z', 'true'])
+        self.assertEqual(calls[-1][1:], ['unset', 'unset'])
+
     def test_missing_pin_does_not_compile_fallback(self):
         self.cache_old()
         result = self.run_build('f' * 40)
