@@ -234,14 +234,14 @@ class TaskRunnerTest {
         World host = new World() {
             public boolean blocked(Vec3 p) { double d = p.distance(new Vec3(0,80,0)); return d > 2 && d < 4; }
             public boolean fastTravel() { return true; }
+            public Vec3 targetPosition(String id) { return new Vec3(10,80,0); }
         };
-        host.owner = new Vec3(10,80,0);
-        host.pos = new Vec3(0,80,0);
         var r = new TaskRunner(host, () -> now, (id, pos) -> {});
         var out = new ArrayList<Result>();
         r.submit(new Action("other","mc.follow","h_1",30,Map.of("player","p_other","dist",2,"seconds",20)), out::add);
         for (int i = 0; i < 100; i++) { now += 50; r.tick(); }
         assertTrue(host.pos.distance(new Vec3(0,80,0)) <= 2);
+        assertEquals("no_path", out.getFirst().code());
     }
     @Test void followTracksAMovingOwnerAndCompletesAtEqualDeadline() {
         runner.submit(new Action("f","mc.follow","h_1",3,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
