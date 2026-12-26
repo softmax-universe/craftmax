@@ -1,0 +1,4 @@
+# The connector runtime has no Python dependencies (it is the Rust crate minecraft-body-surface).
+# This empty file stays only because .github/workflows/paper-soak.yml still installs and audits it.
+# Editing that workflow requires literal job timeouts of at most 15 minutes, which two of its
+# Paper shards exceed. Delete this file together with those two steps once that is resolved.
