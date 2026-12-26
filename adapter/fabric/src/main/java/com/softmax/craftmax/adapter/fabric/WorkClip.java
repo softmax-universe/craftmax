@@ -18,6 +18,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class WorkClip extends ClipContext {
     WorkClip(Vec3 from, Vec3 to, Entity entity) { super(from, to, Block.COLLIDER, Fluid.ANY, entity); }
     @Override public VoxelShape getFluidShape(FluidState fluid, BlockGetter level, BlockPos pos) {
-        return fluid.getType().isSame(Fluids.WATER) ? Shapes.empty() : super.getFluidShape(fluid, level, pos);
+        return fluid.getType() == Fluids.WATER || fluid.getType() == Fluids.FLOWING_WATER ? Shapes.empty() : super.getFluidShape(fluid, level, pos);
     }
 }
