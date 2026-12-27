@@ -293,6 +293,7 @@ pub(super) async fn admit_voice_transcript(
         fence: start_fence,
         source: Some("voice".into()),
         timing,
+        heard: None,
     };
     match api.submit(command).await {
         Ok(value) if value["committed"]["journal"]["status"] == "committed" => {
@@ -507,6 +508,7 @@ pub(super) async fn chat(
             fence,
             source: chat.source,
             timing: chat.timing.map(normalize_timing),
+            heard: None,
         }
     } else if steering {
         Command::Steer {

@@ -19,6 +19,7 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio_stream::wrappers::BroadcastStream;
 pub(crate) mod face;
 mod habit;
+pub(crate) mod heard;
 mod ingress;
 mod obs_sync;
 mod pcm;
@@ -44,6 +45,7 @@ enum Command {
         fence: Value,
         source: Option<String>,
         timing: Option<Value>,
+        heard: Option<Value>,
     },
     #[serde(skip)]
     ProductEvent {
@@ -404,6 +406,7 @@ impl Owner {
                 fence,
                 source,
                 timing,
+                heard,
             } => {
                 let resolved = {
                     let t = self.telemetry.lock().map_err(|_| "inspection poisoned")?;
@@ -428,7 +431,7 @@ impl Owner {
                 (
                     resolved,
                     Some(fence),
-                    json!({"source":source,"timing":timing}),
+                    json!({"source":source,"timing":timing,"heard":heard}),
                 )
             }
             command => (command, None, Value::Null),
@@ -695,12 +698,8 @@ impl Owner {
                     {
                         payload["admission_reply"] = json!("On it now.");
                     }
-                    if let Some(snapshot) = t
-                        .state
-                        .pointer("/data/owner/snapshot")
-                        .filter(|s| s.is_object())
-                    {
-                        payload["owner_snapshot_json"] = json!(snapshot.to_string());
+                    if let Some(snapshot) = heard::owner_snapshot(&metadata, &t.state) {
+                        payload["owner_snapshot_json"] = json!(snapshot);
                     }
                     if kind == "user.request" && t.connected && t.selected == t.state["body"] {
                         if let Some(body) = t
