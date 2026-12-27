@@ -93,7 +93,30 @@ impl Telemetry {
             }
         }
     }
+    /// Project a live commit. Recovery calls `project` alone: the trace is durable
+    /// and must not gain the same refusal again on every restart.
     pub fn committed(&mut self, journal: &Value) -> Result<()> {
+        self.project(journal)?;
+        self.trace_refusals(journal)
+    }
+    // Only the report carries why the guest refused a turn; keep it where episode
+    // evidence is read (`/api/trace`).
+    fn trace_refusals(&self, journal: &Value) -> Result<()> {
+        if journal["status"] != "committed" {
+            return Ok(());
+        }
+        for a in journal["actions"].as_array().into_iter().flatten() {
+            let args = &a["args"];
+            if a["capability"] == "product.report" && args["status"] == "refused" {
+                let entry = json!({"kind":"refusal","id":a["id"],"mission":args["mission"],"reason":args["reason"]});
+                self.db
+                    .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }
+    fn project(&mut self, journal: &Value) -> Result<()> {
         for event in journal["events"].as_array().into_iter().flatten() {
             if event["source"] == crate::guests::USER
                 && matches!(event["kind"].as_str(), Some("user.request" | "user.steer"))
