@@ -326,7 +326,14 @@ fn co_mounted(dir: &Path) {
     let body_adapter = std::thread::spawn(move || adapter.run(&socket, &flag));
 
     for method in ["mc.dig", "mc.goto", "mc.reply"] {
-        assert_eq!(seen.recv_timeout(Duration::from_secs(20)).unwrap(), method);
+        match seen.recv_timeout(Duration::from_secs(20)) {
+            Ok(sent) => assert_eq!(sent, method),
+            Err(e) => {
+                stop.store(true, Ordering::SeqCst);
+                let state = state(dir);
+                panic!("{method}: {e}; body {:?}; {:#}", body_adapter.join(), state["dispatches"]);
+            }
+        }
     }
     let finished = |state: &Value, n| state["dispatches"][id(n)]["outcome"].is_object();
     let refused = |state: &Value, n| state["dispatches"][id(n)]["accept"]["accepted"] == false;
