@@ -64,12 +64,15 @@ function project(schema, base, key = 'result', path = '.result') {
 }
 const resultSchema = schemas.get('result.schema.json');
 const general = project(resultSchema, resultSchema.$id);
-const validators = new Map();
+// Every op is projected at load, so an unsupported schema fails the import. Ajv
+// compilation is most of the load time, so each op is compiled on first use.
+const projected = new Map();
 for (const [name, schema] of schemas) if (name.startsWith('ops/')) {
-  const op = name.slice(4, -5);
   const done = project(schema.$defs.done, schema.$id);
-  validators.set(op, ajv.compile({ allOf: [general, { if: { properties: { status: { const: 'done' } }, required: ['status'] }, then: done }] }));
+  projected.set(name.slice(4, -5), { allOf: [general, { if: { properties: { status: { const: 'done' } }, required: ['status'] }, then: done }] });
 }
+const validators = new Map();
 export function validProjectedResult(op, result) {
+  if (!validators.has(op) && projected.has(op)) validators.set(op, ajv.compile(projected.get(op)));
   return validators.get(op)?.(result) === true;
 }
