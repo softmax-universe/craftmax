@@ -144,7 +144,7 @@ fn resumed_goal_gets_its_own_origin_back_after_an_interruption() {
     let mut h = steer_after_movement(json!({"text":"where are you?"}));
     assert_eq!(planner_origin_x(&h), json!(-3.5));
     let req = h.models.last().unwrap().id.clone();
-    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"By the pond.\",\"disposition\":\"done\",\"construction_required\":false}"}), &"4".repeat(32)).unwrap();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"By the pond.\",\"disposition\":\"done\",\"resume_suspended\":true}"}), &"4".repeat(32)).unwrap();
     assert_ne!(h.models.last().unwrap().id, req, "the suspended dance is replanned");
     assert_eq!(planner_origin_x(&h), json!(-5.5));
 }
