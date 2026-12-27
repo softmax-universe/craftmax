@@ -256,6 +256,16 @@ fn failure_metadata_is_local_and_preserves_raw_outcome() {
 
 
 #[test]
+fn guidance_closes_fluid_containment_before_pouring_and_inspects_for_leaks() {
+    // Regression: a helper poured water with no closed rim at the water's layer and flooded the site.
+    let g = craftmax_minecraft_product::architecture::GUIDANCE;
+    for needle in ["Fluids flow", "at the fluid's own y", "rim is at the same y as the water",
+        "raised source spills", "Pour only after receipts confirm the basin", "margin beyond the rim"] {
+        assert!(g.contains(needle), "guidance missing {needle:?}");
+    }
+}
+
+#[test]
 fn multi_story_guidance_demands_continuous_stairs_and_fresh_upper_floors() {
     // Regression for craftmax#1208 (L2:stories): the planner replayed the same floor and placed
     // isolated stair blocks at y=85 and y=90, so the independent verifier found no walkable route.
