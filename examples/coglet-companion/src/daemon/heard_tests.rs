@@ -108,9 +108,8 @@ async fn the_observe_loop_routes_chat_without_waiting_for_the_owner() {
 #[test]
 fn chat_keeps_its_own_bounded_snapshot() {
     let state = json!({"data":{"owner":{"snapshot":{"yaw":1}}}});
-    let chat = |snapshot: Value| {
-        owner_snapshot(&json!({"heard":{"owner_snapshot":snapshot}}), &state)
-    };
+    let chat =
+        |snapshot: Value| owner_snapshot(&json!({"heard":{"owner_snapshot":snapshot}}), &state);
     assert_eq!(chat(json!({"yaw":2})).as_deref(), Some(r#"{"yaw":2}"#));
     assert_eq!(chat(Value::Null), None);
     assert_eq!(chat(json!({"yaw":"x".repeat(4096)})), None);
