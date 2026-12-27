@@ -68,8 +68,7 @@ pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, sta
     if let Some(value) = goal_status { payload["goal_status"] = json!(value); }
     if let Some(value) = reason { payload["reason"] = json!(value); }
     if status == "refused" {
-        // A refusal deferred behind a live flight can be followed by receipt errors.
-        if let Some(r) = job.validation_errors.iter().rfind(|v| v["code"] == "invalid_plan").and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
+        if let Some(r) = job.validation_errors.last().and_then(|v| v["reason"].as_str()) { payload["reason"] = json!(clip_chars(r, 240)); }
     }
     emit(
         ctx,
