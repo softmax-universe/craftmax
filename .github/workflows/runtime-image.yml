@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'ops/image/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'connector/**'
       - 'minds/**'
       - 'spec/**'

@@ -10,37 +10,36 @@ A persisted action receipt is NOT a persisted job or proof of resume.
 
 ## Scope
 
-This first coherent slice packages the landed #41 binding, #42 bounded AIDE shim
+This first coherent slice packages the Surface 0.2 Rust body adapter (built from
+the workspace's reviewed lock in a separate builder stage), the connector modules
 and existing pure minds in a private, non-root image. `service.py` loads one
-private configuration plus separately mounted per-server/per-mesh bearer files
-(the frozen #45 contract, merged PR220/cc95aac7). It creates an ephemeral private
-snapshot under `/run/helper` tmpfs, constructs the UNCHANGED RuntimeBinding, then
-unlinks the snapshot before serving. Tokens are never build args, image config,
-command-line values or durable state config. The Node child still inherits its
-anonymous exact snapshot; its existing redactor protects audit logs.
+private configuration plus a separately mounted bearer file (the frozen #45
+contract, merged PR220/cc95aac7). It writes an ephemeral private snapshot under
+`/run/helper` tmpfs, starts the adapter on it, and unlinks it once the adapter has
+read it. Tokens are never build args, image config, command-line values or
+durable state config.
 
-The endpoint's trusted text-authority module is included explicitly. `HOME=/state`
-places the shared per-owner fsynced text ledger at `/state/.craftmax-text-safety`;
-keep the same private persistent `/state` mount across helpers and replacements,
-never a per-container ephemeral home. No config field supplies player authority:
-validated adapter observations still own class/presence/permission/click state.
-Missing authority or unavailable private state fails closed.
+The trusted text-authority module stays included, and `HOME=/state` keeps the
+shared per-owner text ledger of the connector libraries under `/state`. The
+adapter itself sends only reviewed reply lines and keeps no durable owner-wide
+reply ledger. No config field supplies player authority.
 
 This is the endpoint service component, NOT the full AIDE backend or durable mind
 job supervisor. It does not start AIDE fixture code, select a model/provider,
 pretend discovery has runtime enrollment authority, renew grants, automatically
 reconnect, clear kill or replay jobs. Snapshot credentials take effect at the
 next supervisor-created session. Dynamic mesh reconciliation still needs the
-existing binding's explicit identity/ledger reconciliation. No the host server code, Paper,
+adapter's explicit identity/ledger reconciliation. No the host server code, Paper,
 Java, reference adapter or conformance kit is in the runtime image.
 
 `version` prints version/interface/config metadata and exits. `provision` creates
-fresh receipt custody without dialing a server. `serve` opens exactly one
-UID+PID-authenticated surface session, exposes identity-free loopback liveness
-and readiness, then exits on session end. Deployment SIGTERM stops effects but
-does not latch operator kill; SIGUSR1 preserves the existing durable kill reflex.
-The SDK's existing ledger lock remains the writer exclusion mechanism; there is
-no new global lock, unsafe socket unlink or process drain requirement.
+fresh ledger custody without dialing anything. `reset` clears the operator kill
+latch of provisioned state while the service is stopped. `serve` dials the runtime's
+listener once, authenticates its UID and PID, exposes identity-free loopback
+liveness and readiness, then exits on session end: status 0 when the runtime
+closes a negotiated session, 1 on a fault. Deployment SIGTERM stops
+effects but does not latch operator kill; SIGUSR1 sets the durable kill latch.
+The SDK's ledger lock remains the writer exclusion mechanism.
 
 ## Build and check
 
@@ -50,7 +49,7 @@ rely on Dockerfile-specific ignore-file support, nor broaden the root
 qualification `.dockerignore`. Untracked/ignored files, adapter/server state,
 `.git`, environment files and node_modules never enter the context. Symlink
 inputs fail closed. The base Node image is pinned by digest, Node dependencies
-by package lock, Python dependencies by the existing hash lock. OS packages
+by package lock, Rust dependencies by the workspace lock. OS packages
 receive current bookworm security updates; this is not a bit-for-bit rebuild
 claim. Use the resulting image digest for deployment, not a mutable version tag.
 
@@ -60,10 +59,10 @@ claim. Use the resulting image digest for deployment, not a mutable version tag.
 `CONTAINER_ENGINE` can name an executable wrapper for rootful Docker on a pool
 worker. It is not a shell command string. Default `RUNTIME_IMAGE` is
 `craftmax-runtime-foundation:local`. No credential or inference access is needed.
-The verification stage adds tests/fake endpoint only; the runtime target excludes
-them. The check runs foundation config/service tests plus the existing actual
-binding/shim tests inside a read-only, capability-free container. Private backend
-integration explicitly skips unless separately provisioned. Real sockets/durable
+The verification stage adds tests, the fake endpoint and the test runtime peer
+only; the runtime target excludes them. The check runs foundation config/service
+tests inside a read-only, capability-free container and starts the packaged
+adapter binary. Real sockets/durable
 outcomes against a synthetic endpoint are not Paper story smoke.
 
 The final runtime entrypoint and its packaging are exercised by the same base
@@ -117,33 +116,60 @@ format fixtures and mocks, explicitly NOT physical acceptance. Until the actual
 CI proof is inspected, #45's image-and-logs box remains unchecked. Enrollment,
 certificate issuance, fleet adoption and launch qualification remain separate.
 
-## Configuration v1 (trusted supervisor only)
+## Changes from version 1 (removed behaviour)
+
+- One process serves one server, coglet and body, not several of each.
+- `villager.*` and `menu.open` are not offered.
+- No owner-wide reply ledger survives a restart.
+- No `endpoint-audit.jsonl`: the durable record of each game wire frame and
+  dispatch is gone. The ledger keeps admissions and outcomes only.
+- Version 1 configuration is rejected, and version 1 state is refused.
+- The service dials the runtime's socket instead of listening on it.
+- A lost game connection ends the service. The old bridge reconnected.
+- Game messages are no longer checked against the wire schema or rate limited;
+  their size stays limited to 1 MiB.
+- Action arguments are checked for names, types and integer ranges only. String
+  patterns and cross-field rules are left to the game server.
+- `wss` trusts the built-in public roots only: a private CA, including one named
+  by `NODE_EXTRA_CA_CERTS`, is no longer honoured.
+- `minIntervalMs` is now `min_interval_ms`.
+- A reply that is not on the approved list is refused (`text_suppressed`) and
+  nothing is sent. The old bridge sent the reviewed fallback line instead.
+
+Action pacing (`paced`), the cap on a fourth identical failing mutation
+(`stall_detected`), the 400 ms stall lease and the send-time expiry check are
+kept. The adapter's README describes them.
+
+## Configuration v2 (trusted supervisor only)
 
 One owned 0600 JSON file, <=64 KiB, no duplicate/unknown fields:
 
     {
-      "configVersion": 1,
-      "interfaceVersion": "0.1",
+      "configVersion": 2,
+      "interfaceVersion": "0.2",
       "state": "/state",
+      "socket": "/run/control/surface.sock",
       "surface": "surface:<64 lowercase hex>",
+      "coglet": "coglet:<64 lowercase hex>",
+      "body": "h_00000001",
       "runtime_uid": 10001,
       "runtime_pid": 12345,
-      "servers": [{"id":"server-a", "url":"wss://server.example/", "tokenFile":"/secrets/server-a"}],
-      "bindings": [{"coglet":"coglet:<64 lowercase hex>", "body":"h_00000001",
-                    "operations":["mc.stop"], "events":["body.appeared"]}],
+      "server": {"url":"wss://server.example/", "tokenFile":"/secrets/server-a"},
+      "operations": ["mc.stop"],
+      "events": ["mc.body_appeared"],
       "grant_us": 60000000,
-      "minIntervalMs": 100
+      "min_interval_ms": 100
     }
 
 Placeholders are invalid on purpose; enrollment comes from the supervisor, never
-world input. UID/PID are measured in the shared container PID namespace. Bounds:
-1..128 servers/bindings, <=64 unique actions/events each, grant 1s..1h (no renewal),
-minimum action interval 1..60000ms. Existing SDK/schema/authority validation still
-runs. Non-loopback cleartext, URL credentials/query/fragment, inline bearer values,
-non-private/oversized/FIFO/symlink credentials and other interface versions fail
-before a server dial. Secret errors are generic; no traceback can echo values.
-Private paths must be owned by the running UID. Credential files contain exactly
-one non-whitespace bearer with optional single final newline, <=4096 bytes.
+world input. UID/PID are the runtime's, measured in the shared container PID
+namespace. Bounds: one server, coglet and body; <=64 unique operations/events
+each; grant 1s..1h (no renewal); `min_interval_ms` 1..60000 (optional). Version 1 state and configuration are not
+migrated. Non-loopback cleartext, URL credentials/query/fragment, inline bearer
+values, non-private/oversized/FIFO/symlink credentials and other interface
+versions fail before a server dial. Secret errors are generic. Private paths must
+be owned by the running UID. Credential files contain exactly one non-whitespace
+bearer with optional single final newline, <=4096 bytes.
 
 See [operator-facing installation](INSTALL.md), which deliberately names no
 internal component. That document describes the safe drain-only foundation;

@@ -14,13 +14,23 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use tungstenite::client::IntoClientRequest;
+use tungstenite::client::{IntoClientRequest, client_with_config};
+use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Message, WebSocket};
 
 const HANDSHAKE: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
 const PING: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(30);
+/// Largest game message, as the version 1 Connector enforced.
+const MESSAGE_MAX: usize = 1024 * 1024;
+
+fn websocket() -> Option<WebSocketConfig> {
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(MESSAGE_MAX))
+        .max_frame_size(Some(MESSAGE_MAX));
+    Some(config)
+}
 
 trait Stream: Read + Write + Send {}
 impl<T: Read + Write + Send> Stream for T {}
@@ -115,7 +125,7 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
         .into_client_request()
         .map_err(|e| e.to_string())?;
     let boxed: Box<dyn Stream> = Box::new(stream);
-    let (socket, _) = tungstenite::client(request, boxed).map_err(|e| e.to_string())?;
+    let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
 
@@ -163,7 +173,7 @@ fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
     } else {
         Box::new(stream)
     };
-    let (socket, _) = tungstenite::client(request, boxed).map_err(|e| e.to_string())?;
+    let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
 
@@ -203,7 +213,7 @@ impl Southbound {
             return Err("game server refused hello".into());
         }
         let (sender, frames) = channel();
-        backend.attach(sender, reply["result"]["limits"]["reply_chars"].clone());
+        backend.attach(sender, &reply["result"]["limits"]);
         timeout(POLL).map_err(|e| e.to_string())?;
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
@@ -302,12 +312,18 @@ fn run(
                 .map_err(|e| e.to_string())?;
             pinged = Instant::now();
         }
+        // A stuck control loop cannot expire or revoke anything: let go.
+        if backend.stalled() {
+            return Err("control loop stalled".into());
+        }
         if backend.stop_overdue() {
             return Err("game did not confirm a safety stop".into());
         }
         let stopping = stop.load(Ordering::SeqCst);
         for frame in frames.try_iter() {
-            if frame.fence.is_some_and(|f| f.is_stopped()) {
+            if frame.fence.is_some_and(|f| f.is_stopped())
+                || frame.until.is_some_and(|until| Instant::now() >= until)
+            {
                 continue;
             }
             socket

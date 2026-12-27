@@ -2,15 +2,42 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {createInterface} from 'node:readline';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {fixture} from '../../driver/conformance/fixture.mjs';
 import {setBlock,handViews,blockViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {endpointConfig} from '../../driver/src/client.mjs';
 
-// Retained native/WAMR binding acceptance; no legacy AIDE backend mode.
+// Retained native/WAMR acceptance: the Rust fixture is the runtime, the shipped
+// Rust adapter is its Surface 0.2 peer.
 const backend='coglet-runtime';
-const host='connector/runtime/guest_host.py';
+const host='target/debug/craftmax-real-guest-fixture';
+const adapter='target/debug/craftmax-minecraft-body-surface';
+const coglet='coglet:'+'1'.repeat(64), surface='surface:'+'2'.repeat(64);
+
+/** A child whose stdout is JSON lines, terminated with the test. */
+function child(t,command,args){
+ const p=spawn(command,args,{stdio:['ignore','pipe','pipe']});
+ const r={p,errors:'',exit:new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',resolve);})};
+ p.stderr.on('data',c=>r.errors+=c);
+ const lines=createInterface({input:p.stdout})[Symbol.asyncIterator]();
+ r.line=async()=>{
+  const {value,done}=await lines.next();
+  assert.ok(!done,`${command} closed its output: ${r.errors}`);
+  return JSON.parse(value);
+ };
+ t.after(async()=>{
+  if(p.exitCode!==null||p.signalCode!==null)return;
+  p.kill('SIGTERM');
+  await Promise.race([r.exit,new Promise(resolve=>setTimeout(resolve,6000).unref())]);
+  if(p.exitCode===null&&p.signalCode===null)p.kill('SIGKILL');
+ });
+ return r;
+}
+
 test('T-CONN-runtime real coglet-runtime guest moves one block through runtime and Connector', {timeout:90000}, async t=>{
  const f=await fixture(t);
  await setBlock(f,{x:4,y:78,z:0},'minecraft:dirt');
@@ -20,21 +47,29 @@ test('T-CONN-runtime real coglet-runtime guest moves one block through runtime a
  const audit=()=>readFileSync(`${process.env.CRAFTMAX_STATE}/paper/plugins/CraftmaxAdapter/actions.jsonl`,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
  const baseline=audit().length;
  f.c.close();await f.c.whenClosed();
- const p=spawn('.runtime-venv/bin/python',[host],{stdio:['pipe','pipe','pipe']});
- let output='',errors='';p.stdout.on('data',c=>output+=c);p.stderr.on('data',c=>errors+=c);
- t.after(async()=>{
-  if(p.exitCode!==null||p.signalCode!==null)return;
-  p.kill('SIGTERM');
-  await Promise.race([new Promise(resolve=>p.once('exit',resolve)),new Promise(resolve=>setTimeout(resolve,6000).unref())]);
-  if(p.exitCode===null&&p.signalCode===null)p.kill('SIGKILL');
- });
- p.stdin.end(JSON.stringify({body:f.body,server:{id:'paper',...endpointConfig()}})+'\n');
- const code=await new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',resolve);});
- assert.equal(code,0,errors);
- const complete=JSON.parse(output.trim());
+ const dir=mkdtempSync(path.join(tmpdir(),'guest-paper-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const socket=path.join(dir,'runtime.sock');
+ const runtime=child(t,host,[socket,path.join(dir,'guest.wal')]);
+ const guest=await runtime.line();
+ assert.equal(guest.fixture,'ready');
+ assert.equal(guest.pid,runtime.p.pid);
+ assert.equal(guest.uid,process.getuid());
+ const {url,token}=endpointConfig();
+ const config=path.join(dir,'config.json');
+ writeFileSync(config,JSON.stringify({surface,coglet,body:f.body,state:path.join(dir,'state'),socket,
+  runtime_uid:process.getuid(),runtime_pid:guest.pid,server:{url,token},
+  operations:['mc.dig','mc.place'],events:[]}),{mode:0o600});
+ const body=child(t,adapter,['serve',config]);
+ assert.deepEqual(await runtime.line(),{fixture:'settled'},body.errors);
+ // Deployment stop: the adapter disconnects and the runtime reports its records.
+ body.p.kill('SIGTERM');
+ assert.equal(await body.exit,0,body.errors);
+ const complete=await runtime.line();
+ assert.equal(await runtime.exit,0,runtime.errors);
  assert.equal(complete.fixture,'complete');
- assert.equal(complete.result.results.length,2);
- for(const r of complete.result.results)assert.equal(r.status,'succeeded');
+ assert.equal(complete.actions.length,2);
+ for(const a of complete.actions)assert.equal(a.outcome.status,'succeeded');
  // No reconnect: independent owner and RCON views survive closing the helper wire.
  await blockViews(f,{x:4,y:78,z:0},'minecraft:air');
  await blockViews(f,{x:4,y:78,z:2},'minecraft:dirt');
@@ -42,12 +77,11 @@ test('T-CONN-runtime real coglet-runtime guest moves one block through runtime a
  assert.deepEqual(changes.map(r=>r.op),['mc.dig','mc.place']);
  assert.equal(changes.length,2,JSON.stringify(changes));
  for(const [i,row] of changes.entries()){
-  const r=complete.result.results[i];
+  const {id,result}=complete.actions[i];
   assert.equal(row.helper,f.body);
-  assert.equal(r.correlation_id,r.id);
-  assert.equal(r.result.source,'adapter');
-  assert.equal(r.result.id,row.id);
-  assert.deepEqual(r.result.result,row.result);
+  assert.equal(result.id,id);
+  assert.equal(result.request,row.id);
+  assert.deepEqual(JSON.parse(result.data),row.result);
  }
  await handViews(f,null);
  const views={
@@ -56,10 +90,11 @@ test('T-CONN-runtime real coglet-runtime guest moves one block through runtime a
   hand:{rcon:await f.r.run(`execute unless data entity ${f.e.uuid} equipment.mainhand.id`),ownerClient:f.o.entityByUuid(f.e.uuid)?.equipment?.[0]??null},
  };
  if(process.env.CRAFTMAX_RUNTIME_CAPTURE){
-  const paths=['connector/runtime/paper.test.mjs','connector/runtime/binding.py','connector/runtime/endpoint.mjs','adapter/build/libs/craftmax-adapter.jar'];
-  paths.push('Cargo.toml','Cargo.lock','target/debug/craftmax-real-guest-fixture','connector/runtime/guest_host.py',...['Cargo.toml','abi-setup.json','build.rs','guest.rs','src/main.rs','src/tests.rs'].map(p=>`connector/runtime/guest-fixture/${p}`));
+  const paths=['connector/runtime/paper.test.mjs','adapter/build/libs/craftmax-adapter.jar','Cargo.toml','Cargo.lock',host,adapter,
+   'connector/runtime/minecraft-body.catalog.v1.json',
+   ...['Cargo.toml','abi-setup.json','build.rs','guest.rs','src/main.rs','src/tests.rs'].map(p=>`connector/runtime/guest-fixture/${p}`)];
   const hashes=Object.fromEntries(paths.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]));
-  writeFileSync(process.env.CRAFTMAX_RUNTIME_CAPTURE,JSON.stringify({backend,hashes,results:complete.result.results,durableOutcomes:complete.durable_outcomes,audit:changes,views,guest:complete.guest,runtime:complete.runtime},null,2)+'\n');
+  writeFileSync(process.env.CRAFTMAX_RUNTIME_CAPTURE,JSON.stringify({backend,hashes,actions:complete.actions,records:complete.records,audit:changes,views,guest},null,2)+'\n');
  }
  console.log(JSON.stringify({fixture:'coglet-runtime-paper',outcomes:2,worldViews:4,auditChanges:changes.length}));
 });

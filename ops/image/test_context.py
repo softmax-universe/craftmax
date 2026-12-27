@@ -40,8 +40,8 @@ class ContextTests(unittest.TestCase):
     def test_documented_tmpfs_matches_authenticated_service_check(self):
         # The first check.sh run actually performs authenticated startup/actions.
         # Keep its writable mounts identical to the operator deployment example:
-        # Endpoint.start uses an anonymous tempfile under /tmp, independently of
-        # the service snapshot under /run/helper. A read-only root needs both.
+        # The service keeps adapter errors in an anonymous tempfile under /tmp,
+        # independently of the service snapshot under /run/helper. A read-only root needs both.
         install = (HERE/'INSTALL.md').read_text()
         check = (HERE/'check.sh').read_text()
         deployment = install.split('    docker run ', 1)[1].split('provision --config', 1)[0]
@@ -52,6 +52,22 @@ class ContextTests(unittest.TestCase):
             '/tmp:rw,noexec,nosuid,mode=1777',
             '/run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700',
         })
+
+    def test_adapter_sources_are_packaged_without_other_crates_or_fixtures(self):
+        for name in ['Cargo.toml', 'Cargo.lock',
+                     'connector/runtime/minecraft-body.catalog.v1.sha256',
+                     'connector/runtime/minecraft-body-surface/src/bin/craftmax-surface-peer.rs']:
+            self.assertTrue(context.allowed(name), name)
+        for name in ['connector/runtime/minecraft-body-surface/tests/conformance.rs',
+                     'connector/runtime/minecraft-body-surface/src/secret.key',
+                     'connector/runtime/guest-fixture/src/main.rs',
+                     'connector/runtime/minecraft-native/Cargo.toml',
+                     'examples/coglet-companion/Cargo.toml']:
+            self.assertFalse(context.allowed(name), name)
+        dockerfile = (HERE/'Dockerfile').read_text()
+        runtime, verification = dockerfile.split('FROM runtime AS verification')
+        self.assertNotIn('craftmax-surface-peer', runtime)
+        self.assertIn('craftmax-surface-peer', verification)
 
     def test_village_policy_is_packaged_without_demo_host_or_model(self):
         self.assertIn('minds/village-director/dialogue.js', context.EXACT)

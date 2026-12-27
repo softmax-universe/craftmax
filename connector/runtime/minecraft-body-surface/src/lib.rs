@@ -7,10 +7,11 @@
 
 mod adapter;
 mod backend;
+mod guard;
 pub mod peer;
 mod southbound;
 
-pub use adapter::{Adapter, reset};
+pub use adapter::{Adapter, provision, reset};
 pub use backend::GameBackend;
 
 use coglet_surface_rust::{ContractProfile, TrustedExtensionCatalog};
@@ -54,6 +55,13 @@ pub struct Config {
     pub events: Vec<String>,
     #[serde(default = "default_grant_us")]
     pub grant_us: u64,
+    /// Least time between two actions; the server's rates may widen it.
+    #[serde(default = "default_min_interval_ms")]
+    pub min_interval_ms: u64,
+}
+
+fn default_min_interval_ms() -> u64 {
+    100
 }
 
 fn default_grant_us() -> u64 {

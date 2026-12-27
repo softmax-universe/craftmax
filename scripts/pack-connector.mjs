@@ -44,7 +44,7 @@ try {
       const relative = path.relative(root, source).split(path.sep).join('/');
       return !['node_modules', 'test', 'tests', 'test-support', 'paper', '.git'].includes(path.basename(source))
         && relative !== 'connector/reference'
-        && !['connector/runtime/fixture.mjs', 'connector/runtime/numbers_ws_fixture.mjs'].includes(relative)
+        && relative !== 'connector/runtime/fixture.mjs'
         && !source.endsWith('.test.mjs')
         && (tracked.has(relative) || [...tracked].some(file => file.startsWith(relative + '/')));
     },

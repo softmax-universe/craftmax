@@ -1087,10 +1087,12 @@ dependencies = [
  "coglet-engine-wamr",
  "coglet-runtime",
  "coglet-types",
+ "craftmax-minecraft-body-surface",
  "hex",
  "libc",
  "serde_json",
  "tempfile",
+ "tungstenite",
 ]
 
 [[package]]

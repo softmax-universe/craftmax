@@ -5,7 +5,9 @@ mod support;
 use coglet_runtime::socket::SurfaceListener;
 use coglet_runtime::{ContractProfile, DurableStore, RuntimeService, SurfaceBinding};
 use coglet_surface_rust::KillSwitch;
-use craftmax_minecraft_body_surface::{Adapter, CATALOG, Config, PIN, catalog, peer, reset};
+use craftmax_minecraft_body_surface::{
+    Adapter, CATALOG, Config, PIN, catalog, peer, provision, reset,
+};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -179,6 +181,28 @@ fn kill_latches_stops_the_body_and_cancels_in_flight_work() {
 }
 
 #[test]
+fn an_empty_latch_file_from_the_service_wrapper_latches_the_adapter() {
+    use std::os::unix::fs::OpenOptionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    assert!(
+        !Adapter::open(config.clone())
+            .unwrap()
+            .kill_switch()
+            .is_latched()
+    );
+    // What `latch_kill` in ops/image/service.py leaves behind.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(config.state.join("kill.latch"))
+        .unwrap();
+    assert!(Adapter::open(config).unwrap().kill_switch().is_latched());
+}
+
+#[test]
 fn wrong_runtime_pid_is_refused_before_hello() {
     let dir = tempfile::tempdir().unwrap();
     let (server, _seen) = game(dir.path(), "");
@@ -334,6 +358,67 @@ fn an_interrupted_binding_write_does_not_block_later_starts() {
 }
 
 #[test]
+fn version_1_state_is_refused() {
+    use std::os::unix::fs::DirBuilderExt;
+    for name in ["killed", "receipts.sqlite"] {
+        let dir = tempfile::tempdir().unwrap();
+        let (server, _seen) = game(dir.path(), "");
+        let config = config(dir.path(), server);
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&config.state)
+            .unwrap();
+        std::fs::write(config.state.join(name), "").unwrap();
+        let refused = "version 1 state is not migrated: use a new state directory";
+        assert_eq!(provision(&config).unwrap_err(), refused);
+        assert_eq!(Adapter::open(config.clone()).err().unwrap(), refused);
+        assert!(!config.state.join("binding.sha256").exists());
+    }
+}
+
+#[test]
+fn a_rejected_first_configuration_can_be_corrected() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    let mut bad = config.clone();
+    bad.operations = vec!["mc.unknown".into()];
+    assert!(provision(&bad).is_err());
+    provision(&config).unwrap();
+}
+
+/// An empty ledger would let a retried action run again.
+#[test]
+fn a_lost_ledger_fails_closed() {
+    // Alone, and with the SDK's identity file, which its own guard needs.
+    for lost in [&["ledger.log"][..], &["ledger.log", "identity"]] {
+        let dir = tempfile::tempdir().unwrap();
+        let (server, _seen) = game(dir.path(), "");
+        let config = config(dir.path(), server);
+        provision(&config).unwrap();
+        for name in lost {
+            std::fs::remove_file(config.state.join(name)).unwrap();
+        }
+        let refused = Adapter::open(config.clone()).err().unwrap();
+        assert!(refused.contains("ledger lost"), "{refused}");
+        assert!(provision(&config).is_err());
+        assert!(!config.state.join("ledger.log").exists());
+    }
+}
+
+#[test]
+fn a_provision_interrupted_before_the_pin_can_be_finished() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, _seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    provision(&config).unwrap();
+    let pin = config.state.join("binding.sha256");
+    std::fs::rename(&pin, config.state.join("binding.sha256.tmp")).unwrap();
+    provision(&config).unwrap();
+    assert!(pin.is_file());
+}
+
+#[test]
 fn oversized_receipts_fail_with_a_marker() {
     let dir = tempfile::tempdir().unwrap();
     let (server, _seen) = game(dir.path(), "large");
@@ -386,4 +471,56 @@ fn a_receipt_near_the_frame_limit_reaches_the_runtime() {
     stop.store(true, Ordering::SeqCst);
     adapter.join().unwrap().unwrap();
     let _ = runtime.join().unwrap();
+}
+
+#[test]
+fn a_fourth_identical_failing_mutation_is_not_sent() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "surprise");
+    let mut config = config(dir.path(), server);
+    config.min_interval_ms = 0;
+    let dig = ("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}));
+    let error = peer::drive(config, &vec![dig; 4]).unwrap_err();
+    assert!(error.contains("stall_detected"), "{error}");
+    assert_eq!(seen.try_iter().filter(|m| m == "mc.dig").count(), 3);
+}
+
+#[test]
+fn actions_closer_than_the_interval_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "paced");
+    let mut config = config(dir.path(), server);
+    config.min_interval_ms = 20_000;
+    let dig = ("mc.dig".to_owned(), json!({"x":4,"y":78,"z":0}));
+    let error = peer::drive(config, &vec![dig; 2]).unwrap_err();
+    assert!(error.contains("paced"), "{error}");
+    assert_eq!(seen.try_iter().filter(|m| m == "mc.dig").count(), 1);
+}
+
+#[test]
+fn a_stalled_control_loop_drops_the_game_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let (server, seen) = game(dir.path(), "");
+    let config = config(dir.path(), server);
+    let service = runtime(
+        &dir.path().join("runtime.wal"),
+        "mc.dig",
+        json!({"x":4,"y":78,"z":0}),
+    );
+    let binding = SurfaceBinding::new(S.into(), vec![C.into()]).unwrap();
+    let listener = SurfaceListener::bind(&config.socket, config.runtime_uid, binding)
+        .unwrap()
+        .with_service(service)
+        .unwrap();
+    let runtime = std::thread::spawn(move || listener.serve_one());
+    let socket = config.socket.clone();
+    let adapter = Adapter::open(config).unwrap();
+    let result = adapter.run_reporting(&socket, &AtomicBool::new(false), |ready| {
+        if ready {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
+    let _ = runtime.join().unwrap();
+    assert_eq!(result.unwrap_err(), "game connection lost");
+    while seen.recv_timeout(Duration::from_secs(5)).unwrap() != "closed" {}
 }

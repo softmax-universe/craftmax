@@ -92,7 +92,7 @@ try {
     './adapter-transport':'./connector/adapter-transport.mjs',
   });
   for (const name of ['connector/reference', 'connector/runtime/fixture.mjs',
-    'connector/runtime/numbers_ws_fixture.mjs', 'driver/src/agent-session.mjs',
+    'driver/src/agent-session.mjs',
     'driver/src/mcp.mjs', 'driver/src/owner.mjs']) {
     assert.equal(existsSync(path.join(installed, name)), false, 'unsupported fixture: ' + name);
   }
