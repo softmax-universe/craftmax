@@ -20,6 +20,7 @@ pub(super) struct SuspendedGoal {
     rounds: u64,
     unbuilt_nudges: u64,
     goal_uid: u64,
+    #[serde(default)] start_pos: Option<Value>,
 }
 pub(super) fn strip_vocatives(text: &str) -> String {
     let lower = text.trim().to_ascii_lowercase();
