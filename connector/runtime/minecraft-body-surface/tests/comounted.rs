@@ -39,6 +39,7 @@ struct Mcp {
 }
 
 /// An MCP Streamable HTTP server over TLS. Writes its CA to `ca`.
+#[allow(deprecated)] // the `ring` provider, as in the adapter
 fn mcp_server(ca: &Path, state: Arc<Mcp>) -> String {
     let ca_key = KeyPair::generate().unwrap();
     let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
