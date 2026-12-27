@@ -383,6 +383,7 @@ async fn admit(api: &Api, t_in: String, text: String) {
             fence,
             source: Some("voice".into()),
             timing: None,
+            heard: None,
         },
         None => Command::Voice {
             turn: c_new.clone(),

@@ -279,3 +279,83 @@ fn arrival_observation_precedes_receipt_and_reaches_next_prompt() {
     let _ = phase_tx.send(Value::Null);
     rt.block_on(fabric).unwrap();
 }
+
+// behavior: companion.owner-game-chat
+#[test]
+fn owner_game_chat_reaches_the_planner_with_its_command_time_snapshot() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let prompts = Arc::new(Mutex::new(Vec::<String>::new()));
+    let model_listener = rt.block_on(TcpListener::bind("127.0.0.1:0")).unwrap();
+    let model_url = format!(
+        "http://{}/v1/chat/completions",
+        model_listener.local_addr().unwrap()
+    );
+    rt.spawn(serve_model(
+        model_listener,
+        prompts.clone(),
+        vec![
+            json!({"action":null,"reply":"Done.","disposition":"done","construction_required":false}),
+        ],
+    ));
+
+    let fabric_listener = rt.block_on(TcpListener::bind("127.0.0.1:0")).unwrap();
+    let fabric_url = format!("ws://{}", fabric_listener.local_addr().unwrap());
+    let (phase_tx, mut phase_rx) = tokio::sync::mpsc::unbounded_channel::<Value>();
+    rt.spawn(async move {
+        let (stream, _) = fabric_listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+        let hello = ws.next().await.unwrap().unwrap();
+        let v: Value = serde_json::from_str(hello.to_text().unwrap()).unwrap();
+        let text = |v: Value| Message::Text(v.to_string().into());
+        ws.send(text(json!({"jsonrpc":"2.0","id":v["id"],
+            "result":{"version":"0.1","session":"s_heard"}})))
+            .await
+            .unwrap();
+        while let Some(frame) = phase_rx.recv().await {
+            ws.send(text(frame)).await.unwrap();
+        }
+    });
+
+    let tmp = tempfile::tempdir().unwrap();
+    let token = tmp.path().join("token");
+    std::fs::write(&token, "test-token").unwrap();
+    let d = Daemon::start(&tmp.path().join("state"), &fabric_url, &token, &model_url);
+    let send = |method: &str, params: Value| {
+        phase_tx
+            .send(json!({"jsonrpc":"2.0","method":method,"params":params}))
+            .unwrap();
+    };
+    send(
+        "body.appeared",
+        json!({"body":"h_pip","data":{"owner":{"player":"p_adult","data_class":"adult"},
+            "capabilities":{"ops":["mc.goto","mc.stop"]}}}),
+    );
+    send(
+        "mc.state",
+        json!({"body":"h_pip","seq":1,"data":{"owner":{"player":"p_adult","online":true,
+            "stop_epoch":0,"presence_epoch":1,"delegation_epoch":0,
+            "snapshot":{"yaw":111111}},"task":null,"pos":{"x":1,"y":77,"z":1}}}),
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while d.overview()["selected_body"].as_str() != Some("h_pip") {
+        assert!(Instant::now() < deadline, "body never selected");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    send(
+        "mc.heard",
+        json!({"body":"h_pip","seq":2,"at":2,"data":{"player":"p_adult","data_class":"adult",
+            "text":"Pip, admire that chest","owner_snapshot":{"yaw":222222}}}),
+    );
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while prompts.lock().unwrap().is_empty() {
+        assert!(
+            Instant::now() < deadline,
+            "planner never saw the chat: {}",
+            d.overview()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let first = prompts.lock().unwrap()[0].clone();
+    assert!(first.contains("Pip, admire that chest"), "{first}");
+    assert!(first.contains("222222"), "{first}");
+}

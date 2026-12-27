@@ -678,6 +678,7 @@ pub(crate) async fn observe(
     const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
     let mut last_sent: Option<tokio::time::Instant> = None;
     let mut last_key: Option<String> = None;
+    let mut heard = crate::daemon::heard::Heard::new(api.clone());
     loop {
         let event = match rx.recv().await {
             Ok(event) => event,
@@ -685,6 +686,9 @@ pub(crate) async fn observe(
             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
         };
         crate::daemon::face::sync_hud(&api);
+        if event["type"] == "fabric.event" && event["data"]["method"] == "mc.heard" {
+            heard.admit(&event["data"]["params"]);
+        }
         if event["type"] == "fabric.event" && event["data"]["method"] == "mc.state" {
             let (state, key) = match _t.lock() {
                 Ok(t) => {
