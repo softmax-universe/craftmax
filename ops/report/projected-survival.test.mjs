@@ -10,7 +10,7 @@ test('projected optional torch preserves conditional pos requirement without lea
   assert.equal(validProjectedResult('mc.torch', projected({ placed: true, pos: { x: 'bad', y: 64, z: 2 } })), false);
 });
 test('projected mc.query legend accepts only hashed keys and values', () => {
-  const raw = { status: 'done', code: 'observed', note: '', evidence: { what: 'voxel_projection', truncated: false,
+  const raw = { status: 'done', code: 'queried', note: '', evidence: { what: 'voxel_projection', truncated: false,
     legend: { '#': 'minecraft:stone', '.': '' }, top_view: ['#.'], side_view: ['#.'] } };
   const valid = result => validProjectedResult('mc.query', result);
   const safe = privatePayload(raw, 'result', '.result');

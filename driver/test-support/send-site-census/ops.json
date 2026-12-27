@@ -458,9 +458,9 @@
   },
   "ops/report/projected-result.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e08ecec3427beb2bc554c83ae0e1fccf73c749ecc61129138f768c44fdc627c8",
-    "callsSignature": "320a92533a78047ac213d7ce23eb78d95d49c44a60b3250492ebf1e691f05fdc",
-    "callCount": 56,
+    "executableSignature": "8b9367cf23ffded7e7e438c0e7ae6d3f3fd5fc522c40c8fd3b171107322b5bbf",
+    "callsSignature": "1740e377c3218b3b518ed445753579464cdc08b7fb2ad2935556e13d72d4285c",
+    "callCount": 57,
     "sendSites": [],
     "imports": [
       {
