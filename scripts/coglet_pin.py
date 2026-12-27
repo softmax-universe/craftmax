@@ -7,7 +7,7 @@ import subprocess
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_REVISION = 'b3295dbea02727adcd4e01222f7d76c2b9e8586d'
+EXPECTED_REVISION = '3940f38a60bfdc97cc212c9643cfaf6e5af9333f'
 
 
 def validate(root=ROOT):
