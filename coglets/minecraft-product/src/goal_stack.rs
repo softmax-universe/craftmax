@@ -85,7 +85,7 @@ pub(super) fn snapshot_job(job: &Job) -> SuspendedGoal {
         build_plan: job.build_plan.clone(), finishing_plan: job.finishing_plan.clone(), receipts,
         before_receipt: job.before_receipt.clone(), last_done: job.last_done.clone(),
         concierge_reply: job.concierge_reply.clone(), rounds: job.rounds, unbuilt_nudges: job.unbuilt_nudges,
-        goal_uid: job.goal_uid }
+        goal_uid: job.goal_uid, start_pos: job.start_pos.clone() }
 }
 pub(super) fn allocate_uid(s: &mut State) -> u64 {
     s.next_goal_uid = s.next_goal_uid.saturating_add(1).max(1); s.next_goal_uid
