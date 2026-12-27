@@ -27,7 +27,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use support::{APPROVED, C, S, STATE, config, game};
 
-const MCP_SURFACE: &str = "surface:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+const MCP_SURFACE: &str =
+    "surface:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const CHILD_DIR: &str = "CRAFTMAX_COMOUNT_DIR";
 const TEST: &str = "minecraft_and_mcp_surfaces_share_one_runtime";
 
@@ -332,7 +333,11 @@ fn co_mounted(dir: &Path) {
             Err(e) => {
                 stop.store(true, Ordering::SeqCst);
                 let state = state(dir);
-                panic!("{method}: {e}; body {:?}; {:#}", body_adapter.join(), state["dispatches"]);
+                panic!(
+                    "{method}: {e}; body {:?}; {:#}",
+                    body_adapter.join(),
+                    state["dispatches"]
+                );
             }
         }
     }
@@ -354,7 +359,10 @@ fn co_mounted(dir: &Path) {
     for n in [1, 2, 5] {
         let dispatch = &before["dispatches"][id(n)];
         assert_eq!(dispatch["accept"]["accepted"], true, "{n}: {dispatch:#}");
-        assert_eq!(dispatch["outcome"]["status"], "succeeded", "{n}: {dispatch:#}");
+        assert_eq!(
+            dispatch["outcome"]["status"], "succeeded",
+            "{n}: {dispatch:#}"
+        );
     }
     let result = &before["dispatches"][id(5)]["outcome"]["result"];
     assert!(result["result_json"].as_str().unwrap().contains("quick"));
@@ -395,5 +403,8 @@ fn co_mounted(dir: &Path) {
     while rest.last().is_none_or(|m| m != "closed") {
         rest.push(seen.recv_timeout(Duration::from_secs(5)).unwrap());
     }
-    assert!(rest.iter().all(|m| m == "mc.stop" || m == "closed"), "{rest:?}");
+    assert!(
+        rest.iter().all(|m| m == "mc.stop" || m == "closed"),
+        "{rest:?}"
+    );
 }
