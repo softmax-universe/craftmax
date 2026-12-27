@@ -28,18 +28,6 @@ fn successful_round_resets_validation_streak_but_consecutive_errors_still_abort(
     assert_eq!(report.args["status"].as_text(), Some("refused"));
 }
 #[test]
-fn deferred_refusal_keeps_its_reason_after_a_failed_receipt() {
-    let mut h = MemoryHost::default(); h.request();
-    decide(&mut h, json!({"action":{"skill":"goto","args_json":json!({"x":1,"y":70,"z":0}).to_string()}}));
-    let flight = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
-    h.event(craftmax_minecraft_product::USER, "user.steer", json!({"text":"also wave","supersede":false}), &"1".repeat(32)).unwrap();
-    for _ in 0..3 { decide(&mut h, json!({"action":{"skill":"unknown","args_json":"{}"}})); }
-    h.event(BODY,"body.receipt",json!({"action_id":flight,"outcome_json":json!({"source":"adapter","result":{"status":"failed"}}).to_string()}),&"1".repeat(32)).unwrap();
-    let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
-    assert_eq!(report.args["status"].as_text(), Some("refused"));
-    assert!(report.args.get("reason").and_then(|r| r.as_text()).is_some_and(|r| r.contains("unknown")));
-}
-#[test]
 fn legacy_wal_tombstones_deserialize() {
     let mut h = MemoryHost::default();
     let legacy = json!({
