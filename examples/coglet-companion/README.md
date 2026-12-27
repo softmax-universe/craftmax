@@ -168,6 +168,15 @@ after `build.sh --release`. Tests exercise real embedded guests, restart, SSE,
 controls, direct WebSocket RPC, disconnect and absence of per-turn children.
 Existing JSONL and Flightdeck launches remain unchanged.
 
+## In-game chat
+
+When the selected body's owner addresses it in Minecraft chat (`mc.heard`), the
+daemon admits the line like typed Deck chat: a new request, or steering of the
+active one, grounded on the snapshot captured with the line. Other bodies and
+speakers are ignored, and nothing is admitted or queued for later while paused.
+Replies take the same path as for typed chat (Deck and Face); they are not sent
+back to Minecraft chat through `mc.reply`.
+
 ## JSONL protocol (private trusted-local process boundary)
 
 Launch `craftmax-coglet-companion STATE_ROOT`. Stdin/stdout are one JSON object
