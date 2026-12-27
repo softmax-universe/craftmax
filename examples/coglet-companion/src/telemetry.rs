@@ -97,7 +97,11 @@ impl Telemetry {
     /// and must not gain the same refusal again on every restart.
     pub fn committed(&mut self, journal: &Value) -> Result<()> {
         self.project(journal)?;
-        self.trace_refusals(journal)
+        // Diagnostics never fail the owner (ENGINEERING.md R5).
+        if let Err(error) = self.trace_refusals(journal) {
+            eprintln!("refusal trace not saved: {error}");
+        }
+        Ok(())
     }
     // Only the report carries why the guest refused a turn; keep it where episode
     // evidence is read (`/api/trace`).
