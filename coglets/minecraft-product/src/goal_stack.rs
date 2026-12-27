@@ -20,6 +20,7 @@ pub(super) struct SuspendedGoal {
     rounds: u64,
     unbuilt_nudges: u64,
     goal_uid: u64,
+    #[serde(default)] start_pos: Option<Value>,
 }
 pub(super) fn strip_vocatives(text: &str) -> String {
     let lower = text.trim().to_ascii_lowercase();
@@ -84,7 +85,7 @@ pub(super) fn snapshot_job(job: &Job) -> SuspendedGoal {
         build_plan: job.build_plan.clone(), finishing_plan: job.finishing_plan.clone(), receipts,
         before_receipt: job.before_receipt.clone(), last_done: job.last_done.clone(),
         concierge_reply: job.concierge_reply.clone(), rounds: job.rounds, unbuilt_nudges: job.unbuilt_nudges,
-        goal_uid: job.goal_uid }
+        goal_uid: job.goal_uid, start_pos: job.start_pos.clone() }
 }
 pub(super) fn allocate_uid(s: &mut State) -> u64 {
     s.next_goal_uid = s.next_goal_uid.saturating_add(1).max(1); s.next_goal_uid
@@ -108,6 +109,7 @@ pub(super) fn pop_resume(s: &mut State, job: &mut Job) -> bool {
     job.feature_nudges = p.feature_nudges; job.build_plan = p.build_plan; job.finishing_plan = p.finishing_plan;
     job.receipts = p.receipts; job.before_receipt = p.before_receipt; job.last_done = p.last_done;
     job.concierge_reply = p.concierge_reply; job.rounds = p.rounds; job.unbuilt_nudges = p.unbuilt_nudges;
+    job.start_pos = p.start_pos.or(job.start_pos.take()); // Old checkpoints saved none.
     job.goal_uid = p.goal_uid; job.queue.clear(); job.model = None; job.flight = None;
     job.validation_errors.clear(); job.model_errors = 0; job.last_reply = None;
     goal_memory::resume_goal(&mut s.goals, &job.correlation, job.goal_uid);

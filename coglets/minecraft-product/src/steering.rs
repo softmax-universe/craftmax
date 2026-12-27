@@ -115,6 +115,11 @@ pub(super) fn apply<H: Host>(
         goal_stack::clear(s, true);
         goal_memory::supersede_active_with_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid);
     } else { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, adjustment, snapshot.as_ref(), job.goal_uid); }
+    if !additive && !confirmation && !nudge {
+        // A new goal measures relative motion from where the helper is now.
+        let pos = receipts::body_observation(&s.observation)["pos"].clone();
+        if pos.is_object() { job.start_pos = Some(pos); }
+    }
     if job.flight.is_some() { job.steer_pending = true; }
     if additive && !nudge && job.construction_required != Some(true) {
         job.construction_required = None;
