@@ -109,6 +109,7 @@ pub(super) fn pop_resume(s: &mut State, job: &mut Job) -> bool {
     job.feature_nudges = p.feature_nudges; job.build_plan = p.build_plan; job.finishing_plan = p.finishing_plan;
     job.receipts = p.receipts; job.before_receipt = p.before_receipt; job.last_done = p.last_done;
     job.concierge_reply = p.concierge_reply; job.rounds = p.rounds; job.unbuilt_nudges = p.unbuilt_nudges;
+    job.start_pos = p.start_pos.or(job.start_pos.take()); // Old checkpoints saved none.
     job.goal_uid = p.goal_uid; job.queue.clear(); job.model = None; job.flight = None;
     job.validation_errors.clear(); job.model_errors = 0; job.last_reply = None;
     goal_memory::resume_goal(&mut s.goals, &job.correlation, job.goal_uid);
