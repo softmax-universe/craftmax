@@ -739,6 +739,24 @@ mod tests {
         assert_eq!(t.traces().unwrap()["entries"][1]["seq"], 2);
     }
 
+    // behavior: feedback.refusal-reason-trace
+    #[test]
+    fn refused_report_reason_reaches_the_trace_once() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let journal = json!({"status":"committed","actions":[
+            {"id":"p","capability":"product.report","args":{"mission":"m","status":"planning"}},
+            {"id":"r","capability":"product.report","args":{"mission":"m","status":"refused","reason":"skill query: args_json is not JSON"}}]});
+        t.committed(&journal).unwrap();
+        // Restart replays history; the durable row must not be duplicated.
+        t.recover(std::slice::from_ref(&journal)).unwrap();
+        assert_eq!(
+            t.traces().unwrap()["entries"],
+            json!([{"seq":1,"kind":"refusal","id":"r","mission":"m","reason":"skill query: args_json is not JSON"}])
+        );
+    }
+
     #[test]
     fn trace_records_body_and_args_so_distinct_queries_are_not_spin() {
         // #1127: traces without args made every mc.query look identical, so the
