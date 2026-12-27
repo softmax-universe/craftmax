@@ -110,7 +110,10 @@ pub fn game(dir: &Path, held: &'static str) -> (Server, Receiver<String>) {
             if method == "mc.dig" && held == "large" {
                 reply["result"]["note"] = json!("x".repeat(270_000));
             }
-            ws.send(Message::text(reply.to_string())).unwrap();
+            // The adapter may close before it reads the reply to its last stop.
+            if ws.send(Message::text(reply.to_string())).is_err() {
+                break;
+            }
         }
         let _ = methods.send("closed".into());
     });

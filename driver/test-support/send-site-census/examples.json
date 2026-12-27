@@ -214,7 +214,7 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e8c61eeb8937e472070742c6ef8fc8fa05aa5cae41793d3a6808d64e36486557",
+    "executableSignature": "4e1ced6be3edcc6df96ee6caa40e9d368e681e679ab144ab22f6d6c11974cf8f",
     "callsSignature": "0e4833ebec36426bf531aa9db986a896389fe5a8ea7a7c39f61a17c274772a28",
     "callCount": 20,
     "sendSites": [],
