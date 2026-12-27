@@ -49,7 +49,8 @@ fn gaze_grounding_distinguishes_surface_from_above_ground_construction() {
     assert_eq!(p["command_owner_snapshot"], snapshot);
     let instruction = p["instruction"].as_str().unwrap();
     for rule in ["looking_at.y is the hit block", "confirmed top surface", "surface_y + 1", "Do not bury supports", "Query missing support and clearance",
-        "gaze alone does not establish the whole footprint"] {
+        "gaze alone does not establish the whole footprint", "Floor level is not standing level", "start at y=F+1",
+        "never clear or place into layer F"] {
         assert!(instruction.contains(rule), "missing surface-height guidance: {rule}");
     }
 }
