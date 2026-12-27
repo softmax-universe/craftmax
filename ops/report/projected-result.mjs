@@ -44,8 +44,15 @@ function project(schema, base, key = 'result', path = '.result') {
     if (Object.hasOwn(schema, name)) out[name] = schema[name];
   }
   if (Object.hasOwn(schema, 'additionalProperties')) {
-    if (typeof schema.additionalProperties !== 'boolean') throw Error('unsupported result schema');
-    out.additionalProperties = schema.additionalProperties;
+    if (typeof schema.additionalProperties === 'boolean') out.additionalProperties = schema.additionalProperties;
+    else {
+      // A map (e.g. mc.query legend): its keys are free text, so only hashed keys
+      // are accepted, and each value is projected like any other field. Declared
+      // properties beside a map are not supported.
+      if (schema.properties) throw Error('unsupported result schema');
+      out.propertyNames = { pattern: '^sha256_[0-9a-f]{64}$' };
+      out.additionalProperties = project(schema.additionalProperties, base, '*', `${path}.*`);
+    }
   }
   if (schema.properties) out.properties = Object.fromEntries(Object.entries(schema.properties).map(([k, v]) =>
     [projectedKey(k, path), project(v, base, k, `${path}.${k}`)]));

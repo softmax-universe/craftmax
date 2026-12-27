@@ -9,6 +9,8 @@ case "${1:-}" in
     if [ "$tier" = fast ]; then
       python3 -m unittest discover -s scripts -p test_check_spec_delivery.py
       python3 scripts/check_spec_delivery.py
+      # The report server and action-stall audit project every op schema on import.
+      node --test ops/report/projected-survival.test.mjs
     fi
     node evals/gate/run.mjs --tier "$tier" "$@"
     ;;
