@@ -237,3 +237,6 @@ pipeline:
   deploy:
     mode: command
     verify_command: "repopt doctor --run-probes --quiz"
+
+shipyard:
+  delegated_decisions: true
