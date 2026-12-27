@@ -123,7 +123,7 @@ pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, pr
         "palette":palette,"palette_roles":["foundation","wall","trim","roof","glass/accent","lighting"],
         "world_palette":remembered.into_iter().take(12).collect::<Vec<_>>(),"profile_preferences":preferences,
         "dimensions":args.get("dimensions").cloned().unwrap_or(json!({"width":9,"depth":11,"height":8})),"anchor":anchor,
-        "grounding":"Use confirmed floor_y for foundation; if anchor is null query ground before placement. Face owner or observed road; preserve terrain and nearby builds.",
+        "grounding":"Confirmed floor_y is the supporting ground block: a floor laid on it fills floor_y + 1, so doors and furniture stand at floor_y + 2. If anchor is null query ground before placement. Face owner or observed road; preserve terrain and nearby builds.",
         "facing":args.get("facing").cloned().unwrap_or(json!("owner or observed road")),
         "doorway":{"width":1,"height":2,"framed":true,"clear":true},
         "exterior":["recessed windows with sills/shutters","porch and steps","lanterns","planters","chimney"],
