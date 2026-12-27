@@ -12,4 +12,6 @@ updates:
     ignore:
       # Shared workflows are versioned by the organisation, not here.
       - dependency-name: 'softmax-universe/*'
+      # The ref is the Rust compiler version, not an action release. Change it by hand.
+      - dependency-name: 'dtolnay/rust-toolchain'
     open-pull-requests-limit: 2
