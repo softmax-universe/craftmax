@@ -84,7 +84,7 @@ impl Telemetry {
         let result = records
             .iter()
             .filter(|r| r["status"] == "committed")
-            .try_for_each(|r| self.committed(r));
+            .try_for_each(|r| self.project(r));
         match result {
             Ok(()) => self.db.execute_batch("COMMIT").map_err(|e| e.to_string()),
             Err(e) => {
