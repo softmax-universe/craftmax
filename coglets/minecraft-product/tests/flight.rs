@@ -113,6 +113,42 @@ fn state(x: f64, z: f64) -> Value {
     json!({"wire_json": json!({"method":"mc.state","params":{"body":"h_pip","data":{"kind":"allay","pos":{"x":x,"y":78,"z":z}}}}).to_string()})
 }
 
+/// Starts a dance at x=-5.5, moves the helper to x=-3.5, then steers.
+fn steer_after_movement(steer: Value) -> MemoryHost {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let corr = "4".repeat(32);
+    h.event(WORLD, "world.observation", state(-5.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"do a little dance", "advertised_ops":["mc.goto"]}), &corr).unwrap();
+    h.event(WORLD, "world.observation", state(-3.5, -1.5), &corr).unwrap();
+    h.event(USER, "user.steer", steer, &corr).unwrap();
+    h
+}
+
+fn planner_origin_x(h: &MemoryHost) -> Value {
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    prompt["helper_start_position"]["x"].clone()
+}
+
+#[test]
+fn replacement_steer_moves_the_origin_and_additive_steer_keeps_it() {
+    // Both replacement forms: explicit supersede and a plain new instruction.
+    for steer in [json!({"text":"bounce instead","supersede":true}), json!({"text":"bounce instead"})] {
+        assert_eq!(planner_origin_x(&steer_after_movement(steer)), json!(-3.5));
+    }
+    assert_eq!(planner_origin_x(&steer_after_movement(json!({"text":"also spin"}))), json!(-5.5));
+}
+
+#[test]
+fn resumed_goal_gets_its_own_origin_back_after_an_interruption() {
+    let mut h = steer_after_movement(json!({"text":"where are you?"}));
+    assert_eq!(planner_origin_x(&h), json!(-3.5));
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null,\"reply\":\"By the pond.\",\"disposition\":\"done\",\"construction_required\":false}"}), &"4".repeat(32)).unwrap();
+    assert_ne!(h.models.last().unwrap().id, req, "the suspended dance is replanned");
+    assert_eq!(planner_origin_x(&h), json!(-5.5));
+}
+
 #[test]
 fn dance_origin_is_pinned_at_admission_and_survives_helper_drift_across_rounds() {
     use craftmax_minecraft_product::WORLD;
