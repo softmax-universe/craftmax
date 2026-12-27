@@ -68,6 +68,11 @@ impl Telemetry {
             .map_err(|e| e.to_string())?;
         Ok(())
     }
+    /// Host-authored reply for a turn whose guest can no longer speak for itself.
+    pub(crate) fn notice(&mut self, id: &str, text: &str) -> Result<Value> {
+        self.chat(id, "cogent", text)?;
+        Ok(self.retain("chat", json!({"id":id,"role":"cogent","text":text})))
+    }
     // Rebuild inspection from verified native commits, including a commit whose
     // projection was interrupted by process loss. Never feed recovered outboxes
     // to the execution pump, and never restore a prior connection's binding.
