@@ -83,7 +83,7 @@ jobs:
           import json, os, re, urllib.request
 
           patterns = {
-              "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|scripts/check\.sh|\.github/workflows/demo\.yml)",
+              "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|evals/blockers/|scripts/check\.sh|\.github/workflows/demo\.yml)",
               "adapter": r"^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)",
           }
 
@@ -196,7 +196,7 @@ jobs:
       - name: "Test: Driver protocol types, schema, connector transport and tape"
         run: |
           timeout 45s node --test driver/test/{schema,protocol-types}.test.mjs \
-            connector/test/{adapter-transport,core,world-tape,world-tape-upload}.test.mjs
+            connector/test/{adapter-transport,blocker-grounding,core,world-tape,world-tape-upload}.test.mjs
       - name: "Test: Connector transport tests (fake endpoints, bounded concurrency)"
         if: github.event_name == 'workflow_dispatch'
         run: timeout 90s node --test --test-concurrency=6 'connector/test/*.test.mjs' 'connector/voice/test/*.test.mjs'
