@@ -102,9 +102,15 @@ for (const width of [720, 1280]) {
         const label = await page.locator('#floor-y-label').innerText();
         assert.match(label, id === 'floor-up' ? /Y=66/ : id === 'floor-down' ? /Y=65/ : /Y=65 \(auto\)/);
       }
+      const fits = async id => {
+        const bounds = await page.locator('#' + id).boundingBox();
+        assert.ok(bounds.width > 200 && bounds.x >= before.right.x && bounds.x + bounds.width <= width, `${id} fits pane`);
+      };
+      await fits('build-floor');
       await page.locator('#map-3d').click();
       assert.equal(await page.locator('#map-top-pane').isVisible(), false);
       assert.equal(await page.locator('#build-canvas').isVisible(), true);
+      await fits('build-canvas');
       assert.equal(requests.some(r => r.startsWith('POST ') || r.includes('/api/')), false, 'view controls send no commands or diagnostics');
       assert.deepEqual(errors, [], 'no browser runtime errors');
       console.log(JSON.stringify({ viewport: { width, height: 600 }, browser: browser.version(), geometry: before,
