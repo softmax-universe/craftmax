@@ -5,7 +5,7 @@ use crate::backend::{Frame, GameBackend};
 use serde::Deserialize;
 use serde_json::{Value, json, value::RawValue};
 use std::io::{self, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
