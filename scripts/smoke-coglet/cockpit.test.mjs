@@ -84,6 +84,8 @@ for (const width of [720, 1280]) {
       assert.equal((await geometry()).chat.scroll, 0, 'instrument scroll does not move chat');
       await emit('error', {});
       assert.match(await page.locator('#connection').innerText(), /incomplete/);
+      assert.match(await page.locator('#stop-target').innerText(), /unverified/);
+      assert.match(await page.locator('#safety-notice').innerText(), /rejected: not_in_claim/);
       await emit('open', {});
       await emit('snapshot', { ...snapshot, sequence: 102 });
       await settle();
