@@ -164,11 +164,19 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     for (const key of dirty) show(key);
     dirty.clear();
     viewDeck.flushAll();
-    for (const data of pendingRendered.splice(0)) bridge.rendered(data);
+    for (let i = 0; i < pendingRendered.length; i++) {
+      const data = pendingRendered[i];
+      pendingRendered[i] = null;
+      if (data) bridge.rendered(data);
+    }
   };
-  const ingest = (key, value, { render = true, raw = value } = {}) => {
+  const ingest = (key, value, { render = true, raw = value, delivery = null } = {}) => {
     panels[key].push(formatLine(key, value));
     if (panels[key].length > 128) panels[key].shift();
+    if (key === 'chat') {
+      pendingRendered.push(delivery);
+      if (pendingRendered.length > 128) pendingRendered.shift();
+    }
     if (render) {
       dirty.add(key);
       projection.update(key, raw);
