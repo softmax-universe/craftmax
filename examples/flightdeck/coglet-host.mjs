@@ -3,7 +3,10 @@ import { request as httpRequest } from 'node:http';
 // Resident-daemon transport used by the active Flightdeck launcher. No process
 // ownership: closing a UI connection must never stop or restart the daemon.
 export class CogletDaemon {
-  constructor(endpoint) {
+  constructor(endpoint, { timeoutMs = 30_000 } = {}) {
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2_147_483_647)
+      throw Error('Invalid daemon request timeout');
+    this.timeoutMs = timeoutMs;
     this.url = new URL(endpoint);
     if (this.url.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(this.url.hostname) ||
         this.url.username || this.url.password || this.url.pathname !== '/' || this.url.search || this.url.hash)
@@ -27,6 +30,15 @@ export class CogletDaemon {
         if (streaming && res.statusCode >= 400) body.destroy?.();
         resolve(res);
       });
+      // One wall-clock budget includes connecting, headers and the entire body;
+      // a socket inactivity timeout would let a trickling response run forever.
+      // SSE alone is long-lived. AbortSignal still cancels either kind of route.
+      const deadline = path === '/api/stream' ? null : setTimeout(() => {
+        const error = Object.assign(Error('Daemon request timed out'), { code: 'ETIMEDOUT' });
+        request.destroy(error);
+      }, this.timeoutMs);
+      deadline?.unref();
+      request.once('close', () => clearTimeout(deadline));
       request.on('error', err => { if (streaming) body.destroy?.(); reject(err); });
       if (streaming) {
         request.flushHeaders();

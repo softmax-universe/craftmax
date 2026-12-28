@@ -4,6 +4,11 @@
 Set `COGLET_DAEMON_URL=http://127.0.0.1:25801` explicitly; there is no JS
 runtime fallback, model call, receipt commit, retry, watchdog or scheduler.
 `COMMAND_DECK_PORT` defaults to 25800. Bind remains numeric loopback only.
+Finite daemon HTTP requests have a 30-second total transport deadline, including
+connection, headers and response body. `/api/stream` stays long-lived; browser
+disconnect cancels its upstream subscription. A timeout never retries a command
+or determines whether it executed: unavailable replies retain the unknown-outcome,
+no-automatic-replay warning, and partially delivered responses are terminated.
 
 Start the native daemon separately (see [its contract](../coglet-companion/README.md)):
 
