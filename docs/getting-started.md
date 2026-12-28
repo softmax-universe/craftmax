@@ -194,9 +194,9 @@ a trusted `CRAFTMAX_MODEL_MODULE` as described in the
 finite reviewed lines; arbitrary conversational prose is not implemented.
 
 Join `127.0.0.1:25666` as the declared player. This is the native 26.4 port;
-`25665`, which the launcher may print, is the 1.21.8 test-owner bridge. The fixture grants that player
-operator access locally; use `/tp YourExactMinecraftName 5 78 10` to visit the
-village, `/helper claim`, `/helper spawn Pip`, and `/helper spawn Dot golem`.
+`25665`, which the launcher may print, is the 1.21.8 test-owner bridge. The
+fixture grants that player operator access locally; use
+`/tp YourExactMinecraftName 5 78 10` to visit the village, `/helper claim`, `/helper spawn Pip`, and `/helper spawn Dot golem`.
 The companion waits for both helpers owned by that player before enrolling its
 native roster. Later helper additions/replacements require restarting the run;
 they are never silently granted authority. Open the printed private Voice
