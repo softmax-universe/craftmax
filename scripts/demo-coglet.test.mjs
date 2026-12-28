@@ -25,7 +25,7 @@ test('launcher owns daemon bootstrap, health gating, UI environment and teardown
     put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
     put('adapter/gradlew', '#!/usr/bin/env bash\nexit 0\n');
     put('scripts/demo-coglet-setup.mjs', '');
-    put('demo/jdk.sh', '#!/usr/bin/env bash\necho /unused/jdk\n');
+    put('demo/jdk.sh', '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$TEST_EVENTS.jdk"\necho /unused/jdk\n');
     put('adapter/fabric/gradlew', '#!/usr/bin/env bash\nexit 0\n');
     put('demo/fabric-server.sh', `#!/usr/bin/env bash
 case "$1" in
@@ -107,6 +107,7 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
         assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
       }
+      assert.equal(readFileSync(events + '.jdk', 'utf8'), '--major 25 home\n');
       const lines = readFileSync(events, 'utf8').trim().split('\n');
       assert.equal(lines[0], 'server-up');
       assert.equal(lines.at(-1), 'server-down');
@@ -201,7 +202,7 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
   const { setupCommands, setupDemo } = await import('./demo-coglet-setup.mjs');
   assert.deepEqual(setupCommands('Notch', 'fabric'), ['helper class Notch adult', 'defaultgamemode creative', 'time set 6000', 'weather clear',
     'gamerule advance_time false', 'gamerule advance_weather false']);
-  assert.deepEqual(setupCommands('Notch', 'paper').slice(-2), ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false']);
+  assert.deepEqual(setupCommands('Notch', 'paper').slice(-2), ['gamerule advance_time false', 'gamerule advance_weather false']);
   assert.throws(() => setupCommands('bad name'), /Invalid/);
   assert.throws(() => setupCommands('Notch', 'bedrock'), /adapter/);
   const ran = []; let closed = false, options;
@@ -374,6 +375,8 @@ test('composed flags allocate distinct ports before preflight for Fabric and Pap
     for (const args of [['--isolated', '--help'], ['--smoke', '--help']]) {
       const { stdout } = await execute('bash', ['scripts/demo-coglet.sh', ...args], { cwd: dir, env });
       assert.match(stdout, /Usage:/);
+      assert.match(stdout, /paper selects Paper 26\.4/);
+      assert.doesNotMatch(stdout, /1\.21\.8/);
     }
     await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--bogus'], { cwd: dir, env }), /Unknown argument/);
     for (const settings of [{}, { SOFTMAX_DEVICE_ID: 'x'.repeat(64) }]) {
