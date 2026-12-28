@@ -5,7 +5,7 @@ use crate::backend::{Frame, GameBackend};
 use serde::Deserialize;
 use serde_json::{Value, json, value::RawValue};
 use std::io::{self, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
@@ -17,6 +17,10 @@ use std::time::{Duration, Instant};
 use tungstenite::client::{IntoClientRequest, client_with_config};
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Message, WebSocket};
+
+#[cfg(test)]
+#[path = "southbound_transport_tests.rs"]
+mod transport_tests;
 
 const HANDSHAKE: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
@@ -129,7 +133,46 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
     Ok((socket, timeout))
 }
 
+/// Only TCP failures may advance to another address. Once connected, TLS,
+/// WebSocket and hello failures must propagate without replaying a session.
+/// Each attempt gets an equal share of the time left, so an address that never
+/// answers cannot use up the budget of the ones after it.
+fn connect_candidates<T>(
+    addresses: impl IntoIterator<Item = SocketAddr>,
+    deadline: Instant,
+    mut connect: impl FnMut(&SocketAddr, Duration) -> io::Result<T>,
+) -> io::Result<T> {
+    let mut last = io::Error::new(io::ErrorKind::NotFound, "server address not found");
+    let mut addresses = addresses.into_iter().collect::<Vec<_>>().into_iter();
+    while let Some(address) = addresses.next() {
+        let untried = addresses.len() as u32 + 1;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "TCP connection deadline elapsed",
+            ));
+        }
+        // `connect_timeout` rejects a zero duration.
+        let share = (remaining / untried).max(Duration::from_nanos(1));
+        match connect(&address, share) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
 fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
+    open_network_resolved(url, |host, port| {
+        (host, port).to_socket_addrs().map(Iterator::collect)
+    })
+}
+
+fn open_network_resolved(
+    url: &str,
+    resolve: impl FnOnce(&str, u16) -> io::Result<Vec<SocketAddr>>,
+) -> Result<(Socket, SetTimeout), String> {
     let request = url.into_client_request().map_err(|e| e.to_string())?;
     let uri = request.uri().clone();
     let host = uri.host().ok_or("server URL has no host")?;
@@ -142,12 +185,13 @@ fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
         return Err("server URL must not carry credentials or a query".into());
     }
     let port = uri.port_u16().unwrap_or(if tls { 443 } else { 80 });
-    let address = (host.trim_matches(['[', ']']), port)
-        .to_socket_addrs()
-        .map_err(|e| e.to_string())?
-        .next()
-        .ok_or("server address not found")?;
-    let stream = TcpStream::connect_timeout(&address, HANDSHAKE).map_err(|e| e.to_string())?;
+    let addresses = resolve(host.trim_matches(['[', ']']), port).map_err(|e| e.to_string())?;
+    let stream = connect_candidates(
+        addresses,
+        Instant::now() + HANDSHAKE,
+        TcpStream::connect_timeout,
+    )
+    .map_err(|e| e.to_string())?;
     let control = stream.try_clone().map_err(|e| e.to_string())?;
     let timeout: SetTimeout = Box::new(move |d| {
         control.set_read_timeout(Some(d))?;
