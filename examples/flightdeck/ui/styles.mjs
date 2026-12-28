@@ -165,7 +165,7 @@ canvas { display:block; border-radius:6px; background:#090f16; border:1px solid 
   background-image:linear-gradient(rgba(110,224,200,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(110,224,200,.045) 1px,transparent 1px);
   background-size:28px 28px }
 #build-canvas:active { cursor:grabbing }
-#build-floor { width:100%; max-width:340px; height:auto; aspect-ratio:3 / 2 }
+#build-floor { width:100%; height:auto; aspect-ratio:3 / 2 }
 #memory-canvas { width:100%; height:auto; aspect-ratio:900 / 96; touch-action:none; cursor:ew-resize }
 .chips { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
 .chip { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--panel); border:1px solid var(--line-subtle) }
