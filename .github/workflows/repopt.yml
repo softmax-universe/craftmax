@@ -49,6 +49,8 @@ jobs:
           python3 scripts/check_mac_capacity_contract.py
       - name: Actual operational note headroom and strict/warn-only regression
         run: python3 -m unittest discover -s scripts -p test_check_notes_cap.py
+      - name: Companion mc.query schema matches the wire contract
+        run: python3 -m unittest discover -s scripts -p test_companion_query_schema.py
       - name: Native companion source pin upgrade regression
         run: python3 examples/coglet-companion/test_build_source.py
       - name: Pip coach offline regression tests

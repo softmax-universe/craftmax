@@ -13,7 +13,7 @@ class CompanionQuerySchemaTests(unittest.TestCase):
         wire = json.loads((ROOT / "spec/v0.1/ops/mc.query.json").read_text())
         definitions = json.loads((ROOT / "spec/v0.1/defs.json").read_text())
         expected = copy.deepcopy(wire["properties"]["args"])
-        for key in ("seed", "from", "to", "min", "max"):
+        for key in ("seed", "from", "to", "min", "max", "near"):
             field = expected["properties"][key]
             self.assertEqual(field.pop("$ref"), "../defs.json#/$defs/pos")
             resolved = copy.deepcopy(definitions["$defs"]["pos"])
