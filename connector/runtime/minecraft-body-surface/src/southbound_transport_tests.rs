@@ -92,24 +92,40 @@ fn exhausted_and_empty_candidates_fail() {
 fn candidates_share_one_deadline() {
     let address: SocketAddr = "127.0.0.1:1".parse().unwrap();
     let start = Instant::now();
-    let deadline = start + Duration::from_millis(80);
+    let total = Duration::from_millis(300);
     let mut budgets = Vec::new();
-    let error = connect_candidates([address; 3], deadline, |_, remaining| -> io::Result<()> {
-        budgets.push(remaining);
-        if budgets.len() == 1 {
-            std::thread::sleep(Duration::from_millis(20));
-        } else {
-            // Model a connect that uses its entire remaining timeout, without
-            // depending on routing/firewalls to produce a blackholed address.
-            std::thread::sleep(remaining);
-        }
+    let error = connect_candidates([address; 3], start + total, |_, share| -> io::Result<()> {
+        budgets.push(share);
+        // Model a connect that uses its entire timeout, without depending on
+        // routing/firewalls to produce a blackholed address.
+        std::thread::sleep(share);
         Err(io::Error::new(io::ErrorKind::TimedOut, "fixture timeout"))
     })
     .unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::TimedOut);
-    assert_eq!(budgets.len(), 2);
-    assert!(budgets[1] < budgets[0]);
-    assert!(start.elapsed() < Duration::from_millis(500));
+    assert_eq!(budgets.len(), 3);
+    assert!(budgets[0] <= total / 3);
+    assert!(budgets.iter().sum::<Duration>() <= total);
+    assert!(start.elapsed() < Duration::from_secs(1));
+}
+
+#[test]
+fn silent_first_address_leaves_time_for_the_second() {
+    let first: SocketAddr = "127.0.0.1:1".parse().unwrap();
+    let second: SocketAddr = "127.0.0.1:2".parse().unwrap();
+    let reached = connect_candidates(
+        [first, second],
+        Instant::now() + Duration::from_millis(300),
+        |address, share| {
+            if *address == first {
+                std::thread::sleep(share);
+                return Err(io::Error::new(io::ErrorKind::TimedOut, "no answer"));
+            }
+            Ok(*address)
+        },
+    )
+    .unwrap();
+    assert_eq!(reached, second);
 }
 
 #[test]
