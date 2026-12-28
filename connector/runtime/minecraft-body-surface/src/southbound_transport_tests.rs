@@ -150,6 +150,7 @@ fn hello_deadline_bounds_incomplete_and_fragmented_text() {
             Err(std::sync::mpsc::TryRecvError::Empty)
         ));
         drop(socket);
+        drop(timeout);
         assert!(completion.recv_timeout(HANDSHAKE).unwrap() > 5);
         server.join().unwrap();
     }
