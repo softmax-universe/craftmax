@@ -262,11 +262,11 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       pill.setAttribute?.('data-present', String(data.face_present));
     }
   };
-  const clear = ({ paint = true } = {}) => {
+  const clear = ({ paint = true, preserveSafety = false } = {}) => {
     renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
     for (const key of Object.keys(panels)) panels[key].length = 0;
     projection.reset({ paint });
-    viewDeck.reset();
+    viewDeck.reset({ preserveSafety });
     if (paint) { for (const key of Object.keys(panels)) show(key); }
     showPresence({ face_present: false });
   };
@@ -300,7 +300,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       if (!complete) {
         gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
-      clear({ paint: false });
+      clear({ paint: false, preserveSafety: true });
       for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
         const data = entry?.data ?? entry;
         ingest(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data, { render: false, raw: data });

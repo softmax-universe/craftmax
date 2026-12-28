@@ -159,7 +159,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
 
   function renderHelperPill() {
     const explicit = String(node('body')?.value ?? '').trim();
-    const verified = explicit && bodyStates.has(explicit);
+    const verified = explicit && observedBodies.has(explicit);
     if (node('stop-target')) node('stop-target').textContent = verified
       ? `Stop target: ${bodyStates.get(explicit).name || explicit} (${explicit}) · observed helper`
       : `Stop target: ${explicit || 'none'} · unverified; enter an observed helper body ID`;
@@ -661,6 +661,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const body = data?.params?.body;
     if ((method === 'mc.state' || method === 'body.appeared') && body) {
       const d = data?.params?.data ?? data?.params ?? {};
+      observedBodies.add(body);
       const prev = bodyStates.get(body);
       bodyStates.set(body, {
         at: data?.params?.at ?? Date.now(),
@@ -672,6 +673,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       });
       syncBodyList();
     } else if ((method === 'body.vanished' || method === 'body.gone') && body) {
+      observedBodies.delete(body);
       bodyStates.delete(body);
       syncBodyList();
     }
@@ -691,10 +693,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   return {
-    invalidateBodies() { bodyStates.clear(); renderHelperPill(); renderRosterChips(); },
-    reset() {
+    invalidateBodies() { observedBodies.clear(); bodyStates.clear(); renderHelperPill(); renderRosterChips(); },
+    reset({ preserveSafety = false } = {}) {
+      observedBodies.clear();
+      if (!preserveSafety) lastSafety = null;
       chatInitialized = false;
-      if (node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
+      if (!preserveSafety && node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
       chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
       currentVoxels = []; bodyStates.clear();
       if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
@@ -709,15 +713,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     },
     ingestEvent(type, data, sequence, summaryObj) {
       if (type === 'fabric.event') ingestFabric(data);
-      if (type === 'fabric.disconnected') bodyStates.clear();
+      if (type === 'fabric.disconnected') { observedBodies.clear(); bodyStates.clear(); }
       if (type === 'build-plan' || type === 'action') updateMission(data);
       if (type === 'memory') { memoryEntries.push(data); if (memoryEntries.length > 128) memoryEntries.shift(); }
       const chat = toFeedEntry(type, data, sequence);
       if (chat) {
-        if (chat.tone === 'error' && node('safety-notice')) {
-          node('safety-notice').hidden = false;
-          node('safety-notice').textContent = `Last safety/operation outcome · ${chat.text}`;
-        }
+        if (chat.tone === 'error') pinSafety(chat);
         chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift();
         if (chat.label === 'refused') scheduleFlush?.(renderChatFeed);
       }
@@ -745,10 +746,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       merged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
       chatEntries.push(...merged.slice(-128));
       const lastError = merged.filter(e => e.tone === 'error').at(-1);
-      if (lastError && node('safety-notice')) {
-        node('safety-notice').hidden = false;
-        node('safety-notice').textContent = `Last safety/operation outcome · ${lastError.text}`;
-      }
+      pinSafety(lastError);
     },
     setVoxels(cells) { currentVoxels = Array.isArray(cells) ? cells : []; },
     flushAll() {
