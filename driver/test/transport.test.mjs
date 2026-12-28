@@ -15,7 +15,7 @@ async function localTls(t, onPeer, {
   const dir = mkdtempSync(join(tmpdir(), 'craftmax-transport-'));
   const generated = spawnSync('openssl', ['req','-x509','-newkey','rsa:2048','-nodes',
     '-keyout',join(dir,'key.pem'),'-out',join(dir,'cert.pem'),'-days','1','-subj','/CN=localhost',
-    '-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'], {stdio:'ignore'});
+    '-addext',`subjectAltName=${san}`], {stdio:'ignore'});
   assert.equal(generated.status,0);
   const cert = readFileSync(join(dir,'cert.pem')), key = readFileSync(join(dir,'key.pem'));
   const peers = new Set();
