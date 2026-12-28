@@ -202,7 +202,7 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
   const { setupCommands, setupDemo } = await import('./demo-coglet-setup.mjs');
   assert.deepEqual(setupCommands('Notch', 'fabric'), ['helper class Notch adult', 'defaultgamemode creative', 'time set 6000', 'weather clear',
     'gamerule advance_time false', 'gamerule advance_weather false']);
-  assert.deepEqual(setupCommands('Notch', 'paper').slice(-2), ['gamerule doDaylightCycle false', 'gamerule doWeatherCycle false']);
+  assert.deepEqual(setupCommands('Notch', 'paper').slice(-2), ['gamerule advance_time false', 'gamerule advance_weather false']);
   assert.throws(() => setupCommands('bad name'), /Invalid/);
   assert.throws(() => setupCommands('Notch', 'bedrock'), /adapter/);
   const ran = []; let closed = false, options;
