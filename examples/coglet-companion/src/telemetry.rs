@@ -84,7 +84,7 @@ impl Telemetry {
         let result = records
             .iter()
             .filter(|r| r["status"] == "committed")
-            .try_for_each(|r| self.committed(r));
+            .try_for_each(|r| self.project(r));
         match result {
             Ok(()) => self.db.execute_batch("COMMIT").map_err(|e| e.to_string()),
             Err(e) => {
@@ -93,7 +93,34 @@ impl Telemetry {
             }
         }
     }
+    /// Project a live commit. Recovery calls `project` alone: the trace is durable
+    /// and must not gain the same refusal again on every restart.
     pub fn committed(&mut self, journal: &Value) -> Result<()> {
+        self.project(journal)?;
+        // Diagnostics never fail the owner (ENGINEERING.md R5).
+        if let Err(error) = self.trace_refusals(journal) {
+            eprintln!("refusal trace not saved: {error}");
+        }
+        Ok(())
+    }
+    // Only the report carries why the guest refused a turn; keep it where episode
+    // evidence is read (`/api/trace`).
+    fn trace_refusals(&self, journal: &Value) -> Result<()> {
+        if journal["status"] != "committed" {
+            return Ok(());
+        }
+        for a in journal["actions"].as_array().into_iter().flatten() {
+            let args = &a["args"];
+            if a["capability"] == "product.report" && args["status"] == "refused" {
+                let entry = json!({"kind":"refusal","id":a["id"],"mission":args["mission"],"reason":args["reason"]});
+                self.db
+                    .execute("INSERT INTO trace(entry) VALUES(?1)", [entry.to_string()])
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }
+    fn project(&mut self, journal: &Value) -> Result<()> {
         for event in journal["events"].as_array().into_iter().flatten() {
             if event["source"] == crate::guests::USER
                 && matches!(event["kind"].as_str(), Some("user.request" | "user.steer"))
@@ -710,6 +737,24 @@ mod tests {
         )
         .unwrap();
         assert_eq!(t.traces().unwrap()["entries"][1]["seq"], 2);
+    }
+
+    // behavior: feedback.refusal-reason-trace
+    #[test]
+    fn refused_report_reason_reaches_the_trace_once() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = Telemetry::open(root.path()).unwrap();
+        let mut t = shared.lock().unwrap();
+        let journal = json!({"status":"committed","actions":[
+            {"id":"p","capability":"product.report","args":{"mission":"m","status":"planning"}},
+            {"id":"r","capability":"product.report","args":{"mission":"m","status":"refused","reason":"skill query: args_json is not JSON"}}]});
+        t.committed(&journal).unwrap();
+        // Restart replays history; the durable row must not be duplicated.
+        t.recover(std::slice::from_ref(&journal)).unwrap();
+        assert_eq!(
+            t.traces().unwrap()["entries"],
+            json!([{"seq":1,"kind":"refusal","id":"r","mission":"m","reason":"skill query: args_json is not JSON"}])
+        );
     }
 
     #[test]
