@@ -384,6 +384,7 @@ export function daemonHTML() {
 <div id="workspace">
 <section id="conversation" aria-label="Conversation">
 <div class="filter-strip"><span class="pane-title">Conversation</span><div class="seg-group" role="group" aria-label="Feed filters"><button type="button" id="filter-ops" aria-pressed="true">Ops</button><button type="button" id="filter-tools" aria-pressed="true">Tools</button><button type="button" id="filter-thoughts" aria-pressed="true">Thoughts</button><button type="button" id="filter-hud" aria-pressed="false">HUD</button></div></div>
+<div class="control-note"><span id="stop-target">Stop target: unverified · enter a helper body ID</span><span>Pause/Stop cancel work. Resume permits new commands, not cancelled work.</span></div>
 <div id="vitals"><span id="helper-pill">No helper telemetry</span><input id="body" list="body-list" placeholder="body id…" aria-label="Helper body"><datalist id="body-list"></datalist></div>
 <div id="safety-notice" role="status" aria-live="polite" hidden></div>
 <div id="chat-feed" role="log" aria-label="Conversation and receipts"></div>
