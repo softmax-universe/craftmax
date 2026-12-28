@@ -85,6 +85,16 @@ class WorkflowContract(unittest.TestCase):
                              r'        run: timeout 45s python3 -m unittest discover '
                              r'-s scripts -p test_ci_workflow_contract\.py\n(?=      - |\Z)')
 
+    def test_vulnerability_budget_runs_automatically_offline(self):
+        text = (WORKFLOWS / 'repopt.yml').read_text()
+        job = re.split(r'\n  [\w-]+:\n', text.split('\n  repopt-hygiene:\n', 1)[1], 1)[0]
+        self.assertNotRegex(job, r'(?m)^    (if|continue-on-error|strategy):')
+        command = ('timeout 45s python3 -m unittest discover -s scripts '
+                   '-p test_qualification_vulnerability_budget.py')
+        self.assertLess(job.index('uses: actions/setup-python@'), job.index(command))
+        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n'
+                             r'        run: ' + re.escape(command) + r'\n(?=      - |\Z)')
+
     def test_release_jdk_matches_adapter_toolchain(self):
         workflow = (WORKFLOWS / 'release.yml').read_text()
         jdk_script = (ROOT / 'demo/jdk.sh').read_text()
