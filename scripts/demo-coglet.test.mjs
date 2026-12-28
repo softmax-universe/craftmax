@@ -107,6 +107,7 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
         assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
       }
+      assert.equal(readFileSync(events + '.jdk', 'utf8'), '--major 25 home\n');
       const lines = readFileSync(events, 'utf8').trim().split('\n');
       assert.equal(lines[0], 'server-up');
       assert.equal(lines.at(-1), 'server-down');
