@@ -80,6 +80,8 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
+  // One delivery slot per retained chat line, including speech-only lines.
+  // Keep only bridge identity, never the original SSE payload or evicted work.
   const pendingRendered = [];
   let rafId = null, viewRafId = null, renderEpoch = 0;
 
@@ -162,11 +164,19 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     for (const key of dirty) show(key);
     dirty.clear();
     viewDeck.flushAll();
-    for (const data of pendingRendered.splice(0)) bridge.rendered(data);
+    for (let i = 0; i < pendingRendered.length; i++) {
+      const data = pendingRendered[i];
+      pendingRendered[i] = null;
+      if (data) bridge.rendered(data);
+    }
   };
-  const ingest = (key, value, { render = true, raw = value } = {}) => {
+  const ingest = (key, value, { render = true, raw = value, delivery = null } = {}) => {
     panels[key].push(formatLine(key, value));
     if (panels[key].length > 128) panels[key].shift();
+    if (key === 'chat') {
+      pendingRendered.push(delivery);
+      if (pendingRendered.length > 128) pendingRendered.shift();
+    }
     if (render) {
       dirty.add(key);
       projection.update(key, raw);
@@ -348,8 +358,8 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       if (type === 'fabric.disconnected') bridge.lost();
       if (type === 'chat') {
         bridge.admitted({ accepted: data?.role === 'user', id: data?.id, text: data?.text });
-        pendingRendered.push(data);
-        ingest('chat', data?.text ?? data);
+        ingest('chat', data?.text ?? data, { delivery: data?.role === 'user' && typeof data.id === 'string'
+          ? { role: data.role, id: data.id, text: data.text } : null });
       }
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
@@ -362,8 +372,12 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
   for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'presence.changed', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
-  window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); });
-  return { stream, panels, projection };
+  window.addEventListener('pagehide', () => {
+    renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
+    projection.cancel?.(); stream.close();
+  });
+  return { stream, panels, projection,
+    get pendingDeliveryCount() { return pendingRendered.filter(Boolean).length; } };
 }
 
 export function daemonHTML() {
