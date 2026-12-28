@@ -5,8 +5,9 @@ import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { launch } from '../run.mjs';
 import { CogletDaemon } from '../coglet-host.mjs';
+import { daemonHandler } from '../coglet-router.mjs';
 
-async function fixture(t, customHandler) {
+async function fixture(t, customHandler, timeoutMs) {
   const requests = [];
   const daemon = createServer(async (req, res) => {
     if (customHandler) return customHandler(req, res, requests);
