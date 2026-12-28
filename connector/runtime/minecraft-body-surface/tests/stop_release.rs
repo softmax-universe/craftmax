@@ -168,6 +168,7 @@ fn scenario(test: impl FnOnce(&mut Link)) {
     thread.join().unwrap().unwrap();
 }
 
+// behavior: safety.body-explicit-stop-admission
 #[test]
 fn confirmed_stop_admits_new_work_before_the_old_receipt() {
     scenario(|link| {
