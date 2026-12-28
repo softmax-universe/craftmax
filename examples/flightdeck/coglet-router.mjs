@@ -372,8 +372,12 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
   for (const type of ['event', 'message', 'memory', 'build-plan', 'spend', 'chat', 'action', 'voice.hud', 'presence.changed', 'fabric.event', 'fabric.receipt', 'fabric.disconnected', 'creative.undo'])
     stream.addEventListener(type, event => receive(type, event));
   for (const key of Object.keys(panels)) show(key);
-  window.addEventListener('pagehide', () => { renderEpoch++; cancelFrame(); projection.cancel?.(); stream.close(); });
-  return { stream, panels, projection };
+  window.addEventListener('pagehide', () => {
+    renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
+    projection.cancel?.(); stream.close();
+  });
+  return { stream, panels, projection,
+    get pendingDeliveryCount() { return pendingRendered.filter(Boolean).length; } };
 }
 
 export function daemonHTML() {
