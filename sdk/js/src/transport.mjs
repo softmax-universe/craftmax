@@ -31,8 +31,10 @@ export class TlsSocket extends EventEmitter {
     this.readyState = 0;
     this.autoPong = options.autoPong !== false;
     const u = new URL(url);
-    this._socket = tls.connect({ ...options, host: u.hostname, port: Number(u.port),
-      servername: options.servername ?? (isIP(u.hostname) ? undefined : u.hostname), rejectUnauthorized: true });
+    // WHATWG URL retains IPv6 brackets; socket addresses and isIP must not.
+    const host = u.hostname.startsWith('[') ? u.hostname.slice(1, -1) : u.hostname;
+    this._socket = tls.connect({ ...options, host, port: Number(u.port),
+      servername: options.servername ?? (isIP(host) ? undefined : host), rejectUnauthorized: true });
     this.buffer = Buffer.alloc(0);
     this.code = 1006;
     this._socket.setTimeout(10_000, () => this._socket.destroy(new Error('TLS connect timeout')));
