@@ -272,6 +272,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   function toFeedEntry(type, data, sequence) {
     const cap = data?.capability;
     const args = data?.args ?? data ?? {};
+    const receipt = data?.result ?? data;
+    if (type === 'fabric.receipt' && ['rejected', 'failed', 'timed_out', 'cancelled'].includes(receipt?.status)) {
+      return { seq: sequence, layer: 'ops', tone: 'error', label: receipt.status,
+        text: `Adapter ${receipt.status}: ${receipt.code ?? 'unknown reason'}${receipt.note ? ` · ${receipt.note}` : ''}` };
+    }
     if (['action', 'build-plan'].includes(type) && isRefused(data)) {
       return { seq: sequence, layer: 'ops', tone: 'error', label: 'refused', text: refusalText(args) };
     }
