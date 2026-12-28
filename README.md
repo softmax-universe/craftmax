@@ -7,7 +7,7 @@
 *Explore helper actions on a disposable Paper reference fixture. No client mods required.*
 
 [![Minecraft Paper 26.4](https://img.shields.io/badge/Paper-26.4-blue.svg)](#quick-start)
-[![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](#quick-start)
+[![Java 25](https://img.shields.io/badge/Java-25-orange.svg)](#quick-start)
 [![Node 22+](https://img.shields.io/badge/Node-22%2B-brightgreen.svg)](#quick-start)
 [![Client Mods](https://img.shields.io/badge/Client%20Mods-None%20Required-success.svg)](#what-you-get)
 
@@ -155,7 +155,7 @@ For an existing disposable Paper `26.4` server, download the prebuilt
 from [GitHub Releases](https://github.com/softmax-universe/craftmax/releases).
 Verify it against that release's `SHA256SUMS.txt` and copy it into `plugins/`;
 see the [download instructions](docs/getting-started.md#step-1--download-or-build-the-reference-paper-test-plugin).
-No local JDK or Gradle build is needed for the download; Paper still needs Java 21.
+No local JDK or Gradle build is needed for the download; Paper still needs Java 25.
 Releases remain private to repository readers and do not turn this reference
 fixture into a production adapter or install a helper-mind host.
 
