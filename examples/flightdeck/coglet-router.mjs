@@ -281,7 +281,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
   const gap = message => { bridge.lost(); viewDeck.invalidateBodies?.(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { bridge.lost(); showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { showUndo(null); gap('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
