@@ -30,14 +30,20 @@ fn explicit_stop_reaches_game_during_ordinary_action_spacing() {
         let next = "3".repeat(32);
         let target = json!({"x":4,"y":78,"z":0});
         peer.act(C, &goto, "mc.goto", &target)?;
-        assert_eq!(seen.recv_timeout(Duration::from_secs(5)).unwrap(), "mc.goto");
+        assert_eq!(
+            seen.recv_timeout(Duration::from_secs(5)).unwrap(),
+            "mc.goto"
+        );
         // No sleep or cancellation: this is an explicit runtime action.
         peer.act(C, &halt, "mc.stop", &json!({}))?;
         let receipt = peer.event("mc.result", |p| p["id"] == halt)?;
         assert_eq!(receipt["op"], "mc.stop");
         assert_eq!(receipt["status"], "done");
         assert_eq!(receipt["code"], "stopped");
-        assert_eq!(seen.recv_timeout(Duration::from_secs(5)).unwrap(), "mc.stop");
+        assert_eq!(
+            seen.recv_timeout(Duration::from_secs(5)).unwrap(),
+            "mc.stop"
+        );
         let outcome = peer.event("action.outcome", |p| p["id"] == halt)?;
         assert_eq!(outcome["status"], "succeeded");
 
@@ -46,7 +52,10 @@ fn explicit_stop_reaches_game_during_ordinary_action_spacing() {
             let frame = peer.receive_frame()?;
             if frame["type"] == "accept" && frame["body"]["id"] == next {
                 assert_eq!(frame["body"]["accepted"], false);
-                assert!(frame["body"]["error"].to_string().contains("paced"), "{frame}");
+                assert!(
+                    frame["body"]["error"].to_string().contains("paced"),
+                    "{frame}"
+                );
                 break;
             }
         }
