@@ -53,7 +53,9 @@ fn session_after_candidates(refused_first: bool) {
     assert_eq!(
         hello(
             &mut socket,
-            &json!({"version":"0.1", "token":"offline-fixture"})
+            &json!({"version":"0.1", "token":"offline-fixture"}),
+            &timeout,
+            Instant::now() + HANDSHAKE,
         )
         .unwrap()["result"]["version"],
         "0.1"
