@@ -385,7 +385,8 @@ export function daemonHTML() {
 <section id="conversation" aria-label="Conversation">
 <div class="filter-strip"><span class="pane-title">Conversation</span><div class="seg-group" role="group" aria-label="Feed filters"><button type="button" id="filter-ops" aria-pressed="true">Ops</button><button type="button" id="filter-tools" aria-pressed="true">Tools</button><button type="button" id="filter-thoughts" aria-pressed="true">Thoughts</button><button type="button" id="filter-hud" aria-pressed="false">HUD</button></div></div>
 <div id="vitals"><span id="helper-pill">No helper telemetry</span><input id="body" list="body-list" placeholder="body id…" aria-label="Helper body"><datalist id="body-list"></datalist></div>
-<div id="chat-feed"></div>
+<div id="safety-notice" role="status" aria-live="polite" hidden></div>
+<div id="chat-feed" role="log" aria-label="Conversation and receipts"></div>
 <div class="composer">
 <form id="chat-form"><select id="input-kind" aria-label="Command mode"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" placeholder="Ask, instruct, or steer… (Enter to send)" aria-label="Message" required><button class="primary">Send</button></form>
 <div class="composer-meta"><span id="admission"></span><span>Read-only telemetry · Acceptance is not completion · Unknown costs remain unknown</span></div>
