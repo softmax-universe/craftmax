@@ -252,7 +252,7 @@ impl Southbound {
         // An older adapter refuses the extension: retry once without it.
         if reply["error"]["data"]["code"] == "bad_args" {
             params.as_object_mut().map(|p| p.remove("extensions"));
-            reply = hello(&mut socket, &params)?;
+            reply = hello(&mut socket, &params, &timeout, deadline)?;
         }
         if reply["id"] != "hello" || reply["result"]["version"] != "0.1" {
             return Err("game server refused hello".into());
