@@ -406,7 +406,9 @@ export function daemonHTML() {
 </div>
 <div id="rack-content">
 <div id="panel-build" class="instrument-body" role="tabpanel" aria-labelledby="tab-build">
-<div class="panel-head"><h2>Build Plan</h2><span id="build-summary" class="muted"></span></div>
+<div class="panel-head"><h2>Build projection</h2><div class="seg-group" role="group" aria-label="Map view"><button type="button" id="map-3d" aria-pressed="true">3D</button><button type="button" id="map-top" aria-pressed="false">Top</button></div></div>
+<p id="build-summary" class="muted"></p>
+<p id="placement-evidence" class="muted">Confirmed placements: unknown · no adapter evidence</p>
 <div class="build-canvases">
 <div class="subpane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
 <div class="subpane"><div class="subpane-bar"><h3>Floorplan</h3><div class="row"><span id="floor-y-label" class="muted"></span><div class="seg-group"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto</button></div></div></div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas></div>
