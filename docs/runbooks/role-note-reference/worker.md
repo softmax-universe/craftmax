@@ -252,6 +252,7 @@ All instructions below remain active; backticked paths are repository-root-relat
 - FD-1: mc_reply multi-helper; hello owns routes; mc_heard owns speaker. Spawn fixtures pin nonce/presence (Deck README).
 - Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md` in full, including all relocated invariants.
+
 ## Worker-note headroom relocation — 2026-12-28
 
 Provenance: moved verbatim from `.repopt/notes/worker.md` on main
