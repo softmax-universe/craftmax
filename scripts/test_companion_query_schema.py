@@ -1,8 +1,8 @@
 """Keep the standalone Factory query schema aligned with the wire contract."""
 import copy
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,7 +13,7 @@ class CompanionQuerySchemaTests(unittest.TestCase):
         wire = json.loads((ROOT / "spec/v0.1/ops/mc.query.json").read_text())
         definitions = json.loads((ROOT / "spec/v0.1/defs.json").read_text())
         expected = copy.deepcopy(wire["properties"]["args"])
-        for key in ("seed", "from", "to", "min", "max"):
+        for key in ("seed", "from", "to", "min", "max", "near"):
             field = expected["properties"][key]
             self.assertEqual(field.pop("$ref"), "../defs.json#/$defs/pos")
             resolved = copy.deepcopy(definitions["$defs"]["pos"])

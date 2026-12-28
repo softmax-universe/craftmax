@@ -271,7 +271,7 @@
       }
     },
     "mc.query": {
-      "description": "Read-only loaded/claimed nearby observations; no chunk loads or modification authority. heightmap samples terrain/pads; can_reach bounds a path search, not movement; structure summarizes connected solids (occluded cells are not sight/action grants); voxel_projection returns bounded ASCII views. Inspect receipt completeness; unknown is not air.",
+      "description": "Read-only loaded/claimed nearby observations; no chunk loads or modification authority. heightmap samples terrain/pads; can_reach bounds a path search, not movement; structure summarizes connected solids (occluded cells are not sight/action grants); voxel_projection returns bounded ASCII views; blocks returns exact palette-coded cells of a small box; nearest_open finds an open cell near a given one and whether it is reachable. Inspect receipt completeness; unknown is not air.",
       "args_schema": {
         "type": "object",
         "additionalProperties": false,
@@ -288,7 +288,9 @@
               "structure",
               "heightmap",
               "can_reach",
-              "voxel_projection"
+              "voxel_projection",
+              "blocks",
+              "nearest_open"
             ]
           },
           "include_state": {
@@ -296,8 +298,14 @@
             "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows."
           },
           "seed": {
+            "description": "Optional structure seed; must be a solid loaded claimed block.",
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
             "properties": {
               "x": {
                 "type": "integer",
@@ -314,13 +322,7 @@
                 "minimum": -30000000,
                 "maximum": 30000000
               }
-            },
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "description": "Optional structure seed; must be a solid loaded claimed block."
+            }
           },
           "floor_y": {
             "type": "integer",
@@ -350,7 +352,7 @@
             "minimum": 1,
             "maximum": 12,
             "default": 8,
-            "description": "heightmap only: half-width of the square sampled grid."
+            "description": "heightmap: half-width 1..12, default 8; nearest_open: Manhattan radius 1..6, default 3."
           },
           "pad_width": {
             "type": "integer",
@@ -378,8 +380,14 @@
             "description": "heightmap only: never suggest a pad over crafted blocks."
           },
           "from": {
+            "description": "can_reach only: start; defaults to helper feet.",
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
             "properties": {
               "x": {
                 "type": "integer",
@@ -396,17 +404,17 @@
                 "minimum": -30000000,
                 "maximum": 30000000
               }
-            },
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "description": "can_reach only: start; defaults to helper feet."
+            }
           },
           "to": {
+            "description": "can_reach only: target (required).",
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
             "properties": {
               "x": {
                 "type": "integer",
@@ -423,13 +431,7 @@
                 "minimum": -30000000,
                 "maximum": 30000000
               }
-            },
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "description": "can_reach only: target (required)."
+            }
           },
           "mode": {
             "type": "string",
@@ -448,8 +450,14 @@
             "description": "can_reach only: search depth bound."
           },
           "min": {
+            "description": "voxel_projection box minimum; blocks inclusive minimum, <=512 total cells, within 16 blocks.",
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
             "properties": {
               "x": {
                 "type": "integer",
@@ -466,17 +474,17 @@
                 "minimum": -30000000,
                 "maximum": 30000000
               }
-            },
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "description": "voxel_projection only: box minimum corner; span <= 24 per axis, volume <= 8192, clamped within 64 blocks of helper feet."
+            }
           },
           "max": {
+            "description": "Inclusive box maximum.",
             "type": "object",
             "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z"
+            ],
             "properties": {
               "x": {
                 "type": "integer",
@@ -493,13 +501,34 @@
                 "minimum": -30000000,
                 "maximum": 30000000
               }
-            },
+            }
+          },
+          "near": {
+            "description": "Integer block coordinates.",
+            "type": "object",
+            "additionalProperties": false,
             "required": [
               "x",
               "y",
               "z"
             ],
-            "description": "voxel_projection only: box maximum corner."
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 2047
+              },
+              "z": {
+                "type": "integer",
+                "minimum": -30000000,
+                "maximum": 30000000
+              }
+            }
           }
         },
         "required": [
@@ -523,7 +552,8 @@
               "mode": false,
               "max_steps": false,
               "min": false,
-              "max": false
+              "max": false,
+              "near": false
             }
           },
           {
@@ -544,7 +574,8 @@
               "mode": false,
               "max_steps": false,
               "min": false,
-              "max": false
+              "max": false,
+              "near": false
             }
           },
           {
@@ -572,7 +603,8 @@
               "mode": false,
               "max_steps": false,
               "min": false,
-              "max": false
+              "max": false,
+              "near": false
             }
           },
           {
@@ -588,7 +620,8 @@
               "mode": false,
               "max_steps": false,
               "min": false,
-              "max": false
+              "max": false,
+              "near": false
             }
           },
           {
@@ -606,7 +639,8 @@
               "prefer": false,
               "avoid_crafted": false,
               "min": false,
-              "max": false
+              "max": false,
+              "near": false
             },
             "required": [
               "to"
@@ -629,11 +663,67 @@
               "from": false,
               "to": false,
               "mode": false,
-              "max_steps": false
+              "max_steps": false,
+              "near": false
             },
             "required": [
               "min",
               "max"
+            ]
+          },
+          {
+            "properties": {
+              "include_state": false,
+              "seed": false,
+              "floor_y": false,
+              "center": false,
+              "radius": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "near": false,
+              "what": {
+                "const": "blocks"
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ]
+          },
+          {
+            "properties": {
+              "include_state": false,
+              "seed": false,
+              "floor_y": false,
+              "center": false,
+              "pad_width": false,
+              "pad_depth": false,
+              "prefer": false,
+              "avoid_crafted": false,
+              "from": false,
+              "to": false,
+              "mode": false,
+              "max_steps": false,
+              "min": false,
+              "max": false,
+              "what": {
+                "const": "nearest_open"
+              },
+              "radius": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6,
+                "default": 3
+              }
+            },
+            "required": [
+              "near"
             ]
           }
         ]
