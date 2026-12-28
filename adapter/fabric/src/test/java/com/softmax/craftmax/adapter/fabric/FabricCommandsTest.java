@@ -47,6 +47,24 @@ class FabricCommandsTest {
     }
     @AfterEach void close() throws Exception {runtime.endpoint.shutdown();}
     int execute(String op,String args) {return FabricCommands.execute(source,op,args,()->runtime);}
+    @Test void helpAdvertisesBothHelperKindsAndAwayOptionsForPlayersAndStaff() throws Exception {
+        var player=mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(UUID.randomUUID());
+        when(source.getPlayer()).thenReturn(player);
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();
+        FabricCommands.register(dispatcher,()->runtime);
+        for(boolean staff:List.of(false,true)) {
+            when(permissions.hasPermission(any())).thenReturn(staff);
+            for(String command:List.of("helper","helper help")) {
+                assertEquals(1,dispatcher.execute(command,source));
+                String help=success.getLast();
+                assertTrue(help.contains("spawn [name] [allay|golem]"),help);
+                assertTrue(help.contains("away on|off"),help);
+                assertEquals(staff,help.contains(" | open "),help);
+            }
+        }
+        assertTrue(failure.isEmpty());
+    }
     @Test void openingNamesUuidsStatusValidationAndSynchronousSourceOutput() throws Exception {
         UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);when(player.getUUID()).thenReturn(owner);when(players.getPlayerByName("Owner")).thenReturn(player);
         assertEquals(1,execute("open","list Owner"));assertEquals(Set.of(owner),runtime.state.opening.owners());
