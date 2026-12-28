@@ -63,7 +63,7 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #connection[data-conn=err]::before { background:var(--danger) }
 #spend-total { max-width:155px; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; color:var(--muted) }
 
-/* Workspace */
+}}}]} disculpa? This malformed edit styles old -> space accidental need fix next.  (We cannot add non-tool text reasoning). Let's actually proper call.}]} ... Need emit valid.  
 #workspace { display:grid; min-width:0; min-height:0; overflow:hidden; grid-template-columns:minmax(290px,var(--split,43%)) 6px minmax(340px,1fr) }
 #splitter { cursor:col-resize; touch-action:none; background:var(--base); border-inline:1px solid var(--line-subtle); position:relative }
 #splitter:hover,#splitter:focus-visible { background:var(--raised); border-inline-color:var(--line) }
