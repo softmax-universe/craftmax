@@ -184,8 +184,6 @@ fn extension_retry_services_control_frames_on_same_socket() {
     drop(Southbound::connect(&config, backend).unwrap());
     server.join().unwrap();
 }
-use super::*;
-use std::net::TcpListener;
 
 fn listener() -> TcpListener {
     TcpListener::bind("127.0.0.1:0").unwrap()
