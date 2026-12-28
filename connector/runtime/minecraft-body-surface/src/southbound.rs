@@ -275,6 +275,7 @@ fn open_network_resolved(
         control.set_write_timeout(Some(write))
     });
     timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
+    let stream = HelloIo::new(stream);
     let boxed: Box<dyn Stream> = if tls {
         let roots =
             rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
