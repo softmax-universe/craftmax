@@ -187,9 +187,10 @@ jobs:
           timeout 300 cargo test --release --locked -- --test-threads=1
 
   # Stable summary gate: every shard must have succeeded (skipped is not success).
+  # Not always(): in a superseded (cancelled) run the gate must not report a failure.
   factory-companion:
     needs: [build-companion, flightdeck-and-smoke, rust-tests]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

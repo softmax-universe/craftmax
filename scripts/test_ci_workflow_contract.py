@@ -80,14 +80,20 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('\n  workflow_dispatch:', triggers)
         self.assertNotRegex(triggers, r'(?m)^  (pull_request|pull_request_target|merge_group):')
         self.assertIn('needs: [build-companion, flightdeck-and-smoke, rust-tests]', text)
-        self.assertIn('if: always()', text)
+        # The gate must run when a shard fails or is skipped, and not when the run is
+        # cancelled: always() there turned every superseded main run into a failure.
+        gate = text.split('\n  factory-companion:\n')[1]
+        self.assertIn('\n    if: ${{ !cancelled() }}\n', gate)
+        self.assertNotRegex(gate, r'(?m)^    if:.*always\(\)')
         script = text.split('      - name: Verify every factory-companion shard succeeded\n', 1)[1].split('run: |\n', 1)[1]
         script = '\n'.join(line[10:] for line in script.splitlines())
+        # PATH for `wc`: without it, not every bash finds it and the script fails whatever the results.
+        env = {'PATH': os.environ['PATH']}
         for results in itertools.product(('success', 'failure', 'cancelled', 'skipped'), repeat=3):
-            result = subprocess.run(['bash', '-e', '-c', script], env={'RESULTS': ' '.join(results)}, capture_output=True)
+            result = subprocess.run(['bash', '-e', '-c', script], env={**env, 'RESULTS': ' '.join(results)}, capture_output=True)
             self.assertEqual(result.returncode == 0, results == ('success',) * 3, results)
         for results in ('', 'success', 'success success', 'success success success success'):
-            self.assertNotEqual(subprocess.run(['bash', '-e', '-c', script], env={'RESULTS': results}, capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run(['bash', '-e', '-c', script], env={**env, 'RESULTS': results}, capture_output=True).returncode, 0)
 
     def test_native_acceptance_commands_preserved(self):
         text = (WORKFLOWS / 'factory-companion.yml').read_text()
