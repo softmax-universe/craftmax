@@ -55,7 +55,9 @@ class WorkflowContract(unittest.TestCase):
         self.assertNotRegex(job, r'(?m)^    (if|continue-on-error):')
         self.assertIn('\n    timeout-minutes: 2\n', job)
         setup = job.index('uses: actions/setup-python@')
-        invocation = job.index('python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py')
+        command = 'python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py'
+        self.assertIn(command, job)
+        invocation = job.index(command)
         self.assertLess(setup, invocation)
         # A standalone step with no condition or error suppression, bounded to 45s.
         self.assertRegex(job, r'(?m)^      - name: [^\n]+\n'
