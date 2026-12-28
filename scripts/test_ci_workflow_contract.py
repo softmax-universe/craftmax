@@ -46,6 +46,22 @@ def concurrency(workflow, event, ref, run_id='100'):
 
 
 class WorkflowContract(unittest.TestCase):
+    def test_workflow_contracts_run_automatically(self):
+        text = (WORKFLOWS / 'repopt.yml').read_text()
+        triggers = text.split('\npermissions:', 1)[0]
+        for event in ('pull_request', 'merge_group'):
+            self.assertIn(f'\n  {event}:\n', triggers)
+        job = re.split(r'\n  [\w-]+:\n', text.split('\n  repopt-hygiene:\n', 1)[1], 1)[0]
+        self.assertNotRegex(job, r'(?m)^    (if|continue-on-error):')
+        self.assertIn('\n    timeout-minutes: 2\n', job)
+        setup = job.index('uses: actions/setup-python@')
+        invocation = job.index('python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py')
+        self.assertLess(setup, invocation)
+        # A standalone step with no condition or error suppression, bounded to 45s.
+        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n'
+                             r'        run: timeout 45s python3 -m unittest discover '
+                             r'-s scripts -p test_ci_workflow_contract\.py\n(?=      - |\Z)')
+
     def test_event_table(self):
         core = [
             ('pull_request', 'refs/pull/706/merge', True),
