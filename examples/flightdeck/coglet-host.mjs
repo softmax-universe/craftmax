@@ -30,6 +30,15 @@ export class CogletDaemon {
         if (streaming && res.statusCode >= 400) body.destroy?.();
         resolve(res);
       });
+      // One wall-clock budget includes connecting, headers and the entire body;
+      // a socket inactivity timeout would let a trickling response run forever.
+      // SSE alone is long-lived. AbortSignal still cancels either kind of route.
+      const deadline = path === '/api/stream' ? null : setTimeout(() => {
+        const error = Object.assign(Error('Daemon request timed out'), { code: 'ETIMEDOUT' });
+        request.destroy(error);
+      }, this.timeoutMs);
+      deadline?.unref();
+      request.once('close', () => clearTimeout(deadline));
       request.on('error', err => { if (streaming) body.destroy?.(); reject(err); });
       if (streaming) {
         request.flushHeaders();
