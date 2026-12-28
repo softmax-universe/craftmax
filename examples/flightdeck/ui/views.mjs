@@ -148,6 +148,16 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   function renderHelperPill() {
+    const explicit = String(node('body')?.value ?? '').trim();
+    const verified = explicit && bodyStates.has(explicit);
+    if (node('stop-target')) node('stop-target').textContent = verified
+      ? `Stop target: ${bodyStates.get(explicit).name || explicit} (${explicit}) · observed helper`
+      : `Stop target: ${explicit || 'none'} · unverified; enter an observed helper body ID`;
+    const evidence = bodyStates.get(activeBodyId())?.evidence;
+    const count = evidence?.blocks_placed, present = evidence?.placed_blocks_present;
+    if (node('placement-evidence')) node('placement-evidence').textContent = Number.isSafeInteger(count) && count >= 0
+      ? `Confirmed placements: ${count} · currently readable: ${Number.isSafeInteger(present) && present >= 0 ? present : 'unknown'} · adapter evidence, not completion`
+      : 'Confirmed placements: unknown · no adapter evidence';
     const pill = node('helper-pill');
     if (!pill) return;
     const id = activeBodyId();
