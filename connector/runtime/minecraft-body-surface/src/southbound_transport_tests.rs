@@ -102,6 +102,54 @@ fn hello_control_frames_do_not_renew_deadline() {
 }
 
 #[test]
+fn hello_deadline_bounds_incomplete_and_fragmented_text() {
+    for fragmented in [false, true] {
+        let accepting = listener();
+        let address = accepting.local_addr().unwrap();
+        let (finished, completion) = channel();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = accepting.accept().unwrap();
+            stream.set_read_timeout(Some(HANDSHAKE)).unwrap();
+            let mut ws = tungstenite::accept(stream).unwrap();
+            assert!(matches!(ws.read().unwrap(), Message::Text(_)));
+            // Raw server frames: either one incomplete text payload or a
+            // never-finalized text message. Each write is well inside the
+            // socket timeout, but the whole message exceeds the hello budget.
+            let stream = ws.get_mut();
+            if fragmented {
+                stream.write_all(&[0x01, 1, b' ']).unwrap();
+            } else {
+                stream.write_all(&[0x81, 126, 0x27, 0x10]).unwrap();
+            }
+            let until = Instant::now() + HANDSHAKE * 2;
+            let mut writes = 0;
+            while Instant::now() < until {
+                let bytes: &[u8] = if fragmented { &[0x00, 1, b' '] } else { b" " };
+                if stream.write_all(bytes).is_err() {
+                    break;
+                }
+                writes += 1;
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            let _ = finished.send(writes);
+        });
+        let (mut socket, timeout) =
+            open_network_resolved("ws://localhost/", |_, _| Ok(vec![address])).unwrap();
+        let start = Instant::now();
+        assert!(hello(&mut socket, &json!({}), &timeout, start + HANDSHAKE).is_err());
+        let elapsed = start.elapsed();
+        assert!(elapsed >= HANDSHAKE - Duration::from_millis(100));
+        assert!(elapsed < HANDSHAKE + Duration::from_millis(700), "{elapsed:?}");
+        // The client must return while the peer is still offering bytes, not
+        // merely reject a response after the sender finishes or closes.
+        assert!(matches!(completion.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)));
+        drop(socket);
+        assert!(completion.recv_timeout(HANDSHAKE).unwrap() > 5);
+        server.join().unwrap();
+    }
+}
+
+#[test]
 fn hello_failures_close_without_actions_or_redial() {
     for frame in [
         Message::Close(None),
