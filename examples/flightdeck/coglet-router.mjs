@@ -80,6 +80,8 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
   const $ = id => document.getElementById(id);
   const panels = { memory: [], 'build-plan': [], spend: [], chat: [], events: [] };
   const dirty = new Set();
+  // One delivery slot per retained chat line, including speech-only lines.
+  // Keep only bridge identity, never the original SSE payload or evicted work.
   const pendingRendered = [];
   let rafId = null, viewRafId = null, renderEpoch = 0;
 
