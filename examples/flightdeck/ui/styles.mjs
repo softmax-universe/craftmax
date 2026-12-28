@@ -154,7 +154,7 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 .panel-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
 
 /* Build panel */
-.build-canvases { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(210px,1fr); gap:10px; align-items:start }
+.build-canvases { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:start }
 @media (max-width:1050px) { .build-canvases { grid-template-columns:1fr } #build-floor { margin-inline:auto } }
 .subpane { display:grid; gap:6px; padding:8px; border-radius:8px; background:var(--panel); border:1px solid var(--line-subtle); min-width:0 }
 .subpane-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0 }
