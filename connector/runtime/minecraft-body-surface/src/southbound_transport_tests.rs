@@ -4,28 +4,52 @@
 fn hello_ping_and_unsolicited_pong_keep_one_session() {
     let accepting = listener();
     let second = listener();
-    let candidates = vec![accepting.local_addr().unwrap(), second.local_addr().unwrap()];
+    let candidates = vec![
+        accepting.local_addr().unwrap(),
+        second.local_addr().unwrap(),
+    ];
     let server = std::thread::spawn(move || {
         let (stream, _) = accepting.accept().unwrap();
         stream.set_read_timeout(Some(HANDSHAKE)).unwrap();
         let mut ws = tungstenite::accept(stream).unwrap();
         let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
         assert_eq!(request["method"], "hello");
-        ws.send(Message::Pong(b"unsolicited".to_vec().into())).unwrap();
-        ws.send(Message::Ping(b"hello-probe".to_vec().into())).unwrap();
-        assert_eq!(ws.read().unwrap(), Message::Pong(b"hello-probe".to_vec().into()));
-        ws.send(Message::text(json!({"id":"hello","result":{"version":"0.1"}}).to_string())).unwrap();
+        ws.send(Message::Pong(b"unsolicited".to_vec().into()))
+            .unwrap();
+        ws.send(Message::Ping(b"hello-probe".to_vec().into()))
+            .unwrap();
+        assert_eq!(
+            ws.read().unwrap(),
+            Message::Pong(b"hello-probe".to_vec().into())
+        );
+        ws.send(Message::text(
+            json!({"id":"hello","result":{"version":"0.1"}}).to_string(),
+        ))
+        .unwrap();
         assert!(matches!(ws.read().unwrap(), Message::Close(_)));
         accepting.set_nonblocking(true).unwrap();
-        assert_eq!(accepting.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        assert_eq!(
+            accepting.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
     });
-    let (mut socket, timeout) = open_network_resolved("ws://localhost/", |_, _| Ok(candidates)).unwrap();
-    let reply = hello(&mut socket, &json!({}), &timeout, Instant::now() + HANDSHAKE).unwrap();
+    let (mut socket, timeout) =
+        open_network_resolved("ws://localhost/", |_, _| Ok(candidates)).unwrap();
+    let reply = hello(
+        &mut socket,
+        &json!({}),
+        &timeout,
+        Instant::now() + HANDSHAKE,
+    )
+    .unwrap();
     assert_eq!(reply["result"]["version"], "0.1");
     socket.close(None).unwrap();
     server.join().unwrap();
     second.set_nonblocking(true).unwrap();
-    assert_eq!(second.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+    assert_eq!(
+        second.accept().unwrap_err().kind(),
+        io::ErrorKind::WouldBlock
+    );
 }
 
 #[test]
@@ -42,15 +66,32 @@ fn hello_control_frames_do_not_renew_deadline() {
             let until = Instant::now() + Duration::from_millis(1000);
             while Instant::now() < until {
                 let payload = b"budget".to_vec().into();
-                let frame = if ping { Message::Ping(payload) } else { Message::Pong(payload) };
-                if ws.send(frame).is_err() { break; }
-                if ping && ws.read().is_err() { break; }
+                let frame = if ping {
+                    Message::Ping(payload)
+                } else {
+                    Message::Pong(payload)
+                };
+                if ws.send(frame).is_err() {
+                    break;
+                }
+                if ping && ws.read().is_err() {
+                    break;
+                }
                 std::thread::sleep(Duration::from_millis(20));
             }
         });
-        let (mut socket, timeout) = open_network_resolved("ws://localhost/", |_, _| Ok(vec![address])).unwrap();
+        let (mut socket, timeout) =
+            open_network_resolved("ws://localhost/", |_, _| Ok(vec![address])).unwrap();
         let start = Instant::now();
-        assert!(hello(&mut socket, &json!({}), &timeout, start + Duration::from_millis(300)).is_err());
+        assert!(
+            hello(
+                &mut socket,
+                &json!({}),
+                &timeout,
+                start + Duration::from_millis(300)
+            )
+            .is_err()
+        );
         assert!(start.elapsed() >= Duration::from_millis(250));
         assert!(start.elapsed() < Duration::from_millis(800));
         drop(socket);
@@ -65,7 +106,9 @@ fn hello_failures_close_without_actions_or_redial() {
         Message::text("not JSON"),
         Message::Binary(vec![1, 2].into()),
         Message::text(json!({"id":"wrong","result":{"version":"0.1"}}).to_string()),
-        Message::text(json!({"id":"hello","error":{"data":{"code":"unauthenticated"}}}).to_string()),
+        Message::text(
+            json!({"id":"hello","error":{"data":{"code":"unauthenticated"}}}).to_string(),
+        ),
     ] {
         let accepting = listener();
         let address = accepting.local_addr().unwrap();
@@ -73,15 +116,27 @@ fn hello_failures_close_without_actions_or_redial() {
             let (stream, _) = accepting.accept().unwrap();
             stream.set_read_timeout(Some(HANDSHAKE)).unwrap();
             let mut ws = tungstenite::accept(stream).unwrap();
-            let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
+            let request: Value =
+                serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
             assert_eq!(request["method"], "hello");
             ws.send(frame).unwrap();
             // EOF/reset or Close is acceptable; another request/action is not.
-            assert!(!matches!(ws.read(), Ok(Message::Text(_) | Message::Binary(_))));
+            assert!(!matches!(
+                ws.read(),
+                Ok(Message::Text(_) | Message::Binary(_))
+            ));
             accepting.set_nonblocking(true).unwrap();
-            assert_eq!(accepting.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+            assert_eq!(
+                accepting.accept().unwrap_err().kind(),
+                io::ErrorKind::WouldBlock
+            );
         });
-        let config = Server { url: format!("ws://{address}/"), token: Some("offline-fixture".into()), peer_uid: None, peer_pid: None };
+        let config = Server {
+            url: format!("ws://{address}/"),
+            token: Some("offline-fixture".into()),
+            peer_uid: None,
+            peer_pid: None,
+        };
         let backend = Arc::new(GameBackend::new("fixture", Vec::<String>::new()));
         assert!(Southbound::connect(&config, backend).is_err());
         server.join().unwrap();
@@ -94,23 +149,37 @@ fn extension_retry_services_control_frames_on_same_socket() {
     let address = accepting.local_addr().unwrap();
     let server = std::thread::spawn(move || {
         let (stream, _) = accepting.accept().unwrap();
-        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
         let mut ws = tungstenite::accept(stream).unwrap();
         for retry in [false, true] {
-            let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
+            let request: Value =
+                serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
             assert_eq!(request["method"], "hello");
             assert_eq!(request["params"].get("extensions").is_none(), retry);
             ws.send(Message::Ping(vec![42].into())).unwrap();
             assert_eq!(ws.read().unwrap(), Message::Pong(vec![42].into()));
-            let reply = if retry { json!({"id":"hello","result":{"version":"0.1"}}) }
-                else { json!({"id":"hello","error":{"data":{"code":"bad_args"}}}) };
+            let reply = if retry {
+                json!({"id":"hello","result":{"version":"0.1"}})
+            } else {
+                json!({"id":"hello","error":{"data":{"code":"bad_args"}}})
+            };
             ws.send(Message::text(reply.to_string())).unwrap();
         }
         assert!(matches!(ws.read().unwrap(), Message::Close(_)));
         accepting.set_nonblocking(true).unwrap();
-        assert_eq!(accepting.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        assert_eq!(
+            accepting.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
     });
-    let config = Server { url: format!("ws://{address}/"), token: Some("offline-fixture".into()), peer_uid: None, peer_pid: None };
+    let config = Server {
+        url: format!("ws://{address}/"),
+        token: Some("offline-fixture".into()),
+        peer_uid: None,
+        peer_pid: None,
+    };
     let backend = Arc::new(GameBackend::new("fixture", Vec::<String>::new()));
     drop(Southbound::connect(&config, backend).unwrap());
     server.join().unwrap();
@@ -161,11 +230,12 @@ fn session_after_candidates(refused_first: bool) {
             io::ErrorKind::WouldBlock
         );
     });
-    let (mut socket, timeout) = open_network_resolved("ws://localhost:12345/adapter", |host, port| {
-        assert_eq!((host, port), ("localhost", 12345));
-        Ok(candidates)
-    })
-    .unwrap();
+    let (mut socket, timeout) =
+        open_network_resolved("ws://localhost:12345/adapter", |host, port| {
+            assert_eq!((host, port), ("localhost", 12345));
+            Ok(candidates)
+        })
+        .unwrap();
     assert_eq!(
         hello(
             &mut socket,
