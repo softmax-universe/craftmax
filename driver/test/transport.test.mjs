@@ -9,7 +9,9 @@ import { TlsSocket } from '../src/transport.mjs';
 import { spawnSync } from 'node:child_process';
 import { validateTransport, schemas } from '../src/schema.mjs';
 import { endpointConfig } from '../src/client.mjs';
-async function localTls(t, onPeer) {
+async function localTls(t, onPeer, {
+  host = '127.0.0.1', san = 'DNS:localhost,IP:127.0.0.1', waitForOpen = true,
+} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'craftmax-transport-'));
   const generated = spawnSync('openssl', ['req','-x509','-newkey','rsa:2048','-nodes',
     '-keyout',join(dir,'key.pem'),'-out',join(dir,'cert.pem'),'-days','1','-subj','/CN=localhost',
