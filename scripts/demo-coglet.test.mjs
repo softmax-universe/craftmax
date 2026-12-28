@@ -375,6 +375,8 @@ test('composed flags allocate distinct ports before preflight for Fabric and Pap
     for (const args of [['--isolated', '--help'], ['--smoke', '--help']]) {
       const { stdout } = await execute('bash', ['scripts/demo-coglet.sh', ...args], { cwd: dir, env });
       assert.match(stdout, /Usage:/);
+      assert.match(stdout, /paper selects Paper 26\.4/);
+      assert.doesNotMatch(stdout, /1\.21\.8/);
     }
     await assert.rejects(execute('bash', ['scripts/demo-coglet.sh', '--isolated', '--bogus'], { cwd: dir, env }), /Unknown argument/);
     for (const settings of [{}, { SOFTMAX_DEVICE_ID: 'x'.repeat(64) }]) {
