@@ -683,6 +683,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   return {
     reset() {
       chatInitialized = false;
+      if (node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
       chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
       currentVoxels = []; bodyStates.clear();
       if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
