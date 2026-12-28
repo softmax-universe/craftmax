@@ -205,7 +205,7 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
     let request = "ws://localhost/"
         .into_client_request()
         .map_err(|e| e.to_string())?;
-    let boxed: Box<dyn Stream> = Box::new(stream);
+    let boxed: Box<dyn Stream> = Box::new(HelloIo::new(stream));
     let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
