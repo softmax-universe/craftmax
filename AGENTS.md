@@ -89,7 +89,7 @@ Once in `docs/specs/active/`, `repopt decompose` (or the Promoter) splits the de
 
 ## Drive the Allay (Local Reference Server)
 
-Use a disposable local Paper `1.21.8` server for development and conformance testing. No live LLM model or provider is required. From the repository root:
+Use a disposable local Paper `26.4` server (Java 25) for development and conformance testing. No live LLM model or provider is required. From the repository root:
 
 ```sh
 npm --prefix driver ci
@@ -99,7 +99,7 @@ demo/server.sh up
 eval "$(demo/server.sh env)"
 ```
 
-Join with a vanilla `1.21.8` client (or the test owner), then `/helper claim` and `/helper spawn Pip` (or `/helper spawn Dot golem`). Keep the owner online. A second adapter connection replaces the first: do not run the demo, an example, and MCP simultaneously.
+Join with a vanilla `26.4` client on `PAPER_MC_PORT` (default `25666`), or use the test owner, which speaks 1.21.8 through the bridge on `MC_PORT`. Then `/helper claim` and `/helper spawn Pip` (or `/helper spawn Dot golem`). Keep the owner online. A second adapter connection replaces the first: do not run the demo, an example, and MCP simultaneously.
 
 - **MCP:** `node driver/bin/craftmax-mcp.mjs` serves stdio using the official MCP SDK. Configure your agent to launch that command with this checkout as its cwd and `MC_HOST`, `ADAPTER_PORT`, and `ADAPTER_TOKEN_FILE` from `demo/server.sh env`. Use a token file, never a token in argv or committed to Git.
 - Call `helpers {}` for IDs, capabilities, and last state. If exactly one helper is available, `body` can be omitted; otherwise supply the helper ID on every action.

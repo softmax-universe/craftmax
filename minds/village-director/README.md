@@ -17,8 +17,8 @@ environment (or a scoped secret launcher; never put keys in argv or Git):
     demo/village.sh up
 
 The command installs locked dependencies, fetches the pinned JDK/Paper, builds
-the reference adapter and creates a disposable world. Join vanilla Java 1.21.8 at
-`127.0.0.1:25765`. Ctrl-C stops the director and its owned server. `demo/village.sh
+the reference adapter and creates a disposable world. Join vanilla Java 26.4 at
+`127.0.0.1:25766` (`25765` is the 1.21.8 test-owner bridge). Ctrl-C stops the director and its owned server. `demo/village.sh
 down` stops that isolated server; it never targets the ordinary demo state.
 `CRAFTMAX_STATE`, `MC_PORT`, `RCON_PORT`, and `ADAPTER_PORT` may override defaults.
 Loopback binding is intentional. The legacy `demo/village.sh` (no argument) still

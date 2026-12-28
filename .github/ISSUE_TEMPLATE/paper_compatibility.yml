@@ -6,7 +6,7 @@ body:
     id: server
     attributes:
       label: Server software & version
-      placeholder: "Paper 1.21.8 build XX"
+      placeholder: "Paper 26.4 build XX"
     validations:
       required: true
   - type: textarea
