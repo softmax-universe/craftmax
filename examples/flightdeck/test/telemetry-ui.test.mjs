@@ -96,6 +96,9 @@ for (const status of ['rejected', 'failed', 'timed_out', 'cancelled']) {
     ui.event('fabric.receipt', { status, code: 'out_of_reach' }, 2);
     ui.stream.emit('error', {});
     ui.stream.emit('open', {});
+    ui.snapshot(2);
+    assert.equal(ui.node('safety-notice').hidden, false);
+    assert.match(ui.node('safety-notice').textContent, /out_of_reach/);
     ui.snapshot(3, { 'build-plan': [report(1, 'older refusal')] });
     assert.equal(ui.node('safety-notice').hidden, false);
     assert.match(ui.node('safety-notice').textContent, new RegExp(`${status}: out_of_reach`));
