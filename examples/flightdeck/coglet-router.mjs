@@ -410,7 +410,7 @@ export function daemonHTML() {
 <p id="build-summary" class="muted"></p>
 <p id="placement-evidence" class="muted">Confirmed placements: unknown · no adapter evidence</p>
 <div class="build-canvases">
-<div class="subpane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
+<div class="subpane" id="map-3d-pane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
 <div class="subpane"><div class="subpane-bar"><h3>Floorplan</h3><div class="row"><span id="floor-y-label" class="muted"></span><div class="seg-group"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto</button></div></div></div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas></div>
 </div>
 <div id="material-list" class="chips"></div><div id="creative-undo" hidden></div>
