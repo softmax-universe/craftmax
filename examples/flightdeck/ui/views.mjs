@@ -641,6 +641,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         pos: d.pos ?? prev?.pos,
         hp: d.hp ?? prev?.hp,
         owner: d.owner ?? prev?.owner,
+        evidence: method === 'mc.state' ? d.evidence : undefined,
       });
       syncBodyList();
     } else if ((method === 'body.vanished' || method === 'body.gone') && body) {
