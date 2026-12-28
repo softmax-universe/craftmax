@@ -247,7 +247,8 @@ impl Southbound {
         };
         let mut params = json!({"version": "0.1", "token": token,
             "extensions": ["owner_snapshot_v1"]});
-        let mut reply = hello(&mut socket, &params)?;
+        let deadline = Instant::now() + HANDSHAKE;
+        let mut reply = hello(&mut socket, &params, &timeout, deadline)?;
         // An older adapter refuses the extension: retry once without it.
         if reply["error"]["data"]["code"] == "bad_args" {
             params.as_object_mut().map(|p| p.remove("extensions"));
