@@ -20,7 +20,20 @@ async function fixture(t, customHandler, timeoutMs) {
   });
   await once(daemon.listen(0, '127.0.0.1'), 'listening');
   const endpoint = `http://127.0.0.1:${daemon.address().port}`;
-  const ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
+  let ui;
+  if (timeoutMs === undefined) {
+    ui = await launch({ COGLET_DAEMON_URL: endpoint, COMMAND_DECK_PORT: '0' });
+  } else {
+    let handler;
+    const server = createServer((req, res) => void handler(req, res));
+    await once(server.listen(0, '127.0.0.1'), 'listening');
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    handler = daemonHandler(new CogletDaemon(endpoint, { timeoutMs }), { origin, html: '' });
+    ui = { origin, close: () => {
+      server.closeAllConnections();
+      return new Promise(resolve => server.close(resolve));
+    } };
+  }
   t.after(async () => { await ui.close(); daemon.closeAllConnections(); await new Promise(resolve => daemon.close(resolve)); });
   return { ...ui, endpoint, requests };
 }
