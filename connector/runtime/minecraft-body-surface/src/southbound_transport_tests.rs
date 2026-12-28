@@ -22,6 +22,8 @@ fn hello_ping_and_unsolicited_pong_keep_one_session() {
             ws.read().unwrap(),
             Message::Pong(b"hello-probe".to_vec().into())
         );
+        ws.send(Message::Pong(b"unsolicited".to_vec().into()))
+            .unwrap();
         ws.send(Message::text(
             json!({"id":"hello","result":{"version":"0.1"}}).to_string(),
         ))
