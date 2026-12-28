@@ -262,11 +262,11 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       pill.setAttribute?.('data-present', String(data.face_present));
     }
   };
-  const clear = ({ paint = true } = {}) => {
+  const clear = ({ paint = true, preserveSafety = false } = {}) => {
     renderEpoch++; cancelFrame(); dirty.clear(); pendingRendered.length = 0;
     for (const key of Object.keys(panels)) panels[key].length = 0;
     projection.reset({ paint });
-    viewDeck.reset();
+    viewDeck.reset({ preserveSafety });
     if (paint) { for (const key of Object.keys(panels)) show(key); }
     showPresence({ face_present: false });
   };
@@ -278,10 +278,10 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const state = /Disconnected|Invalid/i.test(msg) ? 'err' : /gap|incomplete/i.test(msg) ? 'warn' : /Connected/i.test(msg) ? 'ok' : 'init';
     el.setAttribute?.('data-conn', state);
   };
-  const gap = message => { bridge.lost(); incomplete = true; setConn(message); };
+  const gap = message => { bridge.lost(); viewDeck.invalidateBodies?.(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
-  stream.addEventListener('error', () => { bridge.lost(); showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
+  stream.addEventListener('error', () => { showUndo(null); gap('Disconnected · history may be incomplete'); });
   stream.addEventListener('snapshot', event => {
     try {
       const envelope = JSON.parse(event.data), snapshot = envelope.data ?? envelope;
@@ -300,7 +300,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       if (!complete) {
         gap('Connected · history incomplete; metadata-only snapshot cannot restore panels'); return;
       }
-      clear({ paint: false });
+      clear({ paint: false, preserveSafety: true });
       for (const key of panelKeys) for (const entry of snapshot.panels[key]) {
         const data = entry?.data ?? entry;
         ingest(key, key === 'chat' ? (data?.args?.text ?? data?.text ?? data) : data, { render: false, raw: data });
@@ -321,8 +321,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     try { if (!incomplete) bridge.health(JSON.parse(event.data)); } catch { gap('Invalid workspace health'); }
   });
   stream.addEventListener('stream.gap', () => {
-    bridge.lost(); incomplete = true;
-    setConn('Stream gap · displayed history incomplete; no replay available');
+    gap('Stream gap · displayed history incomplete; no replay available');
   });
   function receive(type, event) {
     try {
@@ -370,8 +369,9 @@ export function daemonHTML() {
   const safePalette = JSON.stringify(BUILD_PALETTE).replaceAll('<', '\\u003c');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>CraftMax Flightdeck</title><style>${deckStyles}</style>
-<div class="craftmax-deck">
+<div class="craftmax-deck" data-layout="cockpit">
 <header class="topbar">
+<strong class="brand">CraftMax <span>Cockpit</span></strong>
 <div class="control-group" role="group" aria-label="Execution controls"><button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button></div>
 <div id="roster-chips" aria-label="Helper bodies"></div>
 <div class="status-cluster">
@@ -383,8 +383,10 @@ export function daemonHTML() {
 <div id="workspace">
 <section id="conversation" aria-label="Conversation">
 <div class="filter-strip"><span class="pane-title">Conversation</span><div class="seg-group" role="group" aria-label="Feed filters"><button type="button" id="filter-ops" aria-pressed="true">Ops</button><button type="button" id="filter-tools" aria-pressed="true">Tools</button><button type="button" id="filter-thoughts" aria-pressed="true">Thoughts</button><button type="button" id="filter-hud" aria-pressed="false">HUD</button></div></div>
+<div class="control-note"><span id="stop-target">Stop target: unverified · enter a helper body ID</span><span>Pause/Stop cancel work. Resume permits new commands, not cancelled work.</span></div>
 <div id="vitals"><span id="helper-pill">No helper telemetry</span><input id="body" list="body-list" placeholder="body id…" aria-label="Helper body"><datalist id="body-list"></datalist></div>
-<div id="chat-feed"></div>
+<div id="safety-notice" role="status" aria-live="polite" hidden></div>
+<div id="chat-feed" role="log" aria-label="Conversation and receipts"></div>
 <div class="composer">
 <form id="chat-form"><select id="input-kind" aria-label="Command mode"><option value="chat">Chat</option><option value="steer">Steer</option></select><input id="input" maxlength="4096" placeholder="Ask, instruct, or steer… (Enter to send)" aria-label="Message" required><button class="primary">Send</button></form>
 <div class="composer-meta"><span id="admission"></span><span>Read-only telemetry · Acceptance is not completion · Unknown costs remain unknown</span></div>
@@ -403,10 +405,12 @@ export function daemonHTML() {
 </div>
 <div id="rack-content">
 <div id="panel-build" class="instrument-body" role="tabpanel" aria-labelledby="tab-build">
-<div class="panel-head"><h2>Build Plan</h2><span id="build-summary" class="muted"></span></div>
+<div class="panel-head"><h2>Build projection</h2><div class="seg-group" role="group" aria-label="Map view"><button type="button" id="map-3d" aria-pressed="true">3D</button><button type="button" id="map-top" aria-pressed="false">Top</button></div></div>
+<p id="build-summary" class="muted"></p>
+<p id="placement-evidence" class="muted">Confirmed placements: unknown · no adapter evidence</p>
 <div class="build-canvases">
-<div class="subpane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
-<div class="subpane"><div class="subpane-bar"><h3>Floorplan</h3><div class="row"><span id="floor-y-label" class="muted"></span><div class="seg-group"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto</button></div></div></div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas></div>
+<div class="subpane" id="map-3d-pane"><div class="subpane-bar"><h3>3D Preview</h3><div class="row"><span class="muted">Drag · scroll zoom</span><button type="button" id="build-reset">Reset</button></div></div><canvas id="build-canvas" width="900" height="500" aria-label="Planned voxel preview"></canvas></div>
+<div class="subpane" id="map-top-pane" hidden><div class="subpane-bar"><h3>Floorplan</h3><div class="row"><span id="floor-y-label" class="muted"></span><div class="seg-group"><button type="button" id="floor-down">Y-</button><button type="button" id="floor-up">Y+</button><button type="button" id="floor-auto">Auto</button></div></div></div><canvas id="build-floor" width="360" height="240" aria-label="2D Y-layer floorplan"></canvas></div>
 </div>
 <div id="material-list" class="chips"></div><div id="creative-undo" hidden></div>
 </div>

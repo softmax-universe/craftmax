@@ -56,6 +56,130 @@ function browser({ dom = false, response, savedTab } = {}) {
   return { node, stream, event, snapshot, requests, deck, html };
 }
 
+// behavior: flightdeck.cockpit-safety
+test('Cockpit pins refusals with Ops off and clears placement evidence on reconnect', () => {
+  const ui = browser({ dom: true });
+  ui.node('filter-ops').handlers.click();
+  ui.event('action', { capability: 'product.report', args: { status: 'refused', reason: 'not_in_claim' } }, 1);
+  assert.match(ui.node('chat-feed').textContent, /not_in_claim/);
+  assert.match(ui.node('safety-notice').textContent, /not_in_claim/);
+  ui.event('fabric.receipt', { status: 'rejected', code: 'out_of_reach' }, 2);
+  assert.match(ui.node('safety-notice').textContent, /rejected: out_of_reach/);
+  ui.node('body').value = 'h_pip';
+  ui.event('fabric.event', { method: 'mc.state', params: { body: 'h_pip', data: {
+    name: 'Pip', evidence: { blocks_placed: 7, placed_blocks_present: 5 }
+  } } }, 3);
+  ui.node('body').handlers.input();
+  assert.match(ui.node('stop-target').textContent, /h_pip.*observed helper/);
+  assert.match(ui.node('placement-evidence').textContent, /placements: 7.*readable: 5/);
+  ui.event('build-plan', { voxels: [{ x: 0, y: 0, z: 0, block: 'minecraft:stone', state: 'planned' }] }, 4);
+  assert.match(ui.node('material-list').textContent, /stone ×1 projected/);
+  assert.match(ui.node('placement-evidence').textContent, /placements: 7/);
+  ui.stream.emit('error', {});
+  assert.match(ui.node('connection').textContent, /incomplete/);
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  assert.match(ui.node('placement-evidence').textContent, /unknown/);
+  assert.match(ui.node('safety-notice').textContent, /out_of_reach/);
+  ui.stream.emit('open', {});
+  assert.match(ui.node('connection').textContent, /incomplete/);
+  assert.equal(ui.requests.length, 0);
+});
+
+for (const status of ['rejected', 'failed', 'timed_out', 'cancelled']) {
+  test(`Cockpit retains ${status} across same-process snapshots, not daemon replacement`, () => {
+    const ui = browser({ dom: true });
+    ui.snapshot(0);
+    ui.node('filter-ops').handlers.click();
+    const report = (sequence, reason) => ({ sequence, type: 'build-plan', data: {
+      capability: 'product.report', args: { status: 'refused', reason }
+    } });
+    ui.event('fabric.receipt', { status, code: 'out_of_reach' }, 2);
+    ui.stream.emit('error', {});
+    ui.stream.emit('open', {});
+    ui.snapshot(2);
+    assert.equal(ui.node('safety-notice').hidden, false);
+    assert.match(ui.node('safety-notice').textContent, /out_of_reach/);
+    ui.snapshot(3, { 'build-plan': [report(1, 'older refusal')] });
+    assert.equal(ui.node('safety-notice').hidden, false);
+    assert.match(ui.node('safety-notice').textContent, new RegExp(`${status}: out_of_reach`));
+    ui.snapshot(4, { 'build-plan': [report(4, 'newer refusal')] });
+    assert.match(ui.node('safety-notice').textContent, /newer refusal/);
+    ui.event('fabric.receipt', { status, code: 'newest outcome' }, 5);
+    assert.match(ui.node('safety-notice').textContent, /newest outcome/);
+    ui.snapshot(0, {}, 11);
+    assert.equal(ui.node('safety-notice').hidden, true);
+    assert.equal(ui.node('safety-notice').textContent, '');
+    ui.snapshot(1, { 'build-plan': [report(1, 'new process refusal')] }, 11);
+    assert.match(ui.node('safety-notice').textContent, /new process refusal/);
+  });
+}
+
+test('late diagnostics cannot verify Stop after disconnect or stream gap', async () => {
+  let resolveOverview;
+  const ui = browser({ dom: true, response: path => {
+    const data = path === '/api/overview' ? new Promise(resolve => { resolveOverview = resolve; }) : Promise.resolve({ entries: [] });
+    return data.then(value => ({ ok: true, json: async () => value }));
+  } });
+  ui.node('body').value = 'h_pip';
+  const fresh = sequence => ui.event('fabric.event', { method: 'mc.state', params: {
+    body: 'h_pip', data: { name: 'Pip' }
+  } }, sequence);
+  fresh(1);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+  const diagnostics = ui.node('load-diagnostics').handlers.click();
+  ui.stream.emit('error', {});
+  resolveOverview({ bodies: [{ body: 'h_pip', data: { name: 'Cached Pip' } }] });
+  await diagnostics;
+  assert.match(ui.node('helper-pill').textContent, /Cached Pip/);
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  fresh(2);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+  const afterGap = ui.node('load-diagnostics').handlers.click();
+  ui.stream.emit('stream.gap', {});
+  resolveOverview({ bodies: [{ body: 'h_pip', data: { name: 'Cached Pip' } }] });
+  await afterGap;
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  fresh(3);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+});
+
+// behavior: flightdeck.cockpit-safety
+test('Stop target is verified only for the exact body ID that Pause and Stop send', async () => {
+  const sent = [];
+  const ui = browser({ dom: true, response: async (path, options) => {
+    sent.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ ok: true }) };
+  } });
+  ui.event('fabric.event', { method: 'mc.state', params: { body: 'h_pip', data: { name: 'Pip' } } }, 1);
+  for (const [value, verified] of [[' h_pip ', false], ['h_pip ', false], ['  ', false], ['h_pip', true]]) {
+    ui.node('body').value = value;
+    ui.node('body').handlers.input();
+    const label = ui.node('stop-target').textContent;
+    assert.equal(/· observed helper$/.test(label), verified, label);
+    for (const op of ['pause', 'stop']) {
+      await ui.node(op).handlers.click();
+      assert.equal(sent.at(-1).op, op);
+      assert.equal(sent.at(-1).body, value);
+    }
+  }
+});
+
+// behavior: flightdeck.cockpit-map
+test('Cockpit switches a single map without commands', () => {
+  const ui = browser({ dom: true });
+  assert.equal(ui.node('map-3d-pane').hidden, false);
+  assert.equal(ui.node('map-top-pane').hidden, true);
+  ui.node('map-top').handlers.click();
+  assert.equal(ui.node('map-3d-pane').hidden, true);
+  assert.equal(ui.node('map-top-pane').hidden, false);
+  assert.equal(ui.node('map-top').attributes['aria-pressed'], 'true');
+  ui.node('floor-up').handlers.click();
+  ui.node('map-3d').handlers.click();
+  assert.equal(ui.node('map-top-pane').hidden, true);
+  assert.equal(ui.requests.length, 0);
+  assert.match(ui.html, /Resume permits new commands, not cancelled work/);
+});
+
 for (const type of ['action', 'build-plan']) {
   for (const reason of ['  skill blocked: <script>unsafe</script>  ', undefined, '', '   ', 42]) {
     test(`refused ${type} renders inline reason or default (${JSON.stringify(reason)})`, () => {

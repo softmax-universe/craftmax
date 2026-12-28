@@ -1,7 +1,7 @@
 export const deckStyles = `
 :root {
   color-scheme: dark;
-  --base:#0d1219; --panel:#131b26; --raised:#1b2635; --line:#2a394b; --line-subtle:#1d2836;
+  --base:#101213; --panel:#171a1b; --raised:#212627; --line:#353e40; --line-subtle:#272e30;
   --text:#ecf2f8; --muted:#91a4b8; --accent:#6ee0c8; --accent-dim:#163130; --danger:#ff8e9e; --warn:#f0c27a;
   font:13px/1.42 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
 }
@@ -63,13 +63,31 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #connection[data-conn=err]::before { background:var(--danger) }
 #spend-total { max-width:155px; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; color:var(--muted) }
 
+/* Cockpit: persistent conversation, compact instruments and one map. */
+.brand { white-space:nowrap; font-size:12px; letter-spacing:.02em }
+.brand span { color:var(--muted); font-weight:400; margin-left:5px }
+.control-note { display:grid; gap:3px; padding:7px 10px; font-size:11px; color:var(--muted); border-bottom:1px solid var(--line-subtle) }
+#stop-target { color:var(--text); overflow-wrap:anywhere }
+#safety-notice { flex:none; max-height:100px; overflow:auto; overflow-wrap:anywhere; margin:8px 10px 0; padding:8px 10px; background:#301c21; border:1px solid #784450; border-left:3px solid var(--danger); color:#ffb5c0; font-size:12px }
 /* Workspace */
 #workspace { display:grid; min-width:0; min-height:0; overflow:hidden; grid-template-columns:minmax(290px,var(--split,43%)) 6px minmax(340px,1fr) }
 #splitter { cursor:col-resize; touch-action:none; background:var(--base); border-inline:1px solid var(--line-subtle); position:relative }
 #splitter:hover,#splitter:focus-visible { background:var(--raised); border-inline-color:var(--line) }
-@media (max-width:740px) {
-  #workspace { grid-template-columns:1fr; grid-template-rows:minmax(240px,48%) minmax(0,1fr) }
+@media (max-width:800px) {
+  .craftmax-deck { grid-template-rows:auto minmax(0,1fr) }
+  .topbar { height:auto; min-height:42px; flex-wrap:wrap; padding:6px 10px }
+  .status-cluster { margin-left:auto }
+  #workspace { grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr) }
+  #splitter { cursor:default }
+  #chat-form { grid-template-columns:minmax(0,1fr) auto }
+  #input-kind { grid-column:1 / -1 }
+  #current-work .work-head { flex-wrap:wrap }
+}
+@media (max-width:560px) {
+  .craftmax-deck { height:auto; min-height:100dvh; overflow:visible }
+  #workspace { grid-template-columns:1fr; grid-template-rows:65dvh 80dvh }
   #splitter { display:none }
+  .status-cluster { flex-wrap:wrap }
 }
 
 /* Conversation pane */
@@ -148,7 +166,7 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 .panel-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
 
 /* Build panel */
-.build-canvases { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(210px,1fr); gap:10px; align-items:start }
+.build-canvases { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:start }
 @media (max-width:1050px) { .build-canvases { grid-template-columns:1fr } #build-floor { margin-inline:auto } }
 .subpane { display:grid; gap:6px; padding:8px; border-radius:8px; background:var(--panel); border:1px solid var(--line-subtle); min-width:0 }
 .subpane-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0 }
@@ -159,7 +177,7 @@ canvas { display:block; border-radius:6px; background:#090f16; border:1px solid 
   background-image:linear-gradient(rgba(110,224,200,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(110,224,200,.045) 1px,transparent 1px);
   background-size:28px 28px }
 #build-canvas:active { cursor:grabbing }
-#build-floor { width:100%; max-width:340px; height:auto; aspect-ratio:3 / 2 }
+#build-floor { width:100%; height:auto; aspect-ratio:3 / 2 }
 #memory-canvas { width:100%; height:auto; aspect-ratio:900 / 96; touch-action:none; cursor:ew-resize }
 .chips { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
 .chip { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--panel); border:1px solid var(--line-subtle) }

@@ -3,6 +3,16 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   const canBuildDom = typeof document?.createElement === 'function';
   const TABS = ['build', 'memory', 'events', 'kb', 'diagnostics', 'settings'];
   const bodyStates = new Map();
+  const observedBodies = new Set();
+  let lastSafety = null;
+  function pinSafety(entry) {
+    if (!entry || (lastSafety && (entry.seq ?? -1) <= (lastSafety.seq ?? -1))) return;
+    lastSafety = entry;
+    if (node('safety-notice')) {
+      node('safety-notice').hidden = false;
+      node('safety-notice').textContent = `Last safety/operation outcome · ${entry.text}`;
+    }
+  }
   const chatEntries = [];
   const memoryEntries = [];
   const eventEntries = [];
@@ -148,6 +158,17 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   function renderHelperPill() {
+    // Pause/Stop send the input value unchanged, so verify exactly that string.
+    const sent = String(node('body')?.value ?? '');
+    const verified = sent && observedBodies.has(sent);
+    if (node('stop-target')) node('stop-target').textContent = verified
+      ? `Stop target: ${bodyStates.get(sent).name || sent} (${sent}) · observed helper`
+      : `Stop target: ${sent !== sent.trim() ? JSON.stringify(sent) : sent || 'none'} · unverified; enter an observed helper body ID`;
+    const evidence = bodyStates.get(activeBodyId())?.evidence;
+    const count = evidence?.blocks_placed, present = evidence?.placed_blocks_present;
+    if (node('placement-evidence')) node('placement-evidence').textContent = Number.isSafeInteger(count) && count >= 0
+      ? `Confirmed placements: ${count} · currently readable: ${Number.isSafeInteger(present) && present >= 0 ? present : 'unknown'} · adapter evidence, not completion`
+      : 'Confirmed placements: unknown · no adapter evidence';
     const pill = node('helper-pill');
     if (!pill) return;
     const id = activeBodyId();
@@ -262,6 +283,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   function toFeedEntry(type, data, sequence) {
     const cap = data?.capability;
     const args = data?.args ?? data ?? {};
+    const receipt = data?.result ?? data;
+    if (type === 'fabric.receipt' && ['rejected', 'failed', 'timed_out', 'cancelled'].includes(receipt?.status)) {
+      return { seq: sequence, layer: 'ops', tone: 'error', label: receipt.status,
+        text: `Adapter ${receipt.status}: ${receipt.code ?? 'unknown reason'}${receipt.note ? ` · ${receipt.note}` : ''}` };
+    }
     if (['action', 'build-plan'].includes(type) && isRefused(data)) {
       return { seq: sequence, layer: 'ops', tone: 'error', label: 'refused', text: refusalText(args) };
     }
@@ -316,7 +342,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const hasScroll = Number.isFinite(feed.scrollHeight) && Number.isFinite(feed.clientHeight);
     const atBottom = !chatInitialized || !hasScroll || (feed.scrollHeight - (feed.scrollTop ?? 0) - feed.clientHeight) <= 36;
     const visible = chatEntries.filter(e =>
-      e.layer === 'chat' ||
+      e.layer === 'chat' || e.tone === 'error' ||
       (e.layer === 'ops' && filters.ops) ||
       (e.layer === 'tools' && filters.tools) ||
       (e.layer === 'thoughts' && filters.thoughts) ||
@@ -394,7 +420,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       const sw = document.createElement('span');
       sw.className = 'swatch';
       sw.style.background = blockColor(block);
-      chip.append(sw, document.createTextNode(`${block.replace(/^minecraft:/, '')} ×${n}`));
+      chip.append(sw, document.createTextNode(`${block.replace(/^minecraft:/, '')} ×${n} projected`));
       return chip;
     });
     list.replaceChildren(...chips);
@@ -569,6 +595,18 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       scheduleFlush(renderEventFeed);
     });
   }
+  function selectMap(mode) {
+    for (const key of ['3d', 'top']) {
+      const pane = node(`map-${key}-pane`);
+      if (pane) pane.hidden = key !== mode;
+      node(`map-${key}`)?.setAttribute?.('aria-pressed', String(key === mode));
+    }
+    writeStore('craftmax.deck.map', mode);
+    scheduleFlush(renderFloorplan);
+  }
+  for (const mode of ['3d', 'top']) node(`map-${mode}`)?.addEventListener?.('click', () => selectMap(mode));
+  selectMap(readStore('craftmax.deck.map') === 'top' ? 'top' : '3d');
+
   const currentFloorY = () => {
     const id = activeBodyId();
     return selectedY ?? autoY(id ? bodyStates.get(id) : null);
@@ -624,6 +662,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const body = data?.params?.body;
     if ((method === 'mc.state' || method === 'body.appeared') && body) {
       const d = data?.params?.data ?? data?.params ?? {};
+      observedBodies.add(body);
       const prev = bodyStates.get(body);
       bodyStates.set(body, {
         at: data?.params?.at ?? Date.now(),
@@ -631,9 +670,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         pos: d.pos ?? prev?.pos,
         hp: d.hp ?? prev?.hp,
         owner: d.owner ?? prev?.owner,
+        evidence: method === 'mc.state' ? d.evidence : undefined,
       });
       syncBodyList();
     } else if ((method === 'body.vanished' || method === 'body.gone') && body) {
+      observedBodies.delete(body);
       bodyStates.delete(body);
       syncBodyList();
     }
@@ -653,8 +694,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   return {
-    reset() {
+    invalidateBodies() { observedBodies.clear(); bodyStates.clear(); renderHelperPill(); renderRosterChips(); },
+    reset({ preserveSafety = false } = {}) {
+      observedBodies.clear();
+      if (!preserveSafety) lastSafety = null;
       chatInitialized = false;
+      if (!preserveSafety && node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
       chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
       currentVoxels = []; bodyStates.clear();
       if (node('mission-intent')) node('mission-intent').textContent = 'Idle · awaiting mission';
@@ -669,11 +714,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     },
     ingestEvent(type, data, sequence, summaryObj) {
       if (type === 'fabric.event') ingestFabric(data);
-      if (type === 'fabric.disconnected') bodyStates.clear();
+      if (type === 'fabric.disconnected') { observedBodies.clear(); bodyStates.clear(); }
       if (type === 'build-plan' || type === 'action') updateMission(data);
       if (type === 'memory') { memoryEntries.push(data); if (memoryEntries.length > 128) memoryEntries.shift(); }
       const chat = toFeedEntry(type, data, sequence);
       if (chat) {
+        if (chat.tone === 'error') pinSafety(chat);
         chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift();
         if (chat.label === 'refused') scheduleFlush?.(renderChatFeed);
       }
@@ -700,6 +746,8 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
       merged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
       chatEntries.push(...merged.slice(-128));
+      const lastError = merged.filter(e => e.tone === 'error').at(-1);
+      pinSafety(lastError);
     },
     setVoxels(cells) { currentVoxels = Array.isArray(cells) ? cells : []; },
     flushAll() {
