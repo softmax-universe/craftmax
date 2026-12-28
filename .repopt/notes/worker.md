@@ -59,6 +59,8 @@ Linked requirements remain active; paths are repo-root-relative unless scoped.
 
 ## Deck and voice
 
+- Cockpit: `telemetry-ui.test.mjs` covers pinned refusals/Ops-off, adapter-only placement totals, reconnect invalidation and single-map controls. Material chips are projected, not confirmed. Browser layout at 720/1280 still needs Chromium verification; DOM fixtures do not certify it.
+
 - Deck commands/pins/UI: Flightdeck README (daemon:25801), pairing: scripts/softmax-pip.mjs. Readiness: OPTIMIZE.md#flightdeck-readiness-and-terminal-diagnostics; health is not admission. Overlay/owner/app: docs/runbooks/provenance-overlay.md, evals/owner/helper-ui.README.md, docs/runbooks/craftmax-app-mini-one.md.
 - Chat/Voice tries Fast (`CRAFTMAX_FAST_MODEL`, not Slow overrides); admission_reply commits before Slow, concierge_reply already spoken. Model resilience: `docs/runbooks/native-model-resilience.md`; strict Decision has object action and encoded args_json.
 - Face waits bounded; timeout keeps Slow handoff. Stop aborts Face/pacing before guest cancel; PCM deadline releases busy lock. ASR names <=64 chars, rich scene post-STT; reject echoes (`connector/voice/README.md`).
