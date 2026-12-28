@@ -20,7 +20,7 @@ for arg in "$@"; do
       '--smoke boots a fresh Fabric + Deck, runs the live S0/S8 boot and UI gates headless, then exits non-zero on any failure.' \
       'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.2-sol) and CRAFTMAX_PLAYER (offline login name).' \
       'Settings model catalog: LLM_MODEL plus gpt-5.4, gpt-5.4-nano, gpt-5.4-mini, gpt-6.3-astra (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.3-astra, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-neon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
-      'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
+      'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 26.4 (Java25).' \
       'Fabric interactive worlds default to populated; --smoke/CI/Paper default to flat. CRAFTMAX_WORLD_PRESET=flat|populated overrides.' \
       'CRAFTMAX_WORLD_SEED overrides the populated seed. CRAFTMAX_WORLD_SNAPSHOT=/path/to/world-or-backup.tar.gz imports a disposable copy (Fabric only).' \
       'Install: npm --prefix driver ci; npm --prefix connector ci; npm --prefix minds ci' \
