@@ -135,6 +135,8 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
 
 /// Only TCP failures may advance to another address. Once connected, TLS,
 /// WebSocket and hello failures must propagate without replaying a session.
+/// Each attempt gets an equal share of the time left, so an address that never
+/// answers cannot use up the budget of the ones after it.
 fn connect_candidates<T>(
     addresses: impl IntoIterator<Item = SocketAddr>,
     deadline: Instant,
