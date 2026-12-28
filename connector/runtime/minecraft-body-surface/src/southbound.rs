@@ -259,7 +259,7 @@ impl Southbound {
         }
         let (sender, frames) = channel();
         backend.attach(sender, &reply["result"]["limits"]);
-        timeout(POLL).map_err(|e| e.to_string())?;
+        timeout(POLL, HANDSHAKE).map_err(|e| e.to_string())?;
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
         while !backend.has_route() && Instant::now() < deadline {
