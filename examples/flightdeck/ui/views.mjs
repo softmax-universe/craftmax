@@ -404,7 +404,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       const sw = document.createElement('span');
       sw.className = 'swatch';
       sw.style.background = blockColor(block);
-      chip.append(sw, document.createTextNode(`${block.replace(/^minecraft:/, '')} ×${n}`));
+      chip.append(sw, document.createTextNode(`${block.replace(/^minecraft:/, '')} ×${n} projected`));
       return chip;
     });
     list.replaceChildren(...chips);
