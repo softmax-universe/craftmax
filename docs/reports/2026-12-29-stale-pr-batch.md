@@ -40,6 +40,15 @@ need focused current-main ports, not resurrection of historical branch contents.
 | [383](https://github.com/softmax-universe/craftmax/pull/383) `1d73c4de` | Keep open: residual docs fix | Main still contains several exact removed-link lines, including `connector/README.md`'s owner-preemption link, AIDE shim/product links and creative-build registration link. Proposed `driver/test/doc-links.test.mjs` is absent. Not already covered. Needs scoped current-main link repairs plus a tested checker; old suggested `capability-catalog.mjs` destinations must be revalidated against current architecture. No push to its branch. |
 | [417](https://github.com/softmax-universe/craftmax/pull/417) `2df240a9` | Close: superseded UI | Adds toggleable Memory search, shared SVG copy controls and Bus envelope inspector to retired JS UI modules. Main `b5684122` ([482](https://github.com/softmax-universe/craftmax/pull/482)) deliberately moved to a narrative Memory feed without JSON-copy controls; `f599028b` ([723](https://github.com/softmax-universe/craftmax/pull/723)) then removed the parallel JS engine/UI. Restoring old module set contradicts both changes and the module-count ratchet. |
 
+## Recorded GitHub state
+
+Verified after the batch: 12 closed (171, 213, 221, 233, 251, 252, 253, 256,
+317, 338, 374, 417); three remain open with concrete retention comments:
+[355](https://github.com/softmax-universe/craftmax/pull/355#issuecomment-8169320507),
+[368](https://github.com/softmax-universe/craftmax/pull/368#issuecomment-8169320750),
+[383](https://github.com/softmax-universe/craftmax/pull/383#issuecomment-8169321532).
+Each closure also has its reason recorded on its own PR. All branches retained.
+
 ## Verification and limits
 
 - `python3 scripts/flightdeck_growth_ratchet.py --base-ref origin/main`: PASS,
