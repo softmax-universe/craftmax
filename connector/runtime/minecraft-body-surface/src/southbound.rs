@@ -36,8 +36,85 @@ fn websocket() -> Option<WebSocketConfig> {
     Some(config)
 }
 
-trait Stream: Read + Write + Send {}
-impl<T: Read + Write + Send> Stream for T {}
+trait Stream: Read + Write + Send {
+    fn hello_deadline(&mut self, deadline: Option<Instant>);
+}
+
+trait Transport: Read + Write + Send {
+    fn read_timeout(&self, timeout: Duration) -> io::Result<()>;
+    fn write_timeout(&self, timeout: Duration) -> io::Result<()>;
+}
+
+macro_rules! transport {
+    ($ty:ty) => {
+        impl Transport for $ty {
+            fn read_timeout(&self, timeout: Duration) -> io::Result<()> {
+                self.set_read_timeout(Some(timeout))
+            }
+            fn write_timeout(&self, timeout: Duration) -> io::Result<()> {
+                self.set_write_timeout(Some(timeout))
+            }
+        }
+    };
+}
+transport!(TcpStream);
+transport!(UnixStream);
+
+/// Below TLS and WebSocket buffering: every underlying I/O uses the same
+/// absolute hello deadline, even within one fragmented message or TLS record.
+struct HelloIo<T> {
+    inner: T,
+    deadline: Option<Instant>,
+}
+
+impl<T> HelloIo<T> {
+    fn new(inner: T) -> Self {
+        Self { inner, deadline: None }
+    }
+
+    fn remaining(&self) -> io::Result<Option<Duration>> {
+        self.deadline.map(|deadline| {
+            deadline.checked_duration_since(Instant::now())
+                .filter(|remaining| !remaining.is_zero())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "game hello deadline elapsed"))
+        }).transpose()
+    }
+}
+
+impl<T: Transport> Read for HelloIo<T> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if let Some(remaining) = self.remaining()? {
+            self.inner.read_timeout(remaining)?;
+        }
+        self.inner.read(buffer)
+    }
+}
+
+impl<T: Transport> Write for HelloIo<T> {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        if let Some(remaining) = self.remaining()? {
+            self.inner.write_timeout(remaining)?;
+        }
+        self.inner.write(buffer)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.remaining()?;
+        self.inner.flush()
+    }
+}
+
+impl<T: Transport> Stream for HelloIo<T> {
+    fn hello_deadline(&mut self, deadline: Option<Instant>) {
+        self.deadline = deadline;
+    }
+}
+
+impl Stream for rustls::StreamOwned<rustls::ClientConnection, HelloIo<TcpStream>> {
+    fn hello_deadline(&mut self, deadline: Option<Instant>) {
+        self.sock.hello_deadline(deadline);
+    }
+}
 type Socket = WebSocket<Box<dyn Stream>>;
 type SetTimeout = Box<dyn Fn(Duration, Duration) -> io::Result<()>>;
 
