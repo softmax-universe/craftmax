@@ -370,7 +370,7 @@ export function daemonHTML() {
   const safePalette = JSON.stringify(BUILD_PALETTE).replaceAll('<', '\\u003c');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>CraftMax Flightdeck</title><style>${deckStyles}</style>
-<div class="craftmax-deck">
+<div class="craftmax-deck" data-layout="cockpit">
 <header class="topbar">
 <div class="control-group" role="group" aria-label="Execution controls"><button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button></div>
 <div id="roster-chips" aria-label="Helper bodies"></div>
