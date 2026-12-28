@@ -337,6 +337,7 @@ impl Southbound {
         }
         let (sender, frames) = channel();
         backend.attach(sender, &reply["result"]["limits"]);
+        socket.get_mut().hello_deadline(None);
         timeout(POLL, HANDSHAKE).map_err(|e| e.to_string())?;
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
