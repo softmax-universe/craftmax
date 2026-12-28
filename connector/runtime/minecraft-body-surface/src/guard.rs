@@ -51,6 +51,12 @@ impl Guard {
     }
 
     pub fn check(&self, op: &str, args: &Value) -> Result<(), ApiError> {
+        // An explicit emergency stop must reach the game even just after an
+        // action. This exempts only spacing: backend route/deadline admission,
+        // SDK grants/kill fences and the game's owner_stop_epoch still apply.
+        if op == "mc.stop" {
+            return Ok(());
+        }
         let paced = || ApiError::new(Code::ResourceExhausted, "paced");
         if self.sent.is_some_and(|at| at.elapsed() < self.gap) {
             return Err(paced());
