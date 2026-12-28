@@ -70,7 +70,8 @@ for (const width of [720, 1280]) {
       assert.ok(before.instruments.maxScroll > 0, 'populated instrument pane overflows');
       assert.ok(before.composer.bottom <= 600 && before.pin.bottom <= before.chat.y, 'composer and pin outside chat scroller');
       assert.ok(before.documentWidth <= width, 'no page horizontal overflow');
-      await page.locator('#chat-feed').evaluate(node => node.scrollTo(0, 0));
+      await page.locator('#chat-feed').hover();
+      await page.mouse.wheel(0, -100000);
       await page.waitForFunction(() => document.querySelector('#chat-feed').scrollTop === 0);
       const chatScrolled = await geometry();
       assert.equal(chatScrolled.instruments.scroll, before.instruments.scroll, 'chat scroll does not move instruments');
