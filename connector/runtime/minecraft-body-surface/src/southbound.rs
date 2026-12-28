@@ -124,7 +124,7 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
         control.set_read_timeout(Some(read))?;
         control.set_write_timeout(Some(write))
     });
-    timeout(HANDSHAKE).map_err(|e| e.to_string())?;
+    timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
     let request = "ws://localhost/"
         .into_client_request()
         .map_err(|e| e.to_string())?;
@@ -197,7 +197,7 @@ fn open_network_resolved(
         control.set_read_timeout(Some(read))?;
         control.set_write_timeout(Some(write))
     });
-    timeout(HANDSHAKE).map_err(|e| e.to_string())?;
+    timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
     let boxed: Box<dyn Stream> = if tls {
         let roots =
             rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
