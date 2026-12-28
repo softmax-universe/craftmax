@@ -193,6 +193,48 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     list.replaceChildren(...opts);
   }
 
+  // A chip click is only a request. Chat and Steer go to the daemon's own selection, so they
+  // are held until the daemon acknowledges the latest click. One request is in flight at a
+  // time, so an older one cannot reach the daemon after a newer one.
+  let selection = null, selectionBusy = false;
+  const unresolved = () => selection !== null && selection.state !== 'confirmed';
+  function selectionText() {
+    if (!selection) return '';
+    const { name, state, detail } = selection;
+    if (state === 'confirmed') return `Daemon confirmed selection of ${name}.`;
+    const what = state === 'pending' ? `Selection of ${name} pending; waiting for the daemon.`
+      : state === 'refused' ? `Daemon refused to select ${name}: ${detail}. Select a helper chip again.`
+      : `Selection of ${name} unknown: ${detail}. Not retried. Select a helper chip again.`;
+    return `${what} Chat and Steer are blocked.`;
+  }
+  function renderSelection() {
+    const status = node('selection-status');
+    if (status) { status.textContent = selectionText(); status.hidden = !selection; }
+    renderHelperPill(); renderRosterChips();
+  }
+  async function selectHelper(id) {
+    selection = { id, name: bodyStates.get(id)?.name || id, state: 'pending' };
+    renderSelection();
+    if (selectionBusy) return;
+    selectionBusy = true;
+    for (;;) {
+      const sent = selection;
+      let outcome;
+      try {
+        const reply = await queryRoute?.('/api/helper', 'POST', { body: sent.id });
+        outcome = reply?.ok === true ? { state: 'confirmed' } : { state: 'unknown', detail: 'no daemon acknowledgement' };
+      } catch (error) {
+        outcome = { state: error?.status >= 400 && error.status < 500 ? 'refused' : 'unknown', detail: String(error?.message ?? error) };
+      }
+      // A newer click replaces this result: send that choice once, now.
+      if (sent !== selection) continue;
+      selection = { ...sent, ...outcome };
+      break;
+    }
+    selectionBusy = false;
+    renderSelection();
+  }
+
   function renderRosterChips() {
     syncBodyList();
     const roster = node('roster-chips');
@@ -201,15 +243,16 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const buttons = [...bodyStates.entries()].map(([id, st]) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute?.('aria-pressed', String(id === active));
+      btn.setAttribute?.('aria-pressed', String(!unresolved() && id === active));
       const label = st.name || String(id).slice(0, 12);
-      btn.textContent = label;
+      const open = unresolved() && selection.id === id ? selection.state : '';
+      btn.textContent = open ? `${label} · ${open === 'refused' ? 'not selected' : open}` : label;
       const finite = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z);
       btn.title = `${st.name ? `${st.name} (${id})` : id}${finite ? ` @ (${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})` : ''}`;
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         if (node('body')) node('body').value = id;
-        renderHelperPill(); renderRosterChips(); renderFloorplan();
-        try { await queryRoute?.('/api/helper', 'POST', { body: id }); } catch {}
+        renderFloorplan();
+        return selectHelper(id);
       });
       return btn;
     });
@@ -694,9 +737,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   return {
+    selectionBlock() { return unresolved() ? selectionText() : null; },
     invalidateBodies() { observedBodies.clear(); bodyStates.clear(); renderHelperPill(); renderRosterChips(); },
     reset({ preserveSafety = false } = {}) {
       observedBodies.clear();
+      // An open selection stays held; only an old confirmation expires with its daemon.
+      if (!preserveSafety && selection?.state === 'confirmed') { selection = null; renderSelection(); }
       if (!preserveSafety) lastSafety = null;
       chatInitialized = false;
       if (!preserveSafety && node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }

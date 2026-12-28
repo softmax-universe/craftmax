@@ -26,7 +26,8 @@ function browser({ dom = false, response, savedTab } = {}) {
     set textContent(value) { this.text = value; this.children.length = 0; }
   });
   const element = () => ({
-    children: [], style: { setProperty() {} }, attributes: {}, addEventListener() {},
+    children: [], style: { setProperty() {} }, attributes: {}, handlers: {},
+    addEventListener(type, callback) { this.handlers[type] = callback; },
     setAttribute(key, value) { this.attributes[key] = value; },
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items; },
@@ -162,6 +163,122 @@ test('Stop target is verified only for the exact body ID that Pause and Stop sen
       assert.equal(sent.at(-1).body, value);
     }
   }
+});
+
+// Offline daemon: it selects only when it acknowledges, and Chat/Steer reach its selection.
+function selectionDeck() {
+  const held = [], selects = [], commands = [];
+  const daemon = { selected: 'h_pip' };
+  const reply = (status, data) => ({ ok: status < 400, status, json: async () => data, text: async () => JSON.stringify(data) });
+  const ui = browser({ dom: true, response: (path, options) => new Promise((resolve, reject) => {
+    const sent = JSON.parse(options.body);
+    if (path === '/api/command') {
+      commands.push({ ...sent, reached: daemon.selected });
+      return resolve(reply(200, { ok: true }));
+    }
+    selects.push(sent.body);
+    held.push({
+      ok() { daemon.selected = sent.body; resolve(reply(200, { ok: true, body: sent.body })); },
+      answer(status, error) { resolve(reply(status, { ok: false, error })); },
+      lose() { reject(TypeError('fetch failed')); }
+    });
+  }) });
+  ui.snapshot(0);
+  for (const [body, name] of [['h_pip', 'Pip'], ['h_dot', 'Dot']])
+    ui.event('fabric.event', { method: 'mc.state', params: { body, data: { name } } });
+  ui.node('body').handlers.input();
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const chip = name => ui.node('roster-chips').children.find(c => c.textContent.startsWith(name));
+  return { ...ui, daemon, held, selects, commands, settle, chip,
+    click: name => { chip(name).handlers.click(); },
+    status: () => ui.node('selection-status').textContent,
+    send: async (text, kind = 'chat') => {
+      ui.node('input-kind').value = kind; ui.node('input').value = text;
+      ui.node('chat-form').handlers.submit({ preventDefault() {} });
+      await settle();
+    } };
+}
+
+async function assertBlocked(ui) {
+  for (const kind of ['chat', 'steer']) {
+    await ui.send('for Dot', kind);
+    assert.equal(ui.node('input').value, 'for Dot');
+    assert.match(ui.node('admission').textContent, /^Not sent/);
+  }
+  assert.deepEqual(ui.commands, []);
+  for (const name of ['Pip', 'Dot']) assert.equal(ui.chip(name).attributes['aria-pressed'], 'false', name);
+}
+
+// behavior: flightdeck.cockpit-selection
+test('held helper selection is pending, blocks Chat and Steer, and leaves Stop explicit', async () => {
+  const ui = selectionDeck();
+  ui.click('Dot');
+  assert.match(ui.status(), /Selection of Dot pending.*blocked/);
+  assert.equal(ui.chip('Dot').textContent, 'Dot · pending');
+  await assertBlocked(ui);
+  await ui.node('stop').handlers.click();
+  assert.deepEqual(ui.commands.map(c => [c.op, c.body]), [['stop', 'h_dot']]);
+});
+
+// behavior: flightdeck.cockpit-selection
+test('refused helper selection stays unconfirmed until a later selection is acknowledged', async () => {
+  const ui = selectionDeck();
+  ui.click('Dot');
+  ui.held[0].answer(409, 'helper is not in the connected roster');
+  await ui.settle();
+  assert.match(ui.status(), /refused to select Dot: helper is not in the connected roster.*blocked/);
+  assert.equal(ui.chip('Dot').textContent, 'Dot · not selected');
+  ui.snapshot(5);
+  for (const body of ['h_pip', 'h_dot'])
+    ui.event('fabric.event', { method: 'mc.state', params: { body, data: { name: body === 'h_pip' ? 'Pip' : 'Dot' } } }, body === 'h_pip' ? 6 : 7);
+  ui.node('body').handlers.input();
+  await assertBlocked(ui);
+  ui.click('Pip'); ui.held[1].ok(); await ui.settle();
+  assert.deepEqual(ui.commands, [], 'a blocked message is never sent by itself');
+  await ui.send('for Pip');
+  assert.deepEqual(ui.commands.map(c => c.reached), ['h_pip']);
+});
+
+// behavior: flightdeck.cockpit-selection
+test('lost helper selection reports unknown and is never retried', async () => {
+  for (const lose of [h => h.lose(), h => h.answer(502, 'Daemon unavailable')]) {
+    const ui = selectionDeck();
+    ui.click('Dot'); lose(ui.held[0]); await ui.settle();
+    assert.match(ui.status(), /Selection of Dot unknown.*Not retried.*blocked/);
+    assert.equal(ui.chip('Dot').textContent, 'Dot · unknown');
+    await assertBlocked(ui);
+    assert.deepEqual(ui.selects, ['h_dot']);
+  }
+});
+
+// behavior: flightdeck.cockpit-selection
+test('rapid helper clicks reach the daemon in order and only the newest result counts', async () => {
+  for (const first of [h => h.ok(), h => h.answer(409, 'busy'), h => h.lose()]) {
+    const ui = selectionDeck();
+    ui.click('Pip'); ui.click('Dot');
+    assert.deepEqual(ui.selects, ['h_pip'], 'no second request can overtake the first');
+    first(ui.held[0]); await ui.settle();
+    assert.match(ui.status(), /Selection of Dot pending/);
+    assert.deepEqual(ui.selects, ['h_pip', 'h_dot']);
+    ui.held[1].ok(); await ui.settle();
+    assert.match(ui.status(), /confirmed selection of Dot/);
+    assert.equal(ui.daemon.selected, 'h_dot');
+  }
+});
+
+// behavior: flightdeck.cockpit-selection
+test('acknowledged helper selection is pressed and receives Chat, Steer and Stop', async () => {
+  const ui = selectionDeck();
+  ui.click('Dot'); ui.held[0].ok(); await ui.settle();
+  assert.match(ui.status(), /confirmed selection of Dot/);
+  assert.equal(ui.chip('Dot').attributes['aria-pressed'], 'true');
+  assert.equal(ui.chip('Dot').textContent, 'Dot');
+  await ui.send('hello'); await ui.send('left', 'steer');
+  await ui.node('stop').handlers.click();
+  assert.deepEqual(ui.commands.map(c => [c.op, c.reached]), [['chat', 'h_dot'], ['steer', 'h_dot'], ['stop', 'h_dot']]);
+  assert.equal(ui.commands[2].body, 'h_dot');
+  ui.snapshot(0, {}, 11);
+  assert.equal(ui.status(), '');
 });
 
 // behavior: flightdeck.cockpit-map
