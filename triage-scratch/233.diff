@@ -1,0 +1,276 @@
+diff --git a/examples/aide-command-deck/README.md b/examples/aide-command-deck/README.md
+index de2e02e3..6c9fa3fd 100644
+--- a/examples/aide-command-deck/README.md
++++ b/examples/aide-command-deck/README.md
+@@ -255,5 +255,5 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
+     node --test examples/aide-command-deck/test/*.test.mjs
+     npm --prefix connector test
+-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/*.test.mjs
++    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
+     repopt doctor . --run-probes --quiz
+ 
+@@ -267,5 +267,5 @@ speaker acoustics, and require no inference credentials or network provider.
+ Timing assertions measure local chat admission (<15ms) and warmed loopback direct
+ admission (<50ms), not Speaker inference or Paper completion; host load affects
+-latency. The opt-in v4 test exercises the actual Controller and message-router
++latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
+ with a fake adapter and no inference. It proves shared history for deck/in-game
+ owner messages, not live model behavior, physical Minecraft movement or launch
+diff --git a/examples/aide-command-deck/sidecar.mjs b/examples/aide-command-deck/sidecar.mjs
+index b7b081bb..744f43ec 100644
+--- a/examples/aide-command-deck/sidecar.mjs
++++ b/examples/aide-command-deck/sidecar.mjs
+@@ -20,7 +20,13 @@ export function hint(value) {
+ // Do not expose provider keys or bootstrap credentials through diagnostics.
+ export function sanitize(value) {
+-  const secrets=Object.entries(process.env).filter(([key,val])=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key) && val?.length>=8).map(([,val])=>val);
++  // Read only credential values; materializing every environment value on each
++  // refresh is expensive. Re-scan keys each call so rotations are not cached.
++  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
++    .map(key=>process.env[key]).filter(val=>val?.length>=8);
+   const redact=text=>{
+-    for(const secret of secrets)text=text.split(secret).join('[redacted]');
++    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
++    // Most observation strings contain no credential marker. This deliberately
++    // over-inclusive prefilter only skips the three replacements when none can match.
++    if(!/sk-|ghp_|gho_|github_pat_|AIza|Bearer|api[_-]?key|token|password|credential|secret|authorization/i.test(text))return text;
+     return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
+       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
+@@ -84,6 +90,10 @@ export class Sidecar {
+     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
+     if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
+-    const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+-    for (const res of this.clients) this.write(res,frame);
++    // No subscriber needs a wire frame yet; the sanitized projection above is
++    // still retained for reconnect snapshots.
++    if (this.clients.size) {
++      const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
++      for (const res of this.clients) this.write(res,frame);
++    }
+     return event;
+   }
+diff --git a/examples/aide-command-deck/test/sidecar.test.mjs b/examples/aide-command-deck/test/sidecar.test.mjs
+index aecac1ab..1abfe9c4 100644
+--- a/examples/aide-command-deck/test/sidecar.test.mjs
++++ b/examples/aide-command-deck/test/sidecar.test.mjs
+@@ -48,4 +48,20 @@ test('sanitize redacts quoted JSON and diagnostic credential assignments inside
+   assert.ok(output.includes('safe'));
+ });
++test('sanitize fast path preserves plain text and redacts every marker after credential rotation',t=>{
++  const key='COMMAND_DECK_TEST_KEY',before=process.env[key];
++  t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
++  for(const secret of ['first-opaque-value','rotated-opaque-value']) {
++    process.env[key]=secret;
++    assert.equal(sanitize({text:`observation ${secret}`}).text,'observation [redacted]');
++  }
++  for(const text of ['sk-example','ghp_example','gho_example','github_pat_example','AIzaExample',
++    'bEaReR example','API_KEY=example','api-key=example','apikey=example','TOKEN=example',
++    'Password=example','Credential=example','Secret=example','Authorization=example']) {
++    const redacted=sanitize({text}).text;
++    assert.ok(redacted.includes('[redacted]'),text);assert.ok(!redacted.includes('example'),text);
++  }
++  const plain={text:'Build the wall with stone, leaving an entrance.',count:3,nested:[null,true,'minecraft:stone']};
++  assert.deepEqual(sanitize(plain),plain);
++});
+ test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
+   const store=new Sidecar();store.pinThread('craftmax-thread');
+@@ -88,4 +104,48 @@ test('large healthy SSE frames drain; excessive backlog is disconnected',()=>{
+   res.writableLength=1048576;store.write(res,'overflow');assert.equal(destroyed,true);store.close();
+ });
++test('120 synchronous refresh ticks keep real HTTP SSE snapshot small and chat live', {timeout:2000},async t=>{
++  const store=new Sidecar();store.pinThread('deck-thread');
++  const origin=await serve(t,store);
++  const state={state:{body:'helper-a',seq:0,data:{hp:20,pos:{x:10,y:64,z:20},owner:{player:'David',online:true},
++    nearby:Array.from({length:96},(_,i)=>({kind:'block',block:'minecraft:stone',pos:{x:i%16,y:64,z:Math.floor(i/16)},visible:true})),
++    inventory:Array.from({length:36},(_,slot)=>({slot,item:'minecraft:written_book',count:1,
++      components:{'minecraft:written_book_content':{title:'Shelter plans',author:'David',pages:[{raw:'Build the wall with stone, leave an entrance facing the path, then place a roof above the supported frame. '.repeat(9)}]}}}))}}};
++  const tasks={tasks:Array.from({length:10},(_,i)=>({id:'task-'+i,title:'Build shelter wall',status:'working',
++    log_tail:Array.from({length:16},(_,j)=>`Step ${j}: observed stone at target; awaiting authoritative placement receipt.`)})),goals:[{title:'Build a shelter',status:'active'}]};
++  const bytes=value=>Buffer.byteLength(JSON.stringify(value));
++  assert.ok(bytes(state)>40_000 && bytes(state)<50_000,`state fixture: ${bytes(state)} bytes`);
++  assert.ok(bytes(tasks)>12_000 && bytes(tasks)<16_000,`task fixture: ${bytes(tasks)} bytes`);
++  // Simulate two minutes of refreshes before a browser joins, without waiting
++  // for wall-clock ticks. The real socket, not a fake res.write, must accept it.
++  const started=performance.now();
++  for(let tick=0;tick<120;tick++) {
++    state.state.seq=tick;store.emit('state.update',state);store.emit('task.update',tasks);
++  }
++  const elapsed=performance.now()-started;
++  assert.ok(elapsed<200,`120 synchronous refresh ticks took ${elapsed.toFixed(1)}ms (budget: <200ms)`);
++  const abort=new AbortController();t.after(()=>abort.abort());
++  const response=await fetch(origin+'/api/stream',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(1500)])});
++  assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/event-stream/);
++  let disconnects=0;
++  for(const res of store.clients)res.on('close',()=>disconnects++);
++  const reader=response.body.getReader(),decoder=new TextDecoder();let pending='';
++  async function next() {
++    while(!pending.includes('\n\n')) {
++      const {done,value}=await reader.read();assert.equal(done,false,'SSE disconnected before expected event');
++      pending+=decoder.decode(value,{stream:true});
++    }
++    const end=pending.indexOf('\n\n'),frame=pending.slice(0,end);pending=pending.slice(end+2);
++    const lines=frame.split('\n');
++    return {type:lines.find(line=>line.startsWith('event: '))?.slice(7),
++      data:JSON.parse(lines.find(line=>line.startsWith('data: ')).slice(6)),bytes:Buffer.byteLength(frame+'\n\n')};
++  }
++  const snapshot=await next();assert.equal(snapshot.type,'snapshot');
++  assert.ok(snapshot.bytes<512*1024,`snapshot: ${snapshot.bytes} bytes`);
++  assert.equal(snapshot.data.state.seq,119);assert.equal(snapshot.data.tasks.length,10);
++  const event=store.emit('chat.message',{id:'live',thread:'deck-thread',role:'cogent',text:'The shelter is ready.'});
++  const live=await next();assert.equal(live.type,'chat.message');assert.deepEqual(live.data,event);
++  assert.equal(store.clients.size,1);assert.equal(disconnects,0);
++  t.diagnostic(`burst ${elapsed.toFixed(1)}ms; snapshot ${snapshot.bytes} bytes; disconnects ${disconnects}`);
++});
+ test('history advances every page, retains recent window and refuses foreign/nonadvancing pages',async()=>{
+   const store=new Sidecar(2);store.pinThread('one');const cursors=[];
+diff --git a/examples/aide-command-deck/test/ui.test.mjs b/examples/aide-command-deck/test/ui.test.mjs
+index e2dc33ec..7789dd83 100644
+--- a/examples/aide-command-deck/test/ui.test.mjs
++++ b/examples/aide-command-deck/test/ui.test.mjs
+@@ -325,8 +325,23 @@ test('each production module is under 1000 physical lines; no HTML injection API
+   }
+   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
+-  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
+-  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
+-  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
+-  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
++});
++test('layout retains shrinkable grid, scrolling workspace and an opaque toggleable drawer',()=>{
++  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
++  // Declaration structure only: palette, spacing and breakpoint tuning are not
++  // behavior. This is a static guard, not a claim of browser layout execution.
++  const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>({
++    selectors:selector.trim().split(',').map(s=>s.trim()),
++    declarations:Object.fromEntries(body.split(';').filter(s=>s.includes(':')).map(s=>{const at=s.indexOf(':');return [s.slice(0,at).trim(),s.slice(at+1).trim()];}))
++  }));
++  const has=(selector,predicate)=>rules.some(r=>r.selectors.includes(selector)&&predicate(r.declarations));
++  assert.ok(has('.sidecar',d=>d.display==='grid' && /minmax\(\s*0\s*,\s*1fr\s*\)/.test(d['grid-template-columns']) && d['grid-template-columns'].trim().split(/\s+(?![^()]*\))/).length===2));
++  assert.ok(has('.workspace',d=>d['min-height']==='0' && d.display==='flex' && d['flex-direction']==='column'));
++  assert.ok(has('.panel',d=>d['min-height']==='0' && d.overflow==='auto' && d.flex==='1'));
++  assert.ok(has('.identity',d=>d.position==='fixed' && !!d.background && d.background!=='transparent' && /translateX\(/.test(d.transform) && d.visibility==='hidden'));
++  assert.ok(has('body.drawer-open .identity',d=>/translateX\(/.test(d.transform) && d.visibility==='visible'));
++  assert.ok(has('body.drawer-open #drawer-scrim',d=>d.position==='fixed' && d.display==='block'));
++  assert.ok(has('.action.bad summary',d=>d.color==='var(--danger)'));
++  assert.match(css,/@media\s*\([^)]*max-width\s*:/);
++  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission>=0 && mission<chat);
+ });
+ 
+diff --git a/examples/aide-command-deck/test/v4.test.mjs b/examples/aide-command-deck/test/v4.integration.mjs
+similarity index 96%
+rename from examples/aide-command-deck/test/v4.test.mjs
+rename to examples/aide-command-deck/test/v4.integration.mjs
+index b21ebe30..f067c9db 100644
+--- a/examples/aide-command-deck/test/v4.test.mjs
++++ b/examples/aide-command-deck/test/v4.integration.mjs
+@@ -30,5 +30,6 @@ async function hudRcon(t) {
+   return {commands,env:{RCON_PORT:String(server.address().port),RCON_PASSWORD:'fixture-hud'}};
+ }
+-test('real v4 workspace launcher: one craftmax conversation for deck and mc.heard',{skip:!harness,timeout:30000},async t=>{
++test('real v4 workspace launcher: one craftmax conversation for deck and mc.heard',{timeout:30000},async t=>{
++  assert.ok(harness,'Set AIDE2_HARNESS_V4 to run the private v4 integration suite');
+   const {workspace}=await import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs')));
+   const directory=workspace(['message-router']);
+diff --git a/examples/aide-command-deck/test/voice-ui.test.mjs b/examples/aide-command-deck/test/voice-ui.test.mjs
+index 361ce56a..39e6c82a 100644
+--- a/examples/aide-command-deck/test/voice-ui.test.mjs
++++ b/examples/aide-command-deck/test/voice-ui.test.mjs
+@@ -5,13 +5,18 @@ import {mountVoice} from '../voice-ui.mjs';
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+-function harness({permission,fetcher,supported=true,recordError=false}={}) {
++function harness({permission,fetcher,supported=true,recordError=false,mode='ptt'}={}) {
++  // Element blur is not window blur, and changing a select does not move focus.
++  // Model these browser semantics explicitly; an event-only stub missed both bugs.
+   class Target {
+-    constructor(){this.events=new Map();this.attrs={};this.dataset={};this.tagName='BUTTON';}
++    constructor(tag='BUTTON'){this.events=new Map();this.attrs={};this.dataset={};this.tagName=tag;this.value='';}
+     addEventListener(type,fn){const handlers=this.events.get(type)??[];handlers.push(fn);this.events.set(type,handlers);}
+     setAttribute(key,value){this.attrs[key]=value;}
+-    fire(type,extra={}){let prevented=false;for(const fn of this.events.get(type)??[])fn({key:'',button:0,preventDefault:()=>prevented=true,...extra});return prevented;}
++    focus(){if(document.activeElement===this)return;document.activeElement?.blur();document.activeElement=this;this.fire('focus');}
++    blur(){if(document.activeElement!==this)return;document.activeElement=document.body;this.fire('blur');}
++    fire(type,extra={}){let prevented=false;for(const fn of this.events.get(type)??[])fn({key:'',button:0,target:this,preventDefault:()=>prevented=true,...extra});return prevented;}
+   }
+-  const nodes=new Map(['voice-record','voice-mute','voice-status'].map(id=>[id,new Target()]));
+-  const document=new Target();document.getElementById=id=>nodes.get(id);
++  const nodes=new Map(['voice-record','voice-mute','voice-status','voice-mode'].map(id=>[id,new Target(id==='voice-mode'?'SELECT':'BUTTON')]));
++  const document=new Target();document.body=new Target('BODY');document.activeElement=document.body;document.getElementById=id=>nodes.get(id);
++  nodes.get('voice-mode').value='off';
+   const tracks=[],recorders=[],calls=[],players=[],urls=new Set(),errors=[],timers=new Set();
+   const stream=()=>{const track={stopped:false,stop(){this.stopped=true;}};tracks.push(track);return {getTracks:()=>[track]};};
+@@ -33,8 +38,53 @@ function harness({permission,fetcher,supported=true,recordError=false}={}) {
+   };
+   const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,onError:(...args)=>errors.push(args)});
+-  return {voice,window,document,tracks,recorders,calls,players,urls,errors,timers,$:id=>nodes.get(id),
++  const select=value=>{const node=nodes.get('voice-mode');node.focus();node.value=value;node.fire('change');};
++  if(mode!=='off')select(mode);
++  return {voice,window,document,tracks,recorders,calls,players,urls,errors,timers,select,$:id=>nodes.get(id),
+     down(){return nodes.get('voice-record').fire('pointerdown');},up(){nodes.get('voice-record').fire('pointerup');},
+     enable(){nodes.get('voice-mute').fire('click');},reply(id,role='cogent'){voice.reply({id,role,text:'Hello'});}};
+ }
++test('select retains focus on change; only PTT automatically blurs the selector',()=>{
++  const h=harness({mode:'off'}),selector=h.$('voice-mode');
++  assert.equal(h.$('voice-record').disabled,true);
++  for(const mode of ['duplex','off']) {
++    h.select(mode);assert.equal(h.document.activeElement,selector);
++    assert.equal(h.document.fire('keydown',{key:'v'}),false);
++  }
++  let blurs=0,windowBlurs=0;selector.addEventListener('blur',()=>blurs++);h.window.addEventListener('blur',()=>windowBlurs++);
++  h.select('ptt');assert.equal(blurs,1);assert.equal(windowBlurs,0);
++  assert.equal(h.document.activeElement,h.document.body);
++  assert.equal(selector.value,'ptt');assert.equal(h.$('voice-record').disabled,false);
++  selector.focus();selector.value='off';
++  assert.equal(h.document.activeElement,selector,'setting value must not move focus');
++  selector.fire('change');assert.equal(h.document.activeElement,selector);
++});
++test('V records immediately after selecting PTT without a click elsewhere',async()=>{
++  const h=harness({mode:'off'});h.select('ptt');
++  assert.equal(h.document.fire('keydown',{key:'v'}),true);await flush();
++  assert.equal(h.recorders.length,1);assert.equal(h.recorders[0].state,'recording');
++  h.document.fire('keyup',{key:'v'});await flush();
++  assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
++});
++test('window blur discards active PTT but leaves it armed for the next V',async()=>{
++  const h=harness();h.document.fire('keydown',{key:'v'});await flush();
++  assert.equal(h.recorders.length,1);h.window.fire('blur');await flush();
++  assert.equal(h.recorders[0].state,'inactive');assert.ok(h.tracks.every(t=>t.stopped));
++  assert.equal(h.calls.length,0);assert.equal(h.timers.size,0);
++  assert.equal(h.$('voice-mode').value,'ptt');assert.equal(h.$('voice-record').disabled,false);
++  assert.equal(h.$('voice-record').attrs['aria-pressed'],'false');
++  assert.equal(h.document.fire('keydown',{key:'v'}),true);await flush();
++  assert.equal(h.recorders.length,2);h.document.fire('keyup',{key:'v'});await flush();assert.equal(h.calls.length,1);
++});
++test('window blur fences delayed PTT permission without disarming the selector',async()=>{
++  const waiting=deferred();let stream;const h=harness({permission:create=>{stream=create();return waiting.promise;}});
++  h.document.fire('keydown',{key:'v'});h.window.fire('blur');waiting.resolve(stream);await flush();
++  assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
++  assert.equal(h.$('voice-mode').value,'ptt');assert.equal(h.$('voice-record').disabled,false);
++});
++test('pagehide switches PTT off and discards active audio',async()=>{
++  const h=harness();h.down();await flush();h.window.fire('pagehide');await flush();
++  assert.equal(h.$('voice-mode').value,'off');assert.equal(h.$('voice-record').disabled,true);
++  assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
++});
+ test('pointer hold records WebM/Opus, live indicator, release stops tracks and posts once into chat',async()=>{
+   const h=harness();assert.equal(h.down(),true);await flush();assert.equal(h.recorders.length,1);assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');
+@@ -105,20 +155,2 @@ test('new input discards late STT UI updates; failed STT/TTS preserve text contr
+   const unsupported=harness({supported:false});assert.equal(unsupported.$('voice-record').disabled,true);unsupported.down();await flush();assert.equal(unsupported.calls.length,0);
+ });
+-
+-test('selecting PTT blurs the selector and window blur stops recording without flipping PTT back to Off',async()=>{
+-  const h=harness();let blurred=false;
+-  const sel={tagName:'SELECT',value:'off',events:new Map(),addEventListener(t,fn){this.events.set(t,fn);},blur(){blurred=true;if(h.document.activeElement===this)h.document.activeElement=null;}};
+-  const origGet=h.document.getElementById;
+-  h.document.getElementById=id=>id==='voice-mode'?sel:origGet(id);
+-  const voice=mountVoice({window:h.window,document:h.document,fetch:h.fetch,onError:()=>{}});
+-  h.document.activeElement=sel;sel.value='ptt';sel.events.get('change')();
+-  assert.equal(blurred,true,'selecting PTT should blur selector so V hotkey works immediately');
+-  assert.equal(h.document.activeElement,null);
+-  h.window.fire('blur');
+-  assert.equal(sel.value,'ptt','window blur must not flip PTT mode back to Off');
+-  assert.equal(h.$('voice-record').disabled,false);
+-  assert.equal(h.document.fire('keydown',{key:'v'}),true,'V hotkey starts PTT right after selecting PTT');
+-  await flush();h.window.fire('blur');await flush();
+-  assert.equal(sel.value,'ptt');assert.ok(h.tracks.every(t=>t.stopped));
+-  voice.interrupt();
+-});

@@ -1,0 +1,33 @@
+diff --git a/.github/workflows/repopt.yml b/.github/workflows/repopt.yml
+index 8d33b2ec..cf9810d3 100644
+--- a/.github/workflows/repopt.yml
++++ b/.github/workflows/repopt.yml
+@@ -33,4 +33,6 @@ jobs:
+       - name: Install offline regression probe dependencies
+         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
++      - name: Notes cite no deleted files
++        run: python3 scripts/check_notes_refs.py
+       - name: Validate .repopt v2 manifest, partner boundary, ideas, notes & pop-quiz
+         run: |
+diff --git a/.repopt/pop-quiz.jsonl b/.repopt/pop-quiz.jsonl
+index 4b1ad38a..88810b32 100644
+--- a/.repopt/pop-quiz.jsonl
++++ b/.repopt/pop-quiz.jsonl
+@@ -28,2 +28,3 @@
+ {"id": "d1b-new-preview-paths-repeat-177-20261209", "question": "PR177 adds preview source files; the full D1b manifest assertion fails even though local runtime gates passed. Is adding those file hashes to old outputs sufficient?", "answer_rubric": "No. This is a separate recurrence of current-source drift: added paths also invalidate identity. Complete six genuine CLI executions for US-OWN-05/07/20 and both classes, verify outputs/exits with checkStoryExecution and complete unchanged source manifests, preserve old captures. The fast current-source test is a stale-evidence guard, not provenance proof or a replacement for real capture or historical acceptance.", "source": "https://github.com/softmax-universe/craftmax/commit/ae292830418cb5ed18c328b45e44883c5490af9c; evals/test/d1b-product-evidence.test.mjs:81", "created": "2026-12-09"}
+ {"id": "evidence-only-head-review-repeat-177-20261209", "question": "PR177 was approved at d4bc1a65, then an evidence-only commit ae292830 recorded six real captures. Can the old approval be reused?", "answer_rubric": "No. Evidence-only changes also change the exact head. Obtain independent approval of final ae292830 (or the actual newer head), required exact-head CI and doctor before matched-head merge. Preserve red-main non-fix merge holds; local physical success and earlier-head approval do not waive landing gates.", "source": "OPTIMIZE.md:11,51; https://github.com/softmax-universe/craftmax/pull/177; .repopt/notes/session-gotchas.md", "created": "2026-12-09"}
++{"id": "notes-dead-file-refs-20261212", "question": "A cutover deleted docs (e.g. PRODUCT.md, EVIDENCE.md) that .repopt/notes still cite as required reading. What must the retro/worker do?", "answer_rubric": "Remove or repoint every dead note reference in the same change that deletes the file; `python3 scripts/check_notes_refs.py` (also a repopt CI step) must exit 0. Do not recreate deleted docs to satisfy a stale pointer.", "source": "scripts/check_notes_refs.py; .repopt/notes/worker.md", "created": "2026-12-12"}
+diff --git a/scripts/check_notes_refs.py b/scripts/check_notes_refs.py
+new file mode 100644
+index 00000000..03fac9ee
+--- /dev/null
++++ b/scripts/check_notes_refs.py
+@@ -0,0 +1,8 @@
++#!/usr/bin/env python3
++"""Fail if .repopt/notes/*.md cite a repo-rooted file path that no longer exists."""
++import pathlib, re, sys
++tops = {p.name for p in pathlib.Path(".").iterdir() if p.is_dir() and not p.name.startswith(".")} | {".github"}
++pat = re.compile(r"`((?:%s)/[\w./-]+\.(?:md|mjs|js|py|java|yml|json))(?:#[^`]*)?`" % "|".join(sorted(tops)))
++bad = sorted({f"{n.name}: {r}" for n in pathlib.Path(".repopt/notes").glob("*.md")
++              for r in pat.findall(n.read_text(encoding="utf-8")) if not pathlib.Path(r).exists()})
++sys.exit("Dead note refs:\n" + "\n".join(bad) if bad else 0)

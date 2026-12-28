@@ -1,0 +1,62 @@
+diff --git a/driver/src/rcon.mjs b/driver/src/rcon.mjs
+index c5fefc41..d51e3b59 100644
+--- a/driver/src/rcon.mjs
++++ b/driver/src/rcon.mjs
+@@ -72,5 +72,7 @@ export class Rcon {
+     let markerSent = false;
+     const done = new Promise((resolve, reject) => {
+-      const timer = setTimeout(() => { this.waiting.delete(id); this.waiting.delete(marker); reject(new Error(`rcon timeout: ${command}`)); }, this.timeoutMs);
++      const cleanup = () => { clearTimeout(timer); this.waiting.delete(id); this.waiting.delete(marker); };
++      const fail = error => { cleanup(); reject(error); };
++      const timer = setTimeout(() => fail(new Error(`rcon timeout: ${command}`)), this.timeoutMs);
+       this.waiting.set(id, { push: (body) => {
+         parts.push(body);
+@@ -82,6 +84,6 @@ export class Rcon {
+           this.sock.write(packet(marker, 200, ''));
+         }
+-      }, reject });
+-      this.waiting.set(marker, { push: () => { clearTimeout(timer); this.waiting.delete(id); this.waiting.delete(marker); resolve(parts.join('')); }, reject });
++      }, reject: fail });
++      this.waiting.set(marker, { push: () => { cleanup(); resolve(parts.join('')); }, reject: fail });
+     });
+     this.sock.write(packet(id, EXEC, command));
+diff --git a/driver/test/rcon.test.mjs b/driver/test/rcon.test.mjs
+index 0401b1d5..1c35d92b 100644
+--- a/driver/test/rcon.test.mjs
++++ b/driver/test/rcon.test.mjs
+@@ -7,5 +7,5 @@ import { Rcon } from '../src/rcon.mjs';
+ 
+ /** A fake Minecraft RCON server: checks the password, echoes commands, answers unknown types like vanilla. */
+-function fakeServer(password, {rejectPipelining = false} = {}) {
++function fakeServer(password, {rejectPipelining = false, disconnectOn = 0} = {}) {
+   const server = net.createServer((sock) => {
+     let buf = Buffer.alloc(0);
+@@ -23,4 +23,5 @@ function fakeServer(password, {rejectPipelining = false} = {}) {
+         const body = buf.toString('utf8', 12, 4 + len - 2);
+         buf = buf.subarray(4 + len);
++        if (type === disconnectOn) { sock.destroy(); return; }
+         if (type === 3) send(body === password ? id : -1, 2, '');
+         else if (type === 2) {
+@@ -68,4 +69,22 @@ test('fixture closes acquired RCON when owner join fails (process exits without
+ });
+ 
++for (const disconnectOn of [2, 200]) test(`disconnect during RCON ${disconnectOn === 2 ? 'command' : 'marker'} clears its long timer`, async t => {
++  const server = await fakeServer('pw', {disconnectOn});
++  t.after(() => server.close());
++  const module = new URL('../src/rcon.mjs', import.meta.url).href;
++  const child = spawn(process.execPath, ['--input-type=module', '-e', `
++    import assert from 'node:assert/strict';
++    import {Rcon} from ${JSON.stringify(module)};
++    const r = await Rcon.connect({port:${server.address().port},password:'pw',timeoutMs:10000});
++    await assert.rejects(r.run('list'), /connection closed/);
++  `], {stdio:['ignore','ignore','pipe']});
++  let output = ''; child.stderr.on('data', b => output += b);
++  const timer = setTimeout(() => child.kill('SIGKILL'), 750);
++  t.after(() => { clearTimeout(timer); child.kill('SIGKILL'); });
++  const [code, signal] = await once(child, 'exit');
++  assert.equal(signal, null, output || 'RCON timeout retained after disconnect');
++  assert.equal(code, 0, output);
++});
++
+ test('runs commands in order and joins split responses', async () => {
+   const server = await fakeServer('pw');

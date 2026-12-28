@@ -1,0 +1,680 @@
+diff --git a/connector/aide2.mjs b/connector/aide2.mjs
+index 30d16c23..ce58469a 100644
+--- a/connector/aide2.mjs
++++ b/connector/aide2.mjs
+@@ -11,4 +11,5 @@ import { parseFrame, IngressBudget } from './security.mjs';
+ import { recipeArgs, queryRecipe } from './recipes.mjs';
+ import { ownerPreemptionGuide } from './owner-preemption.mjs';
++import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
+ 
+ export const AIDE_VERSION = '2';
+@@ -94,5 +95,5 @@ function normalizeAct(p) {
+     : { body, deadline_s, args: rest };
+ }
+-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
++export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, worldMemory = false} = {}) {
+   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
+   const sensors = ['mc.state', ...events].map(op => {
+@@ -108,4 +109,5 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
+       },
+     };
++    if(op === 'mc.state' && worldMemory)value.properties.data.properties.blackboard=structuredClone(blackboardSchema);
+     const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide} ${blockerGuide}`
+       : op === 'body.appeared' ? ` ${discoveryGuide}`
+@@ -128,11 +130,11 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
+   sensors.push(structuredClone(clearSensor));
+   const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
+-  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
++  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
+   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
+   return { app: structuredClone(app),
+     guide: [...cogentGuides.slice(0, -1),
+       ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
+-      ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
+-    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
++      ...(builds ? [typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
++    sensors, actuators: [...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
+       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
+@@ -141,5 +143,5 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
+         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
+         : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
+-      return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
++      return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: worldMemory&&['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op) ? namedActionSchema(actArgs(s)) : actArgs(s, op === 'mc.follow') };
+     })] };
+ }
+@@ -169,5 +171,5 @@ export class Aide2Bridge extends EventEmitter {
+   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
+     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
+-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
++    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, worldMemory }) {
+     super();
+     this.url = relayURL(platformURL, workspaceId);
+@@ -180,8 +182,10 @@ export class Aide2Bridge extends EventEmitter {
+     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
+     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
++    if(worldMemory && (!chatBody||chatOwner!==worldMemory.owner||typeof worldMemory.blackboard!=='function'||typeof worldMemory.observe!=='function'||typeof worldMemory.register!=='function'||typeof worldMemory.remember!=='function'))throw Error('World-Memory requires pinned owner/body');
++    this.worldMemory=worldMemory;
+     this.clears=new AreaClears(connector);
+     this.explicitBuildApproval=!!buildApproval;
+     this.buildApproval=buildApproval??previewApproval(connector);
+-    this.builds=new CreativeBuilds(connector,this.buildApproval);
++    this.builds=this.#newBuilds();
+     this.#token = token;
+     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
+@@ -192,8 +196,21 @@ export class Aide2Bridge extends EventEmitter {
+     this.onStatus = () => { this.#prune(); this.#register(); };
+   }
++  #newBuilds() {
++    return new CreativeBuilds(this.connector,this.buildApproval,this.worldMemory?{onOutcome:e=>buildLandmarkOutcome(this,this.worldMemory,e)}:{});
++  }
++  refreshBlackboard() {
++    if(!this.worldMemory)return;
++    const state=this.states.get(this.chatBody);
++    if(!state||!this.connector.routes.has(this.chatBody))return;
++    if(state.data.owner.player===this.worldMemory.owner)state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
++    else delete state.data.blackboard;
++    const held=this.subscriptions.get('mc_state');
++    if(held){held.changed=true;this.#push('mc_state');}
++  }
+   start() {
+     if (this.running) return;
+     this.running = true;
+     this.clears??=new AreaClears(this.connector);
++    this.unbindMemory=bindWorldMemory(this,this.worldMemory);
+     this.connector.on('notification', this.onNotification);
+     this.connector.on('status', this.onStatus);
+@@ -202,4 +219,5 @@ export class Aide2Bridge extends EventEmitter {
+   stop() {
+     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
++    this.unbindMemory?.();this.unbindMemory=null;
+     this.connector.off('notification', this.onNotification);
+     this.connector.off('status', this.onStatus);
+@@ -219,5 +237,5 @@ export class Aide2Bridge extends EventEmitter {
+     this.clears=this.running?new AreaClears(this.connector):null;
+     this.builds?.close();
+-    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
++    this.builds=this.buildApproval ? this.#newBuilds() : null;
+     this.connector.stop();
+   }
+@@ -302,5 +320,5 @@ export class Aide2Bridge extends EventEmitter {
+   #register(forceEmpty = false) {
+     if (!this.bound || this.present === false || this.registering) return;
+-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
++    const params = registration(this.connector, this.app, {worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
+       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
+@@ -414,4 +432,5 @@ export class Aide2Bridge extends EventEmitter {
+       return { value: { bodies: [...this.states.values()] } };
+     }
++    if(method === 'act' && params.actuator === 'mc_remember')return {result:remember(this,this.worldMemory,params.args)};
+     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
+     if(method === 'act' && params.actuator === 'mc_clear') {
+@@ -426,5 +445,6 @@ export class Aide2Bridge extends EventEmitter {
+       if(!this.builds)throw refusal('not_found');
+       if(this.clears.active(params.args?.body))throw refusal('busy');
+-      return {result:await this.builds.start(params.args)};
++      const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
++      return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body)})};
+     }
+     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
+@@ -432,5 +452,6 @@ export class Aide2Bridge extends EventEmitter {
+     const envelope = params.args;
+     if (!object(envelope)) throw refusal('invalid');
+-    const { wait_for = 'completed', ...action } = envelope;
++    const {action:named,landmark}=this.worldMemory&&['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op)?takeLandmark(envelope):{action:envelope};
++    const { wait_for = 'completed', ...action } = named;
+     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
+     const p = method === 'act' ? normalizeAct(action) : action;
+@@ -449,5 +470,5 @@ export class Aide2Bridge extends EventEmitter {
+     let started;
+     const confirmation = new Promise(resolve => { started = resolve; });
+-    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop',
++    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop', ...(landmark?{landmark}:{}),
+       ...(wait_for === 'started' ? { onStarted: started } : {}) });
+     // Connector retains the terminal waiter/deadline and never replays the action.
+@@ -485,4 +506,6 @@ export class Aide2Bridge extends EventEmitter {
+       this.states.set(params.body, state);
+       if (params.data.owner.player) this.owners.set(params.body, params.data.owner.player);
++      if(this.worldMemory && params.body===this.chatBody && params.data.owner.player===this.worldMemory.owner)
++        state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
+     }
+     const sensor = aideName(method), held = this.subscriptions.get(sensor);
+diff --git a/connector/creative-build.mjs b/connector/creative-build.mjs
+index fa443534..ecda5a5c 100644
+--- a/connector/creative-build.mjs
++++ b/connector/creative-build.mjs
+@@ -15,8 +15,23 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
+ export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
+ export class CreativeBuilds {
+-  #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
+-  constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
++  #connector;#approve;#onOutcome;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
++  constructor(connector,approve,{onOutcome}={}){
++    if(typeof approve!=='function'||onOutcome!==undefined&&typeof onOutcome!=='function')throw invalid('invalid');
++    this.#connector=connector;this.#approve=approve;this.#onOutcome=onOutcome;
++  }
++  #publish(job,route,landmark,owner) {
++    if(!this.#onOutcome)return;
++    // Snapshot pages retain controller-validated receipt/observation custody.
++    // Publish one aggregate per settled job, never one landmark per child act.
++    const first=job.snapshot(),cells=[];let page=first;
++    while(true) {
++      cells.push(...page.cells.filter(c=>['placed','observed-already-correct'].includes(c.outcome)&&c.receipt?.status==='done')
++        .map(({x,y,z,block})=>({x,y,z,block})));
++      if(page.next_cursor===null)break;page=job.snapshot(page.next_cursor);
++    }
++    this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
++  }
+   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
+-  async start(envelope) {
++  async start(envelope,{landmark,owner}={}) {
+     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
+     const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
+@@ -60,5 +75,9 @@ export class CreativeBuilds {
+     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
+     accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
+-    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
++    void job.run().finally(()=>{
++      // Memory is advisory: observer failure cannot alter consent cleanup or effects.
++      try {this.#publish(job,route,landmark,owner);} catch { /* Host owns diagnostics. */ }
++      return job.release();
++    }).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
+     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
+   }
+diff --git a/connector/index.mjs b/connector/index.mjs
+index f42cd8f8..c81f2aa6 100644
+--- a/connector/index.mjs
++++ b/connector/index.mjs
+@@ -301,4 +301,6 @@ export class Connector extends EventEmitter {
+     const result = { id, ...outcome };
+     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
++    if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
++      server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
+     // The reserved stop slot cannot bypass the adapter's own rolling limits.
+     // A refused safety stop is not physical quiescence: retire this transport,
+@@ -379,5 +381,5 @@ export class Connector extends EventEmitter {
+   }
+ 
+-  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, admit = () => true, safetyStop = false } = {}) {
++  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false } = {}) {
+     const route = this.routes.get(body);
+     const s = this.servers.get(route?.server);
+@@ -454,4 +456,6 @@ export class Connector extends EventEmitter {
+         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
+         s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
++        if (['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op))
++          s.pending.get(id).spatial = {op,args:structuredClone(msg.params.args),landmark:structuredClone(landmark)};
+         try {
+           // No host callback follows final admission. This is a send attempt, not
+diff --git a/connector/test/world-memory-integration.test.mjs b/connector/test/world-memory-integration.test.mjs
+new file mode 100644
+index 00000000..528986e0
+--- /dev/null
++++ b/connector/test/world-memory-integration.test.mjs
+@@ -0,0 +1,92 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {once} from 'node:events';
++import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
++import {join} from 'node:path';
++import {randomUUID} from 'node:crypto';
++const root=new URL('../../',import.meta.url).pathname;
++const {Connector}=await import(`${root}/connector/index.mjs`);
++const {Aide2Bridge,registration}=await import(`${root}/connector/aide2.mjs`);
++const {WorldMemory}=await import(`${root}/connector/world-memory.mjs`);
++const {configuredWorldMemory}=await import(`${root}/examples/aide-command-deck/world-memory.mjs`);
++const {CreativeBuilds}=await import(`${root}/connector/creative-build.mjs`);
++const {BUILD_OPS}=await import(`${root}/driver/src/creative-build-job.mjs`);
++const {world,placements,source,body,contextFor}=await import(`${root}/driver/test-support/creative-build-fixture.mjs`);
++const {endpoint,until}=await import(`${root}/connector/test/endpoint.mjs`);
++const {WebSocketServer}=await import(`${root}/connector/node_modules/ws/wrapper.mjs`);
++const {default:Ajv}=await import(`${root}/driver/node_modules/ajv/dist/2020.js`);
++const scratch=process.env.TMPDIR??(await import('node:os')).tmpdir();
++const example=op=>JSON.parse(readFileSync(`${root}/spec/v0.1/examples/valid/event.${op}.json`)).message;
++test('opt-in deck configuration persists by world and owner, not body',t=>{
++  const dir=mkdtempSync(join(scratch,'world-memory-config-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
++  assert.equal(configuredWorldMemory({},dir,'p_owner1'),undefined);
++  assert.throws(()=>configuredWorldMemory({CRAFTMAX_WORLD_MEMORY_DIR:dir},dir,'p_owner1'));
++  const env={CRAFTMAX_WORLD:'test-world'};
++  const m=configuredWorldMemory(env,dir,'p_owner1');m.remember({name:'plaza',fact:'meet here'});
++  assert.equal(configuredWorldMemory(env,dir,'p_owner1').pinned.length,1);
++  assert.equal(configuredWorldMemory({CRAFTMAX_WORLD:'another'},dir,'p_owner1').pinned.length,0);
++  assert.equal(configuredWorldMemory(env,dir,'p_other').pinned.length,0);
++});
++test('typed build aggregate publishes confirmed cells once for complete and partial jobs',async()=>{
++  for(const partial of [false,true]) {
++    const w=world(),route={server:'fixture',capabilities:{ops:[...BUILD_OPS]}};
++    let n=0;const events=[];
++    const connector={routes:new Map([[body,route]]),servers:new Map([['fixture',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]),options:{now:()=>performance.now()},act:async(op,b,args,options)=>{
++      if(partial&&op==='mc.place'&&++n===4)return {source:'local'};
++      return w.deliver({kind:op,body:b,payload:args},options.admit);
++    }};
++    const builds=new CreativeBuilds(connector,()=>({valid:()=>true,context:contextFor(placements)}),{onOutcome:e=>events.push(e)});
++    const first=await builds.start({body,source,placements,approval:'owner-approved'},{landmark:{name:'horse'}});
++    await until(()=>events.length===1);
++    assert.equal(events[0].id,first.job_id);assert.equal(events[0].complete,!partial);
++    assert.equal(events[0].cells.length,partial?3:24);assert.equal(events[0].landmark.name,'horse');
++    assert.equal(events[0].route,route);builds.close();
++  }
++});
++test('optional public AIDE tools strip metadata, pin memory and project native owner plus Blackboard',async t=>{
++  const dir=mkdtempSync(join(scratch,'world-memory-bridge-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
++  const w=world();
++  const e=await endpoint(t,{ops:[...new Set([...BUILD_OPS,'mc.fill_area','mc.clear_area'])],limits:{actions_per_s_body:1000,actions_per_s_connection:1000}});
++  e.respond=async(ws,m)=>{
++    assert.equal(Object.hasOwn(m.params,'landmark'),false);assert.equal(Object.hasOwn(m.params.args,'landmark'),false);
++    if(BUILD_OPS.includes(m.method)){const r=await w.deliver({kind:m.method,body:m.params.body,payload:m.params.args});ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));return;}
++    const a=m.params.args,isClear=m.method==='mc.clear_area';
++    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:isClear?'area_cleared':'area_filled',note:'',evidence:{completed:1,changed:[{pos:{x:a.x,y:a.y,z:a.z},from:isClear?'minecraft:stone':'minecraft:air',to:isClear?'minecraft:air':a.block}],skipped:[]}}}));
++  };
++  const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
++  t.after(async()=>{for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});
++  const answers=new Map();let ws,hello;
++  wss.on('connection',socket=>{ws=socket;socket.once('message',()=>{socket.send(JSON.stringify({binding:{version:'2',max_message_bytes:1048576}}));socket.on('message',data=>{
++    const m=JSON.parse(data);if(m.method==='hello'){hello=m.params;socket.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{chat:{thread:'memory'}}}));}else if(!m.method)answers.set(m.id,m);
++  });});});
++  const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root:join(dir,'text'),context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',owner_online:true,reply_allowed:true}})}});
++  const memory=new WorldMemory({world:'world',owner:'p_owner1',file:join(dir,'memory.json')});
++  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'memory',token:'fixture',chatBody:body,chatOwner:'p_owner1',worldMemory:memory,buildApproval:()=>({valid:()=>true,context:contextFor(placements)})});
++  t.after(()=>b.stop());b.start();await until(()=>b.ready&&c.routes.has(body));
++  const request=async(method,params,id=randomUUID())=>{ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));await until(()=>answers.has(id));return answers.get(id);};
++  const state=example('mc.state');Object.assign(state.params,{body,seq:++e.latest.seq,at:Date.now()});
++  Object.assign(state.params.data.owner,{player:'p_owner1',pos:{x:1,y:78,z:2},snapshot:{version:1,captured_at:Date.now(),pos:{x:1.7,y:78,z:2.2},yaw:0,pitch:0,look:{x:0,y:0,z:1},looking_at:{x:1,y:78,z:2,block:'minecraft:stone',face:'up',distance:1},entity:null,under_feet:null}});const {validateMessage}=await import(`${root}/driver/src/schema.mjs`);assert.equal(validateMessage('to_runtime',state).ok,true,JSON.stringify(validateMessage('to_runtime',state)));e.latest.send(JSON.stringify(state));
++  await until(()=>b.states.get(body)?.data.blackboard);
++  const before=e.applications.length;
++  const remembered=await request('act',{actuator:'mc_remember',args:{body,name:'plaza',fact:'meet here',at:'here'}},'teaching');
++  assert.equal(remembered.result.result.source,'local');assert.equal(memory.pinned[0].center.x,1);
++  await request('act',{actuator:'mc_remember',args:{body,name:'different',fact:'ignored'}},'teaching');
++  assert.equal(memory.pinned.length,1);assert.equal(e.applications.length,before);
++  assert.ok((await request('act',{actuator:'mc_remember',args:{body:'h_00000002',name:'bad',fact:'bad'}})).error);
++  const args={x:1,y:78,z:2,x2:1,y2:78,z2:2,block:'minecraft:stone'};
++  const schema=hello.actuators.find(a=>a.name==='mc_fill_area').args,validate=new Ajv({strict:false}).compile(schema);
++  for(const named of [{body,args,landmark:{name:'horse'}},{body,...args,landmark:{name:'horse'}}])assert.equal(validate(named),true,JSON.stringify(validate.errors));
++  const filled=await request('act',{actuator:'mc_fill_area',args:{body,args,landmark:{name:'horse',kind:'statue'}}});
++  assert.equal(filled.result.result.source,'adapter',JSON.stringify(filled));assert.equal(memory.recentBuilds.length,1);assert.equal(memory.recentBuilds[0].name,'horse');
++  const pulled=await request('pull',{sensor:'mc_state',args:{body}});
++  const projected=pulled.result.value.bodies[0];assert.equal(projected.data.owner.player,'p_owner1');assert.equal(projected.data.blackboard.recentBuilds.length,1);
++  const stateValidate=new Ajv({strict:false}).compile(hello.sensors.find(s=>s.name==='mc_state').value);assert.equal(stateValidate(pulled.result.value),true,JSON.stringify(stateValidate.errors));
++  const {block,...clear}=args;await request('act',{actuator:'mc_clear_area',args:{body,args:clear}});assert.equal(memory.recentBuilds.length,0);
++  const count=e.applications.length;assert.ok((await request('act',{actuator:'mc_fill_area',args:{body,args,landmark:{name:'bad',extra:true}}})).error);assert.equal(e.applications.length,count);
++  assert.equal(registration(c).actuators.some(a=>a.name==='mc_remember'),false);
++  const job=await request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',landmark:{name:'typed horse',kind:'statue'}}});
++  assert.equal(job.result.result.source,'controller');
++  await until(()=>memory.recentBuilds.length===1);
++  assert.equal(memory.recentBuilds[0].id,job.result.result.job_id);assert.equal(memory.recentBuilds[0].name,'typed horse');
++  assert.equal(memory.recentBuilds[0].cells.length,24);assert.equal(memory.recentBuilds[0].complete,true);
++});
+\ No newline at end of file
+diff --git a/connector/test/world-memory.test.mjs b/connector/test/world-memory.test.mjs
+new file mode 100644
+index 00000000..a5146dfd
+--- /dev/null
++++ b/connector/test/world-memory.test.mjs
+@@ -0,0 +1,76 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
++import {tmpdir} from 'node:os';
++import {join} from 'node:path';
++import {WorldMemory,resolveLandmarks} from '../world-memory.mjs';
++const stone='minecraft:stone',air='minecraft:air';
++const cell=(x,y=65,z=6,block=stone)=>({x,y,z,block});
++const memory=()=>new WorldMemory({world:'test',owner:'p_owner',now:()=>123});
++const outcome=(op,args,changed,extra={})=>({id:'build',op,args,source:'adapter',result:{status:'done',evidence:{changed,skipped:[],completed:changed.length}},...extra});
++const row=(p,from=air,to=stone)=>({pos:{x:p.x,y:p.y,z:p.z},from,to});
++const args={x:0,y:65,z:6,x2:1,y2:65,z2:6,block:stone};
++test('fill and blueprint register actual receipt cells and partial failures, not requested volume',()=>{
++  for(const op of ['mc.fill_area','mc.blueprint']) {
++    const m=memory(),a=op==='mc.blueprint'?{x:0,y:65,z:6,block:stone,size:{x:2,y:1,z:1},shape:'floor'}:args;
++    const e=outcome(op,a,[row(cell(0))],{landmark:{name:'grey horse',kind:'statue'}});
++    e.result.status='failed';assert.equal(m.observe(e),true);
++    const [l]=m.recentBuilds;assert.equal(l.name,'grey horse');assert.equal(l.kind,'statue');assert.equal(l.complete,false);
++    assert.deepEqual(l.bbox,{min:{x:0,y:65,z:6},max:{x:0,y:65,z:6}});assert.deepEqual(l.center,{x:.5,y:65.5,z:6.5});
++    assert.deepEqual(l.materials,[stone]);assert.equal(l.built_at,123);
++  }
++});
++test('local/unconfirmed, malformed, duplicate and out-of-region evidence never creates a build',()=>{
++  const m=memory();
++  for(const e of [outcome('mc.fill_area',args,[row(cell(0))],{source:'local'}),outcome('mc.fill_area',args,[row(cell(99))]),outcome('mc.fill_area',args,[row(cell(0)),row(cell(0))])])assert.equal(m.observe(e),false);
++  assert.equal(m.recentBuilds.length,0);
++});
++test('clear shrinks bounds/materials then prunes empty builds; filters/floor and taught places survive',()=>{
++  const m=memory();m.register({id:'horse',name:'grey horse',cells:[cell(0),cell(1)]});m.remember({name:'plaza',fact:'meet here',at:{x:0,y:65,z:6}});
++  const clear={...args,floor_y:64,blocks:[stone]};delete clear.block;
++  assert.equal(m.observe(outcome('mc.clear_area',clear,[row(cell(0),stone,air)])),true);
++  assert.equal(m.recentBuilds[0].cells.length,1);assert.equal(m.recentBuilds[0].bbox.min.x,1);assert.equal(m.recentBuilds[0].complete,false);
++  assert.equal(m.observe(outcome('mc.clear_area',{...clear,floor_y:65},[row(cell(1),stone,air)])),false);
++  assert.equal(m.observe(outcome('mc.clear_area',{...clear,blocks:['minecraft:dirt']},[row(cell(1),stone,air)])),false);
++  m.observe(outcome('mc.clear_area',clear,[row(cell(1),stone,air)]));assert.equal(m.recentBuilds.length,0);assert.equal(m.pinned.length,1);
++});
++test('bounded per-world persistence reopens facts/builds and rejects identity mismatch',t=>{
++  const dir=mkdtempSync(join(tmpdir(),'world-memory-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
++  const file=join(dir,'memory.json'),m=new WorldMemory({world:'test',owner:'p_owner',file});
++  for(let i=0;i<12;i++)m.register({id:`b${i}`,name:`build ${i}`,cells:[cell(i)]});
++  for(let i=0;i<35;i++)m.remember({name:`place ${i}`,fact:'owner taught'});
++  const n=new WorldMemory({world:'test',owner:'p_owner',file});assert.equal(n.recentBuilds.length,10);assert.equal(n.pinned.length,32);assert.equal(n.recentBuilds[0].id,'b2');
++  assert.throws(()=>new WorldMemory({world:'other',owner:'p_owner',file}),/identity mismatch/);
++});
++test('interrupted area receipts retain committed build and demolition cells',()=>{
++  for(const status of ['cancelled','timed_out'])for(const op of ['mc.fill_area','mc.blueprint']) {
++    const m=memory(),a=op==='mc.blueprint'?{x:0,y:65,z:6,block:stone,size:{x:2,y:1,z:1},shape:'floor'}:args;
++    const e=outcome(op,a,[row(cell(0))]);e.result.status=status;
++    assert.equal(m.observe(e),true);assert.equal(m.recentBuilds[0].complete,false);
++    const clear=outcome('mc.clear_area',args,[row(cell(0),stone,air)]);clear.result.status=status;
++    assert.equal(m.observe(clear),true);assert.equal(m.recentBuilds.length,0);
++  }
++});
++test('malformed persisted builds and taught places fail before state projection',t=>{
++  const dir=mkdtempSync(join(tmpdir(),'world-memory-invalid-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
++  const file=join(dir,'memory.json'),m=new WorldMemory({world:'test',owner:'p_owner',file});
++  m.register({id:'build',name:'grey horse',cells:[cell(0)]});m.remember({name:'plaza',fact:'meet here',at:cell(0)});
++  const saved=JSON.parse(readFileSync(file,'utf8'));
++  for(const list of ['recentBuilds','pinned']) {
++    const broken=structuredClone(saved);delete broken[list][0].center;writeFileSync(file,JSON.stringify(broken));
++    assert.throws(()=>new WorldMemory({world:'test',owner:'p_owner',file}),/Invalid/);
++  }
++});
++const snapshot={pos:{x:0,y:64,z:0},look:{x:0,y:0,z:1},looking_at:null};
++test('gaze intersection outranks nearer off-axis structure; native target outranks estimated ray',()=>{
++  const m=memory();m.register({id:'near',name:'brown horse',cells:[cell(2,65,1)]});m.register({id:'gaze',name:'grey horse',cells:[cell(0)]});
++  let r=resolveLandmarks(snapshot,m.recentBuilds);assert.equal(r.selected,'gaze');assert.equal(r.candidates[0].gaze,'ray-estimate');
++  m.register({id:'native',name:'distant horse',cells:[cell(0,65,25)]});
++  r=resolveLandmarks({...snapshot,looking_at:{x:0,y:65,z:25}},m.recentBuilds);assert.equal(r.selected,'native');assert.equal(r.candidates[0].gaze,'native-target');
++});
++test('close pair asks by visual names rather than mob identity or corner coordinates',()=>{
++  const m=memory();m.register({id:'a',name:'grey horse',cells:[cell(0)]});m.register({id:'b',name:'brown horse',cells:[cell(0,65,7)]});
++  const r=resolveLandmarks(snapshot,m.recentBuilds);assert.equal(r.selected,null);assert.equal(r.question,'Do you mean the grey horse or the brown horse?');
++  assert.deepEqual(resolveLandmarks(null,m.recentBuilds),{candidates:[],selected:null,question:null});
++  const board=m.blackboard(snapshot);assert.equal('cells' in board.recentBuilds[0],false);assert.equal(board.landmarks.question,r.question);
++});
+diff --git a/connector/world-memory-bridge.mjs b/connector/world-memory-bridge.mjs
+new file mode 100644
+index 00000000..407442a0
+--- /dev/null
++++ b/connector/world-memory-bridge.mjs
+@@ -0,0 +1,66 @@
++// App-only memory tools; never add fields or authority to the Minecraft wire.
++export const landmarkSchema={type:'object',additionalProperties:false,required:['name'],properties:{
++  name:{type:'string',minLength:1,maxLength:80,description:'Visual structure name, e.g. grey horse statue; not a mob.'},
++  kind:{type:'string',minLength:1,maxLength:80}}};
++export const memoryGuide='World-Memory Blackboard in mc_state data.blackboard is compact advisory context beside data.owner and its native snapshot. Check landmarks.selected/candidates first for deictic requests like "this horse": a remembered statue is a structure, not a horse mob. If landmarks.question is set, ask that short visual-name question rather than demanding corner coordinates. Native-target outranks estimated gaze, then proximity. Estimates and remembered bounds are not fresh visibility or permission to modify: confirm current cells, claim and protected floor before destructive work. Name builds with optional envelope landmark:{name,kind}; names describe, never change execution. When the owner explicitly teaches "Remember this is the plaza", call mc_remember with name and fact; at:"here" records the current owner cell and at:"gaze" the native targeted block. Do not infer teaching or action authority from remembered facts.';
++export const rememberActuator={name:'mc_remember',description:'Remember an explicitly owner-taught named place/fact in this host-pinned world. Local memory only; no Minecraft action, chat or fresh observation. Do not call without an explicit teaching request.',args:{type:'object',additionalProperties:false,required:['body','name','fact'],properties:{
++  body:{type:'string',minLength:1,maxLength:72},name:{type:'string',minLength:1,maxLength:80},fact:{type:'string',minLength:1,maxLength:80},at:{enum:['here','gaze']}}}};
++export function namedActionSchema(schema) {
++  const copy=structuredClone(schema);
++  if(copy.anyOf)for(const branch of copy.anyOf)branch.properties.landmark=structuredClone(landmarkSchema);
++  else copy.properties.landmark=structuredClone(landmarkSchema);
++  return copy;
++}
++export function takeLandmark(envelope) {
++  const {landmark,...action}=envelope;
++  if(landmark!==undefined&&(!landmark||typeof landmark!=='object'||Array.isArray(landmark)||Object.keys(landmark).some(k=>!['name','kind'].includes(k))||
++    typeof landmark.name!=='string'||!landmark.name.trim()||landmark.name.length>80||/[\x00-\x1f\x7f]/.test(landmark.name)||
++    landmark.kind!==undefined&&(typeof landmark.kind!=='string'||!landmark.kind.trim()||landmark.kind.length>80||/[\x00-\x1f\x7f]/.test(landmark.kind))))throw Object.assign(Error('invalid'),{code:'invalid'});
++  return {action,landmark};
++}
++export const blackboardSchema={type:'object',description:'App-only remembered context, not a native observation, permission, or fresh world proof.',
++  required:['world','advisory','recentBuilds','pinned','landmarks'],properties:{world:{type:'string'},advisory:{type:'string'},
++    recentBuilds:{type:'array',maxItems:10,items:{type:'object'}},pinned:{type:'array',maxItems:32,items:{type:'object'}},landmarks:{type:'object'}}};
++function pinned(bridge,memory,body) {
++  return body===bridge.chatBody&&bridge.chatOwner===memory.owner&&bridge.owners.get(body)===memory.owner&&bridge.connector.routes.has(body);
++}
++export function buildLandmarkOutcome(bridge,memory,e) {
++  // The host captured this owner at job admission; cells already passed the
++  // controller's original route/lease and receipt guards. Keep honest partial
++  // history even when disconnect/Stop retired the route before job settlement.
++  if(!memory||e.body!==bridge.chatBody||bridge.chatOwner!==memory.owner||e.owner!==memory.owner)return;
++  try {
++    if(memory.register({id:e.id,name:e.landmark?.name??'built structure',kind:e.landmark?.kind??'structure',cells:e.cells,complete:e.complete}))bridge.refreshBlackboard();
++  } catch {bridge.emit('status',{state:'world-memory-write-failed'});}
++}
++export function remember(bridge,memory,p) {
++  const fail=code=>{throw Object.assign(Error(code),{code});};
++  if(!memory)fail('not_found');
++  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['body','name','fact','at'].includes(k))||
++    !['name','fact'].every(k=>typeof p[k]==='string'&&p[k].trim()&&p[k].length<=80&&!/[\x00-\x1f\x7f]/.test(p[k]))||
++    p.at!==undefined&&!['here','gaze'].includes(p.at))fail('invalid');
++  if(!pinned(bridge,memory,p.body))fail('not_found');
++  const owner=bridge.states.get(p.body)?.data?.owner;
++  if(owner?.player!==memory.owner)fail('not_found');
++  const position=p.at==='here'?(owner.snapshot?.pos??owner.pos):p.at==='gaze'?owner.snapshot?.looking_at:undefined;
++  if(p.at&&owner.online!==true)fail('unavailable');
++  if(p.at&&(!position||!['x','y','z'].every(k=>Number.isFinite(position[k]))))fail('unavailable');
++  const at=position?Object.fromEntries(['x','y','z'].map(k=>[k,Math.floor(position[k])])):undefined;
++  let entry;
++  try {entry=memory.remember({name:p.name,fact:p.fact,at});}
++  catch {bridge.emit('status',{state:'world-memory-write-failed'});fail('memory_unavailable');}
++  bridge.refreshBlackboard();
++  return {source:'local',code:'remembered',entry};
++}
++export function bindWorldMemory(bridge,memory) {
++  if(!memory)return ()=>{};
++  if(!bridge.chatBody||bridge.chatOwner!==memory.owner)throw Error('World-Memory requires pinned owner/body');
++  const listener=e=>{
++    const route=bridge.connector.routes.get(e.body);
++    if(e.body!==bridge.chatBody||bridge.owners.get(e.body)!==memory.owner||route?.server!==e.server||route?.generation!==e.generation)return;
++    try {if(memory.observe(e))bridge.refreshBlackboard();}
++    catch {bridge.emit('status',{state:'world-memory-write-failed'});}
++  };
++  bridge.connector.on('landmark-outcome',listener);
++  return ()=>bridge.connector.off('landmark-outcome',listener);
++}
+diff --git a/connector/world-memory.mjs b/connector/world-memory.mjs
+new file mode 100644
+index 00000000..dc600611
+--- /dev/null
++++ b/connector/world-memory.mjs
+@@ -0,0 +1,120 @@
++// Small advisory Blackboard, not a spatial database or action authority.
++import {readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
++import {dirname} from 'node:path';
++import {randomUUID} from 'node:crypto';
++export const point=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k]));
++const keys=['x','y','z'];
++const cellKey=p=>keys.map(k=>p[k]).join(',');
++const clean=s=>typeof s==='string'&&s.trim().length>0&&s.length<=80&&!/[\x00-\x1f\x7f]/.test(s);
++const air=b=>['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(b);
++export function bounds(cells) {
++  return {min:Object.fromEntries(keys.map(k=>[k,Math.min(...cells.map(p=>p[k]))])),
++    max:Object.fromEntries(keys.map(k=>[k,Math.max(...cells.map(p=>p[k]))]))};
++}
++const center=b=>Object.fromEntries(keys.map(k=>[k,(b.min[k]+b.max[k]+1)/2]));
++const inside=(p,b)=>point(p)&&keys.every(k=>p[k]>=b.min[k]&&p[k]<=b.max[k]);
++function rayBox(origin,look,b) {
++  let lo=0,hi=32;
++  for(const k of keys) {
++    if(Math.abs(look[k])<1e-9){if(origin[k]<b.min[k]||origin[k]>b.max[k]+1)return null;continue;}
++    const a=(b.min[k]-origin[k])/look[k],c=(b.max[k]+1-origin[k])/look[k];
++    lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c));if(lo>hi)return null;
++  }
++  return lo;
++}
++export function resolveLandmarks(snapshot,landmarks) {
++  if(!point(snapshot?.pos))return {candidates:[],selected:null,question:null};
++  const norm=point(snapshot.look)?Math.hypot(...keys.map(k=>snapshot.look[k])):0;
++  const look=norm>0?Object.fromEntries(keys.map(k=>[k,snapshot.look[k]/norm])):null;
++  // OwnerSnapshot has feet, not eye height. Exact native looking_at wins;
++  // fallback ray uses a standing-eye estimate and is advisory, not visibility.
++  const origin={...snapshot.pos,y:snapshot.pos.y+1.62};
++  const candidates=landmarks.filter(l=>l.bbox).map(l=>{
++    const distance=Math.hypot(...keys.map(k=>l.center[k]-snapshot.pos[k]));
++    const targeted=inside(snapshot.looking_at,l.bbox);
++    const ray=look?rayBox(origin,look,l.bbox):null;
++    return {...l,distance:Math.round(distance*10)/10,gaze:targeted?'native-target':ray!==null?'ray-estimate':'nearby',
++      score:(targeted?0:ray!==null?100:200)+(ray??distance)};
++  }).filter(l=>l.distance<=32).sort((a,b)=>a.score-b.score||a.id.localeCompare(b.id)).slice(0,3);
++  const [a,b]=candidates;
++  const ambiguous=a&&b&&a.gaze===b.gaze&&b.score-a.score<=2;
++  const sameName=a&&b&&a.name===b.name;
++  const label=l=>!sameName?l.name:`${l.name} ${l.id===a.id?'nearer to you':'farther from you'}`;
++  return {candidates,selected:a&&!ambiguous?a.id:null,
++    question:ambiguous?`Do you mean the ${label(a)} or the ${label(b)}?`:null};
++}
++export class WorldMemory {
++  constructor({world,owner,file,now=()=>Date.now()}={}) {
++    if(!clean(world)||!clean(owner))throw Error('WorldMemory requires host-pinned world and owner');
++    Object.assign(this,{world,owner,file,now});this.recentBuilds=[];this.pinned=[];
++    if(file)try {
++      const saved=JSON.parse(readFileSync(file,'utf8'));
++      if(saved.version!==1||saved.world!==world||saved.owner!==owner)throw Error('WorldMemory identity mismatch');
++      if(!Array.isArray(saved.recentBuilds)||saved.recentBuilds.length>10||!Array.isArray(saved.pinned)||saved.pinned.length>32)throw Error('Invalid WorldMemory');
++      for(const l of saved.recentBuilds)if(!l||!clean(l.id)||!clean(l.name)||!clean(l.kind)||!point(l.bbox?.min)||!point(l.bbox?.max)||!point(l.center)||
++        !Number.isFinite(l.built_at)||typeof l.complete!=='boolean'||!Array.isArray(l.materials)||!l.materials.every(clean)||
++        !Array.isArray(l.cells)||!l.cells.length||l.cells.length>4096||!l.cells.every(c=>point(c)&&keys.every(k=>Number.isSafeInteger(c[k]))&&clean(c.block)))throw Error('Invalid landmark');
++      for(const p of saved.pinned)if(!p||!clean(p.id)||!clean(p.name)||!clean(p.fact)||!Number.isFinite(p.taught_at)||
++        !['place','fact'].includes(p.kind)||p.kind==='place'&&(!point(p.bbox?.min)||!point(p.bbox?.max)||!point(p.center)))throw Error('Invalid pinned place');
++      this.recentBuilds=saved.recentBuilds;this.pinned=saved.pinned;
++    } catch(e){if(e.code!=='ENOENT')throw e;}
++  }
++  save() {
++    if(!this.file)return;
++    mkdirSync(dirname(this.file),{recursive:true});const temporary=`${this.file}.${randomUUID()}.tmp`;
++    writeFileSync(temporary,JSON.stringify({version:1,world:this.world,owner:this.owner,recentBuilds:this.recentBuilds,pinned:this.pinned}),{mode:0o600});
++    renameSync(temporary,this.file);
++  }
++  register({id,name,kind='structure',cells,complete=false}) {
++    if(!clean(id)||!clean(name)||!clean(kind)||!Array.isArray(cells)||cells.length>4096)return false;
++    const unique=new Map();
++    for(const c of cells)if(point(c)&&keys.every(k=>Number.isSafeInteger(c[k]))&&typeof c.block==='string'&&!air(c.block))unique.set(cellKey(c),{x:c.x,y:c.y,z:c.z,block:c.block});
++    cells=[...unique.values()];if(!cells.length)return false;
++    const bbox=bounds(cells),entry={id,name,kind,bbox,center:center(bbox),materials:[...new Set(cells.map(c=>c.block))].sort(),built_at:this.now(),complete,cells};
++    this.recentBuilds=this.recentBuilds.filter(l=>l.id!==id).concat(entry).slice(-10);this.save();return true;
++  }
++  clear(cells) {
++    const removed=new Set(cells.map(cellKey));let changed=false;
++    this.recentBuilds=this.recentBuilds.flatMap(l=>{
++      const remaining=l.cells.filter(p=>!removed.has(cellKey(p)));
++      if(remaining.length===l.cells.length)return [l];changed=true;
++      if(!remaining.length)return [];
++      const bbox=bounds(remaining);return [{...l,cells:remaining,bbox,center:center(bbox),materials:[...new Set(remaining.map(c=>c.block))].sort(),complete:false}];
++    });
++    // Taught place/fact labels survive demolition: a plaza may intentionally be empty.
++    if(changed)this.save();return changed;
++  }
++  remember({name,fact,at}) {
++    if(!clean(name)||!clean(fact)||at!==undefined&&!point(at))throw Error('Invalid taught place/fact');
++    const p={id:`pinned:${name}`,name,fact,taught_at:this.now(),...(at?{kind:'place',bbox:{min:{...at},max:{...at}},center:{...at}}:{kind:'fact'})};
++    this.pinned=this.pinned.filter(p=>p.name!==name).concat(p).slice(-32);this.save();return structuredClone(p);
++  }
++  observe({id,op,args,source,result,landmark}) {
++    if(source!=='adapter'||!['done','failed','cancelled','timed_out'].includes(result?.status))return false;
++    const e=result.evidence;
++    if(!e||!Array.isArray(e.changed)||!Array.isArray(e.skipped)||e.completed!==e.changed.length||e.changed.length+e.skipped.length>96)return false;
++    const b=op==='mc.blueprint'&&point(args.size)?{min:args,max:Object.fromEntries(keys.map(k=>[k,args[k]+args.size[k]-1]))}:bounds([args,{x:args.x2,y:args.y2,z:args.z2}]);
++    if(!point(b.min)||!point(b.max))return false;
++    const seen=new Set();
++    for(const row of [...e.changed,...e.skipped]) {
++      if(!inside(row?.pos,b)||!keys.every(k=>Number.isSafeInteger(row.pos[k]))||seen.has(cellKey(row.pos)))return false;
++      seen.add(cellKey(row.pos));
++    }
++    if(op==='mc.clear_area') {
++      const removed=e.changed.filter(r=>!air(r.from)&&air(r.to)&&(!args.blocks||args.blocks.includes(r.from))&&r.pos.y>(args.floor_y??-Infinity)).map(r=>r.pos);
++      removed.push(...e.skipped.filter(r=>r.code==='already_air'&&r.pos.y>(args.floor_y??-Infinity)).map(r=>r.pos));
++      return this.clear(removed);
++    }
++    if(!['mc.fill_area','mc.blueprint'].includes(op))return false;
++    const cells=e.changed.filter(r=>r.to===args.block&&!air(r.to)).map(r=>({...r.pos,block:r.to}));
++    return this.register({id,name:landmark?.name??`${args.block?.replace('minecraft:','').replaceAll('_',' ')} ${args.shape??'structure'}`,
++      kind:landmark?.kind??args.shape??'structure',cells,complete:result.status==='done'&&e.skipped.length===0});
++  }
++  blackboard(snapshot) {
++    const compact=l=>{const {cells,score,...rest}=l;return rest;};
++    const resolved=resolveLandmarks(snapshot,[...this.recentBuilds,...this.pinned.filter(p=>p.bbox)]);
++    return {world:this.world,advisory:'Remembered builds may have changed. Resolve named structures before asking mob/coordinate questions; use visual names to disambiguate. This is not action authority or fresh world proof.',
++      recentBuilds:this.recentBuilds.map(compact),pinned:structuredClone(this.pinned),
++      landmarks:{...resolved,candidates:resolved.candidates.map(compact)}};
++  }
++}
+diff --git a/examples/aide-command-deck/README.md b/examples/aide-command-deck/README.md
+index 4ca1316f..623db466 100644
+--- a/examples/aide-command-deck/README.md
++++ b/examples/aide-command-deck/README.md
+@@ -121,4 +121,33 @@ At 1440px it is split-stage; at 900px it is compact; below 860px helper controls
+ move into an opaque focus-trapped drawer with a dismissible backdrop.
+ 
++Optional persisted World-Memory (disabled unless `CRAFTMAX_WORLD` is set):
++
++    export CRAFTMAX_WORLD=private-server-overworld
++    # Optional; defaults to $AIDE_WORKSPACE/world-memory, NOT temporary relay storage.
++    export CRAFTMAX_WORLD_MEMORY_DIR=/private/persistent/craftmax-world-memory
++
++The host must supply a stable world/dimension identity and change it when changing
++worlds; the adapter does not currently attest this identity. Never infer it from
++model text or coordinates. Files are keyed by world + pinned owner (not helper),
++written mode 0600, and survive Deck restarts. Different owners/worlds use separate
++files; an invalid or mismatched file refuses startup rather than leaking context.
++Do not reuse the same identity for different worlds or run concurrent writers.
++
++The app adds `data.blackboard` alongside `data.owner` in `mc_state` for the pinned
++helper only: the last 10 confirmed builds and up to 32 explicitly taught facts,
++with bounded nearby/gaze candidates. It is advisory, never fresh visibility or
++build/clear authority. Optional envelope `landmark:{name,kind}` on `mc_build`,
++`mc_blueprint`, `mc_fill_area` and `mc_clear_area` names a structure; metadata is
++stripped before native validation/transport. Typed builds record one job landmark
++from confirmed placed/already-correct cells, including honest partial outcomes;
++direct composite receipts update memory and confirmed clears shrink/remove builds.
++`mc_remember {body,name,fact,at?:"here"|"gaze"}` is a local-only tool restricted
++to the live pinned helper/owner. Use it only for explicit owner teaching; without
++`at` it pins a fact, `here` uses the cached owner cell, and `gaze` requires a native
++block target (never a ray estimate). No spatial database or Minecraft protocol
++changes are involved. Native owner snapshots, action guards and preview approval
++remain authoritative. Memory write errors surface as `world-memory-write-failed`
++bridge status; no action or chat is retried because of a memory error.
++
+ Direct reflex controls: Follow owner, Go to observed owner XYZ, Stop, Inventory.
+ The operation's accepted ID links to streamed outcomes. `/api/history` retrieves
+diff --git a/examples/aide-command-deck/run.mjs b/examples/aide-command-deck/run.mjs
+index 533c21d9..43c1ff2d 100644
+--- a/examples/aide-command-deck/run.mjs
++++ b/examples/aide-command-deck/run.mjs
+@@ -18,4 +18,5 @@ import { configuredVoice } from './voice.mjs';
+ import { createHudSync } from './hud.mjs';
+ import { Rcon } from '../../driver/src/rcon.mjs';
++import {configuredWorldMemory} from './world-memory.mjs';
+ import {observeTraceConnector} from './trace.mjs';
+ import {redactor} from '../../connector/security.mjs';
+@@ -25,4 +26,5 @@ export async function launch(env = process.env) {
+   const directory = resolve(required(env,'AIDE_WORKSPACE'));
+   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
++  const worldMemory=configuredWorldMemory(env,directory,owner);
+   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
+   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
+@@ -76,5 +78,5 @@ export async function launch(env = process.env) {
+       }}});
+     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
+-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
++    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory});
+     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
+     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
+@@ -90,5 +92,9 @@ export async function launch(env = process.env) {
+     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
+     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
+-    bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
++    bridge.on('status', status=>{
++      syncHud();
++      if(status.state==='world-memory-write-failed')sidecar.error({message:'World-Memory could not be persisted; inspect the host memory path/permissions. No action was retried.'});
++      if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));
++    });
+     bridge.start();
+     let refreshing = false;
+diff --git a/examples/aide-command-deck/world-memory.mjs b/examples/aide-command-deck/world-memory.mjs
+new file mode 100644
+index 00000000..41dece00
+--- /dev/null
++++ b/examples/aide-command-deck/world-memory.mjs
+@@ -0,0 +1,14 @@
++// Host configuration only. Model text and helper positions never choose a world/file.
++import {createHash} from 'node:crypto';
++import {join,resolve} from 'node:path';
++import {WorldMemory} from '../../connector/world-memory.mjs';
++export function configuredWorldMemory(env,directory,owner) {
++  if(!env.CRAFTMAX_WORLD) {
++    if(env.CRAFTMAX_WORLD_MEMORY_DIR)throw Error('CRAFTMAX_WORLD required with CRAFTMAX_WORLD_MEMORY_DIR');
++    return undefined;
++  }
++  const world=env.CRAFTMAX_WORLD;
++  const key=createHash('sha256').update(JSON.stringify({world,owner})).digest('hex');
++  const root=resolve(env.CRAFTMAX_WORLD_MEMORY_DIR??join(directory,'world-memory'));
++  return new WorldMemory({world,owner,file:join(root,`${key}.json`)});
++}

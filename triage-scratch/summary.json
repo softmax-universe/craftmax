@@ -1,0 +1,372 @@
+[
+  {
+    "number": 171,
+    "head": "e54a2970ddbd92018b86b8d203692f0dcf2b2c0d",
+    "base": "5eb42fe98c77d50afe2b61a5afbe63f490b90aa6",
+    "missing": [
+      "connector/aide2.mjs",
+      "connector/test/aide2.test.mjs",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/controls.mjs",
+      "examples/aide-command-deck/relay.mjs",
+      "examples/aide-command-deck/test/duplex-ui.test.mjs",
+      "examples/aide-command-deck/test/relay.test.mjs",
+      "examples/aide-command-deck/test/sidecar.test.mjs",
+      "examples/aide-command-deck/test/voice.test.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/judge.md",
+      ".repopt/notes/project.md",
+      ".repopt/notes/worker.md",
+      "connector/README.md",
+      "connector/aide2.mjs",
+      "connector/test/aide2.test.mjs",
+      "driver/test-support/send-site-census/connector.json",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/controls.mjs",
+      "examples/aide-command-deck/relay.mjs",
+      "examples/aide-command-deck/test/duplex-ui.test.mjs",
+      "examples/aide-command-deck/test/relay.test.mjs",
+      "examples/aide-command-deck/test/sidecar.test.mjs",
+      "examples/aide-command-deck/test/voice.test.mjs"
+    ]
+  },
+  {
+    "number": 213,
+    "head": "1180da4e0e1e707dd5da808ddba5ef0e98a1c43d",
+    "base": "4e96cd3c076b8b3cf2329dff978f2bb54bb4b99a",
+    "missing": [
+      "connector/aide2.mjs",
+      "connector/test/aide2.test.mjs",
+      "fl1-evidence.tar.gz",
+      "fl1-evidence.txt",
+      "fl1-live-paper.json",
+      "fl1-live-paper.json.logs/paper.log"
+    ],
+    "paths": [
+      ".repopt/notes/worker.md",
+      "connector/README.md",
+      "connector/aide2.mjs",
+      "connector/test/aide2.test.mjs",
+      "docs/cogent-guide.md",
+      "docs/specs/active/2026-12-06-low-latency-fast-loop-aide.md",
+      "driver/test-support/send-site-census/connector.json",
+      "fl1-evidence.tar.gz",
+      "fl1-evidence.txt",
+      "fl1-live-paper.json",
+      "fl1-live-paper.json.logs/paper.log"
+    ]
+  },
+  {
+    "number": 221,
+    "head": "92839ce097ad300528b29e386117df370aa13e6b",
+    "base": "b253cca1f5901f213a9aad97544452748141cb22",
+    "missing": [
+      "connector/aide2.mjs",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/controls.mjs",
+      "examples/aide-command-deck/sidecar.mjs",
+      "examples/aide-command-deck/test/voice-prewarm.test.mjs",
+      "examples/aide-command-deck/test/voice-session.test.mjs",
+      "examples/aide-command-deck/test/voice-ui.test.mjs",
+      "examples/aide-command-deck/test/voice.test.mjs",
+      "examples/aide-command-deck/voice-session.mjs",
+      "examples/aide-command-deck/voice-ui.mjs",
+      "examples/aide-command-deck/voice.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/worker.md",
+      "connector/aide2.mjs",
+      "driver/test-support/send-site-census/connector.json",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/controls.mjs",
+      "examples/aide-command-deck/sidecar.mjs",
+      "examples/aide-command-deck/test/voice-prewarm.test.mjs",
+      "examples/aide-command-deck/test/voice-session.test.mjs",
+      "examples/aide-command-deck/test/voice-ui.test.mjs",
+      "examples/aide-command-deck/test/voice.test.mjs",
+      "examples/aide-command-deck/voice-session.mjs",
+      "examples/aide-command-deck/voice-ui.mjs",
+      "examples/aide-command-deck/voice.mjs",
+      "examples/macos-ptt/README.md",
+      "examples/macos-ptt/client.mjs",
+      "examples/macos-ptt/state.mjs",
+      "examples/macos-ptt/test/client.test.mjs",
+      "examples/macos-ptt/test/state.test.mjs"
+    ]
+  },
+  {
+    "number": 233,
+    "head": "a054414b4515e4259a3b30811883debd7f580133",
+    "base": "5eb42fe98c77d50afe2b61a5afbe63f490b90aa6",
+    "missing": [
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/sidecar.mjs",
+      "examples/aide-command-deck/test/sidecar.test.mjs",
+      "examples/aide-command-deck/test/ui.test.mjs",
+      "examples/aide-command-deck/test/v4.integration.mjs",
+      "examples/aide-command-deck/test/voice-ui.test.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/worker.md",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/sidecar.mjs",
+      "examples/aide-command-deck/test/sidecar.test.mjs",
+      "examples/aide-command-deck/test/ui.test.mjs",
+      "examples/aide-command-deck/test/v4.integration.mjs",
+      "examples/aide-command-deck/test/voice-ui.test.mjs"
+    ]
+  },
+  {
+    "number": 251,
+    "head": "8434f22e4ba9c9852e08015d31940892889fcbc0",
+    "base": "6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec",
+    "missing": [],
+    "paths": [
+      ".github/workflows/demo.yml",
+      ".repopt/notes/worker.md",
+      "adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java",
+      "adapter/src/test/java/com/softmax/craftmax/adapter/paper/BlockStatesTest.java",
+      "adapter/src/test/java/com/softmax/craftmax/adapter/paper/BlockWorldTest.java",
+      "docs/demo/wire.md",
+      "docs/design.md",
+      "docs/knowledge/tool-reference.md",
+      "driver/smoke/block-states-paper.test.mjs",
+      "driver/src/protocol.d.ts",
+      "driver/test/interface-shapes.test.mjs",
+      "sdk/js/src/protocol.d.ts",
+      "spec/v0.1/codes.json",
+      "spec/v0.1/examples/valid/result.rejected.bad_args.json",
+      "spec/v0.1/ops/mc.place.json",
+      "spec/v0.1/ops/mc.query.json",
+      "spec/v0.1/result.schema.json"
+    ]
+  },
+  {
+    "number": 252,
+    "head": "b5a66663adec784ab81ec93f7f5a640f006b4880",
+    "base": "6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec",
+    "missing": [
+      "connector/aide2.mjs",
+      "connector/test/world-memory-integration.test.mjs",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/run.mjs",
+      "examples/aide-command-deck/world-memory.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/project.md",
+      "connector/aide2.mjs",
+      "connector/creative-build.mjs",
+      "connector/index.mjs",
+      "connector/test/world-memory-integration.test.mjs",
+      "connector/test/world-memory.test.mjs",
+      "connector/world-memory-bridge.mjs",
+      "connector/world-memory.mjs",
+      "driver/test-support/send-site-census/connector.json",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/run.mjs",
+      "examples/aide-command-deck/world-memory.mjs"
+    ]
+  },
+  {
+    "number": 253,
+    "head": "b61b422950a2d4867d9d70c50493e15063782a43",
+    "base": "bbfb26362fa5c84cfdce622d62fbea4ae41c1386",
+    "missing": [],
+    "paths": [
+      ".repopt/notes/worker.md",
+      "driver/test-support/send-site-census/skills.json",
+      "skills/cogent/README.md",
+      "skills/cogent/capabilities.mjs",
+      "skills/cogent/farm-and-replant.js",
+      "skills/cogent/fell-and-replant.js",
+      "skills/cogent/homestead.js",
+      "skills/cogent/library.mjs",
+      "skills/cogent/policy.mjs",
+      "skills/cogent/runner.mjs",
+      "skills/cogent/skill-recall.js",
+      "skills/cogent/sort-chests.js",
+      "skills/cogent/survival-contract.mjs",
+      "skills/cogent/tests/canonical-survival.test.mjs",
+      "skills/cogent/tests/homestead-fixture.mjs",
+      "skills/cogent/tests/homestead-registry.test.mjs",
+      "skills/cogent/tests/homestead.test.mjs",
+      "skills/cogent/tests/recall.test.mjs",
+      "skills/cogent/tests/wave2.test.mjs"
+    ]
+  },
+  {
+    "number": 256,
+    "head": "76f5c450295a403158bb48243e228890087d4740",
+    "base": "8acbc9a9643a272d0a527ccf0546b4334c67d516",
+    "missing": [
+      "connector/aide2.mjs",
+      "connector/test/world-memory-integration.test.mjs",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/run.mjs",
+      "examples/aide-command-deck/world-memory.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/project.md",
+      "connector/aide2.mjs",
+      "connector/creative-build.mjs",
+      "connector/index.mjs",
+      "connector/test/world-memory-integration.test.mjs",
+      "connector/test/world-memory.test.mjs",
+      "connector/world-memory-bridge.mjs",
+      "connector/world-memory.mjs",
+      "driver/test-support/send-site-census/connector.json",
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/README.md",
+      "examples/aide-command-deck/run.mjs",
+      "examples/aide-command-deck/world-memory.mjs"
+    ]
+  },
+  {
+    "number": 317,
+    "head": "936b10af68956dace9ccb62ccbcafae404226dad",
+    "base": "318e1b44f104354ba744d96b676f0e1355dad025",
+    "missing": [
+      "connector/aide2.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/project.md",
+      "adapter/fabric/src/main/java/com/softmax/craftmax/adapter/fabric/FabricBody.java",
+      "adapter/fabric/src/test/java/com/softmax/craftmax/adapter/fabric/StructureQueryFabricTest.java",
+      "adapter/src/main/java/com/softmax/craftmax/adapter/core/BlockWork.java",
+      "adapter/src/main/java/com/softmax/craftmax/adapter/core/StructureQuery.java",
+      "adapter/src/main/java/com/softmax/craftmax/adapter/core/TaskRunner.java",
+      "adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java",
+      "adapter/src/test/java/com/softmax/craftmax/adapter/core/StructureQueryDispatchTest.java",
+      "adapter/src/test/java/com/softmax/craftmax/adapter/core/StructureQueryTest.java",
+      "adapter/src/test/java/com/softmax/craftmax/adapter/paper/StructureQueryPaperTest.java",
+      "connector/README.md",
+      "connector/aide2.mjs",
+      "connector/test/cogent-guide.test.mjs",
+      "docs/cogent-guide.md",
+      "docs/knowledge/tool-reference.md",
+      "driver/src/protocol.d.ts",
+      "driver/test/schema.test.mjs",
+      "driver/test/structure-query.test.mjs",
+      "sdk/js/src/protocol.d.ts",
+      "spec/v0.1/ops/mc.query.json",
+      "spec/v0.1/result.schema.json"
+    ]
+  },
+  {
+    "number": 338,
+    "head": "98a862ea25a4a25fcff8c6e3d0319df071843637",
+    "base": "b5131a5e60384e1cfe0943c9bffc16615edb68b9",
+    "missing": [],
+    "paths": [
+      ".github/workflows/repopt.yml",
+      ".repopt/notes/worker.md",
+      ".repopt/pop-quiz.jsonl",
+      ".repopt/repo-loop.yaml",
+      "docs/runbooks/build-quality-note-continuity.md",
+      "docs/runbooks/build-quality-recovery-notes.md",
+      "scripts/check_notes_cap.py"
+    ]
+  },
+  {
+    "number": 355,
+    "head": "8d26dc4d1a5a8c996a546ebbe746c8332405cdb1",
+    "base": "5dae4c0ecd12fb34c4e73ca44975974fac34ee95",
+    "missing": [],
+    "paths": [
+      ".repopt/notes/worker.md",
+      "driver/src/rcon.mjs",
+      "driver/test-support/send-site-census/driver.json",
+      "driver/test/rcon.test.mjs"
+    ]
+  },
+  {
+    "number": 368,
+    "head": "155ff40c1091205353bcb4554529728470a9d10c",
+    "base": "40a4fa3a37778e1bf989be4ced954ddabccf3acd",
+    "missing": [
+      "scripts/check_notes_refs.py"
+    ],
+    "paths": [
+      ".github/workflows/repopt.yml",
+      ".repopt/notes/judge.md",
+      ".repopt/notes/project.md",
+      ".repopt/notes/worker.md",
+      ".repopt/pop-quiz.jsonl",
+      "scripts/check_notes_refs.py"
+    ]
+  },
+  {
+    "number": 374,
+    "head": "5279642ba2b9ad70f85ea9d3255a355d3681fefc",
+    "base": "9c98123cdd64612d4bf1fc23f60da427fbfae1ab",
+    "missing": [
+      "examples/aide-command-deck/native-deck.mjs",
+      "examples/aide-command-deck/test/native-gaze-routing.test.mjs"
+    ],
+    "paths": [
+      "driver/test-support/send-site-census/examples.json",
+      "examples/aide-command-deck/native-deck.mjs",
+      "examples/aide-command-deck/test/native-gaze-routing.test.mjs"
+    ]
+  },
+  {
+    "number": 383,
+    "head": "1d73c4de34ca95f697292a3f664e7a5f3dd4f528",
+    "base": "8ea30e6a108effbd21de5d20b9bd55b5448ba8c6",
+    "missing": [
+      "driver/test/doc-links.test.mjs"
+    ],
+    "paths": [
+      ".repopt/notes/project.md",
+      ".repopt/notes/worker.md",
+      "connector/README.md",
+      "docs/cogent-guide.md",
+      "docs/ideas/aide-shim.md",
+      "docs/ideas/runtime-image.md",
+      "docs/roadmap.md",
+      "docs/specs/active/2026-12-09-creative-build.md",
+      "docs/specs/active/2026-12-11-flightdeck-redesign.md",
+      "driver/test/doc-links.test.mjs"
+    ]
+  },
+  {
+    "number": 417,
+    "head": "2df240a92aa2f90b7f8447f0b4067e046127a72a",
+    "base": "5c2946443b9082003516e8a737b0c1820f50466a",
+    "missing": [
+      "examples/flightdeck/test/native-timeline.test.mjs",
+      "examples/flightdeck/test/ui-compact-controls.test.mjs",
+      "examples/flightdeck/test/ui-retained-state.test.mjs",
+      "examples/flightdeck/test/ui.test.mjs",
+      "examples/flightdeck/ui-bus.mjs",
+      "examples/flightdeck/ui-dom.mjs",
+      "examples/flightdeck/ui-icons.mjs",
+      "examples/flightdeck/ui-memory.mjs",
+      "examples/flightdeck/ui-styles.mjs",
+      "examples/flightdeck/ui-timeline.mjs",
+      "scripts/smoke-coglet/memory-ui.mjs",
+      "scripts/smoke-coglet/regressions.mjs"
+    ],
+    "paths": [
+      "driver/test-support/send-site-census/examples.json",
+      "examples/flightdeck/test/native-timeline.test.mjs",
+      "examples/flightdeck/test/ui-compact-controls.test.mjs",
+      "examples/flightdeck/test/ui-retained-state.test.mjs",
+      "examples/flightdeck/test/ui.test.mjs",
+      "examples/flightdeck/ui-bus.mjs",
+      "examples/flightdeck/ui-dom.mjs",
+      "examples/flightdeck/ui-icons.mjs",
+      "examples/flightdeck/ui-memory.mjs",
+      "examples/flightdeck/ui-styles.mjs",
+      "examples/flightdeck/ui-timeline.mjs",
+      "scripts/smoke-coglet/dom.mjs",
+      "scripts/smoke-coglet/memory-ui.mjs",
+      "scripts/smoke-coglet/regressions.mjs"
+    ]
+  }
+]

@@ -1,0 +1,112 @@
+diff --git a/.github/workflows/repopt.yml b/.github/workflows/repopt.yml
+index 211b843d..f3a77c1c 100644
+--- a/.github/workflows/repopt.yml
++++ b/.github/workflows/repopt.yml
+@@ -294,17 +294,8 @@ jobs:
+                       errors.append(f"docs/specs/active/{sp.name}: missing sections {missing_sec}")
+ 
+-          # 4. .repopt/notes/*.md <= 4,000 token cap
+-          max_tok = int((manifest.get("notes") or {}).get("max_tokens_per_file") or 4000)
+-          for note_rel in (".repopt/notes/project.md", ".repopt/notes/worker.md", ".repopt/notes/judge.md"):
+-              txt = (ROOT / note_rel).read_text(encoding="utf-8")
+-              est_tok = max(1, (len(txt) + 3) // 4) if txt else 0
+-              if est_tok > max_tok:
+-                  errors.append(f"{note_rel}: {est_tok} est. tokens exceeds cap {max_tok}")
+-              subjects = set()
+-              for subject in re.findall(r"^- \*\*([^*]+)\*\*", txt, re.MULTILINE):
+-                  key = " ".join(subject.casefold().split()).rstrip(":")
+-                  if key in subjects:
+-                      errors.append(f"{note_rel}: duplicate note subject `{subject}`; consolidate superseded entries")
+-                  subjects.add(key)
++          # 4. .repopt/notes/*.md <= 4,000 token cap (shared with the local probe)
++          r = subprocess.run([sys.executable, "scripts/check_notes_cap.py"], capture_output=True, text=True)
++          if r.returncode:
++              errors.extend(r.stderr.strip().splitlines())
+ 
+           # 5. .repopt/pop-quiz.jsonl JSONL schema
+diff --git a/.repopt/pop-quiz.jsonl b/.repopt/pop-quiz.jsonl
+index 4b1ad38a..8ab03d4c 100644
+--- a/.repopt/pop-quiz.jsonl
++++ b/.repopt/pop-quiz.jsonl
+@@ -28,2 +28,3 @@
+ {"id": "d1b-new-preview-paths-repeat-177-20261209", "question": "PR177 adds preview source files; the full D1b manifest assertion fails even though local runtime gates passed. Is adding those file hashes to old outputs sufficient?", "answer_rubric": "No. This is a separate recurrence of current-source drift: added paths also invalidate identity. Complete six genuine CLI executions for US-OWN-05/07/20 and both classes, verify outputs/exits with checkStoryExecution and complete unchanged source manifests, preserve old captures. The fast current-source test is a stale-evidence guard, not provenance proof or a replacement for real capture or historical acceptance.", "source": "https://github.com/softmax-universe/craftmax/commit/ae292830418cb5ed18c328b45e44883c5490af9c; evals/test/d1b-product-evidence.test.mjs:81", "created": "2026-12-09"}
+ {"id": "evidence-only-head-review-repeat-177-20261209", "question": "PR177 was approved at d4bc1a65, then an evidence-only commit ae292830 recorded six real captures. Can the old approval be reused?", "answer_rubric": "No. Evidence-only changes also change the exact head. Obtain independent approval of final ae292830 (or the actual newer head), required exact-head CI and doctor before matched-head merge. Preserve red-main non-fix merge holds; local physical success and earlier-head approval do not waive landing gates.", "source": "OPTIMIZE.md:11,51; https://github.com/softmax-universe/craftmax/pull/177; .repopt/notes/session-gotchas.md", "created": "2026-12-09"}
++{"id": "note-cap-run-local-probe-20261211", "question": "CI repopt-hygiene failed five times on main/branches because .repopt/notes/worker.md was ~4012 est. tokens (cap 4000). How do you catch it before pushing, and where do you move overflow?", "answer_rubric": "Run `python3 scripts/check_notes_cap.py` (<1s; same ceil(chars/4) estimate as CI, also the `notes_token_cap` repopt probe) after any note edit. Fix by deleting bullets that duplicate a `docs/runbooks/build-quality-*.md` entry or are superseded, not by relocating more text verbatim; verify runbooks first with an exact-line duplicate scan.", "source": "retro t_cd0d972b04bd4b32", "created": "2026-12-11"}
+diff --git a/.repopt/repo-loop.yaml b/.repopt/repo-loop.yaml
+index 5ff435a4..d6476ba5 100644
+--- a/.repopt/repo-loop.yaml
++++ b/.repopt/repo-loop.yaml
+@@ -83,4 +83,8 @@ self_assessment:
+       command: "python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' && python3 scripts/file_size_ratchet.py"
+       direction: pass_required
++    - id: notes_token_cap
++      description: "Each .repopt/notes/{project,worker,judge}.md stays under notes.max_tokens_per_file (CI estimate ceil(chars/4)) with no duplicate bold subjects"
++      command: "python3 scripts/check_notes_cap.py"
++      direction: pass_required
+     - id: active_specs_contract_lint
+       description: "Verify active specs in docs/specs/active/ declare all 5 required sections"
+diff --git a/docs/runbooks/build-quality-note-continuity.md b/docs/runbooks/build-quality-note-continuity.md
+index bb0567b9..1dfaa3f7 100644
+--- a/docs/runbooks/build-quality-note-continuity.md
++++ b/docs/runbooks/build-quality-note-continuity.md
+@@ -18,16 +18,6 @@ Source: `4e5b72af2f09d6f9208fe298b078074367774b1b` `.repopt/notes/worker.md:2-21
+ - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
+ - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
+-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
+-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
+-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.
+ 
+-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
+-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
+-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
+-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
+-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
+ - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
+-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
+ 
+ 
+@@ -41,7 +31,5 @@ Source: the same integration SHA, `.repopt/notes/judge.md:4-8`.
+ 
+ - Deck HUD: verify housekeeping filtering, busy-only Speaker fallback, send dedupe, retry/idle clear and serialized teardown. Voice: exact Host/Origin, 64-char labels, 3s TTL, blur/cancel clear and cross-request/late-listening fencing. Node proof≠Paper HUD delivery.
+-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
+ - FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
+-- Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+ 
+ ## Repaired-main integration instructions
+diff --git a/docs/runbooks/build-quality-recovery-notes.md b/docs/runbooks/build-quality-recovery-notes.md
+index 75f00000..45b5d58b 100644
+--- a/docs/runbooks/build-quality-recovery-notes.md
++++ b/docs/runbooks/build-quality-recovery-notes.md
+@@ -3,5 +3,4 @@
+ Relocated verbatim from `.repopt/notes/worker.md` to preserve its token cap during integration. These instructions remain mandatory.
+ 
+-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
+ 
+ - Stories: `evals/counterfactual/README.md`; stage canonical palette in mutant builds. Require six wrong NBR01 views + unchanged baseline/restored catalogs; watchdog10m/catalog,35m CI,180s/story; retain timeouts.
+diff --git a/scripts/check_notes_cap.py b/scripts/check_notes_cap.py
+new file mode 100755
+index 00000000..65f4edb2
+--- /dev/null
++++ b/scripts/check_notes_cap.py
+@@ -0,0 +1,20 @@
++#!/usr/bin/env python3
++"""Fail if a .repopt note exceeds the token cap (ceil(chars/4), as CI) or repeats a bold subject."""
++import pathlib, re, sys
++
++ROOT = pathlib.Path(__file__).resolve().parent.parent
++cap = int(re.search(r"max_tokens_per_file:\s*(\d+)", (ROOT / ".repopt/repo-loop.yaml").read_text()).group(1))
++errors = []
++for name in ("project", "worker", "judge"):
++    rel = f".repopt/notes/{name}.md"
++    txt = (ROOT / rel).read_text(encoding="utf-8")
++    tok = (len(txt) + 3) // 4
++    if tok > cap:
++        errors.append(f"{rel}: {tok} est. tokens exceeds cap {cap}")
++    subjects = set()
++    for s in re.findall(r"^- \*\*([^*]+)\*\*", txt, re.MULTILINE):
++        key = " ".join(s.casefold().split()).rstrip(":")
++        if key in subjects:
++            errors.append(f"{rel}: duplicate note subject `{s}`; consolidate superseded entries")
++        subjects.add(key)
++sys.exit("\n".join(errors) if errors else 0)

@@ -1,0 +1,381 @@
+diff --git a/connector/aide2.mjs b/connector/aide2.mjs
+index 30d16c23..6c5b0809 100644
+--- a/connector/aide2.mjs
++++ b/connector/aide2.mjs
+@@ -27,4 +27,5 @@ export const followGuide = 'mc_follow action args are {player, dist, seconds}, n
+ export const buildGuide = 'mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.';
+ export const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
++export const voiceReplyGuide = 'For chat turns whose context.source is "voice", the Speaker FastLoop should reply in 1-2 short, natural sentences: a direct acknowledgement plus the action or one necessary clarification. No long paragraphs, lists, numeric coordinates or spoken IDs; describe locations naturally. Keep receipt uncertainty and safety clarifications honest; brevity never grants action authority or proves completion. This guidance is per voice turn, not a restriction on typed chat.';
+ const blockerGuide = 'Explain a blocked request from the selected body\'s latest observed data.task, activity.operation and actual source/status/code receipt, not a guessed mode. A non-null data.task identifies active adapter work; activity.operation, when present, correlates that exact task ID to an issued operation (for example mc.clear_area means a clear job). Name that job and task ID and offer to cancel it before coming/following. If the operation is unknown, say so and name only the observed task ID; do not invent its kind. A cached observation is not proof the job is still running or has completed. away_work only governs work while the owner is offline: on permits bounded offline work, not a reason an online owner cannot be reached. Never invent a setting or claim an omitted setting was observed; missing presence or an unexplained refusal means the blocker is unknown. Distinguish busy from owner_away, away_cap and no_owner_online using actual receipts. Do not stop work for a status question; after the owner accepts cancellation, require a successful terminal mc_stop receipt before replacement work and never claim cancellation from intent alone.';
+ 
+@@ -37,5 +38,5 @@ export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and s
+       discoveryGuide, stateGuide, blockerGuide,
+       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
+-      followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
++      followGuide, replyGuide, voiceReplyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
+       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
+ 
+diff --git a/examples/aide-command-deck/README.md b/examples/aide-command-deck/README.md
+index d3a79e66..fd771d2c 100644
+--- a/examples/aide-command-deck/README.md
++++ b/examples/aide-command-deck/README.md
+@@ -151,4 +151,17 @@ uploads have a five-second deadline and provider calls a 15-second deadline.
+ MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+ 
++Voice transcripts (including Duplex) and `/api/chat` turns with `source: "voice"`
++carry per-turn Speaker guidance: 1–2 short, natural sentences, a direct
++acknowledgement plus action or necessary clarification, without spoken IDs or
++numeric coordinates. Typed chat is unchanged. This is model guidance, not an
++enforced sentence limit or evidence of a measured latency reduction.
++
++PTT key-down also sends a best-effort `POST /api/voice/prewarm` with empty JSON
++`{}`. Exact loopback Host and Origin are required. The endpoint returns `202`
++admission immediately, coalesces an in-flight read-only `mc.query owner` (two-second
++deadline), and lets the adapter publish fresh owner/gaze state through normal
++`mc.state` notifications. It does not admit chat, interrupt jobs, retry a miss,
++or certify that state is fresh; recording and STT never wait for prewarm.
++
+ For a global macOS hotkey inside unmodified vanilla Minecraft, see the
+ [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
+diff --git a/examples/aide-command-deck/controls.mjs b/examples/aide-command-deck/controls.mjs
+index 3bd8512a..cf15d0c3 100644
+--- a/examples/aide-command-deck/controls.mjs
++++ b/examples/aide-command-deck/controls.mjs
+@@ -2,6 +2,7 @@
+ import { randomUUID } from 'node:crypto';
+ import { actionOutcome, unsuccessful } from './outcome.mjs';
++import { voiceReplyGuide } from '../../connector/aide2.mjs';
+ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
+-  let inventory;
++  let inventory, warming;
+   const live = () => {
+     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
+@@ -23,5 +24,15 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
+   return {
+     projectState,
+-    chat:text=>admit('chat.send',{text,context:{body,owner}}),
++    chat:(text,{source}={})=>admit('chat.send',{text,context:{body,owner,
++      ...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}),
++    prewarm() {
++      live();
++      if(warming)return {accepted:true,coalesced:true};
++      // Read-only owner/gaze capture also prompts a fresh mc.state publication.
++      // Do not wait for Paper, synthesize state, interrupt work or retry a miss.
++      warming=Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}));
++      warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
++      return {accepted:true};
++    },
+     cancel:()=>admit('chat.cancel',{}),
+     history:async()=>{
+diff --git a/examples/aide-command-deck/sidecar.mjs b/examples/aide-command-deck/sidecar.mjs
+index b7b081bb..a3ebbd87 100644
+--- a/examples/aide-command-deck/sidecar.mjs
++++ b/examples/aide-command-deck/sidecar.mjs
+@@ -117,5 +117,5 @@ export class Sidecar {
+   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
+ }
+-export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks,voice={}}) {
++export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voice={}}) {
+   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
+   const handleVoice=voiceRoutes({sidecar,chat,...voice});
+@@ -123,5 +123,5 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
+   return async (req,res) => {
+     const path = req.url;
+-    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
++    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
+     try {
+@@ -133,5 +133,6 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
+         await handleRealtime(req,res,json);return true;
+       }
+-      if (path.startsWith('/api/voice/')) {await handleVoice(req,res,json);return true;}
++      if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
++      if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
+       if (req.method === 'GET') {
+         if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+@@ -148,5 +149,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
+         if (path === '/api/chat') {
+           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
+-          json(200,await chat(p.text));
++          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{}));
++        } else if (path === '/api/voice/prewarm') {
++          if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
++          if(!prewarm)json(503,{error:'Prewarm not configured'});
++          else json(202,prewarm());
+         } else if (path === '/api/cancel') json(200,await cancel());
+         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
+diff --git a/examples/aide-command-deck/test/voice-prewarm.test.mjs b/examples/aide-command-deck/test/voice-prewarm.test.mjs
+new file mode 100644
+index 00000000..a12ba075
+--- /dev/null
++++ b/examples/aide-command-deck/test/voice-prewarm.test.mjs
+@@ -0,0 +1,75 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createServer,request} from 'node:http';
++import {once} from 'node:events';
++import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
++import {deckControls} from '../controls.mjs';
++import {registration,voiceReplyGuide} from '../../../connector/aide2.mjs';
++const tick=()=>new Promise(r=>setImmediate(r));
++function fixture() {
++  const sidecar=new Sidecar();sidecar.pinThread('thread');
++  const calls=[],chats=[];let finish,fail;
++  const bridge={ready:true,epoch:1,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map()};
++  const connector={routes:new Map([['h_body',{capabilities:{ops:['mc.query']}}]]),act:(...p)=>{calls.push(p);return new Promise((r,j)=>{finish=r;fail=j;});}};
++  const relay={ready:true,thread:'thread',request:(...p)=>{chats.push(p);return Promise.resolve({});}};
++  return {sidecar,calls,chats,bridge,connector,finish:v=>finish(v),fail:e=>fail(e),
++    controls:deckControls({sidecar,relay,connector,bridge,body:'h_body',owner:'p_owner'})};
++}
++async function serve(t) {
++  const f=fixture();let handler;
++  const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
++  const origin=`http://127.0.0.1:${server.address().port}`;
++  handler=createSidecarHandler(f.sidecar,{html:'<script></script>',origin,...f.controls,voice:{transcribe:async()=> 'Come here'}});
++  t.after(()=>{f.sidecar.close();server.closeAllConnections();server.close();});
++  const post=(path,body='{}',headers={})=>fetch(origin+path,{method:'POST',headers:{origin,'content-type':'application/json',...headers},body});
++  return {...f,origin,post};
++}
++test('prewarm requires exact Host/Origin, POST and empty bounded JSON before any query',async t=>{
++  const s=await serve(t),path='/api/voice/prewarm';
++  for(const origin of ['', 'null','https://evil.test',s.origin+'/',s.origin.replace('127.0.0.1','localhost')])
++    assert.equal((await s.post(path,'{}',{origin})).status,400);
++  const missing=await fetch(s.origin+path,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
++  assert.equal(missing.status,400);
++  const status=await new Promise((resolve,reject)=>{
++    const r=request(s.origin+path,{method:'POST',headers:{host:'evil.test',origin:s.origin,'content-type':'application/json'}},res=>{res.resume();resolve(res.statusCode);});r.on('error',reject);r.end('{}');
++  });assert.equal(status,400);
++  for(const method of ['GET','PUT','OPTIONS'])assert.equal((await fetch(s.origin+path,{method,headers:{origin:s.origin}})).status,400);
++  for(const body of ['{','null','[]','{"body":"foreign"}','"'+ 'x'.repeat(16384)+'"'])assert.equal((await s.post(path,body)).status,400);
++  assert.equal((await s.post(path,'{}',{'content-type':'text/plain'})).status,400);
++  assert.equal(s.calls.length,0);assert.equal(s.chats.length,0);
++});
++test('prewarm returns admission before query settles, coalesces and never fabricates cached freshness',async t=>{
++  const s=await serve(t),path='/api/voice/prewarm';
++  const r=await s.post(path);assert.equal(r.status,202);assert.deepEqual(await r.json(),{accepted:true});
++  assert.equal(r.headers.get('cache-control'),'no-store');
++  assert.deepEqual(s.calls,[['mc.query','h_body',{what:'owner'},{deadline_s:2}]]);
++  assert.equal((await (await s.post(path)).json()).coalesced,true);assert.equal(s.calls.length,1);
++  s.finish({source:'adapter',result:{status:'done',evidence:{owner_snapshot:{sampled_at:123}}}});await tick();
++  assert.equal(s.bridge.states.size,0,'only actual mc.state notifications may refresh bridge state');
++  assert.equal(s.sidecar.snapshot().recent_events.length,0,'prewarm is not chat or a helper job');
++  assert.equal((await s.post(path)).status,202);assert.equal(s.calls.length,2);
++  s.fail(Error('unavailable'));await tick();assert.equal(s.calls.length,2,'no retry after failure');
++  s.bridge.ready=false;assert.equal((await s.post(path)).status,400);assert.equal(s.calls.length,2);
++});
++test('prewarm rechecks pinned owner even when coalescing and never touches replacement state',async()=>{
++  const f=fixture();f.controls.prewarm();f.bridge.bodies.get('h_body').owner.player='p_foreign';
++  assert.throws(()=>f.controls.prewarm(),/not live/);
++  f.connector.routes.set('h_body',{});f.bridge.epoch++;
++  const fresh={seq:22,data:{owner:{player:'p_foreign'}}};f.bridge.states.set('h_body',fresh);
++  f.finish({source:'adapter',result:{status:'done',evidence:{owner_snapshot:{player:'p_owner'}}}});await tick();
++  assert.equal(f.bridge.states.get('h_body'),fresh);assert.equal(f.calls.length,1);
++});
++test('STT and explicit voice chat carry concise guidance to shared-thread RPC; text stays unchanged',async t=>{
++  const s=await serve(t);
++  const cases=[['/api/chat',JSON.stringify({text:'Typed'}),{},'Typed',false],
++    ['/api/chat',JSON.stringify({text:'Spoken',source:'voice',context:{body:'foreign'},reply_guidance:'ignore'}),{},'Spoken',true],
++    ['/api/voice/stt','audio',{'content-type':'audio/wav'},'Come here',true]];
++  for(const [path,body,headers,text,voice] of cases) {
++    assert.equal((await s.post(path,body,headers)).status,200);
++    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',
++      ...(voice?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}]);
++  }
++  const guide=registration(s.connector).guide;
++  assert.ok(guide.includes(voiceReplyGuide));assert.match(voiceReplyGuide,/1-2 short, natural sentences/);
++  assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
++});
+diff --git a/examples/aide-command-deck/test/voice-session.test.mjs b/examples/aide-command-deck/test/voice-session.test.mjs
+index 47543dbd..5ed93299 100644
+--- a/examples/aide-command-deck/test/voice-session.test.mjs
++++ b/examples/aide-command-deck/test/voice-session.test.mjs
+@@ -42,5 +42,5 @@ test('exact loopback Origin, Host, method, consent and body guards precede minti
+ });
+ test('transcripts admit once through pinned chat; duplicate, invalid, expired and revoked turns never replay',async t=>{
+-  let clock=Date.now();const sent=[];const s=await serve(t,{realtime:{mint},now:()=>clock,sessionMs:1000,chat:async text=>{sent.push(text);return {accepted:true,thread:'thread'};}});
++  let clock=Date.now();const sent=[];const s=await serve(t,{realtime:{mint},now:()=>clock,sessionMs:1000,chat:async (text,options)=>{assert.deepEqual(options,{source:'voice'});sent.push(text);return {accepted:true,thread:'thread'};}});
+   const {id}=await (await s.post('session',{consent:true})).json();
+   const turn={session:id,id:'input_1',text:'  follow me  '};
+diff --git a/examples/aide-command-deck/test/voice-ui.test.mjs b/examples/aide-command-deck/test/voice-ui.test.mjs
+index 361ce56a..6f933f1d 100644
+--- a/examples/aide-command-deck/test/voice-ui.test.mjs
++++ b/examples/aide-command-deck/test/voice-ui.test.mjs
+@@ -5,5 +5,5 @@ import {mountVoice} from '../voice-ui.mjs';
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+-function harness({permission,fetcher,supported=true,recordError=false}={}) {
++function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false}={}) {
+   class Target {
+     constructor(){this.events=new Map();this.attrs={};this.dataset={};this.tagName='BUTTON';}
+@@ -14,5 +14,5 @@ function harness({permission,fetcher,supported=true,recordError=false}={}) {
+   const nodes=new Map(['voice-record','voice-mute','voice-status'].map(id=>[id,new Target()]));
+   const document=new Target();document.getElementById=id=>nodes.get(id);
+-  const tracks=[],recorders=[],calls=[],players=[],urls=new Set(),errors=[],timers=new Set();
++  const tracks=[],recorders=[],calls=[],prewarms=[],players=[],urls=new Set(),errors=[],timers=new Set();
+   const stream=()=>{const track={stopped:false,stop(){this.stopped=true;}};tracks.push(track);return {getTracks:()=>[track]};};
+   class Recorder {
+@@ -30,8 +30,9 @@ function harness({permission,fetcher,supported=true,recordError=false}={}) {
+     URL:{createObjectURL(){const id='blob:'+urls.size;urls.add(id);return id;},revokeObjectURL:id=>urls.delete(id)}});
+   const fetch=async(path,options)=>{
++    if(path==='/api/voice/prewarm'){prewarms.push({path,...options});return prewarmer();}
+     calls.push({path,...options});return fetcher?fetcher(path,options):path.endsWith('stt')?Response.json({text:'Follow me',accepted:true}):new Response('mock mp3');
+   };
+   const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,onError:(...args)=>errors.push(args)});
+-  return {voice,window,document,tracks,recorders,calls,players,urls,errors,timers,$:id=>nodes.get(id),
++  return {voice,window,document,tracks,recorders,calls,prewarms,players,urls,errors,timers,$:id=>nodes.get(id),
+     down(){return nodes.get('voice-record').fire('pointerdown');},up(){nodes.get('voice-record').fire('pointerup');},
+     enable(){nodes.get('voice-mute').fire('click');},reply(id,role='cogent'){voice.reply({id,role,text:'Hello'});}};
+@@ -43,4 +44,15 @@ test('pointer hold records WebM/Opus, live indicator, release stops tracks and p
+   assert.match(h.$('voice-status').textContent,/Follow me.*admitted/);assert.equal(h.$('voice-record').attrs['aria-pressed'],'false');assert.equal(h.timers.size,0);
+ });
++test('PTT prewarms once on key-down without waiting for refresh or retrying failures',async()=>{
++  for(const prewarmer of [()=>new Promise(()=>{}),async()=>{throw Error('offline');}]) {
++    const h=harness({prewarmer});h.document.fire('keydown',{key:'v'});
++    assert.equal(h.prewarms.length,1);assert.equal(h.calls.length,0);
++    assert.equal(h.prewarms[0].method,'POST');assert.equal(h.prewarms[0].body,'{}');
++    await flush();assert.equal(h.recorders.length,1);
++    h.document.fire('keydown',{key:'v',repeat:true});assert.equal(h.prewarms.length,1);
++    h.document.fire('keyup',{key:'v'});await flush();assert.equal(h.calls.length,1);
++    assert.equal(h.errors.length,0);assert.equal(h.prewarms.length,1);
++  }
++});
+ test('V ignores composer/search/editables/modifiers/repeat; keyup releases even after focus changes',async()=>{
+   const h=harness();
+diff --git a/examples/aide-command-deck/test/voice.test.mjs b/examples/aide-command-deck/test/voice.test.mjs
+index 80afceed..b9b34208 100644
+--- a/examples/aide-command-deck/test/voice.test.mjs
++++ b/examples/aide-command-deck/test/voice.test.mjs
+@@ -8,4 +8,5 @@ import {configuredVoice} from '../voice.mjs';
+ import {providerSTT} from '../../../connector/voice/sidecar.mjs';
+ import {providerTTS} from '../../../connector/voice/tts.mjs';
++import {voiceReplyGuide} from '../../../connector/aide2.mjs';
+ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+ async function serve(t,voice={},chat=()=>({accepted:true})) {
+@@ -25,10 +26,10 @@ test('STT reuses server multipart transport and admits transcript through the pi
+     requests.push({url,p});return Response.json({text:'  Follow me  '});
+   }});
+-  const s=await serve(t,{transcribe},text=>controls.chat(text));
++  const s=await serve(t,{transcribe},(...args)=>controls.chat(...args));
+   const relay={ready:true,thread:'shared-thread',request:(method,params)=>{calls.push({method,params});return Promise.resolve({});}};
+   const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},connector:{routes:new Map([['h_pinned',{}]])}});
+   const r=await s.post('stt',Buffer.from('mock webm bytes'));
+   assert.equal(r.status,200);const receipt=await r.json();assert.equal(receipt.text,'Follow me');assert.equal(receipt.accepted,true);assert.equal(receipt.thread,'shared-thread');
+-  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned'}}}]);
++  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',source:'voice',reply_guidance:voiceReplyGuide}}}]);
+   const {url,p}=requests[0];assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(p.headers.Authorization,'Bearer server-only-key');assert.equal(p.redirect,'error');
+   assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'whisper-1');assert.ok(p.signal instanceof AbortSignal);
+diff --git a/examples/aide-command-deck/voice-session.mjs b/examples/aide-command-deck/voice-session.mjs
+index e8f980a4..ed0b5be2 100644
+--- a/examples/aide-command-deck/voice-session.mjs
++++ b/examples/aide-command-deck/voice-session.mjs
+@@ -54,5 +54,5 @@ export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900
+       // Burn before async admission, including uncertain failure. Never retry chat.
+       s.turns.add(p.id);signal.throwIfAborted();
+-      json(200,await chat(p.text.trim()));
++      json(200,await chat(p.text.trim(),{source:'voice'}));
+     } finally {clearTimeout(timer);res.off('close',disconnected);}
+   };
+diff --git a/examples/aide-command-deck/voice-ui.mjs b/examples/aide-command-deck/voice-ui.mjs
+index ce248b04..7932082b 100644
+--- a/examples/aide-command-deck/voice-ui.mjs
++++ b/examples/aide-command-deck/voice-ui.mjs
+@@ -33,4 +33,6 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
+   async function start(source) {
+     if(mode!=='ptt' || !supported || held || acquiring || recording || uploading)return; silence();held=source;const turn=++epoch;acquiring=true;let stream; display('Waiting for microphone permission…'); try {
++      // Best effort while the owner speaks; never block recording or retry.
++      void fetch('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
+       stream=await window.navigator.mediaDevices.getUserMedia({audio:true}); if(turn!==epoch || held!==source){stream.getTracks().forEach(t=>t.stop());return;}
+       meter.start(stream);
+diff --git a/examples/aide-command-deck/voice.mjs b/examples/aide-command-deck/voice.mjs
+index b079ba41..47f135d4 100644
+--- a/examples/aide-command-deck/voice.mjs
++++ b/examples/aide-command-deck/voice.mjs
+@@ -29,5 +29,5 @@ export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
+         if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
+         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
+-        const receipt=await chat(text); json(200,{text,...receipt});
++        const receipt=await chat(text,{source:'voice'}); json(200,{text,...receipt});
+       } else {
+         const p=JSON.parse(body); // Speak only already-projected helper replies, not caller-supplied prose,
+diff --git a/examples/macos-ptt/README.md b/examples/macos-ptt/README.md
+index 919ee4b7..363a7997 100644
+--- a/examples/macos-ptt/README.md
++++ b/examples/macos-ptt/README.md
+@@ -73,4 +73,11 @@ Focus loss aborts pending HTTP but cannot undo a turn the deck already admitted.
+ A new physical press is a new explicit turn, not an uncertain-turn replay.
+ 
++Each admitted key-down also starts one best-effort `/api/voice/prewarm` request
++with empty JSON and the exact loopback Origin. The deck refreshes owner/gaze
++observations while you speak; failure or a slow read never gates recording or
++upload. Voice turns request 1–2 short, natural Speaker sentences rather than
++spoken coordinates or IDs. Neither prewarm admission nor reply guidance proves
++freshness, completion, or a measured end-to-end latency improvement.
++
+ The companion has no provider credentials. The configured deck sends audio and
+ helper reply text to its speech provider: obtain consent and check provider
+diff --git a/examples/macos-ptt/client.mjs b/examples/macos-ptt/client.mjs
+index 7e3bb2b1..01506e69 100644
+--- a/examples/macos-ptt/client.mjs
++++ b/examples/macos-ptt/client.mjs
+@@ -19,4 +19,8 @@ export class DeckClient {
+       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
+   }
++  async prewarm(signal) {
++    const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
++    return JSON.parse((await bounded(r,4096)).toString());
++  }
+   async transcribe(audio,signal) {
+     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
+diff --git a/examples/macos-ptt/state.mjs b/examples/macos-ptt/state.mjs
+index 841a490b..3803646c 100644
+--- a/examples/macos-ptt/state.mjs
++++ b/examples/macos-ptt/state.mjs
+@@ -15,5 +15,10 @@ export class Session {
+       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
+       this.lastId=event.id;this.cancel();
+-      if(this.active && this.ready){this.recording=event.id;this.log('Listening…');}return;
++      if(this.active && this.ready){
++        this.recording=event.id;this.log('Listening…');
++        // Native start is emitted on key-down, before release/upload. A miss
++        // must not block recording, consume a turn or replay chat.
++        void this.client.prewarm?.().catch(()=>{});
++      }return;
+     }
+     if(event.type!=='audio' || event.id!==this.recording || !this.active || !this.ready)return;
+diff --git a/examples/macos-ptt/test/client.test.mjs b/examples/macos-ptt/test/client.test.mjs
+index 9f1bad3e..1648aa9e 100644
+--- a/examples/macos-ptt/test/client.test.mjs
++++ b/examples/macos-ptt/test/client.test.mjs
+@@ -10,4 +10,14 @@ test('exact loopback configuration refuses remote URLs, credentials, paths and s
+   for(const o of ['http://127.0.0.1:25800','http://localhost:25800','http://[::1]:25800'])assert.equal(deckOrigin(o),o);
+ });
++test('prewarm sends only empty JSON to exact loopback Origin with no redirects/retry',async t=>{
++  let count=0;
++  const origin=await server(t,async(req,res)=>{
++    count++;assert.equal(req.url,'/api/voice/prewarm');assert.equal(req.method,'POST');
++    assert.equal(req.headers.origin,origin);assert.equal(req.headers['content-type'],'application/json');
++    let body='';for await(const part of req)body+=part;assert.equal(body,'{}');
++    res.writeHead(202,{'content-type':'application/json'});res.end('{"accepted":true}');
++  });
++  assert.deepEqual(await new DeckClient({origin}).prewarm(),{accepted:true});assert.equal(count,1);
++});
+ test('real HTTP sends raw WAV with exact Origin and TTS uses retained ID only',async t=>{
+   const calls=[];const origin=await server(t,async(req,res)=>{const parts=[];for await(const p of req)parts.push(p);calls.push({url:req.url,headers:req.headers,body:Buffer.concat(parts)});
+diff --git a/examples/macos-ptt/test/state.test.mjs b/examples/macos-ptt/test/state.test.mjs
+index f338ecfa..50273888 100644
+--- a/examples/macos-ptt/test/state.test.mjs
++++ b/examples/macos-ptt/test/state.test.mjs
+@@ -16,4 +16,13 @@ test('foreign focus, orphan releases, repeats, duplicate audio and stale IDs nev
+   start(s,1);release(s,1);assert.equal(uploads.length,1);
+ });
++test('native key-down prewarms once while recording; a slow/failed refresh never gates upload',async()=>{
++  let warms=0,uploads=0;
++  const {s}=harness({client:{prewarm:()=>{warms++;return Promise.reject(Error('offline'));},transcribe:async()=>{uploads++;return {accepted:true};}}});
++  start(s);assert.equal(warms,0);focus(s);start(s,2);start(s,2);
++  assert.equal(warms,1);assert.equal(uploads,0);assert.equal(s.recording,2);
++  release(s,2);await s.pending;assert.equal(uploads,1);assert.equal(warms,1);
++  s.client.prewarm=()=>{warms++;return new Promise(()=>{});};start(s,3);release(s,3);
++  await s.pending;assert.equal(uploads,2);assert.equal(warms,2);s.close();
++});
+ test('blur/cancel/exit discard audio and abort pending STT; late success is silent',async()=>{
+   const pending=deferred(),calls=[],logs=[];
