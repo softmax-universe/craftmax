@@ -170,12 +170,9 @@ fn open_network_resolved(
         return Err("server URL must not carry credentials or a query".into());
     }
     let port = uri.port_u16().unwrap_or(if tls { 443 } else { 80 });
-    let address = (host.trim_matches(['[', ']']), port)
-        .to_socket_addrs()
-        .map_err(|e| e.to_string())?
-        .next()
-        .ok_or("server address not found")?;
-    let stream = TcpStream::connect_timeout(&address, HANDSHAKE).map_err(|e| e.to_string())?;
+    let addresses = resolve(host.trim_matches(['[', ']']), port).map_err(|e| e.to_string())?;
+    let stream = connect_candidates(addresses, Instant::now() + HANDSHAKE, TcpStream::connect_timeout)
+        .map_err(|e| e.to_string())?;
     let control = stream.try_clone().map_err(|e| e.to_string())?;
     let timeout: SetTimeout = Box::new(move |d| {
         control.set_read_timeout(Some(d))?;
