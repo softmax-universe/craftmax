@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
-import { once } from 'node:events';
+import { once, EventEmitter } from 'node:events';
 import { TlsSocket } from '../src/transport.mjs';
 import { spawnSync } from 'node:child_process';
 import { validateTransport, schemas } from '../src/schema.mjs';
