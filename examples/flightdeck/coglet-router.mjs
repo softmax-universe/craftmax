@@ -321,8 +321,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     try { if (!incomplete) bridge.health(JSON.parse(event.data)); } catch { gap('Invalid workspace health'); }
   });
   stream.addEventListener('stream.gap', () => {
-    bridge.lost(); incomplete = true;
-    setConn('Stream gap · displayed history incomplete; no replay available');
+    gap('Stream gap · displayed history incomplete; no replay available');
   });
   function receive(type, event) {
     try {
