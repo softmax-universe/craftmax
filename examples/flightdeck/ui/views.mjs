@@ -3,6 +3,16 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   const canBuildDom = typeof document?.createElement === 'function';
   const TABS = ['build', 'memory', 'events', 'kb', 'diagnostics', 'settings'];
   const bodyStates = new Map();
+  const observedBodies = new Set();
+  let lastSafety = null;
+  function pinSafety(entry) {
+    if (!entry || (lastSafety && (entry.seq ?? -1) <= (lastSafety.seq ?? -1))) return;
+    lastSafety = entry;
+    if (node('safety-notice')) {
+      node('safety-notice').hidden = false;
+      node('safety-notice').textContent = `Last safety/operation outcome · ${entry.text}`;
+    }
+  }
   const chatEntries = [];
   const memoryEntries = [];
   const eventEntries = [];
