@@ -35,7 +35,7 @@ for arg in "$@"; do
 done
 case "${CRAFTMAX_SERVER_ADAPTER:-fabric}" in
   fabric) SERVER=demo/fabric-server.sh; ADAPTER=adapter/fabric; MAJOR=25 ;;
-  paper) SERVER=demo/server.sh; ADAPTER=adapter; MAJOR=21 ;;
+  paper) SERVER=demo/server.sh; ADAPTER=adapter; MAJOR=25 ;;
   *) echo 'CRAFTMAX_SERVER_ADAPTER must be fabric or paper' >&2; exit 2 ;;
 esac
 # Select all ports together before preflight or server startup. Keep reservations
