@@ -276,6 +276,11 @@ impl GameBackend {
         let Some(flight) = state.in_flight.remove(id) else {
             return Ok(());
         };
+        // The runtime's own `mc.stop`: only `done` confirms it. The stopped
+        // action stays in flight, so its receipt is still reported.
+        if flight.op == "mc.stop" && parsed["status"] == "done" {
+            state.guard.stopped(id);
+        }
         let status = parsed["status"]
             .as_str()
             .filter(|s| ["done", "rejected", "failed", "cancelled", "timed_out"].contains(s))
