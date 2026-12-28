@@ -1,4 +1,6 @@
 //! Offline address selection and session-boundary regressions.
+use super::*;
+use std::net::TcpListener;
 
 #[test]
 fn hello_ping_and_unsolicited_pong_keep_one_session() {
