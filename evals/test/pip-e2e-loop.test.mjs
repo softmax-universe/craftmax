@@ -399,8 +399,8 @@ test('workflow is daily opt-in live-only, with isolated cache and sanitized-only
   assert.match(source, /ref: main/);
   assert.match(source, /fetch-depth: 0/);
   assert.match(source, /node-version: 22/);
-  assert.match(source, /actions\/cache\/restore@v4/);
-  assert.match(source, /actions\/cache\/save@v4/);
+  assert.match(source, /actions\/cache\/restore@v6/);
+  assert.match(source, /actions\/cache\/save@v6/);
   assert.ok(!source.includes('secrets.'));
   assert.ok(!source.includes('pull_request:'));
   const upload = source.slice(source.indexOf('uses: actions/upload-artifact'));
