@@ -18,6 +18,10 @@ use tungstenite::client::{IntoClientRequest, client_with_config};
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Message, WebSocket};
 
+#[cfg(test)]
+#[path = "southbound_transport_tests.rs"]
+mod transport_tests;
+
 const HANDSHAKE: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
 const PING: Duration = Duration::from_secs(10);
