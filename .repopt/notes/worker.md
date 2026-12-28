@@ -1,5 +1,4 @@
 # CraftMax worker notes
-- Companion Factory query profile: `python3 -m unittest discover -s scripts -p test_companion_query_schema.py -v` resolves every position field (including `near`) and compares the complete inline args schema to the wire contract. Runs in PR/queue `repopt-hygiene`.
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).
 - Headless push/clone: HTTPS helper picks interactive-only `user/github` (403). Use `git@github.com:softmax-universe/craftmax.git` (SSH) or org/github scope; `gh api` works. `evals/` doctor checks need `npm ci --prefix evals` first (else ERR_MODULE_NOT_FOUND `yaml`).
 - Follow steering: valid Fast refine retires/replans active follow (including parameter updates); question/confirm/malformed output keep it. New build/clear/level tasks classify as replace. No text keyword router.
