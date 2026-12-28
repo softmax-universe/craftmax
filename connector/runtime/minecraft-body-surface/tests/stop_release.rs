@@ -223,6 +223,28 @@ fn older_stop_answer_keeps_newer_work_pending() {
     });
 }
 
+// behavior: safety.body-explicit-stop-late-receipt
+#[test]
+fn stopped_actions_late_failure_does_not_add_a_surprise() {
+    scenario(|link| {
+        for _ in 0..2 {
+            let dig = link.admitted("mc.dig");
+            link.answer(&dig, receipt("failed"));
+        }
+        let old = link.admitted("mc.dig");
+        let halt = link.admitted("mc.stop");
+        link.answer(&halt, receipt("done"));
+        let (result, outcome) = link.answer(&old, receipt("failed"));
+        assert_eq!(result["status"], "failed");
+        assert_eq!(outcome, "failed");
+        // Two prior surprises survive; the stopped action's late failure is
+        // reported but must not become a third surprise and block this dig.
+        let new = link.admitted("mc.dig");
+        link.answer(&new, receipt("failed"));
+        link.refused_dig("stall_detected");
+    });
+}
+
 #[test]
 fn confirmed_stop_keeps_the_surprise_count() {
     scenario(|link| {
