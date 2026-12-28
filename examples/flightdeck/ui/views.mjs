@@ -579,6 +579,18 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       scheduleFlush(renderEventFeed);
     });
   }
+  function selectMap(mode) {
+    for (const key of ['3d', 'top']) {
+      const pane = node(`map-${key}-pane`);
+      if (pane) pane.hidden = key !== mode;
+      node(`map-${key}`)?.setAttribute?.('aria-pressed', String(key === mode));
+    }
+    writeStore('craftmax.deck.map', mode);
+    scheduleFlush(renderFloorplan);
+  }
+  for (const mode of ['3d', 'top']) node(`map-${mode}`)?.addEventListener?.('click', () => selectMap(mode));
+  selectMap(readStore('craftmax.deck.map') === 'top' ? 'top' : '3d');
+
   const currentFloorY = () => {
     const id = activeBodyId();
     return selectedY ?? autoY(id ? bodyStates.get(id) : null);
