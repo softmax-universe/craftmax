@@ -100,3 +100,90 @@ test('settings proxy preserves JSON, enforces 8192-byte cap, media and same orig
   assert.equal((await fetch(ui.origin + '/api/settings', { method: 'PUT', headers, body: '{}' })).status, 404);
   assert.equal(ui.requests.length, 2);
 });
+
+for (const partial of [false, true]) {
+  test(`finite proxy deadline releases sockets with ${partial ? 'unfinished body' : 'no headers'}`, { timeout: 5000 }, async t => {
+    const closed = [];
+    const ui = await fixture(t, async (req, res, requests) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      requests.push({ path: req.url, body: Buffer.concat(chunks).toString() });
+      closed.push(new Promise(resolve => res.once('close', resolve)));
+      if (partial) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.write('{"ok":');
+      }
+    }, 75);
+    const routes = [
+      ['GET', '/health'], ['GET', '/api/overview'], ['GET', '/api/trace'], ['GET', '/api/settings'],
+      ['POST', '/api/settings'], ['POST', '/api/command'], ['POST', '/api/helper'], ['POST', '/api/chat']
+    ];
+    for (const [method, path] of routes) {
+      const start = performance.now();
+      const response = await fetch(ui.origin + path, { method,
+        ...(method === 'POST' ? { headers: { 'content-type': 'application/json' }, body: '{}' } : {}) });
+      if (partial) {
+        assert.equal(response.status, 200);
+        await assert.rejects(response.text()); // Never synthesize a successful JSON completion.
+      } else {
+        assert.equal(response.status, 502);
+        assert.deepEqual(await response.json(), { ok: false,
+          error: 'Daemon unavailable; command outcome may be unknown. Never replay automatically.' });
+      }
+      await closed.at(-1);
+      assert.ok(performance.now() - start < 1000, 'settles within bounded test budget');
+      assert.equal(ui.requests.length, routes.indexOf(routes.find(r => r[0] === method && r[1] === path)) + 1);
+    }
+    assert.deepEqual(ui.requests.map(r => r.path), routes.map(r => r[1]));
+    assert.ok(ui.requests.filter(r => r.body).every(r => r.body === '{}'));
+  });
+}
+
+test('healthy SSE outlives finite deadline and browser disconnect still closes upstream', { timeout: 5000 }, async t => {
+  let socketClosed;
+  const closed = new Promise(resolve => { socketClosed = resolve; });
+  const ui = await fixture(t, (req, res, requests) => {
+    requests.push(req.url);
+    res.once('close', socketClosed);
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.write('data: first\n\n');
+    const heartbeat = setInterval(() => res.write('data: live\n\n'), 15);
+    res.once('close', () => clearInterval(heartbeat));
+  }, 50);
+  const abort = new AbortController();
+  t.after(() => abort.abort());
+  const response = await fetch(ui.origin + '/api/stream', { signal: abort.signal });
+  const reader = response.body.getReader();
+  const start = performance.now();
+  while (performance.now() - start < 150) assert.equal((await reader.read()).done, false);
+  abort.abort();
+  await closed;
+  assert.deepEqual(ui.requests, ['/api/stream']);
+});
+
+for (const partial of [false, true]) {
+  test(`client cancellation releases finite upstream ${partial ? 'after' : 'before'} headers`, { timeout: 5000 }, async t => {
+    let received, socketClosed;
+    const ready = new Promise(resolve => { received = resolve; });
+    const closed = new Promise(resolve => { socketClosed = resolve; });
+    const ui = await fixture(t, (req, res, requests) => {
+      requests.push(req.url);
+      res.once('close', socketClosed);
+      if (partial) { res.writeHead(200); res.write('{'); }
+      received();
+    }, 2000);
+    const abort = new AbortController();
+    const response = fetch(ui.origin + '/api/overview', { signal: abort.signal }).then(r => r.text());
+    const rejected = assert.rejects(response);
+    await ready;
+    abort.abort();
+    await rejected;
+    await closed;
+    assert.deepEqual(ui.requests, ['/api/overview']);
+  });
+}
+
+test('daemon deadline must be a positive bounded integer', () => {
+  for (const timeoutMs of [0, -1, NaN, Infinity, 0.5, 2 ** 31])
+    assert.throws(() => new CogletDaemon('http://127.0.0.1', { timeoutMs }), /Invalid daemon request timeout/);
+});
