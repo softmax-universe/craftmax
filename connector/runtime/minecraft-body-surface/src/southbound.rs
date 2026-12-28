@@ -69,15 +69,23 @@ struct HelloIo<T> {
 
 impl<T> HelloIo<T> {
     fn new(inner: T) -> Self {
-        Self { inner, deadline: None }
+        Self {
+            inner,
+            deadline: None,
+        }
     }
 
     fn remaining(&self) -> io::Result<Option<Duration>> {
-        self.deadline.map(|deadline| {
-            deadline.checked_duration_since(Instant::now())
-                .filter(|remaining| !remaining.is_zero())
-                .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "game hello deadline elapsed"))
-        }).transpose()
+        self.deadline
+            .map(|deadline| {
+                deadline
+                    .checked_duration_since(Instant::now())
+                    .filter(|remaining| !remaining.is_zero())
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::TimedOut, "game hello deadline elapsed")
+                    })
+            })
+            .transpose()
     }
 }
 

@@ -139,10 +139,16 @@ fn hello_deadline_bounds_incomplete_and_fragmented_text() {
         assert!(hello(&mut socket, &json!({}), &timeout, start + HANDSHAKE).is_err());
         let elapsed = start.elapsed();
         assert!(elapsed >= HANDSHAKE - Duration::from_millis(100));
-        assert!(elapsed < HANDSHAKE + Duration::from_millis(700), "{elapsed:?}");
+        assert!(
+            elapsed < HANDSHAKE + Duration::from_millis(700),
+            "{elapsed:?}"
+        );
         // The client must return while the peer is still offering bytes, not
         // merely reject a response after the sender finishes or closes.
-        assert!(matches!(completion.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)));
+        assert!(matches!(
+            completion.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        ));
         drop(socket);
         assert!(completion.recv_timeout(HANDSHAKE).unwrap() > 5);
         server.join().unwrap();
