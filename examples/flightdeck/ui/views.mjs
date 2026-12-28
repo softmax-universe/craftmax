@@ -733,6 +733,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
       merged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
       chatEntries.push(...merged.slice(-128));
+      const lastError = merged.filter(e => e.tone === 'error').at(-1);
+      if (lastError && node('safety-notice')) {
+        node('safety-notice').hidden = false;
+        node('safety-notice').textContent = `Last safety/operation outcome · ${lastError.text}`;
+      }
     },
     setVoxels(cells) { currentVoxels = Array.isArray(cells) ? cells : []; },
     flushAll() {
