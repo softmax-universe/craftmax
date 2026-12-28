@@ -372,6 +372,7 @@ export function daemonHTML() {
 <title>CraftMax Flightdeck</title><style>${deckStyles}</style>
 <div class="craftmax-deck" data-layout="cockpit">
 <header class="topbar">
+<strong class="brand">CraftMax <span>Cockpit</span></strong>
 <div class="control-group" role="group" aria-label="Execution controls"><button type="button" id="pause">Pause</button><button type="button" id="stop">Stop</button><button type="button" id="resume">Resume</button></div>
 <div id="roster-chips" aria-label="Helper bodies"></div>
 <div class="status-cluster">
