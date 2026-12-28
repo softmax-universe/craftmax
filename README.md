@@ -150,13 +150,16 @@ and its token/text-safety volumes. Never erase these volumes on a shared server.
 
 Use only an owned disposable Paper world, never a production server:
 
-For an existing disposable Paper `26.4` server, download the prebuilt
+The latest published release, `v0.2.1`, was built for Paper `1.21.8` and Java `21`.
+For a Paper `26.4` server, build from source (below).
+
+For a disposable server that matches a release's versions, download the prebuilt
 [craftmax-adapter.jar](https://github.com/softmax-universe/craftmax/releases/latest/download/craftmax-adapter.jar)
 from [GitHub Releases](https://github.com/softmax-universe/craftmax/releases).
 Verify it against that release's `SHA256SUMS.txt` and copy it into `plugins/`;
 see the [download instructions](docs/getting-started.md#step-1--download-or-build-the-reference-paper-test-plugin).
-No local JDK or Gradle build is needed for the download; Paper still needs Java 25.
-Releases remain private to repository readers and do not turn this reference
+No local JDK or Gradle build is needed for the download; Paper still needs the
+Java version the release was built for. Releases do not turn this reference
 fixture into a production adapter or install a helper-mind host.
 
 Or build from source and use the managed fixture:
@@ -187,7 +190,7 @@ export WHITELIST="YourMinecraftName"
 demo/run.sh --hold
 ```
 
-Connect in Minecraft Java `26.4` (**Multiplayer → Direct Connection → `<BIND>:25665`**), then run `/helper claim` and `/helper spawn Pip`.
+Connect in Minecraft Java `26.4` (**Multiplayer → Direct Connection → `<BIND>:25666`**), then run `/helper claim` and `/helper spawn Pip`.
 
 ---
 

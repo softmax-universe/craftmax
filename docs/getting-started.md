@@ -8,9 +8,11 @@ This guide walks through building `craftmax-adapter.jar` for an **owned disposab
 
 | Requirement | Version | Notes |
 | --- | --- | --- |
-| **Minecraft Server** | Paper `1.21.8` | Standard Paper (or compatible Paper fork). Players join with vanilla Java `1.21.8`. |
-| **Java** | Java `21` | Needed to run Paper. A JDK is only needed for source builds; on Linux, `demo/jdk.sh home` fetches a pinned Temurin 21 automatically. |
+| **Minecraft Server** | Paper `26.4` | Standard Paper (or compatible Paper fork); the managed fixture pins the alpha build 53. Players join with vanilla Java `26.4`. |
+| **Java** | Java `25` | Needed to run Paper. A JDK is only needed for source builds; `demo/jdk.sh home` uses a local JDK 25 or fetches a pinned Temurin 25. |
 | **Node.js** | `22+` | Needed to run connector tests, the MCP/CLI driver, or conformance kit. |
+
+These versions are for source builds from this checkout. The Docker Compose quickstart below lists its own.
 
 > **For the managed disposable fixture:** Skip straight to [Quickest Try: One-Command Disposable Demo](#quickest-try-one-command-disposable-demo).
 
@@ -149,7 +151,8 @@ demo/village.sh up
 ```
 
 This installs locked Node dependencies, builds the fixture and starts a foreground
-Village Director. Join vanilla Java 1.21.8 at `127.0.0.1:25765`. Tavi (Blacksmith),
+Village Director. Join vanilla Java 26.4 at `127.0.0.1:25766` (`25765` is the
+1.21.8 test-owner bridge). Tavi (Blacksmith),
 Mira (Baker), Ada (Librarian), Cora (Herbalist) and Oren (Farmer) rotate between
 landmarks every minute and hold four alternating, rate-limited model-directed turns.
 Right-click within six blocks or address a townsfolk (`Tavi, hello`) to interrupt
@@ -168,8 +171,8 @@ ports, safety boundaries, recorded offline tests and the optional real-Paper tes
 ## Full-duplex laptop voice + independent Coglet village
 
 Requirements: Node 22+, Rust with `wasm32-wasip1`, a C/C++ toolchain, vanilla
-Minecraft Java 1.21.8, and a server-side OpenAI API key supplied by your secret
-manager. Java 21 is fetched by the demo launcher when needed. OpenAI Realtime is
+Minecraft Java 26.4, and a server-side OpenAI API key supplied by your secret
+manager. Java 25 is fetched by the demo launcher when needed. OpenAI Realtime is
 implemented; Gemini Live is not required or silently substituted.
 
 On your laptop, launch the owned disposable world, all six native WASM Coglets,
@@ -190,7 +193,8 @@ a trusted `CRAFTMAX_MODEL_MODULE` as described in the
 [villager README](../coglets/minecraft-villager/README.md). Villagers still select
 finite reviewed lines; arbitrary conversational prose is not implemented.
 
-Join `127.0.0.1:25665` as the declared player. The fixture grants that player
+Join `127.0.0.1:25666` as the declared player. This is the native 26.4 port;
+`25665`, which the launcher may print, is the 1.21.8 test-owner bridge. The fixture grants that player
 operator access locally; use `/tp YourExactMinecraftName 5 78 10` to visit the
 village, `/helper claim`, `/helper spawn Pip`, and `/helper spawn Dot golem`.
 The companion waits for both helpers owned by that player before enrolling its
@@ -244,15 +248,18 @@ voice acceptance. See `examples/voice-companion/README.md` for the boundaries.
 
 ## Step 1 — Download or Build the Reference Paper Test Plugin
 
-Use a fresh disposable Paper `1.21.8` server directory, not an existing production server (replace `/path/to/disposable-paper` throughout this guide).
+Use a fresh disposable Paper `26.4` server directory, not an existing production server (replace `/path/to/disposable-paper` throughout this guide).
 
 ### Download a prebuilt release (no local build)
+
+**Published releases can be older than this guide.** The latest release, `v0.2.1`,
+was built for Paper `1.21.8` and Java `21` (plugin `api-version: 1.21`). For a
+Paper `26.4` server, [build from source](#build-from-source).
 
 Download [craftmax-adapter.jar](https://github.com/softmax-universe/craftmax/releases/latest/download/craftmax-adapter.jar)
 and `SHA256SUMS.txt` from the **same tagged [GitHub Release](https://github.com/softmax-universe/craftmax/releases)**.
 The stable link selects the latest non-prerelease; use the release page for a
-pinned version or prerelease. Repository access/sign-in is required while this
-repository is private; authenticated CLI users can download with:
+pinned version or prerelease. GitHub CLI users can download with:
 
 ```sh
 gh release download v1.0.0 --repo softmax-universe/craftmax \
@@ -267,7 +274,8 @@ Stop if checksum verification fails. On macOS use `shasum -a 256 --check`
 instead of `sha256sum --check --strict -`. The manifest also covers the identical
 `craftmax-adapter-<tag>.jar` and the source-only
 `craftmax-conformance-kit-<tag>.tar.gz`. Downloading avoids installing a local JDK
-or Gradle; the server still needs Java 21. These are reference-fixture artifacts,
+or Gradle; the server still needs the Java version the release was built for
+(Java `21` for `v0.2.1`). These are reference-fixture artifacts,
 not a production adapter, bundled mind host, or conformance certification.
 
 ### Build from source
@@ -275,14 +283,14 @@ not a production adapter, bundled mind host, or conformance certification.
 From the repository root:
 
 ```sh
-export JAVA_HOME="$(demo/jdk.sh home)"   # or point to your installed JDK 21
+export JAVA_HOME="$(demo/jdk.sh home)"   # or point to your installed JDK 25
 npm --prefix driver ci && npm --prefix connector ci
 (cd adapter && ./gradlew --no-daemon test shadowJar)
 
 cp adapter/build/libs/craftmax-adapter.jar /path/to/disposable-paper/plugins/
 ```
 
-The plugin registers as **`CraftmaxAdapter`** (`api-version: 1.21`) and requires **no third-party plugins** (no WorldGuard, Citizens, or GriefPrevention dependencies).
+The plugin registers as **`CraftmaxAdapter`** (`api-version: 26.4`) and requires **no third-party plugins** (no WorldGuard, Citizens, or GriefPrevention dependencies).
 
 ---
 
@@ -342,7 +350,7 @@ limits:
 
 ## Step 3 — Start Paper & Confirm the Plugin Loaded
 
-Start your disposable Paper `1.21.8` server and confirm `CraftmaxAdapter` enabled cleanly in the server console:
+Start your disposable Paper `26.4` server with Java `25` and confirm `CraftmaxAdapter` enabled cleanly in the server console:
 
 - Plugin loads with zero errors (`[CraftmaxAdapter] Enabling CraftmaxAdapter`).
 - Port `25680` (or your configured `port`) is open and listening on your configured `bind` address.
@@ -410,7 +418,7 @@ driver/bin/craftmax-drive.mjs helpers
 
 ## Step 5 — Spawn & Talk to Your First Helper In-Game
 
-Join your disposable Paper server using a normal **vanilla Minecraft Java `1.21.8`** client and run:
+Join your disposable Paper server using a normal **vanilla Minecraft Java `26.4`** client and run the commands below. For a `demo/server.sh` fixture, join its native port (`PAPER_MC_PORT`, default `25666`).
 
 ```text
 /helper claim
@@ -465,7 +473,7 @@ All helper actions and refusals are recorded in `plugins/CraftmaxAdapter/actions
 
 ## Quickest Try: One-Command Disposable Demo
 
-Want to run the scripted reference acceptance story without manually setting up a disposable Paper server? On any Linux host with Node 22+:
+Want to run the scripted reference acceptance story without manually setting up a disposable Paper server? On any Linux host with Node 22+, util-linux `setsid` and coreutils `timeout`:
 
 ```sh
 export BIND="$(tailscale ip -4)"        # or 127.0.0.1
@@ -473,4 +481,4 @@ export WHITELIST="YourExactMinecraftName"
 demo/run.sh --hold
 ```
 
-This fetches Temurin 21 + Paper `1.21.8`, builds `craftmax-adapter.jar`, starts a disposable world on port `25665` (adapter WebSocket on `25680`), runs the automated Allay story, and leaves the server running until you call `demo/server.sh down`. See [`demo/README.md`](../demo/README.md) for full details.
+This fetches Temurin 25 (unless a local JDK 25 is found), Paper `26.4` and ViaProxy, builds `craftmax-adapter.jar`, starts a disposable world (adapter WebSocket on `25680`), runs the automated Allay story, and leaves the server running until you call `demo/server.sh down`. Join with vanilla Java `26.4` on port `25666`; port `25665` is the 1.21.8 test-owner bridge. See [`demo/README.md`](../demo/README.md) for full details.
