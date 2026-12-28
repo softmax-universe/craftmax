@@ -63,6 +63,12 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #connection[data-conn=err]::before { background:var(--danger) }
 #spend-total { max-width:155px; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; color:var(--muted) }
 
+/* Cockpit: persistent conversation, compact instruments and one map. */
+.brand { white-space:nowrap; font-size:12px; letter-spacing:.02em }
+.brand span { color:var(--muted); font-weight:400; margin-left:5px }
+.control-note { display:grid; gap:3px; padding:7px 10px; font-size:11px; color:var(--muted); border-bottom:1px solid var(--line-subtle) }
+#stop-target { color:var(--text); overflow-wrap:anywhere }
+#safety-notice { flex:none; max-height:100px; overflow:auto; overflow-wrap:anywhere; margin:8px 10px 0; padding:8px 10px; background:#301c21; border:1px solid #784450; border-left:3px solid var(--danger); color:#ffb5c0; font-size:12px }
 /* Workspace */
 #workspace { display:grid; min-width:0; min-height:0; overflow:hidden; grid-template-columns:minmax(290px,var(--split,43%)) 6px minmax(340px,1fr) }
 #splitter { cursor:col-resize; touch-action:none; background:var(--base); border-inline:1px solid var(--line-subtle); position:relative }
