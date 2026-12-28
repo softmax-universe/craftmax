@@ -73,9 +73,21 @@ small,.muted,.empty { color:var(--muted); font-size:12px }
 #workspace { display:grid; min-width:0; min-height:0; overflow:hidden; grid-template-columns:minmax(290px,var(--split,43%)) 6px minmax(340px,1fr) }
 #splitter { cursor:col-resize; touch-action:none; background:var(--base); border-inline:1px solid var(--line-subtle); position:relative }
 #splitter:hover,#splitter:focus-visible { background:var(--raised); border-inline-color:var(--line) }
-@media (max-width:740px) {
-  #workspace { grid-template-columns:1fr; grid-template-rows:minmax(240px,48%) minmax(0,1fr) }
+@media (max-width:800px) {
+  .craftmax-deck { grid-template-rows:auto minmax(0,1fr) }
+  .topbar { height:auto; min-height:42px; flex-wrap:wrap; padding:6px 10px }
+  .status-cluster { margin-left:auto }
+  #workspace { grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr) }
+  #splitter { cursor:default }
+  #chat-form { grid-template-columns:minmax(0,1fr) auto }
+  #input-kind { grid-column:1 / -1 }
+  #current-work .work-head { flex-wrap:wrap }
+}
+@media (max-width:560px) {
+  .craftmax-deck { height:auto; min-height:100dvh; overflow:visible }
+  #workspace { grid-template-columns:1fr; grid-template-rows:65dvh 80dvh }
   #splitter { display:none }
+  .status-cluster { flex-wrap:wrap }
 }
 
 /* Conversation pane */
