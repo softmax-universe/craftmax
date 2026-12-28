@@ -129,7 +129,35 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
     Ok((socket, timeout))
 }
 
+/// Only TCP failures may advance to another address. Once connected, TLS,
+/// WebSocket and hello failures must propagate without replaying a session.
+fn connect_candidates<T>(
+    addresses: impl IntoIterator<Item = SocketAddr>,
+    deadline: Instant,
+    mut connect: impl FnMut(&SocketAddr, Duration) -> io::Result<T>,
+) -> io::Result<T> {
+    let mut last = io::Error::new(io::ErrorKind::NotFound, "server address not found");
+    for address in addresses {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "TCP connection deadline elapsed"));
+        }
+        match connect(&address, remaining) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
 fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
+    open_network_resolved(url, |host, port| (host, port).to_socket_addrs().map(Iterator::collect))
+}
+
+fn open_network_resolved(
+    url: &str,
+    resolve: impl FnOnce(&str, u16) -> io::Result<Vec<SocketAddr>>,
+) -> Result<(Socket, SetTimeout), String> {
     let request = url.into_client_request().map_err(|e| e.to_string())?;
     let uri = request.uri().clone();
     let host = uri.host().ok_or("server URL has no host")?;
