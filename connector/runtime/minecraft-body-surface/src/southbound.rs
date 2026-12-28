@@ -39,7 +39,7 @@ fn websocket() -> Option<WebSocketConfig> {
 trait Stream: Read + Write + Send {}
 impl<T: Read + Write + Send> Stream for T {}
 type Socket = WebSocket<Box<dyn Stream>>;
-type SetTimeout = Box<dyn Fn(Duration) -> io::Result<()>>;
+type SetTimeout = Box<dyn Fn(Duration, Duration) -> io::Result<()>>;
 
 #[derive(Deserialize)]
 struct Incoming<'a> {
