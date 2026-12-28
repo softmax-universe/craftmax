@@ -702,6 +702,10 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       if (type === 'memory') { memoryEntries.push(data); if (memoryEntries.length > 128) memoryEntries.shift(); }
       const chat = toFeedEntry(type, data, sequence);
       if (chat) {
+        if (chat.tone === 'error' && node('safety-notice')) {
+          node('safety-notice').hidden = false;
+          node('safety-notice').textContent = `Last safety/operation outcome · ${chat.text}`;
+        }
         chatEntries.push(chat); if (chatEntries.length > 128) chatEntries.shift();
         if (chat.label === 'refused') scheduleFlush?.(renderChatFeed);
       }
