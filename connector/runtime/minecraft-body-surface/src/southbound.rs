@@ -374,6 +374,7 @@ fn hello(
     timeout: &SetTimeout,
     deadline: Instant,
 ) -> Result<Value, String> {
+    socket.get_mut().hello_deadline(Some(deadline));
     let budget = || {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
