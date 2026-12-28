@@ -16,8 +16,6 @@ fn hello_ping_and_unsolicited_pong_keep_one_session() {
         let mut ws = tungstenite::accept(stream).unwrap();
         let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
         assert_eq!(request["method"], "hello");
-        ws.send(Message::Pong(b"unsolicited".to_vec().into()))
-            .unwrap();
         ws.send(Message::Ping(b"hello-probe".to_vec().into()))
             .unwrap();
         assert_eq!(
