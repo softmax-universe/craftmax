@@ -1,7 +1,7 @@
 export const deckStyles = `
 :root {
   color-scheme: dark;
-  --base:#0d1219; --panel:#131b26; --raised:#1b2635; --line:#2a394b; --line-subtle:#1d2836;
+  --base:#101213; --panel:#171a1b; --raised:#212627; --line:#353e40; --line-subtle:#272e30;
   --text:#ecf2f8; --muted:#91a4b8; --accent:#6ee0c8; --accent-dim:#163130; --danger:#ff8e9e; --warn:#f0c27a;
   font:13px/1.42 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
 }
