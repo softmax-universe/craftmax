@@ -77,7 +77,9 @@ for (const width of [720, 1280]) {
       assert.equal(chatScrolled.instruments.scroll, before.instruments.scroll, 'chat scroll does not move instruments');
       assert.equal(chatScrolled.composer.y, before.composer.y);
       assert.equal(chatScrolled.pin.y, before.pin.y);
-      await page.locator('#panel-build').evaluate(node => node.scrollTo(0, node.scrollHeight));
+      // Over text, not the 3D canvas: there the wheel zooms by design.
+      await page.locator('#build-summary').hover();
+      await page.mouse.wheel(0, 1000);
       await page.waitForFunction(() => document.querySelector('#panel-build').scrollTop > 0);
       assert.equal((await geometry()).chat.scroll, 0, 'instrument scroll does not move chat');
       await emit('error', {});
