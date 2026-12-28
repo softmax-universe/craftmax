@@ -326,7 +326,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     const hasScroll = Number.isFinite(feed.scrollHeight) && Number.isFinite(feed.clientHeight);
     const atBottom = !chatInitialized || !hasScroll || (feed.scrollHeight - (feed.scrollTop ?? 0) - feed.clientHeight) <= 36;
     const visible = chatEntries.filter(e =>
-      e.layer === 'chat' ||
+      e.layer === 'chat' || e.tone === 'error' ||
       (e.layer === 'ops' && filters.ops) ||
       (e.layer === 'tools' && filters.tools) ||
       (e.layer === 'thoughts' && filters.thoughts) ||
