@@ -155,7 +155,7 @@ For an existing disposable Paper `26.4` server, download the prebuilt
 from [GitHub Releases](https://github.com/softmax-universe/craftmax/releases).
 Verify it against that release's `SHA256SUMS.txt` and copy it into `plugins/`;
 see the [download instructions](docs/getting-started.md#step-1--download-or-build-the-reference-paper-test-plugin).
-No local JDK or Gradle build is needed for the download; Paper still needs Java 21.
+No local JDK or Gradle build is needed for the download; Paper still needs Java 25.
 Releases remain private to repository readers and do not turn this reference
 fixture into a production adapter or install a helper-mind host.
 
