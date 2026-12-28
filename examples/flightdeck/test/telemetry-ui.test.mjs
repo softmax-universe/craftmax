@@ -56,6 +56,51 @@ function browser({ dom = false, response, savedTab } = {}) {
   return { node, stream, event, snapshot, requests, deck, html };
 }
 
+// behavior: flightdeck.cockpit-safety
+test('Cockpit pins refusals with Ops off and clears placement evidence on reconnect', () => {
+  const ui = browser({ dom: true });
+  ui.node('filter-ops').handlers.click();
+  ui.event('action', { capability: 'product.report', args: { status: 'refused', reason: 'not_in_claim' } }, 1);
+  assert.match(ui.node('chat-feed').textContent, /not_in_claim/);
+  assert.match(ui.node('safety-notice').textContent, /not_in_claim/);
+  ui.event('fabric.receipt', { status: 'rejected', code: 'out_of_reach' }, 2);
+  assert.match(ui.node('safety-notice').textContent, /rejected: out_of_reach/);
+  ui.node('body').value = 'h_pip';
+  ui.event('fabric.event', { method: 'mc.state', params: { body: 'h_pip', data: {
+    name: 'Pip', evidence: { blocks_placed: 7, placed_blocks_present: 5 }
+  } } }, 3);
+  ui.node('body').handlers.input();
+  assert.match(ui.node('stop-target').textContent, /h_pip.*observed helper/);
+  assert.match(ui.node('placement-evidence').textContent, /placements: 7.*readable: 5/);
+  ui.event('build-plan', { voxels: [{ x: 0, y: 0, z: 0, block: 'minecraft:stone', state: 'planned' }] }, 4);
+  assert.match(ui.node('material-list').textContent, /stone ×1 projected/);
+  assert.match(ui.node('placement-evidence').textContent, /placements: 7/);
+  ui.stream.emit('error', {});
+  assert.match(ui.node('connection').textContent, /incomplete/);
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  assert.match(ui.node('placement-evidence').textContent, /unknown/);
+  assert.match(ui.node('safety-notice').textContent, /out_of_reach/);
+  ui.stream.emit('open', {});
+  assert.match(ui.node('connection').textContent, /incomplete/);
+  assert.equal(ui.requests.length, 0);
+});
+
+// behavior: flightdeck.cockpit-map
+test('Cockpit switches a single map without commands', () => {
+  const ui = browser({ dom: true });
+  assert.equal(ui.node('map-3d-pane').hidden, false);
+  assert.equal(ui.node('map-top-pane').hidden, true);
+  ui.node('map-top').handlers.click();
+  assert.equal(ui.node('map-3d-pane').hidden, true);
+  assert.equal(ui.node('map-top-pane').hidden, false);
+  assert.equal(ui.node('map-top').attributes['aria-pressed'], 'true');
+  ui.node('floor-up').handlers.click();
+  ui.node('map-3d').handlers.click();
+  assert.equal(ui.node('map-top-pane').hidden, true);
+  assert.equal(ui.requests.length, 0);
+  assert.match(ui.html, /Resume permits new commands, not cancelled work/);
+});
+
 for (const type of ['action', 'build-plan']) {
   for (const reason of ['  skill blocked: <script>unsafe</script>  ', undefined, '', '   ', 42]) {
     test(`refused ${type} renders inline reason or default (${JSON.stringify(reason)})`, () => {
