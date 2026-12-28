@@ -681,6 +681,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   return {
+    invalidateBodies() { bodyStates.clear(); renderHelperPill(); renderRosterChips(); },
     reset() {
       chatInitialized = false;
       if (node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
