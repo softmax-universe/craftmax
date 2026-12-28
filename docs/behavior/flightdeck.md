@@ -1,0 +1,9 @@
+# Flightdeck Cockpit
+
+Kind: normative
+
+The Cockpit is a thin presentation of existing daemon telemetry. Command admission,
+planned voxels and product progress do not prove world completion.
+
+- **flightdeck.cockpit-safety** Refused plans and unsuccessful adapter receipts remain visible with Ops off; the last safety/operation outcome stays pinned above chat. Stop target verification uses an explicit body ID observed in current helper telemetry; disconnect/gap invalidates that observation and placement counts. Confirmed placement totals come only from adapter state evidence, never planned geometry or action admission. Witness: examples/flightdeck/test/telemetry-ui.test.mjs
+- **flightdeck.cockpit-map** Conversation and steering stay beside progress and one switchable 3D/top projection. Switching views preserves floor controls and sends no commands. Resume is described as permission for new commands, not restoration of cancelled work. Witness: examples/flightdeck/test/telemetry-ui.test.mjs
