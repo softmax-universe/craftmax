@@ -93,7 +93,7 @@ class WorkflowContract(unittest.TestCase):
             result = subprocess.run(['bash', '-e', '-c', script], env={**env, 'RESULTS': ' '.join(results)}, capture_output=True)
             self.assertEqual(result.returncode == 0, results == ('success',) * 3, results)
         for results in ('', 'success', 'success success', 'success success success success'):
-            self.assertNotEqual(subprocess.run(['bash', '-e', '-c', script], env={'RESULTS': results}, capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run(['bash', '-e', '-c', script], env={**env, 'RESULTS': results}, capture_output=True).returncode, 0)
 
     def test_native_acceptance_commands_preserved(self):
         text = (WORKFLOWS / 'factory-companion.yml').read_text()
