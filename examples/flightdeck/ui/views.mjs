@@ -158,11 +158,12 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
 
   function renderHelperPill() {
-    const explicit = String(node('body')?.value ?? '').trim();
-    const verified = explicit && observedBodies.has(explicit);
+    // Pause/Stop send the input value unchanged, so verify exactly that string.
+    const sent = String(node('body')?.value ?? '');
+    const verified = sent && observedBodies.has(sent);
     if (node('stop-target')) node('stop-target').textContent = verified
-      ? `Stop target: ${bodyStates.get(explicit).name || explicit} (${explicit}) · observed helper`
-      : `Stop target: ${explicit || 'none'} · unverified; enter an observed helper body ID`;
+      ? `Stop target: ${bodyStates.get(sent).name || sent} (${sent}) · observed helper`
+      : `Stop target: ${sent !== sent.trim() ? JSON.stringify(sent) : sent || 'none'} · unverified; enter an observed helper body ID`;
     const evidence = bodyStates.get(activeBodyId())?.evidence;
     const count = evidence?.blocks_placed, present = evidence?.placed_blocks_present;
     if (node('placement-evidence')) node('placement-evidence').textContent = Number.isSafeInteger(count) && count >= 0
