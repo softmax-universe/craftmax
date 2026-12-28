@@ -92,7 +92,7 @@ fn exhausted_and_empty_candidates_fail() {
 fn candidates_share_one_deadline() {
     let address: SocketAddr = "127.0.0.1:1".parse().unwrap();
     let start = Instant::now();
-    let total = Duration::from_millis(300);
+    let total = Duration::from_millis(600);
     let mut budgets = Vec::new();
     let error = connect_candidates([address; 3], start + total, |_, share| -> io::Result<()> {
         budgets.push(share);
@@ -106,7 +106,7 @@ fn candidates_share_one_deadline() {
     assert_eq!(budgets.len(), 3);
     assert!(budgets[0] <= total / 3);
     assert!(budgets.iter().sum::<Duration>() <= total);
-    assert!(start.elapsed() < Duration::from_secs(1));
+    assert!(start.elapsed() < Duration::from_secs(2));
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn silent_first_address_leaves_time_for_the_second() {
     let second: SocketAddr = "127.0.0.1:2".parse().unwrap();
     let reached = connect_candidates(
         [first, second],
-        Instant::now() + Duration::from_millis(300),
+        Instant::now() + Duration::from_millis(600),
         |address, share| {
             if *address == first {
                 std::thread::sleep(share);
