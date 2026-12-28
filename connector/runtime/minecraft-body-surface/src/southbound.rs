@@ -289,14 +289,40 @@ impl Drop for Southbound {
     }
 }
 
-fn hello(socket: &mut Socket, params: &Value) -> Result<Value, String> {
+fn hello(
+    socket: &mut Socket,
+    params: &Value,
+    timeout: &SetTimeout,
+    deadline: Instant,
+) -> Result<Value, String> {
+    let budget = || {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err("game hello deadline elapsed".to_owned());
+        }
+        timeout(remaining, remaining).map_err(|e| e.to_string())
+    };
     let request = json!({"jsonrpc": "2.0", "id": "hello", "method": "hello", "params": params});
+    budget()?;
     socket
         .send(Message::text(request.to_string()))
         .map_err(|e| e.to_string())?;
-    match socket.read().map_err(|e| e.to_string())? {
-        Message::Text(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
-        _ => Err("hello reply must be text".into()),
+    loop {
+        budget()?;
+        match socket.read().map_err(|e| e.to_string())? {
+            Message::Text(text) => {
+                budget()?;
+                return serde_json::from_str(&text).map_err(|e| e.to_string());
+            }
+            Message::Ping(_) => {
+                // Tungstenite queues the matching Pong on read. Flush it now:
+                // a server may wait for it before sending the hello response.
+                budget()?;
+                socket.flush().map_err(|e| e.to_string())?;
+            }
+            Message::Pong(_) => {}
+            _ => return Err("hello reply must be text".into()),
+        }
     }
 }
 
