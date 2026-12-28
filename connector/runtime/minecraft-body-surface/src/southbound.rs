@@ -120,9 +120,9 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
         return Err("unauthenticated: game peer mismatch".into());
     }
     let control = stream.try_clone().map_err(|e| e.to_string())?;
-    let timeout: SetTimeout = Box::new(move |d| {
-        control.set_read_timeout(Some(d))?;
-        control.set_write_timeout(Some(HANDSHAKE))
+    let timeout: SetTimeout = Box::new(move |read, write| {
+        control.set_read_timeout(Some(read))?;
+        control.set_write_timeout(Some(write))
     });
     timeout(HANDSHAKE).map_err(|e| e.to_string())?;
     let request = "ws://localhost/"
@@ -193,9 +193,9 @@ fn open_network_resolved(
     )
     .map_err(|e| e.to_string())?;
     let control = stream.try_clone().map_err(|e| e.to_string())?;
-    let timeout: SetTimeout = Box::new(move |d| {
-        control.set_read_timeout(Some(d))?;
-        control.set_write_timeout(Some(HANDSHAKE))
+    let timeout: SetTimeout = Box::new(move |read, write| {
+        control.set_read_timeout(Some(read))?;
+        control.set_write_timeout(Some(write))
     });
     timeout(HANDSHAKE).map_err(|e| e.to_string())?;
     let boxed: Box<dyn Stream> = if tls {
