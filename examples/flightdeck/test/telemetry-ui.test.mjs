@@ -143,6 +143,27 @@ test('late diagnostics cannot verify Stop after disconnect or stream gap', async
   assert.match(ui.node('stop-target').textContent, /observed helper/);
 });
 
+// behavior: flightdeck.cockpit-safety
+test('Stop target is verified only for the exact body ID that Pause and Stop send', async () => {
+  const sent = [];
+  const ui = browser({ dom: true, response: async (path, options) => {
+    sent.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ ok: true }) };
+  } });
+  ui.event('fabric.event', { method: 'mc.state', params: { body: 'h_pip', data: { name: 'Pip' } } }, 1);
+  for (const [value, verified] of [[' h_pip ', false], ['h_pip ', false], ['  ', false], ['h_pip', true]]) {
+    ui.node('body').value = value;
+    ui.node('body').handlers.input();
+    const label = ui.node('stop-target').textContent;
+    assert.equal(/observed helper ·|· observed helper$/.test(label), verified, label);
+    for (const op of ['pause', 'stop']) {
+      await ui.node(op).handlers.click();
+      assert.equal(sent.at(-1).op, op);
+      assert.equal(sent.at(-1).body, value);
+    }
+  }
+});
+
 // behavior: flightdeck.cockpit-map
 test('Cockpit switches a single map without commands', () => {
   const ui = browser({ dom: true });
