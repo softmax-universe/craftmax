@@ -23,11 +23,27 @@ async function localTls(t, onPeer, {
     peer.on('error',()=>{}); onPeer(peer);
   });
   server.on('connection', peer => { peers.add(peer); peer.on('close',()=>peers.delete(peer)); });
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const socket = new TlsSocket(`tls://127.0.0.1:${server.address().port}`,{ca:cert});
+  let socket;
+  t.after(async()=>{
+    socket?.terminate(); for(const peer of peers) peer.destroy();
+    if (server.listening) await new Promise(resolve=>server.close(resolve));
+    rmSync(dir,{recursive:true,force:true});
+  });
+  try {
+    await new Promise((resolve, reject)=>{
+      server.once('error', reject); server.listen(0,host,resolve);
+    });
+  } catch (error) {
+    if (host === '::1' && ['EAFNOSUPPORT','EADDRNOTAVAIL','EPROTONOSUPPORT'].includes(error.code)) {
+      t.skip(`IPv6 loopback unavailable: ${error.code}`); return;
+    }
+    throw error;
+  }
+  const address = host.includes(':') ? `[${host}]` : host;
+  socket = new TlsSocket(`tls://${address}:${server.address().port}`,{ca:cert});
   socket.on('error',()=>{});
-  t.after(async()=>{socket.terminate(); for(const peer of peers) peer.destroy(); await new Promise(resolve=>server.close(resolve)); rmSync(dir,{recursive:true,force:true});});
-  await once(socket,'open'); return socket;
+  if (waitForOpen) await once(socket,'open');
+  return socket;
 }
 
 const examples = JSON.parse(readFileSync(new URL('../../spec/v0.1/transport/examples.json', import.meta.url)));
