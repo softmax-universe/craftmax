@@ -153,7 +153,9 @@ fn connect_candidates<T>(
                 "TCP connection deadline elapsed",
             ));
         }
-        match connect(&address, remaining) {
+        // `connect_timeout` rejects a zero duration.
+        let share = (remaining / untried).max(Duration::from_nanos(1));
+        match connect(&address, share) {
             Ok(stream) => return Ok(stream),
             Err(error) => last = error,
         }
