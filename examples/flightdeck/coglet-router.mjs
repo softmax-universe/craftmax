@@ -358,8 +358,8 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
       if (type === 'fabric.disconnected') bridge.lost();
       if (type === 'chat') {
         bridge.admitted({ accepted: data?.role === 'user', id: data?.id, text: data?.text });
-        pendingRendered.push(data);
-        ingest('chat', data?.text ?? data);
+        ingest('chat', data?.text ?? data, { delivery: data?.role === 'user' && typeof data.id === 'string'
+          ? { role: data.role, id: data.id, text: data.text } : null });
       }
       // Only explicit speech actions are chat. LLM requests and build reports
       // are not replies and never trigger JS orchestration or fabricated receipts.
