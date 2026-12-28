@@ -43,20 +43,20 @@ jobs:
           # A dry run exercises this workflow ref, not an old tag lacking the packer.
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && github.ref || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
           persist-credentials: false
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          # Adoptium SemVer for Temurin 21.0.13.1+2 (same pin as demo/jdk.sh).
-          java-version: '21.0.13+100000002.0.LTS'
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install adapter integration-test dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Test adapter
-        run: (cd adapter && ./gradlew --no-daemon test)
+        run: |
+          JAVA_HOME="$(demo/jdk.sh home)"
+          export JAVA_HOME
+          (cd adapter && ./gradlew --no-daemon test)
       - name: Build shaded adapter and conformance kit
         run: |
+          JAVA_HOME="$(demo/jdk.sh home)"
+          export JAVA_HOME
           (cd adapter && ./gradlew --no-daemon shadowJar)
           demo/kit.sh "$RUNNER_TEMP/conformance-kit"
       - name: Package release assets and checksums

@@ -45,6 +45,27 @@ def concurrency(workflow, event, ref, run_id='100'):
     return group, cancel
 
 
+def check_release_jdk(workflow, jdk_script, gradle):
+    """Fail unless release.yml builds with the JDK major that the adapter requires."""
+    if 'actions/setup-java@' in workflow:
+        raise AssertionError('release.yml must take its JDK from demo/jdk.sh, not setup-java')
+    default = re.search(r'^MAJOR=(\d+)$', jdk_script, re.M)
+    toolchain = re.search(r'languageVersion\s*=\s*JavaLanguageVersion\.of\((\d+)\)', gradle)
+    release = re.search(r'options\.release\s*=\s*(\d+)', gradle)
+    if not (default and toolchain and release):
+        raise AssertionError('Cannot read the JDK major from demo/jdk.sh or adapter/build.gradle')
+    if not default[1] == toolchain[1] == release[1]:
+        raise AssertionError(f'Release JDK {default[1]} differs from adapter toolchain {toolchain[1]}'
+                             f' or release {release[1]}')
+    steps = [step for step in re.split(r'(?m)^      - ', workflow) if './gradlew' in step]
+    if not steps:
+        raise AssertionError('release.yml has no Gradle step')
+    select = 'JAVA_HOME="$(demo/jdk.sh home)"\n          export JAVA_HOME\n'
+    for step in steps:
+        if select not in step.split('./gradlew', 1)[0] or step.count('JAVA_HOME=') != 1:
+            raise AssertionError('Every release Gradle step must use JAVA_HOME from demo/jdk.sh home')
+
+
 class WorkflowContract(unittest.TestCase):
     def test_workflow_contracts_run_automatically(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
@@ -63,6 +84,24 @@ class WorkflowContract(unittest.TestCase):
         self.assertRegex(job, r'(?m)^      - name: [^\n]+\n'
                              r'        run: timeout 45s python3 -m unittest discover '
                              r'-s scripts -p test_ci_workflow_contract\.py\n(?=      - |\Z)')
+
+    def test_release_jdk_matches_adapter_toolchain(self):
+        workflow = (WORKFLOWS / 'release.yml').read_text()
+        jdk_script = (ROOT / 'demo/jdk.sh').read_text()
+        gradle = (ROOT / 'adapter/build.gradle').read_text()
+        check_release_jdk(workflow, jdk_script, gradle)
+        for name, drifted in [
+            ('helper', (workflow, jdk_script.replace('MAJOR=25', 'MAJOR=21', 1), gradle)),
+            ('toolchain', (workflow, jdk_script, gradle.replace('.of(25)', '.of(26)'))),
+            ('release', (workflow, jdk_script, gradle.replace('release = 25', 'release = 26'))),
+            ('other major', (workflow.replace('jdk.sh home', 'jdk.sh --major 21 home'), jdk_script, gradle)),
+            ('runner JDK', (workflow.replace('export JAVA_HOME', 'true', 1), jdk_script, gradle)),
+            ('setup-java', (workflow + '      - uses: actions/setup-java@v6\n', jdk_script, gradle)),
+        ]:
+            with self.subTest(drift=name):
+                self.assertNotEqual(drifted, (workflow, jdk_script, gradle))
+                with self.assertRaises(AssertionError):
+                    check_release_jdk(*drifted)
 
     def test_event_table(self):
         core = [
