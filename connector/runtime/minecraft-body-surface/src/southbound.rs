@@ -143,7 +143,9 @@ fn connect_candidates<T>(
     mut connect: impl FnMut(&SocketAddr, Duration) -> io::Result<T>,
 ) -> io::Result<T> {
     let mut last = io::Error::new(io::ErrorKind::NotFound, "server address not found");
-    for address in addresses {
+    let mut addresses = addresses.into_iter().collect::<Vec<_>>().into_iter();
+    while let Some(address) = addresses.next() {
+        let untried = addresses.len() as u32 + 1;
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             return Err(io::Error::new(
