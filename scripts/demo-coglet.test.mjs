@@ -25,7 +25,7 @@ test('launcher owns daemon bootstrap, health gating, UI environment and teardown
     put('scripts/demo-coglet-owner.mjs', 'console.log("p_test");');
     put('adapter/gradlew', '#!/usr/bin/env bash\nexit 0\n');
     put('scripts/demo-coglet-setup.mjs', '');
-    put('demo/jdk.sh', '#!/usr/bin/env bash\necho /unused/jdk\n');
+    put('demo/jdk.sh', '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$TEST_EVENTS.jdk"\necho /unused/jdk\n');
     put('adapter/fabric/gradlew', '#!/usr/bin/env bash\nexit 0\n');
     put('demo/fabric-server.sh', `#!/usr/bin/env bash
 case "$1" in
