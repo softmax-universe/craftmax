@@ -278,7 +278,7 @@ export function mountDaemonDeck({ window, document, fetch, telemetry = mountTele
     const state = /Disconnected|Invalid/i.test(msg) ? 'err' : /gap|incomplete/i.test(msg) ? 'warn' : /Connected/i.test(msg) ? 'ok' : 'init';
     el.setAttribute?.('data-conn', state);
   };
-  const gap = message => { bridge.lost(); incomplete = true; setConn(message); };
+  const gap = message => { bridge.lost(); viewDeck.invalidateBodies?.(); incomplete = true; setConn(message); };
   const stream = new window.EventSource('/api/stream');
   stream.addEventListener('open', () => { setConn(incomplete ? 'Connected · history incomplete; no replay' : 'Connected · live events only, no history replay'); });
   stream.addEventListener('error', () => { bridge.lost(); showUndo(null); incomplete = true; setConn('Disconnected · history may be incomplete'); });
