@@ -144,7 +144,10 @@ fn connect_candidates<T>(
     for address in addresses {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return Err(io::Error::new(io::ErrorKind::TimedOut, "TCP connection deadline elapsed"));
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "TCP connection deadline elapsed",
+            ));
         }
         match connect(&address, remaining) {
             Ok(stream) => return Ok(stream),
@@ -155,7 +158,9 @@ fn connect_candidates<T>(
 }
 
 fn open_network(url: &str) -> Result<(Socket, SetTimeout), String> {
-    open_network_resolved(url, |host, port| (host, port).to_socket_addrs().map(Iterator::collect))
+    open_network_resolved(url, |host, port| {
+        (host, port).to_socket_addrs().map(Iterator::collect)
+    })
 }
 
 fn open_network_resolved(
@@ -175,8 +180,12 @@ fn open_network_resolved(
     }
     let port = uri.port_u16().unwrap_or(if tls { 443 } else { 80 });
     let addresses = resolve(host.trim_matches(['[', ']']), port).map_err(|e| e.to_string())?;
-    let stream = connect_candidates(addresses, Instant::now() + HANDSHAKE, TcpStream::connect_timeout)
-        .map_err(|e| e.to_string())?;
+    let stream = connect_candidates(
+        addresses,
+        Instant::now() + HANDSHAKE,
+        TcpStream::connect_timeout,
+    )
+    .map_err(|e| e.to_string())?;
     let control = stream.try_clone().map_err(|e| e.to_string())?;
     let timeout: SetTimeout = Box::new(move |d| {
         control.set_read_timeout(Some(d))?;
