@@ -155,7 +155,7 @@ test('Stop target is verified only for the exact body ID that Pause and Stop sen
     ui.node('body').value = value;
     ui.node('body').handlers.input();
     const label = ui.node('stop-target').textContent;
-    assert.equal(/observed helper ·|· observed helper$/.test(label), verified, label);
+    assert.equal(/· observed helper$/.test(label), verified, label);
     for (const op of ['pause', 'stop']) {
       await ui.node(op).handlers.click();
       assert.equal(sent.at(-1).op, op);
