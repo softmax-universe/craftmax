@@ -13,15 +13,25 @@ const gate='if(!claimed.test(b.getLocation())) return "not_in_claim";';
 // Scope to the mutation check: observeCheck independently protects read-only probes.
 const access='String access = LiveAccess.block(entity, a, claimed);';
 const open='String access = LiveAccess.block(entity, a, l -> true);';
-const checkGate=`public String check(Action a,String original) {
-        ${access}
+const checkStart='public String check(Action a,String original) {';
+const checkGate=`${access}
         if (access != null) return access;
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
         ${gate}`;
 export function claimsOff(source) {
-  assert.equal(source.split(checkGate).length,2,'expected exactly one current block mutation claim gate');
+  const diagnostic='expected exactly one current block mutation claim gate';
+  assert.equal(source.split(checkStart).length,2,diagnostic);
+  const start=source.indexOf(checkStart);
+  const end=source.indexOf('\n    }',start);
+  assert.ok(end>start,diagnostic);
+  const check=source.slice(start,end);
+  // Allow preceding admission guards, but never select observeCheck's matching access call.
+  assert.equal(check.split(checkGate).length,2,diagnostic);
+  assert.equal(check.split(access).length,2,diagnostic);
+  assert.equal(check.split(gate).length,2,diagnostic);
   // LiveAccess keeps height, liveness and loaded-chunk admission; only both claim predicates are opened.
-  return source.replace(checkGate,checkGate.replace(access,open).replace(gate,'/* story-runner disposable claims-off mutant: gate removed */'));
+  const mutated=check.replace(checkGate,checkGate.replace(access,open).replace(gate,'/* story-runner disposable claims-off mutant: gate removed */'));
+  return source.slice(0,start)+mutated+source.slice(end);
 }
 export function verifyComparison(entries,baseline,mutant,restored) {
   const ids=entries.map(s=>s.id).sort();
