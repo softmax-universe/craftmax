@@ -42,6 +42,31 @@ Offline integration: `node --test examples/flightdeck/test/daemon-flightdeck.tes
 These tests execute the served inline UI against a transport fixture using the
 real HTTP proxy, and explicitly do not claim live model or acoustic proof.
 
+## Cockpit layout
+
+Conversation and steering stay on the left; mission progress, a single switchable
+3D/top projection and material counts stay on the right (including at 720 px).
+Below 560 px the panes stack. Both panes scroll independently; the composer and
+last safety/operation outcome remain outside the conversation scroll region.
+All existing rack tabs, filters, diagnostics, model settings and undo controls remain.
+
+The last refused plan or unsuccessful adapter receipt is pinned even with Ops off.
+It is a retained outcome, not a claim that the helper is currently blocked.
+Material chips explicitly count **projected** cells. Confirmed placement totals
+use only `mc.state.evidence`; missing evidence stays unknown. The readable-cell
+count is bounded adapter evidence, not an independent completion audit.
+
+The Stop target line verifies the explicitly entered body ID against observed
+helper telemetry; it does not choose a target or grant authority. Disconnects
+and gaps invalidate verification and placement counts until fresh telemetry.
+Pause/Stop still forward the existing explicit body selection unchanged; Resume
+permits new commands and never restores cancelled work. No new telemetry,
+model calls, replay or execution policy is introduced.
+
+Offline UI checks: `node --test examples/flightdeck/test/telemetry-ui.test.mjs`.
+These DOM fixtures exercise refused placements, filters, reconnect and map controls,
+not browser layout, Paper/Fabric world completion or native GUI acceptance.
+
 ## Softmax.app / Babybear push-to-talk
 
 Requires a Softmax.app build with the paired conversation transport (coglet
