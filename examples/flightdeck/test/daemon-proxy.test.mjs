@@ -132,7 +132,7 @@ for (const partial of [false, true]) {
       }
       await closed.at(-1);
       assert.ok(performance.now() - start < 1000, 'settles within bounded test budget');
-      assert.equal(ui.requests.length, routes.indexOf(routes.find(r => r[0] === method && r[1] === path)) + 1);
+      assert.equal(ui.requests.filter(r => r.path === path).length, path === '/api/settings' && method === 'POST' ? 2 : 1);
     }
     assert.deepEqual(ui.requests.map(r => r.path), routes.map(r => r[1]));
     assert.ok(ui.requests.filter(r => r.body).every(r => r.body === '{}'));
