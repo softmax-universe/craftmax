@@ -37,7 +37,15 @@ test('T-STORY-claims mutation: real source selects only the mutation gate and fa
   const observation=mutated.slice(observe,check);
   assert.ok(observation.includes('if(!claimed.test(target)) return "not_in_claim";'),'real observation claim gate required');
   assert.ok(observation.indexOf('if(!claimed.test(target))')<observation.indexOf('Block b=at(a);'),'authorize before reading the block');
-  for(const invalid of ['',gate,java+java,mutated,
+  const signature='public String check(Action a,String original) {';
+  const prefix='\n        // Additional admission guard must survive the mutant.\n        if (a == null) { return "bad_args"; }';
+  const extended=java.replace(signature,signature+prefix);
+  assert.equal(claimsOff(extended),mutated.replace(signature,signature+prefix),'preceding admission guards must stay byte-identical');
+  const checkEnd=java.indexOf('\n    }',check);
+  const gateOutsideCheck=java.slice(0,at)+java.slice(at+gate.length,checkEnd)+`\n    }\n    String unrelated() {\n        ${gate}`+java.slice(checkEnd);
+  for(const invalid of ['',gate,java+java,mutated,gateOutsideCheck,
+    java.slice(0,at)+gate+'\n        '+gate+java.slice(at+gate.length),
+    java.slice(0,first)+access+'\n        '+java.slice(first),
     java.slice(0,at)+gate.replace('claimed','other')+java.slice(at+gate.length),
     java.replace('public String check(Action a,String original)', 'public String renamed(Action a,String original)')]) {
     assert.throws(()=>claimsOff(invalid),/expected exactly one current block mutation claim gate/);
