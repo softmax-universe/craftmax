@@ -14,8 +14,8 @@ const adapterOf = env => {
 // Idempotent boot-time commands: owner class and a calm creative world.
 export function setupCommands(player, adapter = 'fabric') {
   validPlayer(player);
-  // Fabric 26.x renamed the cycle gamerules; Paper 1.21.8 keeps the legacy names.
-  const rules = adapter === 'paper' ? ['doDaylightCycle', 'doWeatherCycle'] : ['advance_time', 'advance_weather'];
+  // Both pinned servers (Fabric and Paper 26.4) use the renamed cycle gamerules.
+  const rules = ['advance_time', 'advance_weather'];
   if (!['fabric', 'paper'].includes(adapter)) throw Error('Unknown server adapter');
   return [`helper class ${player} adult`, 'defaultgamemode creative', 'time set 6000', 'weather clear',
     ...rules.map(rule => `gamerule ${rule} false`)];
