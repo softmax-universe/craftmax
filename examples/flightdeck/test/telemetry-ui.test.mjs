@@ -85,6 +85,61 @@ test('Cockpit pins refusals with Ops off and clears placement evidence on reconn
   assert.equal(ui.requests.length, 0);
 });
 
+for (const status of ['rejected', 'failed', 'timed_out', 'cancelled']) {
+  test(`Cockpit retains ${status} across same-process snapshots, not daemon replacement`, () => {
+    const ui = browser({ dom: true });
+    ui.snapshot(0);
+    ui.node('filter-ops').handlers.click();
+    const report = (sequence, reason) => ({ sequence, type: 'build-plan', data: {
+      capability: 'product.report', args: { status: 'refused', reason }
+    } });
+    ui.event('fabric.receipt', { status, code: 'out_of_reach' }, 2);
+    ui.stream.emit('error', {});
+    ui.stream.emit('open', {});
+    ui.snapshot(3, { 'build-plan': [report(1, 'older refusal')] });
+    assert.equal(ui.node('safety-notice').hidden, false);
+    assert.match(ui.node('safety-notice').textContent, new RegExp(`${status}: out_of_reach`));
+    ui.snapshot(4, { 'build-plan': [report(4, 'newer refusal')] });
+    assert.match(ui.node('safety-notice').textContent, /newer refusal/);
+    ui.event('fabric.receipt', { status, code: 'newest outcome' }, 5);
+    assert.match(ui.node('safety-notice').textContent, /newest outcome/);
+    ui.snapshot(0, {}, 11);
+    assert.equal(ui.node('safety-notice').hidden, true);
+    assert.equal(ui.node('safety-notice').textContent, '');
+    ui.snapshot(1, { 'build-plan': [report(1, 'new process refusal')] }, 11);
+    assert.match(ui.node('safety-notice').textContent, /new process refusal/);
+  });
+}
+
+test('late diagnostics cannot verify Stop after disconnect or stream gap', async () => {
+  let resolveOverview;
+  const ui = browser({ dom: true, response: path => {
+    const data = path === '/api/overview' ? new Promise(resolve => { resolveOverview = resolve; }) : Promise.resolve({ entries: [] });
+    return data.then(value => ({ ok: true, json: async () => value }));
+  } });
+  ui.node('body').value = 'h_pip';
+  const fresh = sequence => ui.event('fabric.event', { method: 'mc.state', params: {
+    body: 'h_pip', data: { name: 'Pip' }
+  } }, sequence);
+  fresh(1);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+  const diagnostics = ui.node('load-diagnostics').handlers.click();
+  ui.stream.emit('error', {});
+  resolveOverview({ bodies: [{ body: 'h_pip', data: { name: 'Cached Pip' } }] });
+  await diagnostics;
+  assert.match(ui.node('helper-pill').textContent, /Cached Pip/);
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  fresh(2);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+  const afterGap = ui.node('load-diagnostics').handlers.click();
+  ui.stream.emit('stream.gap', {});
+  resolveOverview({ bodies: [{ body: 'h_pip', data: { name: 'Cached Pip' } }] });
+  await afterGap;
+  assert.match(ui.node('stop-target').textContent, /unverified/);
+  fresh(3);
+  assert.match(ui.node('stop-target').textContent, /observed helper/);
+});
+
 // behavior: flightdeck.cockpit-map
 test('Cockpit switches a single map without commands', () => {
   const ui = browser({ dom: true });
