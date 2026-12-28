@@ -45,7 +45,7 @@ fn session_after_candidates(refused_first: bool) {
             io::ErrorKind::WouldBlock
         );
     });
-    let (mut socket, _) = open_network_resolved("ws://localhost:12345/adapter", |host, port| {
+    let (mut socket, timeout) = open_network_resolved("ws://localhost:12345/adapter", |host, port| {
         assert_eq!((host, port), ("localhost", 12345));
         Ok(candidates)
     })
