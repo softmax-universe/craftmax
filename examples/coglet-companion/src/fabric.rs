@@ -193,7 +193,12 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     control_rx: &mut mpsc::Receiver<Call>,
     n: &mut u64,
 ) -> SessionOutcome {
-    let mut pending = std::collections::BTreeMap::new();
+    let mut pending = std::collections::BTreeMap::<
+        String, (oneshot::Sender<Result<Value>>, tokio::time::Instant)
+    >::new();
+    let mut late = std::collections::VecDeque::new();
+    let mut reap = tokio::time::interval(REAP_INTERVAL);
+    reap.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut captures = std::collections::BTreeMap::new();
     let mut operations = std::collections::BTreeMap::<String, (String, Value, Value)>::new();
     let mut last_inbound = tokio::time::Instant::now();
