@@ -36,10 +36,95 @@ fn websocket() -> Option<WebSocketConfig> {
     Some(config)
 }
 
-trait Stream: Read + Write + Send {}
-impl<T: Read + Write + Send> Stream for T {}
+trait Stream: Read + Write + Send {
+    fn hello_deadline(&mut self, deadline: Option<Instant>);
+}
+
+trait Transport: Read + Write + Send {
+    fn read_timeout(&self, timeout: Duration) -> io::Result<()>;
+    fn write_timeout(&self, timeout: Duration) -> io::Result<()>;
+}
+
+macro_rules! transport {
+    ($ty:ty) => {
+        impl Transport for $ty {
+            fn read_timeout(&self, timeout: Duration) -> io::Result<()> {
+                self.set_read_timeout(Some(timeout))
+            }
+            fn write_timeout(&self, timeout: Duration) -> io::Result<()> {
+                self.set_write_timeout(Some(timeout))
+            }
+        }
+    };
+}
+transport!(TcpStream);
+transport!(UnixStream);
+
+/// Below TLS and WebSocket buffering: every underlying I/O uses the same
+/// absolute hello deadline, even within one fragmented message or TLS record.
+struct HelloIo<T> {
+    inner: T,
+    deadline: Option<Instant>,
+}
+
+impl<T> HelloIo<T> {
+    fn new(inner: T) -> Self {
+        Self {
+            inner,
+            deadline: None,
+        }
+    }
+
+    fn remaining(&self) -> io::Result<Option<Duration>> {
+        self.deadline
+            .map(|deadline| {
+                deadline
+                    .checked_duration_since(Instant::now())
+                    .filter(|remaining| !remaining.is_zero())
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::TimedOut, "game hello deadline elapsed")
+                    })
+            })
+            .transpose()
+    }
+}
+
+impl<T: Transport> Read for HelloIo<T> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if let Some(remaining) = self.remaining()? {
+            self.inner.read_timeout(remaining)?;
+        }
+        self.inner.read(buffer)
+    }
+}
+
+impl<T: Transport> Write for HelloIo<T> {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        if let Some(remaining) = self.remaining()? {
+            self.inner.write_timeout(remaining)?;
+        }
+        self.inner.write(buffer)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.remaining()?;
+        self.inner.flush()
+    }
+}
+
+impl<T: Transport> Stream for HelloIo<T> {
+    fn hello_deadline(&mut self, deadline: Option<Instant>) {
+        self.deadline = deadline;
+    }
+}
+
+impl Stream for rustls::StreamOwned<rustls::ClientConnection, HelloIo<TcpStream>> {
+    fn hello_deadline(&mut self, deadline: Option<Instant>) {
+        self.sock.hello_deadline(deadline);
+    }
+}
 type Socket = WebSocket<Box<dyn Stream>>;
-type SetTimeout = Box<dyn Fn(Duration) -> io::Result<()>>;
+type SetTimeout = Box<dyn Fn(Duration, Duration) -> io::Result<()>>;
 
 #[derive(Deserialize)]
 struct Incoming<'a> {
@@ -120,15 +205,15 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
         return Err("unauthenticated: game peer mismatch".into());
     }
     let control = stream.try_clone().map_err(|e| e.to_string())?;
-    let timeout: SetTimeout = Box::new(move |d| {
-        control.set_read_timeout(Some(d))?;
-        control.set_write_timeout(Some(HANDSHAKE))
+    let timeout: SetTimeout = Box::new(move |read, write| {
+        control.set_read_timeout(Some(read))?;
+        control.set_write_timeout(Some(write))
     });
-    timeout(HANDSHAKE).map_err(|e| e.to_string())?;
+    timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
     let request = "ws://localhost/"
         .into_client_request()
         .map_err(|e| e.to_string())?;
-    let boxed: Box<dyn Stream> = Box::new(stream);
+    let boxed: Box<dyn Stream> = Box::new(HelloIo::new(stream));
     let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
@@ -193,11 +278,12 @@ fn open_network_resolved(
     )
     .map_err(|e| e.to_string())?;
     let control = stream.try_clone().map_err(|e| e.to_string())?;
-    let timeout: SetTimeout = Box::new(move |d| {
-        control.set_read_timeout(Some(d))?;
-        control.set_write_timeout(Some(HANDSHAKE))
+    let timeout: SetTimeout = Box::new(move |read, write| {
+        control.set_read_timeout(Some(read))?;
+        control.set_write_timeout(Some(write))
     });
-    timeout(HANDSHAKE).map_err(|e| e.to_string())?;
+    timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
+    let stream = HelloIo::new(stream);
     let boxed: Box<dyn Stream> = if tls {
         let roots =
             rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -247,18 +333,20 @@ impl Southbound {
         };
         let mut params = json!({"version": "0.1", "token": token,
             "extensions": ["owner_snapshot_v1"]});
-        let mut reply = hello(&mut socket, &params)?;
+        let deadline = Instant::now() + HANDSHAKE;
+        let mut reply = hello(&mut socket, &params, &timeout, deadline)?;
         // An older adapter refuses the extension: retry once without it.
         if reply["error"]["data"]["code"] == "bad_args" {
             params.as_object_mut().map(|p| p.remove("extensions"));
-            reply = hello(&mut socket, &params)?;
+            reply = hello(&mut socket, &params, &timeout, deadline)?;
         }
         if reply["id"] != "hello" || reply["result"]["version"] != "0.1" {
             return Err("game server refused hello".into());
         }
         let (sender, frames) = channel();
         backend.attach(sender, &reply["result"]["limits"]);
-        timeout(POLL).map_err(|e| e.to_string())?;
+        socket.get_mut().hello_deadline(None);
+        timeout(POLL, HANDSHAKE).map_err(|e| e.to_string())?;
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
         while !backend.has_route() && Instant::now() < deadline {
@@ -288,14 +376,41 @@ impl Drop for Southbound {
     }
 }
 
-fn hello(socket: &mut Socket, params: &Value) -> Result<Value, String> {
+fn hello(
+    socket: &mut Socket,
+    params: &Value,
+    timeout: &SetTimeout,
+    deadline: Instant,
+) -> Result<Value, String> {
+    socket.get_mut().hello_deadline(Some(deadline));
+    let budget = || {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err("game hello deadline elapsed".to_owned());
+        }
+        timeout(remaining, remaining).map_err(|e| e.to_string())
+    };
     let request = json!({"jsonrpc": "2.0", "id": "hello", "method": "hello", "params": params});
+    budget()?;
     socket
         .send(Message::text(request.to_string()))
         .map_err(|e| e.to_string())?;
-    match socket.read().map_err(|e| e.to_string())? {
-        Message::Text(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
-        _ => Err("hello reply must be text".into()),
+    loop {
+        budget()?;
+        match socket.read().map_err(|e| e.to_string())? {
+            Message::Text(text) => {
+                budget()?;
+                return serde_json::from_str(&text).map_err(|e| e.to_string());
+            }
+            Message::Ping(_) => {
+                // Tungstenite queues the matching Pong on read. Flush it now:
+                // a server may wait for it before sending the hello response.
+                budget()?;
+                socket.flush().map_err(|e| e.to_string())?;
+            }
+            Message::Pong(_) => {}
+            _ => return Err("hello reply must be text".into()),
+        }
     }
 }
 
