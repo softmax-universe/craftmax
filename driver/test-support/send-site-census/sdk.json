@@ -61,7 +61,7 @@
   },
   "sdk/js/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3f20b2d833593ad7d6e073c67e845103426fcd9165b06d004e6f49d0aa376abb",
+    "executableSignature": "be5c43fdfb8926019439aaed7ed4e19c8ed36b32319f990fb3f20dcd54cd6e80",
     "callsSignature": "34fa5144acd78defd18c467c20e7e39bb6f2ff37d93f94961a308436f603247a",
     "callCount": 50,
     "sendSites": [
