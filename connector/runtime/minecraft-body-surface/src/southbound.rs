@@ -37,7 +37,7 @@ fn websocket() -> Option<WebSocketConfig> {
 }
 
 trait Stream: Read + Write + Send {
-    fn hello_deadline(&mut self, deadline: Option<Instant>);
+    fn clock(&mut self) -> &mut Clock;
 }
 
 trait Transport: Read + Write + Send {
@@ -60,27 +60,37 @@ macro_rules! transport {
 transport!(TcpStream);
 transport!(UnixStream);
 
-/// Below TLS and WebSocket buffering: every underlying I/O uses the same
-/// absolute hello deadline, even within one fragmented message or TLS record.
-struct HelloIo<T> {
-    inner: T,
-    deadline: Option<Instant>,
+#[derive(Default)]
+struct Clock {
+    hello: Option<Instant>,
+    budget: Option<Duration>,
+    message: Option<Instant>,
+    route: Option<Instant>,
 }
 
-impl<T> HelloIo<T> {
-    fn new(inner: T) -> Self {
-        Self {
-            inner,
-            deadline: None,
+impl Clock {
+    fn progress(&mut self) {
+        if let Some(budget) = self.budget {
+            self.message.get_or_insert_with(|| Instant::now() + budget);
         }
     }
 
+    fn check(&self) -> io::Result<()> {
+        if let Some(end) = self.message {
+            if Instant::now() >= self.route.map_or(end, |route| end.min(route)) {
+                // Not TimedOut: that is a retryable idle poll in receive().
+                return Err(io::Error::other("game message deadline elapsed"));
+            }
+        }
+        Ok(())
+    }
+
     fn remaining(&self) -> io::Result<Option<Duration>> {
-        self.deadline
-            .map(|deadline| {
-                deadline
-                    .checked_duration_since(Instant::now())
-                    .filter(|remaining| !remaining.is_zero())
+        self.check()?;
+        self.hello
+            .map(|end| {
+                end.checked_duration_since(Instant::now())
+                    .filter(|left| !left.is_zero())
                     .ok_or_else(|| {
                         io::Error::new(io::ErrorKind::TimedOut, "game hello deadline elapsed")
                     })
@@ -89,41 +99,141 @@ impl<T> HelloIo<T> {
     }
 }
 
+// Start timing below TLS, even if rustls never produces plaintext. After
+// hello keep the socket's short idle poll, checking expiry on every I/O.
+struct HelloIo<T> {
+    inner: T,
+    clock: Clock,
+}
+
+impl<T> HelloIo<T> {
+    fn new(inner: T) -> Self {
+        Self {
+            inner,
+            clock: Clock::default(),
+        }
+    }
+}
+
 impl<T: Transport> Read for HelloIo<T> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        if let Some(remaining) = self.remaining()? {
+        if let Some(remaining) = self.clock.remaining()? {
             self.inner.read_timeout(remaining)?;
         }
-        self.inner.read(buffer)
+        let n = self.inner.read(buffer)?;
+        if n > 0 {
+            self.clock.progress();
+        }
+        self.clock.check()?;
+        Ok(n)
     }
 }
 
 impl<T: Transport> Write for HelloIo<T> {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
-        if let Some(remaining) = self.remaining()? {
+        if let Some(remaining) = self.clock.remaining()? {
             self.inner.write_timeout(remaining)?;
         }
         self.inner.write(buffer)
     }
 
     fn flush(&mut self) -> io::Result<()> {
-        self.remaining()?;
+        self.clock.remaining()?;
         self.inner.flush()
     }
 }
 
 impl<T: Transport> Stream for HelloIo<T> {
-    fn hello_deadline(&mut self, deadline: Option<Instant>) {
-        self.deadline = deadline;
+    fn clock(&mut self) -> &mut Clock {
+        &mut self.clock
     }
 }
 
 impl Stream for rustls::StreamOwned<rustls::ClientConnection, HelloIo<TcpStream>> {
-    fn hello_deadline(&mut self, deadline: Option<Instant>) {
-        self.sock.hello_deadline(deadline);
+    fn clock(&mut self) -> &mut Clock {
+        self.sock.clock()
     }
 }
-type Socket = WebSocket<Box<dyn Stream>>;
+
+// Observe plaintext before tungstenite buffers it. One read may contain
+// several messages and a partial next header. Retain only header bytes;
+// tungstenite still owns validation, payload assembly and control replies.
+#[derive(Default)]
+struct Boundaries {
+    header: Vec<u8>,
+    payload: u64,
+    fragmented: bool,
+}
+
+impl Boundaries {
+    fn observe(&mut self, mut bytes: &[u8], clock: &mut Clock) -> io::Result<()> {
+        use tungstenite::protocol::frame::{FrameHeader, coding::OpCode};
+        while !bytes.is_empty() {
+            clock.progress();
+            if self.payload == 0 {
+                self.header.push(bytes[0]);
+                bytes = &bytes[1..];
+                let Some((header, len)) = FrameHeader::parse(&mut io::Cursor::new(&self.header))
+                    .map_err(io::Error::other)?
+                else {
+                    continue;
+                };
+                self.header.clear();
+                self.payload = len;
+                if matches!(header.opcode, OpCode::Data(_)) {
+                    self.fragmented = !header.is_final;
+                }
+            }
+            let take = self.payload.min(bytes.len() as u64);
+            self.payload -= take;
+            bytes = &bytes[take as usize..];
+            if self.payload == 0 && !self.fragmented {
+                clock.message = None;
+            }
+        }
+        Ok(())
+    }
+}
+
+struct GameIo {
+    stream: Box<dyn Stream>,
+    frames: Boundaries,
+    upgraded: bool,
+}
+
+impl GameIo {
+    fn new(stream: Box<dyn Stream>) -> Self {
+        Self {
+            stream,
+            frames: Boundaries::default(),
+            upgraded: false,
+        }
+    }
+    fn clock(&mut self) -> &mut Clock {
+        self.stream.clock()
+    }
+}
+
+impl Read for GameIo {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.stream.read(buf)?;
+        self.clock().check()?;
+        if self.upgraded {
+            self.frames.observe(&buf[..n], self.stream.clock())?;
+        }
+        Ok(n)
+    }
+}
+impl Write for GameIo {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.stream.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
+}
+
+type Socket = WebSocket<GameIo>;
 type SetTimeout = Box<dyn Fn(Duration, Duration) -> io::Result<()>>;
 
 #[derive(Deserialize)]
@@ -214,7 +324,8 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
         .into_client_request()
         .map_err(|e| e.to_string())?;
     let boxed: Box<dyn Stream> = Box::new(HelloIo::new(stream));
-    let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
+    let (socket, _) =
+        client_with_config(request, GameIo::new(boxed), websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
 
@@ -303,7 +414,8 @@ fn open_network_resolved(
     } else {
         Box::new(stream)
     };
-    let (socket, _) = client_with_config(request, boxed, websocket()).map_err(|e| e.to_string())?;
+    let (socket, _) =
+        client_with_config(request, GameIo::new(boxed), websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
 }
 
@@ -321,6 +433,14 @@ pub(crate) struct Southbound {
 impl Southbound {
     /// Dial, `hello`, and wait briefly for the body to appear.
     pub fn connect(server: &Server, backend: Arc<GameBackend>) -> Result<Self, String> {
+        Self::connect_with_budget(server, backend, HANDSHAKE)
+    }
+
+    fn connect_with_budget(
+        server: &Server,
+        backend: Arc<GameBackend>,
+        budget: Duration,
+    ) -> Result<Self, String> {
         let unix = server.url.strip_prefix("ws+unix://");
         let (mut socket, timeout) = match unix {
             Some(path) => open_unix(server, path)?,
@@ -345,13 +465,27 @@ impl Southbound {
         }
         let (sender, frames) = channel();
         backend.attach(sender, &reply["result"]["limits"]);
-        socket.get_mut().hello_deadline(None);
+
         timeout(POLL, HANDSHAKE).map_err(|e| e.to_string())?;
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
-        while !backend.has_route() && Instant::now() < deadline {
-            receive(&mut socket, &backend, &mut seq)?;
+        let io = socket.get_mut();
+        let pending =
+            io.frames.payload != 0 || !io.frames.header.is_empty() || io.frames.fragmented;
+        let clock = io.clock();
+        clock.hello = None;
+        clock.route = Some(deadline);
+        clock.budget = Some(budget);
+        if pending {
+            clock.progress();
         }
+        while !backend.has_route() && Instant::now() < deadline {
+            if let Err(error) = receive(&mut socket, &backend, &mut seq) {
+                backend.lost();
+                return Err(error);
+            }
+        }
+        socket.get_mut().clock().route = None;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let thread = std::thread::spawn(move || {
@@ -382,7 +516,8 @@ fn hello(
     timeout: &SetTimeout,
     deadline: Instant,
 ) -> Result<Value, String> {
-    socket.get_mut().hello_deadline(Some(deadline));
+    socket.get_mut().upgraded = true;
+    socket.get_mut().clock().hello = Some(deadline);
     let budget = || {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
@@ -416,7 +551,13 @@ fn hello(
 
 /// Returns whether a frame arrived.
 fn receive(socket: &mut Socket, backend: &GameBackend, seq: &mut u64) -> Result<bool, String> {
-    let text = match socket.read() {
+    let result = socket.read();
+    socket
+        .get_mut()
+        .clock()
+        .check()
+        .map_err(|e| e.to_string())?;
+    let text = match result {
         Ok(Message::Text(text)) => text,
         Ok(Message::Ping(_) | Message::Pong(_)) => return Ok(true),
         Ok(_) => return Err("unexpected game frame".into()),
