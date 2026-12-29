@@ -67,6 +67,26 @@ def check_release_jdk(workflow, jdk_script, gradle):
             raise AssertionError('Every release Gradle step must use JAVA_HOME from demo/jdk.sh home')
 
 
+def regression_gate_fetch_script(workflow):
+    """Require the shallow candidate checkout; return the baseline fetch step's script."""
+    job = re.split(r'\n  [\w-]+:\n', workflow.split('\n  regression-gate:\n', 1)[1], 1)[0]
+    checkout = ('    steps:\n'
+                '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n'
+                '        with:\n'
+                '          fetch-depth: 1\n'
+                '          ref: ${{ github.event.pull_request.head.sha || '
+                'github.event.merge_group.head_sha || github.sha }}\n'
+                '      - name: Fetch only the exact gate baseline\n'
+                '        run: |\n')
+    if checkout not in job:
+        raise AssertionError('regression-gate must check out the candidate shallowly, then fetch the baseline')
+    base = ('      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || '
+            "github.event.merge_group.base_sha || 'origin/main' }}\n")
+    if base not in job:
+        raise AssertionError('regression-gate must keep the exact PR and merge-group baselines')
+    return textwrap.dedent(job.split(checkout, 1)[1].split('      - uses:', 1)[0])
+
+
 class WorkflowContract(unittest.TestCase):
     def test_workflow_contracts_run_automatically(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
