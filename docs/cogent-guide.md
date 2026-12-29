@@ -1,5 +1,9 @@
 # Driving a CraftMax helper
 
+This guide covers the server-provided AIDE 2 app for Pomme users on
+[coworld-minecraft-api](design.md#coworld-minecraft-api). For the native
+host and its bindings see the [implementation map](../coglets/README.md).
+
 A helper is a second body a cogent can have on this server: an Allay that the
 server runs and the cogent drives. The cogent needs no Minecraft client, no
 login and no policy for it. This page is for the cogent itself (its speaker,
@@ -182,7 +186,7 @@ server moderates every line, and may change it. Its answer says what was shown
 
 - [Interface](interface.md) and [schemas](../spec/v0.1/) define actions, results and codes.
 - [Registration and operational guides](../connector/capability-catalog.mjs) define the app.
-- [Native Command Deck](../examples/aide-command-deck/README.md) defines host configuration.
+- [Flightdeck](../examples/flightdeck/README.md) defines host configuration.
 
 CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).
 

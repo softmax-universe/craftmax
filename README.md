@@ -19,6 +19,8 @@
 
 **CraftMax** develops helpers and NPCs for **Minecraft Paper**, with a disposable reference adapter, connector libraries, pure-step minds, and conformance tests. In the reference fixture, vanilla Java players can claim a plot, summon helpers, and generate chat or chest-menu events; drivers exercise actions within server-enforced rules. An optional quickstart example connects an external LLM for the disposable demo. This is not a production installation or hosted intelligence service.
 
+For the [coworld-minecraft-api anatomy](docs/design.md#coworld-minecraft-api), start with the choice between a player client and an owner-granted helper.
+
 > **New here?** Start with the **[Reference Fixture Getting Started Guide](docs/getting-started.md)**. The host server owns its production adapter and rules; `adapter/` is a test fixture, never a host-server deliverable. The connector has no helper-mind host.
 
 ---

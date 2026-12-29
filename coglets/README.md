@@ -1,50 +1,14 @@
-# CraftMax Coglets — Architecture & Nomenclature
+# Minecraft implementation map
 
-CraftMax's coglet integration conforms to the canonical Softmax Coglet
-architecture in
-[`softmax-universe/coglet/docs/cogent-design/README.md`](https://github.com/softmax-universe/coglet/blob/main/docs/cogent-design/README.md)
-(aligned with the Coglets & Cogents architecture primer, `coglet` PR #628).
+Use the [Minecraft anatomy](../docs/design.md#coworld-minecraft-api) for design
+and the [Coglet contracts](https://github.com/softmax-universe/coglet/tree/main/spec)
+for the host boundary. These examples exercise different paths.
 
-## Canonical Classes & Boundaries
+| Path | What it demonstrates | Limit |
+|---|---|---|
+| [Body adapter](../connector/runtime/minecraft-body-surface/README.md) | One Surface 0.2 session binds a coglet and body to the game wire. The guest receives `mc.result` before `action.outcome`. The kill latch persists across restarts. | No command selection or session replay. |
+| [Native command binding](../connector/runtime/minecraft-native/src/lib.rs) and [village host](minecraft-villager/local-runtime/src/router.rs) | WorkRouter handles `intent.work`. Face needs authority to command the helper. The helper separately needs authority to act. The [village demo](../demo/coglet-village.sh) combines a [helper](minecraft-helper/) with five [villagers](minecraft-villager/). | This host router is native code. The demo cannot establish a patchable router guest or remote delivery. |
+| [Local companion](../examples/coglet-companion/src/guests.rs) | The Fabric example packages fast, slow, Face, memory, skills, coworld and [Minecraft product](minecraft-product/) guests. | Packaging does not establish cross-guest routing, a Paper deployment or authorized promotion. |
 
-Every coglet-layer component in CraftMax maps to either the external non-coglet
-**Adapter** boundary or one of the four canonical **coglet types**:
-
-| Classification | Role | CraftMax Components |
-| --- | --- | --- |
-| **Adapter** *(not a coglet)* | Trusted external host boundary. Enforces owner claims, block permissions, capability grants, and kill switches; speaks native Paper 1.21.8 APIs. Never self-patches. | `adapter/` (`craftmax-adapter.jar` Paper plugin), `connector/` (authenticated Unix CBOR / WS transport & durable receipts) |
-| **Interface** *(coglet)* | Patchable transcoder (`App coglet` / `Controller`) running isolated WASI guests against the Adapter. Translates Minecraft observations/events and intents into bounded actions. | `coglets/minecraft-helper` (owner helper body controller), `coglets/minecraft-villager` (independent villager persona coglets) |
-| **Router** *(coglet)* | Combines **Address Routing** (resolving logical `cog://` paths and `CogletId`s across local guests and peered hubs) with **Content Routing** (`WorkRouter` dispatch, admission, and `Presence`). | `coglets/minecraft-villager/local-runtime` (`WorkRouter`, `serve-helper`, `serve-body`) |
-| **Database** *(coglet)* | Stores and queries structured memories/records; replies to caller rather than forwarding. | `coglet-memory::Index` (`/data/memory-state`) and shared hub `MemoryCoglet` (with opt-in grant-scoped routing auto-logging) |
-| **Factory** *(coglet)* | Compiles `Ticket`s into usable skills/code artifacts and signed `/code` `TreeHash` candidate patches (`spec/tickets.md`, `spec/promotion.md`). | Hosted `FactoryCoglet` (external to CraftMax; builds reviewed deterministic skills) |
-
-## Relational Patterns & Design Invariants
-
-1. **Runtime-enforced `ManagePort` (`fd 3 : stdpatch`)**: Leaf guests
-   (`minecraft-helper`, `minecraft-villager`) never self-patch or execute
-   freeform model prose as commands. High-level learning signals go to an
-   **Optimizer**, and the runtime applies signed whole-file `/code` `TreeHash`
-   patches atomically between steps with probation and rollback.
-2. **Two-speed Hub Optimization (`Journalist` vs. `Code Optimizer`)**:
-   - **Journalist (fast context loop)**: watches grant-scoped, auto-logged hub
-     routing summaries and updates hub memory / routing context ("truths now")
-     without waiting on a code build.
-   - **Code Optimizer (slow code loop)**: files `Ticket`s with a `Factory` when
-     new deterministic skills or policy changes are needed and applies signed
-     `/code` patches via `ManagePort`.
-3. **Isolated Per-Coglet Filesystems (No Ambient Shared FS)**: Each guest owns
-   an isolated `/code` (read-only), `/data` (private transactional), and `/logs`
-   filesystem. Cross-coglet observation (**Reporter / Mirror**) and inspection
-   (**Ownership**) happen strictly through granted `ManagePort` views or routed
-   messages.
-4. **Centre-less Peered Hubs, `Presence`, and `cog://` Addressing**:
-   - Logical addresses follow `cog://<name>/...` (for example
-     `cog://<name>/apps/minecraft/helper` or `cog://<name>/apps/active`),
-     resolved down to `iroh` peer routers and `CogletId` principals (`coglet:` +
-     64 hex chars).
-   - Minecraft helper/villager coglets continue running autonomously when the
-     cogent's `Presence` is elsewhere, reporting back via batched `check-in`s.
-5. **Local Runtime vs. Hosted `CAOS`**: Live play runs on local native/WAMR
-   runtimes (`local-runtime` / `cogletd`) for low latency; hosted cold-path
-   replays, forks, and factory gates target `CAOS` directly under the same
-   coglet ABI.
+Check the [dependency pins](../Cargo.toml) and the manifests in each guest
+directory before relying on a feature from Coglet main.

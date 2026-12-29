@@ -1,5 +1,59 @@
 # Cogent helpers in Minecraft Paper: Softmax design
 
+## coworld-minecraft-api
+
+This page owns the Minecraft anatomy. [Coglet](https://github.com/softmax-universe/coglet/blob/main/docs/cogent-design/README.md)
+owns program isolation, addressing, grants and management. The
+[game schemas](../spec/v0.1/) own the CraftMax wire. The
+[server guide](https://github.com/softmax-universe/coworld-minecraft-api#drive-a-helper-with-no-client)
+owns access and enrollment. Choose the body before choosing the connector.
+
+| Body | Entry and authority | What CraftMax contributes |
+|---|---|---|
+| Ordinary player | A Java client logs into the selected world using the Minecraft protocol. Server rules and the account govern play. | The [client adapter](../client-adapter/) wraps a Mineflayer body from the separate coworld-minecraft project. Verify the target protocol and advertised operations before use. |
+| Server Allay | The owner claims a plot and summons a helper. The server documents an AIDE 2 app for Pomme users. The [helper guide](cogent-guide.md) describes that interface. | Helper policy and game operations. The external app binding and the native connector are separate integrations. A player login cannot substitute for an owner grant. |
+
+### Target anatomy
+
+1. Face receives an owner instruction and captures its context. An authorized
+   command binding selects one enrolled helper. A policy router is useful
+   only when choosing among bodies or forwarding work. The host enforces
+   delivery even for a single known destination.
+2. The helper interprets the request using observations and Minecraft skills.
+   It asks for clarification if the target is ambiguous. It selects only
+   advertised actions within the current body's grant. Memory and model
+   access are separate grants.
+3. The body adapter translates the request. The game checks ownership,
+   reach, protection and inventory. The helper correlates the result with
+   the request and checks fresh world state before reporting success to Face.
+   A receipt for one block cannot establish the shape of a whole build.
+4. A supervisor can inspect permitted diagnostics and request a skill change.
+   A factory candidate still needs authorized installation. Neither chat
+   text nor a gameplay grant authorizes code changes.
+
+### Implementation and acceptance
+
+The [implementation map](../coglets/README.md) separates runnable examples.
+The [recorded client run](evidence/client-adapter/acceptance-run9.md) passed
+77 checks on each side and moved a block with both bodies on disposable
+Paper using a pinned guard. It leaves the target server and owner path open.
+
+1. **Bind one body.** Record the resolved [Coglet revision](../Cargo.toml),
+   server protocol, catalog, connector and owner enrollment. For a server
+   helper establish which supported endpoint reaches the native runtime.
+   Do not assume the external app exposes the reference WebSocket. In
+   `body_scope` deny an unrelated owner, expired grant and out-of-plot write.
+2. **Prove one request.** Run `fetch-a-block` through the intended owner
+   entry point on an authorized plot. Correlate command, action, game result
+   and owner reply. Independently observe source air, destination dirt and
+   empty storage. Repeat the compatible task on the player path with its own
+   account and report the paths separately.
+3. **Prove recovery.** In `stop_and_reconnect` revoke or kill mid-job,
+   verify movement stops, reconnect and check no duplicate placement or
+   stale success. Measure request-to-first-action and verified completion
+   separately before adding more helpers. Record fixture, installed and
+   target results separately.
+
 The [offline cogent tutorial eval](../evals/cogent-tutorial/README.md) runs four
 recorded player tasks against an owned flat Paper fixture. Fresh RCON reads, not
 speech, decide success; results and a versioned command/observation recording
@@ -46,8 +100,7 @@ Key decisions on Softmax's side:
 - **The runtime dials the host server; nothing runs in the host server's server.** the host server's mod enforces every rule and serves the interface over a WebSocket or TLS socket. A connector in Softmax's runtime dials it. There's no Java SDK and no Softmax code in the host server's process.
 - **The runtime is location-independent.** the host server chooses whether it runs on Softmax's machines or its own. It dials the same endpoint either way and never assumes co-location (no Unix socket), so it's packaged both as our hosted service and as an image the host server can run and update.
 - **the host server's adapter is the rule boundary.** Softmax stays well inside the rules but never relies on itself to enforce them.
-- **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
-- **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click. Opt-in [execution-grounded program capsules](../minds/programs/CAPSULES.md) specialize verified traces into owner-confirmed relative/symbolic templates on the existing program machine. Fresh pre/post guards select checked residual model-port or pinned source continuations; every branch remains claim/kit/fuel/Stop gated. This is offline reference capability, not production or physical qualification.
+- **Native runtime.** Use the [native Coglet host](#the-helper-runtime-native-coglet-only) for this repository's runnable helpers.
 
 ## Local Flightdeck helper spawning
 
@@ -57,7 +110,7 @@ Host and Origin. The server resolves the opaque player ID and enforces native
 spawn policy. The Deck uses the console result to correlate the request with a
 fresh authenticated body announcement. Only the normal owned fleet observation
 can enroll the helper or allow target-lock selection.
-[Flightdeck launcher configuration](../examples/aide-command-deck/README.md#local-helper-spawning)
+[Flightdeck launcher configuration](../examples/flightdeck/README.md)
 
 ## Optional browser voice ingress
 
@@ -91,8 +144,8 @@ Most of the client side of this design already exists. craftmax reuses it and ad
 | Repo | What it is | What craftmax takes from it |
 | --- | --- | --- |
 | [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) | Softmax's live Minecraft coworld: Paper 1.21.8 behind Velocity, one Mineflayer player body per cogent on the server host, a companion for account linking, presence, chat and voice | The body and its gameplay SDK, the action and observation schema, the controller sandbox, the starter skills and the ported open-source skills |
-| [aide-harness](https://github.com/softmax-universe/aide-harness), [aide-harness-v4](https://github.com/softmax-universe/aide-harness-v4) | The cogent's workspace backend that coworld-minecraft talks to over AIDE: agents, policies (daemon, cron, on-event), the `aide act` and `aide pull` commands. v4 rebuilds it from TypeScript coglets kept as Git history | The helper runtime at launch (see [The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)) |
-| [coworld-minecraft-api](https://github.com/softmax-universe/coworld-minecraft-api) | A plain Paper server (26.1.2) that bots join as ordinary clients from anywhere | The test server for the client adapter and the conformance suite |
+| [aide-harness](https://github.com/softmax-universe/aide-harness), [aide-harness-v4](https://github.com/softmax-universe/aide-harness-v4) | The cogent's workspace backend that coworld-minecraft talks to over AIDE: agents, policies (daemon, cron, on-event), the `aide act` and `aide pull` commands. v4 rebuilds it from TypeScript coglets kept as Git history | Historical launch context |
+| [coworld-minecraft-api](https://github.com/softmax-universe/coworld-minecraft-api) | Paper with ordinary clients and owner-granted helpers on supported networks | The test server for the client adapter and the conformance suite |
 
 What coworld-minecraft already has, mapped to this design:
 
@@ -482,11 +535,11 @@ flowchart LR
 
 The diagram shows the Softmax-hosted case; if the host server runs the coglet runtime itself, the same runtime box sits on the host server's machines and nothing else changes. The connector dials each endpoint (or one mesh-wide endpoint, if the host server prefers), authenticates with a credential the host server issues, and hands events to the hub, where every coglet, memory and the factory live. When the mesh hands a helper from server A to server B, the hub routes its next actions to B's connection.
 
-On servers without the host server's mod, the runtime drives a Mineflayer bot instead, through the client adapter. The coglets and hub are unchanged.
+On servers without the host server's mod, the runtime drives a Mineflayer bot instead, through the client adapter. Reuse policy only where grants and capabilities match.
 
 ## The adapter contract
 
-One contract, two kinds of adapter. A coglet sees the same `mc.*` operations and events whether its body is driven by the host server's server mod or by a Mineflayer client, and never knows which.
+The two adapters share operation schemas. Their supported subsets and authority differ. For example, the client adapter refuses explicit block state on placement.
 
 | | Server adapter (Paper plugin) | Client adapter (Mineflayer) |
 | --- | --- | --- |
@@ -496,13 +549,13 @@ One contract, two kinds of adapter. A coglet sees the same `mc.*` operations and
 | Rules enforced by | the host server's adapter | The body's rails, plus the server's own plugins (CogentGuard on coworld-minecraft) |
 | Link to the runtime | The runtime's connector dials the host server's endpoint (WebSocket or TLS socket) | The body's existing link to the runtime |
 
-**The connector.** The wire format is in [interface.md](interface.md#how-the-pieces-connect). The connector is runtime-agnostic: it turns the wire into `mc.*` events and actions for whichever runtime is behind it (see below), and never assumes a local Unix socket. Because it terminates a partner's network link inside the runtime, and the runtime may itself run on a partner's machines, it needs an ADR for the security boundary (what a partner-run runtime may hold: model credentials, memory, factory access); the coglet repo's AIDE relay adapter idea (issue #327) is a starting point.
+**The connector.** See the [wire overview](interface.md) and [connector security decision](adr/001-connector-security.md). The runtime-facing binding depends on the selected body.
 
 #### The helper runtime: native Coglet only
 
 **Current decision (Dec 12, 2026).** CraftMax uses the native Coglet runtime, not
 AIDE V4. The relay gateway, AIDE npm dependency and scale harness are retired.
-See [native host](../examples/aide-command-deck/README.md) and
+See [native host](../examples/flightdeck/README.md) and
 [Coglet smoke CI](../.github/workflows/smoke-coglet.yml) for current execution.
 The prior decision, measurements and transition plan below are historical context,
 not permission to deploy AIDE or evidence of native runtime capacity.
@@ -646,6 +699,8 @@ or a remaining gate. No model/provider or launch threshold is selected.
 Every coglet runs on the coglet runtime, wherever the host server chose to put it.
 
 ### Manifests
+
+These are proposed roles. Use the [guest sources](../coglets/) for actual manifests.
 
 | Coglet | Subscribes to | Needs | Owns |
 | --- | --- | --- | --- |
@@ -948,7 +1003,7 @@ claimed. See [host contract](../ops/fleet/README.md).
 
 The order is the host server's rollout from [integration.md](integration.md#build-order-and-plan): allay, AI villagers, silicon golems, 18+ zone. Timing is to be agreed with the host server; nothing here is agreed with the host server. This lists Softmax's work for each step.
 
-0. **Load-test the AIDE backend** with a few hundred simulated helpers against the reference adapter (see [The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)). Step 1's contract work doesn't wait on it; the connector's shim does.
+0. **Measure native capacity** after the [single-body acceptance checks](#coworld-minecraft-api). Retired relay measurements do not qualify this host.
 1. **Contract and Mineflayer adapter.** The JSON Schema spec, the conformance suite seeded from coworld-minecraft's real-server checks, the client adapter over coworld-minecraft's body and SDK, and the mock server. *Done when* `AllayCoglet`'s skills pass the same tests on a Mineflayer player body (against a local minecraft-api server) and on the mock, in live and replay, and coworld-minecraft's existing starter skills still pass through the wrapper.
 2. **Allay against the host server's build.** The connector and both runtime packagings; allay build, mine and haul skills. *Done when* the connector passes against the host server's adapter and the joint play-test milestone in integration.md is met.
 3. **Allay open to players.** Everything in [launch.md](launch.md): evals and gates, load tests, tracing and replay, dashboards and on-call, staged rollout. *Done when* every launch gate there is green at the last rollout stage.

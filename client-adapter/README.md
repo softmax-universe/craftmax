@@ -3,9 +3,10 @@
 This directory contains the real coworld-minecraft body bridge and an authenticated
 loopback WebSocket transport, and a partial real-body wire session. The session
 requires an injected synchronous scope callback. Opt-in pinned cogent-guard
-integration and its real Paper block proof are documented below; general claims,
-moderation and the required six-suite acceptance remain open. Do not use
-it as a replacement for the reference adapter or deliver it to the host server.
+integration and its real Paper block proof are documented below. The
+[six-suite run](../docs/evidence/client-adapter/acceptance-run9.md) records
+the tested revision and fixture dependencies. General claims, moderation and
+[target server qualification](../docs/design.md#coworld-minecraft-api) remain separate.
 
 ## Reproduce the real-body proof
 
