@@ -289,7 +289,7 @@ test('close() while the shipped TLS transport is connecting rejects connect()',a
 function shortHandshake(deadline = 100) {
   return class extends WebSocket {
     constructor(url, options) {
-      super(url,{...options,handshakeTimeout:deadline});
+      super(url,{...options,handshakeTimeout:options.handshakeTimeout===undefined?undefined:deadline});
       this.configuredDeadline=options.handshakeTimeout;
     }
   };
