@@ -7,7 +7,7 @@ import {setImmediate} from 'node:timers/promises';
 import {TlsSocket} from '../src/transport.mjs';
 import {WebSocketServer} from 'ws';
 import Ajv from 'ajv/dist/2020.js';
-import {Connector,AgentSession,WireError} from '../src/index.mjs';
+import {Connector,AgentSession,WireError,endpointConfig} from '../src/index.mjs';
 const fixture=name=>JSON.parse(readFileSync(new URL(`../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 async function peer(t, respond) {
   const server=new WebSocketServer({host:'127.0.0.1',port:0});
