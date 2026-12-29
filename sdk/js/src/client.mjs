@@ -181,8 +181,9 @@ export class Connector {
     if (this.#opened) return Promise.reject(new WireError('Connector is single-session; create a new Connector to reconnect'));
     this.#opened = true;
     return new Promise((resolve, reject) => {
-      // Keep the bounded WebSocket close handshake and injectable test transport;
-      // NDJSON/TLS implements its own forced teardown in networkSocket.
+      // Bound opening separately from teardown: ws aborts the pending Upgrade
+      // (including WSS/TLS), clears its deadline on upgrade/cancellation and
+      // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
       const ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
         : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, rejectUnauthorized: true, closeTimeout: 1000 }));
       /** @type {any} */
