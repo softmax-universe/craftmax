@@ -381,6 +381,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
           text: String(args.text ?? args.goal_title ?? '') };
       }
+    }
+    if (type === 'action') {
+      if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
+        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
+      }
       if (cap) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: cap,
           text: formatActArgs(args) || String(args.op ?? args.program ?? JSON.stringify(args).slice(0, 140)) };
