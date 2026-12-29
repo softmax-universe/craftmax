@@ -267,7 +267,7 @@ class WorkflowContract(unittest.TestCase):
         job = text.split('\n  driver-unit:\n', 1)[1].split('\n  connector-unit:\n', 1)[0]
         shards = re.search(r'^        shard: (.+)$', job, re.M).group(1)
         self.assertEqual(shards, "['1', '2', '3', '4', '5', '6']")
-        script = textwrap.dedent(job.split('        run: |\n', 1)[1])
+        script = textwrap.dedent(job.rsplit('        run: |\n', 1)[1])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'driver/test').mkdir(parents=True)
