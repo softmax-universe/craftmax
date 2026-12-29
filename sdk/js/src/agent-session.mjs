@@ -41,7 +41,8 @@ export class AgentSession {
   observe(message) {
     const { method, params } = message;
     if (method === 'body.appeared') this.helpers.set(params.body, { body: params.body, ...params.data, state: null });
-    if (method === 'body.gone') this.helpers.delete(params.body);
+    // A departed body is on another server; body.appeared restores it if it returns.
+    if (method === 'body.gone' || method === 'body.departed') this.helpers.delete(params.body);
     if (method === 'mc.state' && this.helpers.has(params.body)) this.helpers.get(params.body).state = params.data;
     this.history.push({ cursor: ++this.cursor, ...message });
     if (this.history.length > this.capacity) this.history.shift();
