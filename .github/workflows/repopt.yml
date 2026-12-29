@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Offline qualification vulnerability budget tests (synthetic evidence only)
+        run: timeout 45s python3 -m unittest discover -s scripts -p test_qualification_vulnerability_budget.py
       - name: Offline CI workflow contracts
         run: timeout 45s python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py
       - uses: actions/setup-node@v7

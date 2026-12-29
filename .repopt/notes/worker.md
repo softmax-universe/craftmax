@@ -1,5 +1,5 @@
 # CraftMax worker notes
-- CI: `repopt-hygiene` runs `test_ci_workflow_contract.py` offline (45s); not live proof.
+- CI: `repopt-hygiene` runs `test_ci_workflow_contract.py` and `test_qualification_vulnerability_budget.py` offline (45s each); not live scan/qualification proof. `scripts/test-palette-packaging.py` needs a JDK matching `adapter/build.gradle` plus a warm Gradle cache; it is not a stdlib-only hygiene test.
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).
 - Headless push/clone: HTTPS helper picks interactive-only `user/github` (403). Use `git@github.com:softmax-universe/craftmax.git` (SSH) or org/github scope; `gh api` works. `evals/` doctor checks need `npm ci --prefix evals` first (else ERR_MODULE_NOT_FOUND `yaml`).
 - Follow steering: valid Fast refine retires/replans active follow (including parameter updates); question/confirm/malformed output keep it. New build/clear/level tasks classify as replace. No text keyword router.
