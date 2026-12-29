@@ -295,7 +295,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                 if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                     let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
                 }
-                pending.insert(id, reply);
+                pending.insert(id, (reply, deadline));
             }
             frame = socket.next() => {
                 match frame {
