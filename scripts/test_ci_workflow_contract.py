@@ -1,5 +1,6 @@
 """Stdlib guards for CI event isolation and the native shard contract."""
 # behavior: ci.workflow-concurrency-isolation
+# behavior: ci.sdk-pr-regressions
 import io
 import itertools
 import json
@@ -268,13 +269,14 @@ class WorkflowContract(unittest.TestCase):
         all_suites = {'connector', 'adapter', 'sdk'}
         docs = {'filename': 'README.md'}
         rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
-        for entry, expected in [
+        for event, (entry, expected) in itertools.product(('pull_request', 'merge_group'), [
             (rename, {'connector'}),
             ({**rename, 'filename': 'adapter/new', 'previous_filename': 'docs/old'}, {'adapter'}),
             (docs, set()),
             ({'filename': 'sdk/js/src/agent-session.mjs'}, {'sdk', 'connector'}),
             ({'filename': 'sdk/js/test/agent-session.test.mjs'}, {'sdk', 'connector'}),
             ({'filename': 'sdk/js/package-lock.json'}, {'sdk', 'connector'}),
+            ({'filename': 'driver/bin/gen-types.mjs'}, {'sdk', 'connector'}),
             ({'filename': 'spec/v0.1/hello.schema.json'}, all_suites),
             ({'filename': '.github/workflows/demo.yml'}, all_suites),
             ({**rename, 'previous_filename': 'sdk/js/src/old.mjs'}, {'sdk', 'connector'}),
@@ -284,10 +286,10 @@ class WorkflowContract(unittest.TestCase):
             ({'filename': 'docs/new', 'status': 'renamed'}, all_suites),
             ({**rename, 'previous_filename': ''}, all_suites),
             ({'filename': 'docs/new', 'previous_filename': 42}, all_suites),
-        ]:
+        ]):
             response = io.BytesIO(json.dumps({'files': [docs, entry]}).encode())
             with self.subTest(entry=entry), tempfile.NamedTemporaryFile() as output, \
-                    patch.dict(os.environ, env, GITHUB_OUTPUT=output.name), \
+                    patch.dict(os.environ, env, EVENT_NAME=event, GITHUB_OUTPUT=output.name), \
                     patch('urllib.request.urlopen', return_value=response) as compare:
                 exec(script, {})
                 self.assertEqual(compare.call_args.args[0].full_url, 'https://api.github.com/repos/org/repo/compare/base...head')
