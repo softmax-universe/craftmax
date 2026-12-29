@@ -268,6 +268,40 @@ test('session close retains the first fault and reaches waiters after cleanup ca
   assert.throws(()=>session.check(),error=>error===fault);
 });
 
+// Every variable endpointConfig reads is cleared for the test and restored after it.
+function isolateEndpointEnv(t) {
+  const keys=['MC_HOST','ADAPTER_PORT','ADAPTER_TOKEN','ADAPTER_TOKEN_FILE','ADAPTER_AUTH','ADAPTER_CA_FILE','ADAPTER_CERT_FILE','ADAPTER_KEY_FILE','CRAFTMAX_TRANSPORT','CRAFTMAX_PROXY_URL'];
+  const saved=keys.map(key=>[key,process.env[key]]);
+  t.after(()=>{for(const [key,value] of saved) if(value===undefined) delete process.env[key]; else process.env[key]=value;});
+  for(const key of keys) delete process.env[key];
+  process.env.ADAPTER_TOKEN='fixture';
+}
+
+test('endpointConfig brackets IPv6 literals once in the URL it builds',t=>{
+  isolateEndpointEnv(t);
+  const hosts=[
+    ['::1','[::1]'],['[::1]','[::1]'],['2001:db8::2','[2001:db8::2]'],['[2001:db8::2]','[2001:db8::2]'],
+    ['127.0.0.1','127.0.0.1'],['adapter.example.test','adapter.example.test'],
+  ];
+  for(const transport of ['ws','wss','tls']) for(const source of ['environment','config']) for(const [host,hostname] of hosts) {
+    if(source==='environment') process.env.MC_HOST=host; else delete process.env.MC_HOST;
+    const {url}=endpointConfig({transport,port:4321,...(source==='config'?{host}:{})});
+    const label=`${transport} ${source} ${host}`;
+    assert.equal(url,`${transport}://${hostname}:4321`,label);
+    const parsed=new URL(url);
+    assert.deepEqual([parsed.protocol,parsed.hostname,parsed.port],[`${transport}:`,hostname,'4321'],label);
+  }
+});
+
+test('an explicit URL still wins over an IPv6 host',t=>{
+  isolateEndpointEnv(t);
+  process.env.MC_HOST='::1';
+  const config={host:'2001:db8::2',url:'wss://config.example.test:1111/path'};
+  assert.equal(endpointConfig(config).url,config.url);
+  process.env.CRAFTMAX_PROXY_URL='ws://[2001:db8::3]:2222/proxy';
+  assert.equal(endpointConfig(config).url,process.env.CRAFTMAX_PROXY_URL);
+});
+
 // behavior: sdk.settled-operation-bound
 // behavior: sdk.pending-operation-validation
 // Far more settled requests than a connection remembers (1024).
