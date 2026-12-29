@@ -9,6 +9,10 @@ use tokio_tungstenite::{
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
+// Retired calls no longer occupy admission slots. Keep only a bounded tail for
+// real late trace/undo receipts; eviction is not confirmation of any effects.
+const MAX_LATE_RECEIPTS: usize = 256;
+const REAP_INTERVAL: Duration = Duration::from_millis(25);
 const PING_INTERVAL: Duration = Duration::from_secs(10);
 const SILENCE_TIMEOUT: Duration = Duration::from_secs(25);
 const INITIAL_RECONNECT_DELAY: Duration = Duration::from_millis(1500);
@@ -189,7 +193,13 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     control_rx: &mut mpsc::Receiver<Call>,
     n: &mut u64,
 ) -> SessionOutcome {
-    let mut pending = std::collections::BTreeMap::new();
+    let mut pending = std::collections::BTreeMap::<
+        String,
+        (oneshot::Sender<Result<Value>>, tokio::time::Instant),
+    >::new();
+    let mut late = std::collections::VecDeque::new();
+    let mut reap = tokio::time::interval(REAP_INTERVAL);
+    reap.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut captures = std::collections::BTreeMap::new();
     let mut operations = std::collections::BTreeMap::<String, (String, Value, Value)>::new();
     let mut last_inbound = tokio::time::Instant::now();
@@ -198,7 +208,30 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     let mut channels_closed = false;
 
     loop {
+        // This is transport bookkeeping only: no synthetic receipt, undo entry,
+        // Stop, retry, or mutation/custody fence release is produced here.
+        let now = tokio::time::Instant::now();
+        let retired: Vec<_> = pending
+            .iter()
+            .filter(|(_, (reply, deadline))| reply.is_closed() || now >= *deadline)
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in retired {
+            if let Some((reply, _)) = pending.remove(&id) {
+                let _ = reply.send(Err(
+                    "Fabric deadline; effects uncertain (not retried)".into()
+                ));
+            }
+            late.push_back(id);
+        }
+        while late.len() > MAX_LATE_RECEIPTS {
+            if let Some(id) = late.pop_front() {
+                captures.remove(&id);
+                operations.remove(&id);
+            }
+        }
         tokio::select! {
+            _ = reap.tick() => {},
             call = next_call(control_rx, rx) => {
                 let Some((method, mut params, reply, deadline)) = call else {
                     channels_closed = true;
@@ -207,7 +240,8 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                 // A caller whose absolute deadline expired must not leave
                 // queued work that dispatches later with fresh authority.
                 if reply.is_closed() || tokio::time::Instant::now() >= deadline { continue; }
-                if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                let active = pending.values().filter(|(reply, deadline)| !reply.is_closed() && tokio::time::Instant::now() < *deadline).count();
+                if active >= 64 || (method != "mc.stop" && active >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                 let restore = params.as_object_mut().and_then(|p|p.remove("_restore_fence"));
                 if let Some(expected) = &restore {
                     if !paused.load(std::sync::atomic::Ordering::SeqCst) || !telemetry.lock().map(|t|crate::creative_undo::fenced(&t,expected)).unwrap_or(false) {
@@ -267,7 +301,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                 if socket.send(Message::Text(frame.to_string().into())).await.is_err() {
                     let _ = reply.send(Err("Fabric disconnected; effects uncertain".into())); break;
                 }
-                pending.insert(id, reply);
+                pending.insert(id, (reply, deadline));
             }
             frame = socket.next() => {
                 match frame {
@@ -276,7 +310,10 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                         let Ok(v) = serde_json::from_str::<Value>(&text) else { break };
                         if v["jsonrpc"] != "2.0" { break; }
                         if let Some(id) = v["id"].as_str() {
-                            if let Some(reply) = pending.remove(id) {
+                            let reply = pending.remove(id).map(|(reply, _)| reply);
+                            let retired = late.iter().position(|entry| entry == id)
+                                .and_then(|index| late.remove(index)).is_some();
+                            if reply.is_some() || retired {
                                 if let Some(capture)=captures.remove(id) {
                                     if let Ok(mut t)=telemetry.lock() {
                                         t.undo.record(capture,&v);
@@ -286,7 +323,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                                 let (op,call_body,call_args)=operations.remove(id).unwrap_or((String::new(),Value::Null,Value::Null));
                                 let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
                                 let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace_call("result",&json!(id),&json!(op),status,"adapter",v.clone(),&call_body,&call_args));
-                                let _ = reply.send(saved.map(|_|v));
+                                if let Some(reply) = reply { let _ = reply.send(saved.map(|_|v)); }
                             }
                         } else {
                             if let Ok(mut t)=telemetry.lock(){
@@ -327,7 +364,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     if let Ok(mut t) = telemetry.lock() {
         t.disconnected();
     }
-    for (_, reply) in pending {
+    for (_, (reply, _)) in pending {
         let _ = reply.send(Err("Fabric disconnected; effects uncertain".into()));
     }
     let _ = events.send(json!({"type":"fabric.disconnected","data":{"effects":"uncertain"}}));
@@ -455,6 +492,10 @@ impl Fabric {
             .map_err(|_| "Fabric disconnected; effects uncertain")?
     }
 }
+
+#[cfg(test)]
+#[path = "fabric_capacity_tests.rs"]
+mod capacity_tests;
 
 #[cfg(test)]
 mod tests {
