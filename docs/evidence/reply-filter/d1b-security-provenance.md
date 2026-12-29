@@ -8,7 +8,7 @@ Preserve truthful failed-run evidence and all security gates. Resolve the actual
 
 GitGuardian check 147627399175 reports Generic High Entropy Secret at commit 3094a3530c3cc382a721e4d8d2e8b6d80fb09f87, `docs/evidence/reply-filter/d1b-d0c3b8c-before-trace-fix.jsonl:1`. Its API output and empty annotations do not expose the exact matched substring. The dashboard redirects to login; the browser credential vault has no saved logins. No incident change has been made.
 
-The entire reported line is parsed and accounted for by `node --test evals/test/d1b-security-provenance.test.mjs`. The test pins the original evidence bytes and reads a pinned archive of the original 621 Git blobs, so it does not require unreachable branch commits in a fresh clone. Export provenance and format are documented in [the fixture README](../../../..//evals/test/fixtures/README.md). No fixtures are generated during testing:
+The entire reported line is parsed and accounted for by `node --test evals/test/d1b-security-provenance.test.mjs`. The test pins the original evidence bytes and reads a pinned archive of the original 621 Git blobs, so it does not require unreachable branch commits in a fresh clone. Export provenance and format are documented in [the fixture README](../../../../evals/test/fixtures/README.md). No fixtures are generated during testing:
 
 
 - 621 source-manifest values each equal SHA256 recomputed from the original Git bytes at a7d720257b4759c7bb10529699207420b565278f, the assembled pre-fix parent. This is not a comparison with today's mutable source.
