@@ -302,7 +302,7 @@ export class Connector {
       ws.send(raw); // no callback/queue between final admission and the socket
     } catch (err) {
       if (issue) this.#issuedText.delete(msg.id);
-      this.#settleOp(msg.id);
+      this.#settleOp(msg.id, pending);
       throw err; // owner reservation remains uncertain
     }
     return issue;
