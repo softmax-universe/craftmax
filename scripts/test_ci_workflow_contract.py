@@ -242,7 +242,7 @@ class WorkflowContract(unittest.TestCase):
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
                    GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
-        all_suites = {'connector', 'adapter'}
+        all_suites = {'connector', 'adapter', 'sdk'}
         docs = {'filename': 'README.md'}
         rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
         for entry, expected in [
