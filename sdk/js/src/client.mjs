@@ -315,7 +315,7 @@ export class Connector {
    */
   #request(msg, timeoutMs, verify) {
     if (msg.method !== "hello") closeDiagnostic("request", {connection:this.diagnosticId, id:msg.id, body:msg.params?.body, op:msg.method});
-    const issue = this.#write(msg, verify);
+    const issue = this.#write(msg, verify, true);
     return this.next(m => m.id === msg.id && ('result' in m || 'error' in m) &&
       (!issue || this.#receiptIssue.get(m) === issue), { timeoutMs })
       .finally(() => {
