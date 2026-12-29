@@ -144,6 +144,96 @@ class WorkflowContract(unittest.TestCase):
                 self.assertEqual(git(checkout, 'rev-parse', '--is-shallow-repository'), 'true')
                 self.assertNotIn('origin/unrelated', git(checkout, 'branch', '-r'))
 
+    def test_regression_gate_fetches_only_candidate_and_exact_baseline(self):
+        workflow = (WORKFLOWS / 'demo.yml').read_text()
+        script = regression_gate_fetch_script(workflow)
+        restored = workflow.replace('fetch-depth: 1\n          ref:', 'fetch-depth: 0\n          ref:', 1)
+        self.assertNotEqual(restored, workflow)
+        with self.assertRaises(AssertionError):
+            regression_gate_fetch_script(restored)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Path(tmp) / 'remote'
+            remote.mkdir()
+
+            def git(cwd, *args):
+                return subprocess.check_output(['git', '-C', str(cwd), *args], text=True,
+                                               stderr=subprocess.PIPE).strip()
+
+            def commit(message, path, content):
+                (remote / path).parent.mkdir(exist_ok=True)
+                (remote / path).write_text(content)
+                git(remote, 'add', '.')
+                git(remote, 'commit', '-m', message)
+                return git(remote, 'rev-parse', 'HEAD')
+
+            git(remote, 'init', '-b', 'main')
+            git(remote, 'config', 'user.name', 'Test')
+            git(remote, 'config', 'user.email', 'test@example.invalid')
+            ratchet = 'scripts/file_size_ratchet.py'
+            baselines = {'.repopt/file-size-allowlist.json': '{}', 'evals/baseline.json': '{"base": "pr"}'}
+            (remote / 'scripts').mkdir()
+            (remote / ratchet).write_text((ROOT / ratchet).read_text())
+            for path, content in baselines.items():
+                (remote / path).parent.mkdir(exist_ok=True)
+                (remote / path).write_text(content)
+            history = commit('history', 'history', 'old\n')
+            pr_base = commit('PR base', 'marker', 'pr base\n')
+            git(remote, 'checkout', '-b', 'queue')
+            queue_base = commit('merge group base', 'evals/baseline.json', '{"base": "queue"}')
+            git(remote, 'checkout', '-b', 'candidate')
+            head = commit('candidate', 'evals/baseline.json', '{"base": "candidate"}')
+            git(remote, 'checkout', '-b', 'unrelated', pr_base)
+            unrelated = commit('unrelated', 'marker', 'unrelated\n')
+            git(remote, 'tag', '-a', 'unrelated-tag', '-m', 'unrelated')
+            git(remote, 'checkout', 'main')
+
+            def checkout(name):
+                path = Path(tmp) / name
+                # file:// honors depth and single-branch, unlike a local-path clone.
+                git(tmp, 'clone', '--depth=1', '--single-branch', '--no-tags',
+                    '--branch', 'candidate', remote.as_uri(), str(path))
+                return path
+
+            def run(path, ref, command):
+                return subprocess.run(command, cwd=path, env={**os.environ, 'CRAFTMAX_GATE_BASE': ref},
+                                      capture_output=True, text=True)
+
+            fetch = ['bash', '-e', '-c', script]
+            size_ratchet = ['python3', ratchet]
+            for name, ref, sha, baseline in [('pr', pr_base, pr_base, '{"base": "pr"}'),
+                                             ('merge-group', queue_base, queue_base, '{"base": "queue"}'),
+                                             ('dispatch', 'origin/main', pr_base, '{"base": "pr"}')]:
+                with self.subTest(event=name):
+                    path = checkout(name)
+                    # Negative control: the candidate alone cannot satisfy the ratchet.
+                    self.assertNotEqual(run(path, ref, size_ratchet).returncode, 0)
+                    fetched = run(path, ref, fetch)
+                    self.assertEqual(fetched.returncode, 0, fetched.stderr)
+                    self.assertEqual(git(path, 'rev-parse', 'HEAD'), head)
+                    self.assertEqual(git(path, 'rev-parse', f'{ref}^{{commit}}'), sha)
+                    self.assertEqual(git(path, 'show', f'{ref}:marker'), 'pr base')
+                    self.assertEqual(git(path, 'show', f'{ref}:evals/baseline.json'), baseline)
+                    self.assertEqual(git(path, 'show', f'{ref}:.repopt/file-size-allowlist.json'), '{}')
+                    ratcheted = run(path, ref, size_ratchet)
+                    self.assertEqual(ratcheted.returncode, 0, ratcheted.stderr)
+                    self.assertIn(f'base={sha}', ratcheted.stdout)
+                    self.assertEqual(git(path, 'rev-parse', '--is-shallow-repository'), 'true')
+                    self.assertEqual(git(path, 'tag'), '')
+                    self.assertNotIn('origin/unrelated', git(path, 'branch', '-r'))
+                    for absent in (history, unrelated):
+                        self.assertNotEqual(run(path, ref, ['git', 'cat-file', '-e', absent]).returncode, 0)
+
+            missing_sha = checkout('missing-sha')
+            self.assertNotEqual(run(missing_sha, '0' * 40, fetch).returncode, 0)
+            self.assertNotEqual(run(missing_sha, '0' * 40, size_ratchet).returncode, 0)
+            missing_main = checkout('missing-main')
+            git(remote, 'checkout', 'queue')
+            git(remote, 'branch', '-D', 'main')
+            self.assertNotEqual(run(missing_main, 'origin/main', fetch).returncode, 0)
+            self.assertNotEqual(run(missing_main, 'origin/main', size_ratchet).returncode, 0)
+            self.assertEqual(git(missing_main, 'rev-parse', 'HEAD'), head)
+
     def test_vulnerability_budget_runs_automatically_offline(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
         job = re.split(r'\n  [\w-]+:\n', text.split('\n  repopt-hygiene:\n', 1)[1], 1)[0]
