@@ -9,6 +9,10 @@ use tokio_tungstenite::{
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
+// Retired calls no longer occupy admission slots. Keep only a bounded tail for
+// real late trace/undo receipts; eviction is not confirmation of any effects.
+const MAX_LATE_RECEIPTS: usize = 256;
+const REAP_INTERVAL: Duration = Duration::from_millis(25);
 const PING_INTERVAL: Duration = Duration::from_secs(10);
 const SILENCE_TIMEOUT: Duration = Duration::from_secs(25);
 const INITIAL_RECONNECT_DELAY: Duration = Duration::from_millis(1500);
