@@ -205,7 +205,7 @@ test('CI runs sub-minute offline gate before landing; retains full physical shar
   assert.equal(soak.jobs['paper-stories-and-soak'].needs,'story-comparison');
   assert.match(soak.jobs['paper-stories-and-soak'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh stories/);
   const repopt=parse(await readFile(new URL('../../.github/workflows/repopt.yml',import.meta.url),'utf8'));
-  assert.equal(repopt.jobs['repopt-hygiene'].steps[0].with['fetch-depth'],0);
+  assert.equal(repopt.jobs['repopt-hygiene'].steps[0].with['fetch-depth'],1);
   assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,/base\.sha/);
   const manifest=parse(await readFile(new URL('../../.repopt/repo-loop.yaml',import.meta.url),'utf8'));
   assert.ok(manifest.self_assessment.probes.some(p=>p.command==='bash scripts/check.sh fast'&&p.direction==='pass_required'));
