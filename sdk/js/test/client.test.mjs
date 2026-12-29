@@ -168,6 +168,89 @@ test('every other settlement of a read releases its timer and waiter',async()=>{
   assert.deepEqual(await connector.whenClosed(),{code:1006,reason:''});released();
 });
 
+// Records every settlement, so a read after one turn of the event loop cannot hang the test.
+function watch(promise) {
+  const seen=[];
+  promise.then(value=>seen.push({value}),error=>seen.push({error}));
+  return seen;
+}
+function assertWireRejection(seen,message) {
+  assert.equal(seen.length,1,'still pending, or settled twice');
+  assert.ok(seen[0].error instanceof WireError);
+  assert.match(seen[0].error.message,message);
+}
+// Like TlsSocket while connecting: close() emits close later, with neither open nor error.
+function connectingConnector() {
+  const socket=Object.assign(new EventTarget(),{sent:[],closes:0,send(raw){this.sent.push(raw);},close(code){this.closes++;queueMicrotask(()=>drop(code));}});
+  const drop=(code=1006)=>socket.dispatchEvent(Object.assign(new Event('close'),{code,reason:''}));
+  const connector=new Connector({url:'ws://silent.invalid',pace:true,token:'fixture',WebSocket:function(){return socket;}});
+  return {connector,socket,drop};
+}
+
+for(const [name,code,cancel] of [['peer closure',1006,({drop})=>drop()],['caller cancellation',1000,({connector})=>connector.close()]]) {
+  for(const method of ['open','connect']) {
+    test(`${name} before open rejects ${method}() and pending reads once`,async()=>{
+      const fixtureSocket=connectingConnector();
+      const {connector,socket,drop}=fixtureSocket;
+      const idle=timers();
+      const pending=watch(connector[method]());
+      const reads=[watch(connector.next()),watch(connector.next(()=>false))];
+      cancel(fixtureSocket);
+      await setImmediate();
+      const closed=new RegExp(`closed \\(${code}\\)`);
+      assertWireRejection(pending,new RegExp(`${closed.source} before open`));
+      for(const read of reads) assertWireRejection(read,new RegExp(`${closed.source} while waiting`));
+      // Late socket events neither settle again nor send hello.
+      for(const event of ['open','error']) socket.dispatchEvent(new Event(event));
+      drop();
+      await setImmediate();
+      for(const seen of [pending,...reads]) assert.equal(seen.length,1);
+      assert.equal(socket.sent.length,0);
+      assert.equal(socket.closes,code===1000?1:0);
+      assert.equal(connector.waiters.length,0);
+      assert.equal(timers(),idle);
+      await assert.rejects(connector.open(),/single-session/);
+    });
+  }
+}
+
+test('closure after an ordinary open keeps open fulfilled and rejects pending reads',async()=>{
+  const {connector,socket,drop}=connectingConnector();
+  const idle=timers();
+  const opened=watch(connector.open());
+  socket.dispatchEvent(new Event('open'));
+  await setImmediate();
+  const reads=[watch(connector.next()),watch(connector.next(()=>false))];
+  drop();
+  await setImmediate();
+  assert.deepEqual(opened,[{value:connector}]);
+  for(const read of reads) assertWireRejection(read,/closed \(1006\) while waiting/);
+  assert.equal(connector.waiters.length,0);
+  assert.equal(timers(),idle);
+  await assert.rejects(connector.open(),/single-session/);
+});
+
+test('close() while the shipped TLS transport is connecting rejects connect()',async t=>{
+  // Accepts TCP and never answers the TLS handshake.
+  const server=createServer();
+  const accepted=[];
+  server.on('connection',socket=>{accepted.push(socket);socket.on('error',()=>{});});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async()=>{for(const socket of accepted)socket.destroy();await new Promise(r=>server.close(r));});
+  const connector=new Connector({url:`tls://127.0.0.1:${server.address().port}`,token:'fixture'});
+  const connection=once(server,'connection');
+  const pending=watch(connector.connect());
+  await connection;
+  assert.ok(connector.ws instanceof TlsSocket);
+  assert.equal(connector.ws.readyState,0);
+  const closed=once(connector.ws,'close'); // once() also rejects if the socket emits error
+  connector.close();
+  await closed;
+  await setImmediate();
+  assertWireRejection(pending,/closed \(1000\) before open/);
+});
+
 test('session close retains the first fault and reaches waiters after cleanup callbacks throw',async()=>{
   const fault=new Error('connector cleanup failed');
   const session=new AgentSession({close(){throw fault;}});
