@@ -132,6 +132,8 @@ test('state stays live and equals helpers through empty/unknown/fresh/multiple/g
   await parity(f, client, { helpers: [second, helper] });
   session.observe(state('h_unit', { task: null }));
   await parity(f, client, { helpers: [second, { ...helper, state: { task: null } }] });
+  session.observe({ method: 'body.departed', params: { body: 'h_unit', data: { server: 'peer' } } });
+  await parity(f, client, { helpers: [second] });
 });
 
 for (const mode of ['closed', 'disconnected']) test(`state fails closed after ${mode}; discovery/manual remain local`, async t => {
