@@ -388,6 +388,37 @@ test('overlapping non-text IDs stay pinned until every request instance settles'
   assert.equal(connector.ops.size,1024);
 });
 
+// behavior: sdk.pending-operation-validation
+for(const overlap of ['raw','failed request','failed raw']) {
+  test(`${overlap} with a different operation cannot replace pending response validation`,async t=>{
+    const {connector,socket,opened,receive}=silentConnector();await opened;
+    const pending=watch(connector.request('mc.stop',{body:'h_test'},{id:'shared'}));
+    const originalSend=socket.send;
+    let attempts=0;
+    socket.send=function(raw){
+      attempts++;
+      if(overlap.startsWith('failed')) throw new Error('socket failed');
+      originalSend.call(this,raw);
+    };
+    const query=()=>overlap==='failed request'
+      ? connector.request('mc.query',{body:'h_test',args:{what:'inventory'}},{id:'shared'})
+      : connector.sendRaw({jsonrpc:'2.0',id:'shared',method:'mc.query',params:{body:'h_test',args:{what:'inventory'}}});
+    if(overlap.startsWith('failed')) assert.throws(query,/socket failed/);
+    else query();
+    assert.equal(attempts,1,'an overlapping send was retried or suppressed');
+    assert.equal(connector.ops.get('shared'),'mc.stop','pending operation was replaced');
+    socket.send=originalSend;
+    for(let i=0;i<many;i++) connector.sendRaw({jsonrpc:'2.0',id:`churn-${i}`,method:'mc.stop',params:{body:'h_test'}});
+    assert.equal(connector.ops.get('shared'),'mc.stop','pending operation was evicted');
+    assert.equal(connector.ops.size,1025);
+    receive(wrongResult('shared'));
+    await setImmediate();
+    assertWireRejection(pending,/off-spec/);
+    assert.equal(connector.violations.length,1,'inventory resolved a pending stop');
+    assert.equal(connector.ops.size,1024);
+  });
+}
+
 test('AgentSession requests that time out or are cut off do not accumulate',async t=>{
   const {connector,socket,opened,receive,disconnect}=silentConnector();await opened;
   const session=new AgentSession(connector);
