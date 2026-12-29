@@ -300,6 +300,10 @@ test('a direct Connector bounds what it keeps of timed-out, failed and answered 
   for(let i=0;i<many;i++) await stop(`answered-${i}`);
   assert.equal(connector.ops.size,1024);
   assert.deepEqual(connector.violations,[]);
+
+  socket.send=()=>{};
+  for(let i=0;i<many;i++) connector.sendRaw({jsonrpc:'2.0',id:`raw-${i}`,method:'mc.stop',params:{body:'h_test'}});
+  assert.equal(connector.ops.size,1024);
 });
 
 test('AgentSession requests that time out or are cut off do not accumulate',async t=>{

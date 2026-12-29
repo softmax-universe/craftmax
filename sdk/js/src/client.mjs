@@ -374,6 +374,7 @@ export class Connector {
       const verify=()=>{if(!admit())throw new WireError('host_action_superseded');return true;};
       if (response) return this.#request(msg, timeoutMs, verify);
       this.#write(msg, verify);
+      this.#settleOp(msg.id); // no waiter here; the response is read with next()
     };
     if (!paced || !this.pace) return send();
     if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));
