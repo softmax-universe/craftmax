@@ -63,7 +63,7 @@ jobs:
       - name: Native helper paired directly with the coglet runtime (no Flightdeck)
         env:
           SOFTMAX_HELPER_BIN: ${{ github.workspace }}/.source/softmax-conversation/target/debug/softmax-hub-link
-        run: node --test examples/flightdeck/test/softmax-native.test.mjs
+        run: bash examples/flightdeck/test/run.sh examples/flightdeck/test/softmax-native.test.mjs
   # Pinned library and production guest build, once. Shards consume its artifact.
   build-companion:
     runs-on: ubuntu-24.04
@@ -134,7 +134,7 @@ jobs:
       - name: Install driver dependencies
         run: npm --prefix driver ci --no-audit --no-fund
       - name: Thin Flightdeck HTTP, voice transport and resident product through thin proxy
-        run: node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs
+        run: bash examples/flightdeck/test/run.sh examples/flightdeck/test/*.test.mjs
       - name: Real coglet-llm voice RPCs against loopback provider
         run: timeout 30 python3 examples/coglet-companion/voice_smoke.py
       - name: Real Factory DatabaseStep, process death and fail-closed recovery

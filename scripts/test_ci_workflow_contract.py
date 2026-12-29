@@ -168,7 +168,7 @@ class WorkflowContract(unittest.TestCase):
             'bash examples/coglet-companion/build.sh --release',
             'cargo fmt --package craftmax-coglet-companion -- --check',
             'cargo check --locked',
-            'node --test --test-concurrency=1 examples/flightdeck/test/*.test.mjs',
+            'bash examples/flightdeck/test/run.sh examples/flightdeck/test/*.test.mjs',
             'timeout 30 python3 examples/coglet-companion/voice_smoke.py',
             'timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion',
             'timeout 120 python3 guest_smoke.py',

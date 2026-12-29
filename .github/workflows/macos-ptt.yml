@@ -32,7 +32,8 @@ jobs:
       - name: "Test: CraftMax.app portable tests and device-free native package (no TCC access)"
         run: |
           perl -e 'alarm 45; exec @ARGV' -- bash -euo pipefail -c '
-            node --test examples/macos-app/test/*.test.mjs examples/flightdeck/test/daemon-flightdeck.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
+            node --test examples/macos-app/test/*.test.mjs
+            FLIGHTDECK_TEST_TIMEOUT_MS=15000 FLIGHTDECK_FILE_TIMEOUT_S=30 bash examples/flightdeck/test/run.sh examples/flightdeck/test/daemon-flightdeck.test.mjs examples/flightdeck/test/workspace-bridge.test.mjs
             bash examples/macos-app/build.sh
           '
       - name: "Test: Flightdeck app startup helper and device-free native package"
