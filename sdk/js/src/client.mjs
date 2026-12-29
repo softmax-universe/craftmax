@@ -189,7 +189,8 @@ export class Connector {
       /** @type {any} */
       this.ws = ws;
       ws.addEventListener('open', () => resolve(this), { once: true });
-      ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)), { once: true });
+      // Retain the error sink through teardown, including late transport errors.
+      ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)));
       ws.addEventListener('message', (ev) => this.#receive(ev.data, ws));
       ws.addEventListener('close', (ev) => {
         closeDiagnostic("client-closed", {connection:this.diagnosticId, code:ev.code});
