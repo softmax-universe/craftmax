@@ -185,7 +185,7 @@ export class Connector {
       // (including WSS/TLS), clears its deadline on upgrade/cancellation and
       // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
       const ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
-        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, rejectUnauthorized: true, closeTimeout: 1000 }));
+        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
       /** @type {any} */
       this.ws = ws;
       ws.addEventListener('open', () => resolve(this), { once: true });
