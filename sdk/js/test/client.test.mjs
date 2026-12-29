@@ -111,6 +111,63 @@ test('strict validation and disconnects reject pending reads; sessions never rep
   await assert.rejects(connector.next(m=>m.method==='not.an.event'),/off-spec/);
   connector.close();await connector.whenClosed();assert.equal(frames.length,1);
 });
+// No socket: the adapter stays silent unless the test hands next() a message itself.
+function silentConnector() {
+  const socket=Object.assign(new EventTarget(),{sent:[],closes:0,send(raw){this.sent.push(raw);},close(){this.closes++;}});
+  const connector=new Connector({url:'ws://silent.invalid',WebSocket:function(){return socket;}});
+  const opened=connector.open();socket.dispatchEvent(new Event('open'));
+  const receive=m=>socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(m)}));
+  const disconnect=()=>socket.dispatchEvent(Object.assign(new Event('close'),{code:1006,reason:''}));
+  return {connector,socket,opened,receive,disconnect};
+}
+const timers=()=>process.getActiveResourcesInfo().filter(r=>r==='Timeout').length;
+
+test('timed-out reads release their waiters and leave a concurrent wait and the connection alone',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const appeared=fixture('event.body.appeared');
+  let delivered=0;
+  const longer=connector.next(m=>m.method===appeared.method,{timeoutMs:5000}).then(m=>{delivered++;return m;});
+  const [waiter]=connector.waiters;
+  for(let i=0;i<3;i++) {
+    await assert.rejects(connector.next(()=>false,{timeoutMs:5}),/no matching message within 5 ms/);
+    assert.deepEqual(connector.waiters,[waiter]);
+    await assert.rejects(connector.request('mc.stop',{body:'h_test'},{timeoutMs:5}),/no matching message within 5 ms/);
+    assert.deepEqual(connector.waiters,[waiter]);
+  }
+  assert.equal(socket.sent.length,3,'a timed-out request was retried');
+  assert.equal(socket.closes,0);assert.equal(connector.closed,null);
+  receive(appeared);receive(appeared);
+  assert.deepEqual(await longer,appeared);
+  assert.equal(delivered,1);
+  assert.deepEqual(connector.inbox,[appeared],'the second copy stays queued');
+  assert.equal(connector.waiters.length,0);
+});
+
+test('every other settlement of a read releases its timer and waiter',async()=>{
+  const {connector,opened,receive,disconnect}=silentConnector();await opened;
+  const appeared=fixture('event.body.appeared');
+  const idle=timers();
+  const released=()=>{assert.equal(connector.waiters.length,0);assert.equal(timers(),idle);};
+  const waiting=connector.next();receive(appeared);
+  assert.deepEqual(await waiting,appeared);released();
+  receive(appeared);
+  assert.deepEqual(await connector.next(),appeared);released();
+  receive(appeared);
+  await assert.rejects(connector.next(()=>{throw new Error('bad predicate');}),/bad predicate/);released();
+  connector.inbox.length=0;
+  // A predicate that first throws on a later frame must not strand the waiter behind it.
+  const throwing=connector.next(()=>{throw new Error('late bad predicate');}),behind=connector.next();
+  receive(appeared);
+  await assert.rejects(throwing,/late bad predicate/);
+  assert.deepEqual(await behind,appeared);released();
+  const pending=[connector.next(),connector.next(()=>false)];
+  disconnect();
+  for(const read of pending) await assert.rejects(read,/closed \(1006\) while waiting/);
+  released();
+  await assert.rejects(connector.next(),/closed \(1006\) while waiting/);released();
+  assert.deepEqual(await connector.whenClosed(),{code:1006,reason:''});released();
+});
+
 test('session close retains the first fault and reaches waiters after cleanup callbacks throw',async()=>{
   const fault=new Error('connector cleanup failed');
   const session=new AgentSession({close(){throw fault;}});

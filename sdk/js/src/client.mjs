@@ -405,6 +405,8 @@ export class Connector {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         done = true;
+        // A silent peer never wakes the list: drop this waiter and its predicate now.
+        this.waiters = this.waiters.filter(w => w !== look);
         reject(new WireError(`no matching message within ${timeoutMs} ms`));
       }, timeoutMs);
       let done = false;
@@ -416,7 +418,14 @@ export class Connector {
           const v = this.violations[0];
           return reject(new WireError(`adapter sent an off-spec message: ${v.errors.join('; ')}\n${JSON.stringify(v.msg)}`));
         }
-        const i = this.inbox.findIndex(pred);
+        let i;
+        try {
+          i = this.inbox.findIndex(pred);
+        } catch (err) { // fails this read only; later waiters must still wake
+          done = true;
+          clearTimeout(timer);
+          return reject(err);
+        }
         if (i >= 0) {
           done = true;
           clearTimeout(timer);
