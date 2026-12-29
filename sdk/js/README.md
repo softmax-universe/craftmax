@@ -50,7 +50,12 @@ the negotiated extension. An adapter that answers the extended hello with
 The session retains the latest 1,000 events by default. Reuse page cursors and
 check `truncated`. It never reconnects or resends work; create a new Connector
 and AgentSession after disconnect. WebSocket, WSS and bounded NDJSON/TLS framing
-are supported; TLS always verifies peers. `endpointConfig` accepts the same
+are supported; TLS always verifies peers. WebSocket/WSS opening has a 10-second
+handshake deadline, separate from the hello request timeout and the one-second
+close handshake bound. A stalled upgrade rejects with `WireError` and aborts the
+pending socket; it sends no hello and does not retry. Explicit close while opening
+still cancels the connection. Success and cancellation clear the opening deadline.
+`endpointConfig` accepts the same
 host/port/token-file/TLS environment configuration as the reference driver.
 
 ## Text and trusted hosts
