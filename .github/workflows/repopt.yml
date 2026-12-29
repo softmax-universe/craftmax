@@ -21,7 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+      - name: Fetch only the exact gate baseline
+        run: |
+          base="${CRAFTMAX_GATE_BASE#origin/}"
+          git fetch --no-tags --depth=1 origin "$base"
+          if [ "$CRAFTMAX_GATE_BASE" = origin/main ]; then
+            git update-ref refs/remotes/origin/main FETCH_HEAD
+          fi
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -67,6 +74,8 @@ jobs:
           python3 -m unittest discover -s scripts -p test_coglet_pin.py -v
       - name: Install offline regression probe dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: "Test: a hung Flightdeck test fails by name"
+        run: timeout 45s node --test scripts/flightdeck-test-timeout.test.mjs
       - name: "Test: Exact send-site AST census (reviewed identities; never refreshes snapshots)"
         run: timeout 45s node --test --test-name-pattern='AST census admits only exact' driver/test/send-site-census.test.mjs
       - name: "Test: CI budget and runner policy guard"

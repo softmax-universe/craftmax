@@ -25,4 +25,7 @@ jobs:
       - name: Offline evaluator and stream replay
         run: node --test scripts/pip-curriculum/test/observer.test.mjs
       - name: Thin Flightdeck stream projection and voice transport
-        run: node --test examples/flightdeck/test/daemon-flightdeck.test.mjs
+        env:
+          FLIGHTDECK_TEST_TIMEOUT_MS: 15000
+          FLIGHTDECK_FILE_TIMEOUT_S: 30
+        run: bash examples/flightdeck/test/run.sh examples/flightdeck/test/daemon-flightdeck.test.mjs

@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- Hygiene checkout is shallow; fetch only `CRAFTMAX_GATE_BASE` (exact PR/queue base SHA, `origin/main` for dispatch). Ratchets need baseline objects, not all branches/tags or full history. Workflow contract tests exercise both modes against a shallow local remote.
 - D1b security provenance runs without historical Git objects: `node --test evals/test/d1b-security-provenance.test.mjs`. Pinned original evidence and 621 archived Git blobs (export provenance: `evals/test/fixtures/README.md`) preserve exact inventory/hash checks; never regenerate fixtures during tests.
 - CI: `repopt-hygiene` runs `test_ci_workflow_contract.py` and `test_qualification_vulnerability_budget.py` offline (45s each); not live scan/qualification proof. `scripts/test-palette-packaging.py` needs a JDK matching `adapter/build.gradle` plus a warm Gradle cache; it is not a stdlib-only hygiene test.
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).

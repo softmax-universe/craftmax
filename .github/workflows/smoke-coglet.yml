@@ -71,7 +71,7 @@ jobs:
       - name: Install headless Chromium
         run: npx --prefix scripts/smoke-coglet playwright-core install --with-deps chromium
       - name: Thin UI transport regressions
-        run: node --test examples/flightdeck/test/*.test.mjs
+        run: bash examples/flightdeck/test/run.sh examples/flightdeck/test/*.test.mjs
       - name: Cockpit layout acceptance at 720 and 1280 px
         run: node --test scripts/smoke-coglet/cockpit.test.mjs
       - name: Persistent daemon and Chromium release smoke
