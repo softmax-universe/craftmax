@@ -70,8 +70,9 @@ jobs:
     outputs:
       connector: ${{ steps.filter.outputs.connector }}
       adapter: ${{ steps.filter.outputs.adapter }}
+      sdk: ${{ steps.filter.outputs.sdk }}
     steps:
-      - name: Select affected protocol and adapter checks
+      - name: Select affected protocol, adapter and SDK checks
         id: filter
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,6 +84,7 @@ jobs:
           import json, os, re, urllib.request
 
           patterns = {
+              "sdk": r"^(sdk/js/|spec/|\.github/workflows/demo\.yml)",
               "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|evals/blockers/|scripts/check\.sh|\.github/workflows/demo\.yml)",
               "adapter": r"^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)",
           }
@@ -116,7 +118,7 @@ jobs:
           try:
               paths = changed_paths()
           except Exception as error:
-              print(f'::warning::Running both smoke checks because comparison failed ({type(error).__name__})')
+              print(f'::warning::Running all smoke checks because comparison failed ({type(error).__name__})')
               paths = None
 
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
@@ -124,6 +126,23 @@ jobs:
                   run = not paths or any(re.search(pattern, path) for path in paths)
                   print(f'{suite}={str(run).lower()}', file=output)
           PY
+
+  sdk-unit:
+    needs: changes
+    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
+    runs-on: ${{ vars.CI_RUNNER_4VCPU || 'ubuntu-24.04' }}
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sdk/js/package-lock.json
+      - name: Install standalone SDK dependencies
+        run: npm --prefix sdk/js ci --no-audit --no-fund
+      - name: "Test: Standalone SDK regression tests and types"
+        run: timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'
 
   driver-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'driver'
@@ -164,12 +183,11 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           npm --prefix driver ci --no-audit --no-fund
-      - name: "Test: Driver unit, standalone SDK, and offline ops checks"
+      - name: "Test: Driver unit and offline ops checks"
         run: |
           timeout 100s bash -euo pipefail -c '
             if [ "${{ matrix.shard }}" = "ops" ]; then
               node --test client-adapter/test/*.test.mjs
-              npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
               node --test ops/timeline/*.test.mjs ops/inspector/*.test.mjs ops/report/report.test.mjs ops/oncall/docs.test.mjs
             else
               (cd driver && mapfile -t files < <(find test -type f -name "*.test.mjs" ! -path "test/product-hosts.test.mjs" | sort); node --test --test-shard=${{ matrix.shard }}/6 "${files[@]}")
@@ -353,6 +371,7 @@ jobs:
       - changes
       - regression-gate
       - driver-unit
+      - sdk-unit
       - connector-unit
       - connector-runtime-unit
       - minds-unit
@@ -367,6 +386,7 @@ jobs:
       - name: Check aggregated job results
         shell: bash
         env:
+          CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}
           CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false' }}
           CHECK_ADAPTER: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false' }}
         run: |
@@ -378,12 +398,14 @@ jobs:
             echo "Required offline regression gate did not pass"
             exit 1
           fi
-          if [[ "$CHECK_CONNECTOR" == true && "${{ needs.connector-unit.result }}" != success ]] ||
+          if [[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]] ||
+             [[ "$CHECK_CONNECTOR" == true && "${{ needs.connector-unit.result }}" != success ]] ||
              [[ "$CHECK_ADAPTER" == true && "${{ needs.adapter-unit.result }}" != success ]]; then
             echo "A selected smoke check did not pass"
             exit 1
           fi
           for res in \
+            "${{ needs.sdk-unit.result }}" \
             "${{ needs.driver-unit.result }}" \
             "${{ needs.connector-unit.result }}" \
             "${{ needs.connector-runtime-unit.result }}" \
