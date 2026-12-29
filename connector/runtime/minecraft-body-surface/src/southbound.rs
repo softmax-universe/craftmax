@@ -76,11 +76,11 @@ impl Clock {
     }
 
     fn check(&self) -> io::Result<()> {
-        if let Some(end) = self.message {
-            if Instant::now() >= self.route.map_or(end, |route| end.min(route)) {
-                // Not TimedOut: that is a retryable idle poll in receive().
-                return Err(io::Error::other("game message deadline elapsed"));
-            }
+        if let Some(end) = self.message
+            && Instant::now() >= self.route.map_or(end, |route| end.min(route))
+        {
+            // Not TimedOut: that is a retryable idle poll in receive().
+            return Err(io::Error::other("game message deadline elapsed"));
         }
         Ok(())
     }
@@ -484,6 +484,12 @@ impl Southbound {
                 backend.lost();
                 return Err(error);
             }
+        }
+        if !backend.has_route() {
+            socket.get_mut().clock().check().map_err(|e| {
+                backend.lost();
+                e.to_string()
+            })?;
         }
         socket.get_mut().clock().route = None;
         let stop = Arc::new(AtomicBool::new(false));
