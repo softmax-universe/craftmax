@@ -489,6 +489,10 @@ impl Fabric {
 }
 
 #[cfg(test)]
+#[path = "fabric_capacity_tests.rs"]
+mod capacity_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::{Arc, atomic::AtomicBool};
