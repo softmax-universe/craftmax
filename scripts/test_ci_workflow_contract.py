@@ -152,6 +152,33 @@ class WorkflowContract(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     check_release_jdk(*drifted)
 
+    # behavior: ci.specialist-qualification-opt-in
+    def test_specialist_qualification_is_opt_in(self):
+        mac = (WORKFLOWS / 'macos-ptt.yml').read_text()
+        triggers = mac.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertEqual(triggers.strip(), 'workflow_dispatch:')
+        self.assertIn('runs-on: blacksmith-12vcpu-macos-27', mac)
+        for command in ('node --test examples/macos-ptt/test/*.test.mjs',
+                        'bash examples/macos-ptt/launch.sh --check',
+                        'bash examples/macos-app/build.sh',
+                        'bash examples/macos-flightdeck/build.sh',
+                        'bash examples/macos-app/probe/native-probe.sh'):
+            self.assertIn(command, mac)
+
+        smoke = (WORKFLOWS / 'smoke-coglet.yml').read_text()
+        triggers = smoke.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertIn('\n  workflow_dispatch:', '\n' + triggers)
+        boot, native = smoke.split('\n  boot-contract:\n', 1)[1].split('\n  smoke-deterministic:\n', 1)
+        self.assertIn('runs-on: ubuntu-24.04', boot)
+        self.assertIn('timeout-minutes: 1', boot)
+        self.assertNotRegex(boot, r'(?i)playwright|chromium|npm .* ci|build\.sh')
+        self.assertIn("\n    if: github.event_name == 'workflow_dispatch'\n", native)
+        self.assertIn('node --test scripts/smoke-coglet/cockpit.test.mjs', native)
+        self.assertIn('node scripts/smoke-coglet-demo.mjs', native)
+        # Any future specialist job needs explicit classification here too.
+        self.assertEqual(re.findall(r'^  ([\w-]+):$', smoke.split('\njobs:\n', 1)[1], re.M),
+                         ['boot-contract', 'smoke-deterministic'])
+
     def test_event_table(self):
         core = [
             ('pull_request', 'refs/pull/706/merge', True),
