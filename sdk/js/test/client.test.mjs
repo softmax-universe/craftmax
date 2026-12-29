@@ -285,6 +285,78 @@ test('close() while the shipped TLS transport is connecting rejects connect()',a
   assertWireRejection(pending,/closed \(1000\) before open/);
 });
 
+// Keep the production deadline assertion separate from the short real-network proof.
+function shortHandshake(deadline = 100) {
+  return class extends WebSocket {
+    constructor(url, options) {
+      assert.equal(options.handshakeTimeout,10_000);
+      super(url,{...options,handshakeTimeout:deadline});
+    }
+  };
+}
+
+for(const method of ['open','connect','session']) {
+  for(const cancel of [false,true]) {
+    test(`WebSocket opening ${cancel?'cancellation':'deadline'} bounds ${method} without hello or retry`,{timeout:3000},async t=>{
+      // Accept and consume the HTTP Upgrade request, but never answer it.
+      const server=createServer();
+      const sockets=new Set();
+      const chunks=[];
+      let connections=0;
+      server.on('connection',socket=>{
+        connections++;sockets.add(socket);
+        socket.on('data',data=>chunks.push(data.toString()));
+        socket.on('error',()=>{});
+      });
+      server.listen(0,'127.0.0.1');await once(server,'listening');
+      t.after(async()=>{for(const socket of sockets)socket.destroy();await new Promise(r=>server.close(r));});
+      const connector=new Connector({url:`ws://127.0.0.1:${server.address().port}`,WebSocket:shortHandshake(cancel?1000:100)});
+      t.after(()=>connector.close());
+      const session=method==='session'?new AgentSession(connector):null;
+      const connection=once(server,'connection');
+      const pending=watch(session?session.connect():connector[method]());
+      const [socket]=await connection;
+      const remoteClosed=once(socket,'close');
+      const ws=connector.ws;
+      const localClosed=once(ws,'close').catch(error=>{
+        // events.once rejects on error; the persistent SDK error listener must absorb it.
+        assert.ok(error instanceof Error);
+        return once(ws,'close');
+      });
+      const request=ws._req;
+      const reads=[watch(connector.next()),watch(connector.next(()=>false))];
+      if(cancel)connector.close();
+      await remoteClosed;await localClosed;await setImmediate();
+      assertWireRejection(pending,cancel?/cannot connect|closed .* before open/:/cannot connect/);
+      for(const read of reads)assertWireRejection(read,/closed .* while waiting/);
+      assert.equal(ws.readyState,WebSocket.CLOSED);
+      assert.equal(request.destroyed,true,'pending HTTP request survived');
+      assert.equal(request.socket.destroyed,true,'opening socket survived');
+      assert.equal(connector.n,0,'hello was issued');
+      assert.equal(connector.waiters.length,0);
+      await assert.rejects(connector.open(),/single-session/);
+      // Deliberately hostile late delivery through the same event API as ws.
+      ws.emit('open');ws.emit('error',new Error('late'));ws.emit('close',1006,Buffer.alloc(0));
+      await setImmediate();
+      for(const seen of [pending,...reads])assert.equal(seen.length,1);
+      assert.equal(connector.n,0);
+      assert.equal(connections,1);
+      if(!cancel)assert.match(chunks.join(''),/^GET .*HTTP\/1\.1\r\n/);
+      assert.ok(chunks.every(chunk=>!chunk.includes('hello')));
+    });
+  }
+}
+
+test('successful WebSocket upgrade clears its opening deadline and keeps hello usable',{timeout:3000},async t=>{
+  const {connector,frames}=await peer(t,undefined,{WebSocket:shortHandshake(1000)});
+  await connector.connect();
+  assert.equal(connector.ws._req,null,'upgrade retained its HTTP request');
+  assert.equal(connector.ws._socket.timeout,0,'upgrade retained its opening timeout');
+  assert.equal(connector.closed,null);
+  assert.equal(frames.length,1);
+  assert.equal((await connector.act('mc.query','h_test',{what:'inventory'})).result.status,'done');
+});
+
 test('session close retains the first fault and reaches waiters after cleanup callbacks throw',async()=>{
   const fault=new Error('connector cleanup failed');
   const session=new AgentSession({close(){throw fault;}});
