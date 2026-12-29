@@ -1,10 +1,7 @@
 name: macos-ptt
+# Native qualification is opt-in: gh workflow run macos-ptt.yml --ref <branch>
+# Keep macOS builds/probes off routine PR and main-push CI.
 on:
-  pull_request:
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', 'examples/macos-flightdeck/**', '.github/workflows/macos-ptt.yml']
-  push:
-    branches: [main]
-    paths: ['examples/macos-ptt/**', 'examples/flightdeck/**', 'connector/voice/**', 'examples/macos-app/**', 'examples/macos-flightdeck/**', '.github/workflows/macos-ptt.yml']
   workflow_dispatch:
 permissions:
   contents: read
