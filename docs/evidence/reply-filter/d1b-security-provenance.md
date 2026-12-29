@@ -10,7 +10,6 @@ GitGuardian check 147627399175 reports Generic High Entropy Secret at commit 309
 
 The entire reported line is parsed and accounted for by `node --test evals/test/d1b-security-provenance.test.mjs`. The test pins the original evidence bytes and reads a pinned archive of the original 621 Git blobs, so it does not require unreachable branch commits in a fresh clone. Export provenance and format are documented in [the fixture README](../../../../evals/test/fixtures/README.md). No fixtures are generated during testing:
 
-
 - 621 source-manifest values each equal SHA256 recomputed from the original Git bytes at a7d720257b4759c7bb10529699207420b565278f, the assembled pre-fix parent. This is not a comparison with today's mutable source.
 - Manifest keys are exactly the tracked source paths for that revision.
 - All seven remaining metadata values are checked exactly: story ID US-OWN-05, authenticated class minor, public CLI command, process exit 1, null error, failed-story stdout containing `0 !== 1` and an empty transcript, and empty stderr.
