@@ -190,6 +190,8 @@ export class Connector {
         this.closed = { code: ev.code, reason: ev.reason };
         this.pacer?.close(new WireError(`closed (${ev.code}) while queued for action admission`));
         this.#wake();
+        // A socket destroyed while connecting closes without an error. No-op once settled.
+        reject(new WireError(`closed (${ev.code}) before open`));
       });
     });
   }
