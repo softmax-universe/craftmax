@@ -403,9 +403,10 @@ for(const overlap of ['raw','failed request','failed raw']) {
     const query=()=>overlap==='failed request'
       ? connector.request('mc.query',{body:'h_test',args:{what:'inventory'}},{id:'shared'})
       : connector.sendRaw({jsonrpc:'2.0',id:'shared',method:'mc.query',params:{body:'h_test',args:{what:'inventory'}}});
-    if(overlap.startsWith('failed')) assert.throws(query,/socket failed/);
+    if(overlap==='failed request') assert.throws(query,/pending request ID belongs to another operation/);
+    else if(overlap==='failed raw') assert.throws(query,/socket failed/);
     else query();
-    assert.equal(attempts,1,'an overlapping send was retried or suppressed');
+    assert.equal(attempts,overlap==='failed request'?0:1,'an overlapping send was retried or misrouted');
     assert.equal(connector.ops.get('shared'),'mc.stop','pending operation was replaced');
     socket.send=originalSend;
     for(let i=0;i<many;i++) connector.sendRaw({jsonrpc:'2.0',id:`churn-${i}`,method:'mc.stop',params:{body:'h_test'}});
