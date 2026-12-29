@@ -95,6 +95,20 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   }
   selectTab(activeTab);
 
+  // Telemetry repaints every frame. Nodes that are still wanted stay attached, so a receipt
+  // stays open and a focused control keeps focus.
+  function syncChildren(parent, wanted) {
+    const current = Array.from(parent.children ?? []);
+    if (current.length === wanted.length && current.every((child, i) => child === wanted[i])) return false;
+    if (typeof parent.insertBefore !== 'function') { parent.replaceChildren(...wanted); return true; }
+    const keep = new Set(wanted);
+    for (const child of current) if (!keep.has(child)) child.remove();
+    wanted.forEach((child, i) => {
+      if (parent.children[i] !== child) parent.insertBefore(child, parent.children[i] ?? null);
+    });
+    return true;
+  }
+
   function blockColor(block) {
     const b = typeof block === 'string' ? block : '';
     const p = palette?.[b] ?? palette?.[b.replace(/^minecraft:/, '')] ?? palette?.[`minecraft:${b}`];
@@ -186,7 +200,9 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
   function syncBodyList() {
     const list = node('body-list');
     if (!canBuildDom || typeof list?.replaceChildren !== 'function') return;
-    const opts = [...bodyStates.keys()].map(id => {
+    const ids = [...bodyStates.keys()], listed = Array.from(list.children ?? []);
+    if (listed.length === ids.length && listed.every((o, i) => o.value === ids[i])) return;
+    const opts = ids.map(id => {
       const o = document.createElement('option');
       o.value = id; return o;
     });
@@ -235,28 +251,39 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     renderSelection();
   }
 
+  const chips = new Map();
+  function helperChip(id) {
+    let btn = chips.get(id);
+    if (btn) return btn;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      if (node('body')) node('body').value = id;
+      renderFloorplan();
+      return selectHelper(id);
+    });
+    chips.set(id, btn);
+    return btn;
+  }
+
   function renderRosterChips() {
     syncBodyList();
     const roster = node('roster-chips');
     if (!canBuildDom || typeof roster?.replaceChildren !== 'function') return;
     const active = activeBodyId();
+    for (const id of chips.keys()) if (!bodyStates.has(id)) chips.delete(id);
     const buttons = [...bodyStates.entries()].map(([id, st]) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
+      const btn = helperChip(id);
       btn.setAttribute?.('aria-pressed', String(!unresolved() && id === active));
       const label = st.name || String(id).slice(0, 12);
       const open = unresolved() && selection.id === id ? selection.state : '';
-      btn.textContent = open ? `${label} · ${open === 'refused' ? 'not selected' : open}` : label;
+      const text = open ? `${label} · ${open === 'refused' ? 'not selected' : open}` : label;
+      if (btn.textContent !== text) btn.textContent = text;
       const finite = st.pos && Number.isFinite(st.pos.x) && Number.isFinite(st.pos.y) && Number.isFinite(st.pos.z);
       btn.title = `${st.name ? `${st.name} (${id})` : id}${finite ? ` @ (${Math.round(st.pos.x)},${Math.round(st.pos.y)},${Math.round(st.pos.z)})` : ''}`;
-      btn.addEventListener('click', () => {
-        if (node('body')) node('body').value = id;
-        renderFloorplan();
-        return selectHelper(id);
-      });
       return btn;
     });
-    roster.replaceChildren(...buttons);
+    syncChildren(roster, buttons);
   }
 
   const isRefused = data => (data?.capability ?? data?.op) === 'product.report' && (data?.args ?? data)?.status === 'refused';
@@ -379,6 +406,48 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     return null;
   }
 
+  const feedNodes = new WeakMap();
+  let emptyFeed = null;
+  let carriedEntries = [];
+  const entryKey = e => JSON.stringify([e.seq, e.layer, e.tone, e.label, e.text]);
+  function feedItem(e) {
+    if (e.layer === 'hud') {
+      const chip = document.createElement('div');
+      chip.className = 'hud-chip';
+      chip.setAttribute('data-tone', e.tone);
+      chip.textContent = `HUD · ${e.text}`;
+      return chip;
+    }
+    if (e.layer === 'tools' || e.layer === 'ops') {
+      const det = document.createElement('details');
+      det.className = 'receipt';
+      det.setAttribute('data-tone', e.tone);
+      const sum = document.createElement('summary');
+      sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.label === 'refused' ? e.text.slice(0, 240) : e.text.slice(0, 72)}`;
+      const body = document.createElement('div');
+      renderMarkdown(body, e.text);
+      det.append(sum, body);
+      return det;
+    }
+    const box = document.createElement('article');
+    box.className = e.tone === 'user' ? 'bubble user' : e.tone === 'thinking' ? 'bubble thought' : 'bubble';
+    box.setAttribute('data-tone', e.tone);
+    const head = document.createElement('header');
+    const icon = document.createElement('span');
+    icon.className = 'feed-icon';
+    icon.textContent = e.tone === 'user' ? '▸' : e.tone === 'thinking' ? '◌' : '◈';
+    const who = document.createElement('strong');
+    who.textContent = e.label;
+    const meta = document.createElement('span');
+    meta.className = 'muted';
+    meta.textContent = e.seq != null ? `#${e.seq}` : '';
+    head.append(icon, who, meta);
+    const body = document.createElement('div');
+    renderMarkdown(body, e.text);
+    box.append(head, body);
+    return box;
+  }
+
   function renderChatFeed() {
     const feed = node('chat-feed');
     if (!canBuildDom || typeof feed?.replaceChildren !== 'function') return;
@@ -392,52 +461,28 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       (e.layer === 'hud' && filters.hud)
     ).slice(-80);
     const items = visible.map(e => {
-      if (e.layer === 'hud') {
-        const chip = document.createElement('div');
-        chip.className = 'hud-chip';
-        chip.setAttribute('data-tone', e.tone);
-        chip.textContent = `HUD · ${e.text}`;
-        return chip;
-      }
-      if (e.layer === 'tools' || e.layer === 'ops') {
-        const det = document.createElement('details');
-        det.className = 'receipt';
-        det.setAttribute('data-tone', e.tone);
-        const sum = document.createElement('summary');
-        sum.textContent = `${e.layer === 'ops' ? '◆' : '⚙'} ${e.label}${e.seq != null ? ` #${e.seq}` : ''} · ${e.label === 'refused' ? e.text.slice(0, 240) : e.text.slice(0, 72)}`;
-        const body = document.createElement('div');
-        renderMarkdown(body, e.text);
-        det.append(sum, body);
-        return det;
-      }
-      const box = document.createElement('article');
-      box.className = e.tone === 'user' ? 'bubble user' : e.tone === 'thinking' ? 'bubble thought' : 'bubble';
-      box.setAttribute('data-tone', e.tone);
-      const head = document.createElement('header');
-      const icon = document.createElement('span');
-      icon.className = 'feed-icon';
-      icon.textContent = e.tone === 'user' ? '▸' : e.tone === 'thinking' ? '◌' : '◈';
-      const who = document.createElement('strong');
-      who.textContent = e.label;
-      const meta = document.createElement('span');
-      meta.className = 'muted';
-      meta.textContent = e.seq != null ? `#${e.seq}` : '';
-      head.append(icon, who, meta);
-      const body = document.createElement('div');
-      renderMarkdown(body, e.text);
-      box.append(head, body);
-      return box;
+      let item = feedNodes.get(e);
+      if (!item) feedNodes.set(e, item = feedItem(e));
+      return item;
     });
     if (!items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty muted';
-      empty.textContent = 'No formatted messages yet.';
-      feed.replaceChildren(empty);
+      if (!emptyFeed) {
+        emptyFeed = document.createElement('p');
+        emptyFeed.className = 'empty muted';
+        emptyFeed.textContent = 'No formatted messages yet.';
+      }
+      syncChildren(feed, [emptyFeed]);
       return;
     }
-    feed.replaceChildren(...items);
+    // A reader above the bottom stays on the same entry when rows above it come or go.
+    const anchor = atBottom ? null : Array.from(feed.children ?? []).find(child =>
+      items.includes(child) && child.getBoundingClientRect?.().bottom > feed.getBoundingClientRect?.().top);
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    const changed = syncChildren(feed, items);
     chatInitialized = true;
+    if (!changed) return;
     if (atBottom && Number.isFinite(feed.scrollHeight)) feed.scrollTop = feed.scrollHeight;
+    else if (anchor) feed.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
   }
 
   function renderMaterials() {
@@ -744,7 +789,9 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       // An open selection stays held; only an old confirmation expires with its daemon.
       if (!preserveSafety && selection?.state === 'confirmed') { selection = null; renderSelection(); }
       if (!preserveSafety) lastSafety = null;
-      chatInitialized = false;
+      // A same-process snapshot replaces the history in place: keep its entries to match.
+      carriedEntries = preserveSafety ? chatEntries.slice() : [];
+      if (!preserveSafety) chatInitialized = false;
       if (!preserveSafety && node('safety-notice')) { node('safety-notice').hidden = true; node('safety-notice').textContent = ''; }
       chatEntries.length = 0; memoryEntries.length = 0; eventEntries.length = 0;
       currentVoxels = []; bodyStates.clear();
@@ -756,7 +803,9 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       node('mission-card')?.setAttribute?.('data-idle', 'true');
       node('mission-card')?.setAttribute?.('data-state', 'idle');
       renderHelperPill(); renderRosterChips();
-      renderChatFeed(); renderMaterials(); renderFloorplan(); renderMemoryFeed(); renderEventFeed();
+      // The snapshot caller flushes after ingesting; painting empty here would drop open receipts.
+      if (!preserveSafety) renderChatFeed();
+      renderMaterials(); renderFloorplan(); renderMemoryFeed(); renderEventFeed();
     },
     ingestEvent(type, data, sequence, summaryObj) {
       if (type === 'fabric.event') ingestFabric(data);
@@ -791,7 +840,13 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
         if (item) merged.push(item);
       }
       merged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-      chatEntries.push(...merged.slice(-128));
+      const carried = new Map(carriedEntries.map(e => [entryKey(e), e]));
+      carriedEntries = [];
+      chatEntries.push(...merged.slice(-128).map(item => {
+        const key = entryKey(item), previous = carried.get(key);
+        carried.delete(key);
+        return previous ?? item;
+      }));
       const lastError = merged.filter(e => e.tone === 'error').at(-1);
       pinSafety(lastError);
     },
