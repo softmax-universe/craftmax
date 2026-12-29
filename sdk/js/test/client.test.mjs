@@ -318,11 +318,8 @@ for(const method of ['open','connect','session']) {
       const [socket]=await connection;
       const remoteClosed=once(socket,'close');
       const ws=connector.ws;
-      const localClosed=once(ws,'close').catch(error=>{
-        // events.once rejects on error; the persistent SDK error listener must absorb it.
-        assert.ok(error instanceof Error);
-        return once(ws,'close');
-      });
+      // Register close directly: ws emits error and close in the same turn.
+      const localClosed=new Promise(resolve=>ws.once('close',resolve));
       const request=ws._req;
       const reads=[watch(connector.next()),watch(connector.next(()=>false))];
       if(cancel)connector.close();
