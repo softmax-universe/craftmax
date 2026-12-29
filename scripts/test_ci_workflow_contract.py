@@ -254,6 +254,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
         self.assertIn('\n    timeout-minutes: 1\n', job)
         self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
+        self.assertIn('\n    runs-on: ubuntu-24.04\n', job)
         self.assertIn('node-version: 22', job)
         self.assertIn('cache-dependency-path: sdk/js/package-lock.json', job)
         install = 'npm --prefix sdk/js ci --no-audit --no-fund'
