@@ -11,6 +11,9 @@ import { networkSocket, tlsOptions } from './transport.mjs';
 import { validateMessage, VERSION } from './schema.mjs';
 
 const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_local']);
+// Settled requests (answered, timed out or failed) whose op is still remembered, so that a
+// late or repeated response is checked against it. Pending requests don't count.
+const SETTLED_OPS = 1024;
 
 const expand = (p) => (p.startsWith('~/') ? homedir() + p.slice(1) : p);
 
@@ -131,6 +134,8 @@ export class Connector {
   #textBusy = new Set();
   #admission = 0;
   #textIds = new Set();
+  #settledOps = new Set(); // ids in ops with no request waiting, oldest first
+  #pendingOps = new Map(); // id -> number of outstanding request instances
   #opened = false;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
@@ -262,7 +267,22 @@ export class Connector {
     return copy;
   }
 
-  #write(msg, verify = () => true) {
+  #settleOp(id, pending = false) {
+    if (pending) {
+      const count = this.#pendingOps.get(id) - 1;
+      if (count) this.#pendingOps.set(id, count);
+      else this.#pendingOps.delete(id);
+    }
+    if (this.#pendingOps.has(id)) return;
+    this.#settledOps.delete(id);
+    this.#settledOps.add(id);
+    if (this.#settledOps.size <= SETTLED_OPS) return;
+    const [oldest] = this.#settledOps;
+    this.#settledOps.delete(oldest);
+    this.ops.delete(oldest);
+  }
+
+  #write(msg, verify = () => true, pending = false) {
     const ws = this.ws;
     const ticket = this.#admission;
     const raw = JSON.stringify(msg);
@@ -272,14 +292,21 @@ export class Connector {
       throw new WireError('text/session authority changed before send');
     if (this.#textIds.has(msg.id) || (textOps.has(msg.method) && this.ops.has(msg.id)))
       throw new WireError('text request IDs cannot be reused');
+    if (pending && this.#pendingOps.has(msg.id) && this.ops.get(msg.id) !== msg.method)
+      throw new WireError('pending request ID belongs to another operation');
     if (textOps.has(msg.method)) this.#textIds.add(msg.id);
-    this.ops.set(msg.id, msg.method);
+    this.#settledOps.delete(msg.id); // a reused id is pending again
+    // The first outstanding request owns response validation until all of its
+    // ID's waiters settle. Raw writes and failed/reentrant sends cannot replace it.
+    if (!this.#pendingOps.has(msg.id)) this.ops.set(msg.id, msg.method);
+    if (pending) this.#pendingOps.set(msg.id, (this.#pendingOps.get(msg.id) ?? 0) + 1);
     const issue = textOps.has(msg.method) ? { ws } : undefined;
     if (issue) this.#issuedText.set(msg.id, issue);
     try {
       ws.send(raw); // no callback/queue between final admission and the socket
     } catch (err) {
       if (issue) this.#issuedText.delete(msg.id);
+      this.#settleOp(msg.id, pending);
       throw err; // owner reservation remains uncertain
     }
     return issue;
@@ -292,10 +319,13 @@ export class Connector {
    */
   #request(msg, timeoutMs, verify) {
     if (msg.method !== "hello") closeDiagnostic("request", {connection:this.diagnosticId, id:msg.id, body:msg.params?.body, op:msg.method});
-    const issue = this.#write(msg, verify);
+    const issue = this.#write(msg, verify, true);
     return this.next(m => m.id === msg.id && ('result' in m || 'error' in m) &&
       (!issue || this.#receiptIssue.get(m) === issue), { timeoutMs })
-      .finally(() => { if (issue) this.#issuedText.delete(msg.id); });
+      .finally(() => {
+        if (issue) this.#issuedText.delete(msg.id);
+        this.#settleOp(msg.id, true);
+      });
   }
 
   async #text(msg, timeoutMs, release = () => {}, admit = () => true) {
@@ -356,6 +386,7 @@ export class Connector {
       const verify=()=>{if(!admit())throw new WireError('host_action_superseded');return true;};
       if (response) return this.#request(msg, timeoutMs, verify);
       this.#write(msg, verify);
+      this.#settleOp(msg.id); // no waiter here; the response is read with next()
     };
     if (!paced || !this.pace) return send();
     if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));

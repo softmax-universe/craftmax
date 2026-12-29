@@ -115,9 +115,9 @@ test('strict validation and disconnects reject pending reads; sessions never rep
   connector.close();await connector.whenClosed();assert.equal(frames.length,1);
 });
 // No socket: the adapter stays silent unless the test hands next() a message itself.
-function silentConnector() {
+function silentConnector(options = {}) {
   const socket=Object.assign(new EventTarget(),{sent:[],closes:0,send(raw){this.sent.push(raw);},close(){this.closes++;}});
-  const connector=new Connector({url:'ws://silent.invalid',WebSocket:function(){return socket;}});
+  const connector=new Connector({url:'ws://silent.invalid',WebSocket:function(){return socket;},...options});
   const opened=connector.open();socket.dispatchEvent(new Event('open'));
   const receive=m=>socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(m)}));
   const disconnect=()=>socket.dispatchEvent(Object.assign(new Event('close'),{code:1006,reason:''}));
@@ -266,4 +266,176 @@ test('session close retains the first fault and reaches waiters after cleanup ca
   assert.equal(notified,true);
   assert.equal(session.closed,true);
   assert.throws(()=>session.check(),error=>error===fault);
+});
+
+// behavior: sdk.settled-operation-bound
+// behavior: sdk.pending-operation-validation
+// Far more settled requests than a connection remembers (1024).
+const many=1100;
+const wrongResult=id=>({...fixture('result.done.mc.query.inventory'),id});
+
+test('a direct Connector bounds what it keeps of timed-out, failed and answered requests',async t=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  connector.strict=false; // a violation must not reject the request still waiting
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=(id,timeoutMs=5)=>connector.request('mc.stop',{body:'h_test'},{id,timeoutMs});
+  const pending=watch(stop('pending',60_000));
+  const lost=Array.from({length:many},(_,i)=>watch(stop(`lost-${i}`)));
+  assert.equal(connector.ops.size,many+1,'a waiting request was forgotten');
+  t.mock.timers.tick(5);await setImmediate();
+  for(const seen of lost) assertWireRejection(seen,/no matching message/);
+  assert.equal(connector.ops.size,1025);
+  assert.equal(connector.ops.has('pending'),true);
+  assert.equal(socket.sent.length,many+1,'a timed-out request was retried');
+  // A late response to a remembered request is still checked against its op.
+  receive(wrongResult(`lost-${many-1}`));
+  assert.equal(connector.violations.length,1);
+  connector.violations.length=0;connector.inbox.length=0;
+  receive({jsonrpc:'2.0',id:'pending',error:{code:-32602,message:'Invalid params',data:{code:'bad_args'}}});
+  await setImmediate();
+  assert.equal(pending[0].value.id,'pending');
+  assert.equal(connector.ops.size,1024);
+
+  socket.send=()=>{throw new Error('socket failed');};
+  for(let i=0;i<many;i++) assert.throws(()=>stop(`unsent-${i}`),/socket failed/);
+  assert.equal(connector.ops.size,1024);
+  socket.send=raw=>queueMicrotask(()=>receive({jsonrpc:'2.0',id:JSON.parse(raw).id,error:{code:-32602,message:'Invalid params',data:{code:'bad_args'}}}));
+  for(let i=0;i<many;i++) await stop(`answered-${i}`);
+  assert.equal(connector.ops.size,1024);
+  assert.deepEqual(connector.violations,[]);
+
+  socket.send=()=>{};
+  for(let i=0;i<many;i++) connector.sendRaw({jsonrpc:'2.0',id:`raw-${i}`,method:'mc.stop',params:{body:'h_test'}});
+  assert.equal(connector.ops.size,1024);
+});
+
+// behavior: sdk.late-response-validation-window
+test('late responses use op validation inside the window and shape validation after eviction',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const raw=id=>connector.sendRaw({jsonrpc:'2.0',id,method:'mc.stop',params:{body:'h_test'}});
+  raw('oldest');
+  for(let i=0;i<1023;i++) raw(`window-${i}`);
+  receive(wrongResult('oldest'));
+  assert.equal(connector.violations.length,1,'the oldest retained ID must still use its op');
+  connector.violations.length=0;connector.inbox.length=0;
+  raw('evicts-oldest');
+  assert.equal(connector.ops.has('oldest'),false);
+  receive(wrongResult('oldest'));
+  assert.deepEqual(await connector.next(),wrongResult('oldest'));
+  assert.equal(connector.violations.length,0,'an evicted ID uses generic shape validation');
+  receive({jsonrpc:'2.0',id:'oldest',result:{status:'not-a-status'}});
+  await assert.rejects(connector.next(),/off-spec/);
+  assert.equal(socket.sent.length,1025,'late responses must never cause retries');
+});
+
+// behavior: sdk.text-id-retention-fence
+test('text may reuse evicted non-text IDs but used text IDs remain fenced after churn',async t=>{
+  const {connector,socket,opened,receive}=silentConnector({
+    textSafety:{root:'fixture',context:()=>({owner:'fixture-owner'})},
+  });await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  connector.hello=fixture('hello.result').result;
+  // Authenticated host-gate fixture: exercise real SDK admission and issuance,
+  // not moderation policy (the thin SDK has no policy implementation).
+  connector.createTextGate=()=>({send:async(action,context,send)=>{
+    context();await send(action);return {sent:true};
+  }});
+  const raw=id=>connector.sendRaw({jsonrpc:'2.0',id,method:'mc.stop',params:{body:'h_test'}});
+  const text=()=>connector.request('mc.reply',fixture('action.mc.reply').params,{id:'reusable'});
+  raw('reusable');
+  await assert.rejects(text(),/text request IDs cannot be reused/);
+  assert.equal(socket.sent.length,1);
+  let now=10_000;
+  connector.pacer.now=()=>now;
+  for(let i=0;i<1024;i++) raw(`before-${i}`);
+  assert.equal(connector.ops.has('reusable'),false);
+  t.mock.timers.tick(1000);
+  const pending=watch(text());await setImmediate();
+  assert.equal(JSON.parse(socket.sent.at(-1)).method,'mc.reply');
+  receive({...fixture('result.done.mc.reply'),id:'reusable'});
+  await setImmediate();
+  assert.equal(pending.length,1);assert.equal(pending[0].value.result.code,'shown');
+  for(let i=0;i<1024;i++) raw(`after-${i}`);
+  assert.equal(connector.ops.has('reusable'),false);
+  now+=1000;
+  t.mock.timers.tick(1000);
+  await assert.rejects(text(),/text request IDs cannot be reused/);
+  assert.throws(()=>raw('reusable'),/text request IDs cannot be reused/);
+  assert.equal(socket.sent.length,2050,'text reuse must neither send nor retry');
+  assert.deepEqual(connector.violations,[]);
+});
+
+test('overlapping non-text IDs stay pinned until every request instance settles',async t=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=(id,timeoutMs)=>connector.request('mc.stop',{body:'h_test'},{id,timeoutMs});
+  const first=watch(stop('shared',5));
+  const second=watch(stop('shared',60_000));
+  t.mock.timers.tick(5);await setImmediate();
+  assertWireRejection(first,/no matching message/);
+  assert.equal(second.length,0);
+  // Raw sends and failed sends with the same ID must not unpin the waiter either.
+  connector.sendRaw({jsonrpc:'2.0',id:'shared',method:'mc.stop',params:{body:'h_test'}});
+  socket.send=()=>{throw new Error('socket failed');};
+  assert.throws(()=>stop('shared',5),/socket failed/);
+  for(let i=0;i<many;i++) assert.throws(()=>stop(`churn-${i}`,5),/socket failed/);
+  assert.equal(connector.ops.get('shared'),'mc.stop','a pending ID was evicted');
+  assert.equal(connector.ops.size,1025);
+  receive(wrongResult('shared'));
+  await setImmediate();
+  assertWireRejection(second,/off-spec/);
+  assert.equal(connector.violations.length,1,'pending response lost operation validation');
+  assert.equal(connector.ops.size,1024);
+});
+
+// behavior: sdk.pending-operation-validation
+for(const overlap of ['raw','failed request','failed raw']) {
+  test(`${overlap} with a different operation cannot replace pending response validation`,async t=>{
+    const {connector,socket,opened,receive}=silentConnector();await opened;
+    t.after(()=>connector.close());
+    const pending=watch(connector.request('mc.stop',{body:'h_test'},{id:'shared'}));
+    const originalSend=socket.send;
+    let attempts=0;
+    socket.send=function(raw){
+      attempts++;
+      if(overlap.startsWith('failed')) throw new Error('socket failed');
+      originalSend.call(this,raw);
+    };
+    const query=()=>overlap==='failed request'
+      ? connector.request('mc.query',{body:'h_test',args:{what:'inventory'}},{id:'shared'})
+      : connector.sendRaw({jsonrpc:'2.0',id:'shared',method:'mc.query',params:{body:'h_test',args:{what:'inventory'}}});
+    if(overlap==='failed request') assert.throws(query,/pending request ID belongs to another operation/);
+    else if(overlap==='failed raw') assert.throws(query,/socket failed/);
+    else query();
+    assert.equal(attempts,overlap==='failed request'?0:1,'an overlapping send was retried or misrouted');
+    assert.equal(connector.ops.get('shared'),'mc.stop','pending operation was replaced');
+    socket.send=originalSend;
+    for(let i=0;i<many;i++) connector.sendRaw({jsonrpc:'2.0',id:`churn-${i}`,method:'mc.stop',params:{body:'h_test'}});
+    assert.equal(connector.ops.get('shared'),'mc.stop','pending operation was evicted');
+    assert.equal(connector.ops.size,1025);
+    receive(wrongResult('shared'));
+    await setImmediate();
+    assertWireRejection(pending,/off-spec/);
+    assert.equal(connector.violations.length,1,'inventory resolved a pending stop');
+    assert.equal(connector.ops.size,1024);
+  });
+}
+
+test('AgentSession requests that time out or are cut off do not accumulate',async t=>{
+  const {connector,socket,opened,receive,disconnect}=silentConnector();await opened;
+  const session=new AgentSession(connector);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=()=>watch(session.request('mc.stop','h_test',{},1));
+  const lost=Array.from({length:many},stop);
+  t.mock.timers.tick(6000);await setImmediate();
+  for(const seen of lost) assertWireRejection(seen,/no matching message within 6000 ms/);
+  assert.equal(connector.ops.size,1024);
+  assert.equal(socket.sent.length,many,'a timed-out request was retried');
+  receive(wrongResult(JSON.parse(socket.sent.at(-1)).id));
+  assert.equal(connector.violations.length,1,'late response lost its op');
+  connector.violations.length=0;connector.inbox.length=0;
+  const cut=Array.from({length:many},stop);
+  disconnect();await setImmediate();
+  for(const seen of cut) assertWireRejection(seen,/closed \(1006\) while waiting/);
+  assert.equal(connector.ops.size,1024);
 });
