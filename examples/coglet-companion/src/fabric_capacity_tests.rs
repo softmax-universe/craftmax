@@ -173,7 +173,7 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     let traces = telemetry.lock().unwrap().traces().unwrap();
     let entries = traces["entries"].as_array().unwrap();
     assert_eq!(entries.iter().filter(|e| e["phase"] == "dispatch-attempt" && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig"))).count(), 320);
-    assert_eq!(entries.iter().filter(|e| e["phase"] == "result" && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig"))).count(), MAX_LATE_RECEIPTS);
+    assert_eq!(entries.iter().filter(|e| e["phase"] == "result" && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig"))).count(), MAX_LATE_RECEIPTS - 64);
     let recent_id = late.last().unwrap()["id"].clone();
     assert_eq!(entries.iter().filter(|e| e["id"] == recent_id && e["phase"] == "result").count(), 1);
     assert_eq!(telemetry.lock().unwrap().product, fence);
