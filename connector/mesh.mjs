@@ -59,7 +59,16 @@ export class MeshDiscovery {
       try {
         const s = await f.stat();
         if (!s.isFile() || s.size > MAX_BYTES) throw new Error('invalid discovery file');
-        text = await f.readFile('utf8');
+        // The descriptor can grow after stat; cap allocation and reads before decoding.
+        const bytes = Buffer.alloc(MAX_BYTES + 1);
+        let size = 0;
+        while (size < bytes.length) {
+          const { bytesRead } = await f.read(bytes, size, bytes.length - size, size);
+          if (!bytesRead) break;
+          size += bytesRead;
+        }
+        if (size > MAX_BYTES) throw new Error('discovery too large');
+        text = bytes.subarray(0, size).toString('utf8');
       } finally { await f.close(); }
     }
     if (Buffer.byteLength(text) > MAX_BYTES) throw new Error('discovery too large');
