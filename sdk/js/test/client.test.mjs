@@ -9,7 +9,7 @@ import {WebSocket,WebSocketServer} from 'ws';
 import Ajv from 'ajv/dist/2020.js';
 import {Connector,AgentSession,WireError,endpointConfig} from '../src/index.mjs';
 const fixture=name=>JSON.parse(readFileSync(new URL(`../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
-async function peer(t, respond) {
+async function peer(t, respond, options = {}) {
   const server=new WebSocketServer({host:'127.0.0.1',port:0});
   await once(server,'listening');
   t.after(async()=>{for(const ws of server.clients)ws.terminate();await new Promise(r=>server.close(r));});
