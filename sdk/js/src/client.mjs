@@ -282,7 +282,7 @@ export class Connector {
     this.ops.delete(oldest);
   }
 
-  #write(msg, verify = () => true) {
+  #write(msg, verify = () => true, pending = false) {
     const ws = this.ws;
     const ticket = this.#admission;
     const raw = JSON.stringify(msg);
