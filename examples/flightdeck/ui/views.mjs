@@ -392,14 +392,6 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
     }
     if (type === 'build-plan') {
-      if (cap === 'product.thought' && (args.text || args.goal_title)) {
-        return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
-          text: String(args.text ?? args.goal_title ?? '') };
-      }
-      if (cap === 'product.report') {
-        return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
-          text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
-      }
       if (cap === 'minecraft.act' || args.op || args.skill) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: args.op ?? args.skill ?? 'minecraft.act',
           text: formatActArgs(args) };
