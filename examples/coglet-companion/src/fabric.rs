@@ -207,7 +207,26 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     let mut channels_closed = false;
 
     loop {
+        // This is transport bookkeeping only: no synthetic receipt, undo entry,
+        // Stop, retry, or mutation/custody fence release is produced here.
+        let now = tokio::time::Instant::now();
+        let retired: Vec<_> = pending.iter()
+            .filter(|(_, (reply, deadline))| reply.is_closed() || now >= *deadline)
+            .map(|(id, _)| id.clone()).collect();
+        for id in retired {
+            if let Some((reply, _)) = pending.remove(&id) {
+                let _ = reply.send(Err("Fabric deadline; effects uncertain (not retried)".into()));
+            }
+            late.push_back(id);
+        }
+        while late.len() > MAX_LATE_RECEIPTS {
+            if let Some(id) = late.pop_front() {
+                captures.remove(&id);
+                operations.remove(&id);
+            }
+        }
         tokio::select! {
+            _ = reap.tick() => {},
             call = next_call(control_rx, rx) => {
                 let Some((method, mut params, reply, deadline)) = call else {
                     channels_closed = true;
