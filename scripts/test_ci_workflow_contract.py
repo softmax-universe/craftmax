@@ -262,6 +262,33 @@ class WorkflowContract(unittest.TestCase):
         self.assertLess(job.index(install), job.index(checks))
         self.assertRegex(job, r'(?m)^      - name: [^\n]+\n        run: ' + re.escape(checks) + r'\n(?=\Z)')
 
+    def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        job = text.split('\n  driver-unit:\n', 1)[1].split('\n  connector-unit:\n', 1)[0]
+        shards = re.search(r'^        shard: (.+)$', job, re.M).group(1)
+        self.assertEqual(shards, "['1', '2', '3', '4', '5', '6']")
+        script = textwrap.dedent(job.split('        run: |\n', 1)[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'driver/test').mkdir(parents=True)
+            (root / 'driver/test/example.test.mjs').touch()
+            (root / 'node').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
+            (root / 'node').chmod(0o755)
+            for shard in range(1, 7):
+                calls = root / f'calls-{shard}'
+                env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'], 'CALLS': str(calls)}
+                subprocess.run(['bash', '-euo', 'pipefail', '-c',
+                                script.replace('${{ matrix.shard }}', str(shard))],
+                               cwd=root, env=env, check=True, capture_output=True)
+                lines = calls.read_text().splitlines()
+                self.assertEqual(len(lines), 3 if shard == 6 else 1)
+                self.assertIn(f'--test-shard={shard}/6 test/example.test.mjs', lines[0])
+                if shard == 6:
+                    self.assertIn('client-adapter/test/*.test.mjs', lines[1])
+                    for suite in ('ops/timeline/', 'ops/inspector/', 'ops/report/report.test.mjs',
+                                  'ops/oncall/docs.test.mjs'):
+                        self.assertIn(suite, lines[2])
+
     def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
