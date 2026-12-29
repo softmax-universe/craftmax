@@ -1,5 +1,6 @@
 """Stdlib guards for CI event isolation and the native shard contract."""
 # behavior: ci.workflow-concurrency-isolation
+# behavior: ci.sdk-pr-regressions
 import io
 import itertools
 import json
@@ -237,27 +238,86 @@ class WorkflowContract(unittest.TestCase):
             for path in ('Cargo.toml', 'examples/coglet-companion/Cargo.toml', '.github/workflows/factory-companion.yml'):
                 self.assertIn(f"'{path}'", key)
 
+    def test_sdk_job_runs_selected_pr_and_queue_checks_within_one_minute(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        triggers = text.split('\npermissions:', 1)[0]
+        for event in ('pull_request', 'merge_group'):
+            self.assertIn(f'\n  {event}:\n', triggers)
+        self.assertIn('      sdk: ${{ steps.filter.outputs.sdk }}', text)
+        job = re.split(r'\n  [\w-]+:\n', text.split('\n  sdk-unit:\n', 1)[1], 1)[0]
+        self.assertTrue(job.startswith('    needs: changes\n'))
+        summary = text.split('\n  demo:\n', 1)[1]
+        self.assertIn('      - sdk-unit\n', summary)
+        self.assertIn("CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}", summary)
+        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]]', summary)
+        self.assertIn('"${{ needs.sdk-unit.result }}" \\', summary)
+        self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
+        self.assertIn('\n    timeout-minutes: 1\n', job)
+        self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
+        self.assertIn('\n    runs-on: ubuntu-24.04\n', job)
+        self.assertIn('node-version: 22', job)
+        self.assertIn('cache-dependency-path: sdk/js/package-lock.json', job)
+        install = 'npm --prefix sdk/js ci --no-audit --no-fund'
+        checks = 'timeout 45s bash -euo pipefail -c \'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck\''
+        self.assertLess(job.index(install), job.index(checks))
+        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n        run: ' + re.escape(checks) + r'\n(?=\Z)')
+
+    def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        job = text.split('\n  driver-unit:\n', 1)[1].split('\n  connector-unit:\n', 1)[0]
+        shards = re.search(r'^        shard: (.+)$', job, re.M).group(1)
+        self.assertEqual(shards, "['1', '2', '3', '4', '5', '6']")
+        script = textwrap.dedent(job.rsplit('        run: |\n', 1)[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'driver/test').mkdir(parents=True)
+            (root / 'driver/test/example.test.mjs').touch()
+            (root / 'node').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
+            (root / 'node').chmod(0o755)
+            for shard in range(1, 7):
+                calls = root / f'calls-{shard}'
+                env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'], 'CALLS': str(calls)}
+                subprocess.run(['bash', '-euo', 'pipefail', '-c',
+                                script.replace('${{ matrix.shard }}', str(shard))],
+                               cwd=root, env=env, check=True, capture_output=True)
+                lines = calls.read_text().splitlines()
+                self.assertEqual(len(lines), 3 if shard == 6 else 1)
+                self.assertIn(f'--test-shard={shard}/6 test/example.test.mjs', lines[0])
+                if shard == 6:
+                    self.assertIn('client-adapter/test/*.test.mjs', lines[1])
+                    for suite in ('ops/timeline/', 'ops/inspector/', 'ops/report/report.test.mjs',
+                                  'ops/oncall/docs.test.mjs'):
+                        self.assertIn(suite, lines[2])
+
     def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
                    GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
-        all_suites = {'connector', 'adapter'}
+        all_suites = {'connector', 'adapter', 'sdk'}
         docs = {'filename': 'README.md'}
         rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
-        for entry, expected in [
+        for event, (entry, expected) in itertools.product(('pull_request', 'merge_group'), [
             (rename, {'connector'}),
             ({**rename, 'filename': 'adapter/new', 'previous_filename': 'docs/old'}, {'adapter'}),
             (docs, set()),
+            ({'filename': 'sdk/js/src/agent-session.mjs'}, {'sdk', 'connector'}),
+            ({'filename': 'sdk/js/test/agent-session.test.mjs'}, {'sdk', 'connector'}),
+            ({'filename': 'sdk/js/package-lock.json'}, {'sdk', 'connector'}),
+            ({'filename': 'driver/bin/gen-types.mjs'}, {'sdk', 'connector'}),
+            ({'filename': 'spec/v0.1/hello.schema.json'}, all_suites),
+            ({'filename': '.github/workflows/demo.yml'}, all_suites),
+            ({**rename, 'previous_filename': 'sdk/js/src/old.mjs'}, {'sdk', 'connector'}),
+            ({**rename, 'filename': 'sdk/js/src/new.mjs', 'previous_filename': 'docs/old'}, {'sdk', 'connector'}),
             ({'filename': None}, all_suites),
             ({'filename': 'docs/../adapter/x'}, all_suites),
             ({'filename': 'docs/new', 'status': 'renamed'}, all_suites),
             ({**rename, 'previous_filename': ''}, all_suites),
             ({'filename': 'docs/new', 'previous_filename': 42}, all_suites),
-        ]:
+        ]):
             response = io.BytesIO(json.dumps({'files': [docs, entry]}).encode())
             with self.subTest(entry=entry), tempfile.NamedTemporaryFile() as output, \
-                    patch.dict(os.environ, env, GITHUB_OUTPUT=output.name), \
+                    patch.dict(os.environ, env, EVENT_NAME=event, GITHUB_OUTPUT=output.name), \
                     patch('urllib.request.urlopen', return_value=response) as compare:
                 exec(script, {})
                 self.assertEqual(compare.call_args.args[0].full_url, 'https://api.github.com/repos/org/repo/compare/base...head')
