@@ -105,7 +105,7 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
         for i in 0..32 {
             let f = fabric.clone();
             tasks.push(tokio::spawn(async move {
-                f.call_until("mc.place".into(), json!({"body":"h1","args":{"batch":batch,"i":i}}), deadline).await
+                f.call_until("mc.place".into(), json!({"body":"h1","_product_action":"flight","args":{"batch":batch,"i":i}}), deadline).await
             }));
         }
         for _ in 0..32 {
