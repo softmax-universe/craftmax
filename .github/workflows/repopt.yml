@@ -21,7 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+      - name: Fetch only the exact gate baseline
+        run: |
+          base="${CRAFTMAX_GATE_BASE#origin/}"
+          git fetch --no-tags --depth=1 origin "$base"
+          if [ "$CRAFTMAX_GATE_BASE" = origin/main ]; then
+            git update-ref refs/remotes/origin/main FETCH_HEAD
+          fi
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
