@@ -295,6 +295,7 @@ export class Connector {
     if (textOps.has(msg.method)) this.#textIds.add(msg.id);
     this.#settledOps.delete(msg.id); // a reused id is pending again
     this.ops.set(msg.id, msg.method);
+    if (pending) this.#pendingOps.set(msg.id, (this.#pendingOps.get(msg.id) ?? 0) + 1);
     const issue = textOps.has(msg.method) ? { ws } : undefined;
     if (issue) this.#issuedText.set(msg.id, issue);
     try {
