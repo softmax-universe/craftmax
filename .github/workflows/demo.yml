@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   # Always-on offline recorded regression gate, including docs-only PRs.
+  # Its checkout is shallow: fetching all branches and tags can use up the job
+  # limit before any test starts, and it needs only candidate and baseline.
   regression-gate:
     runs-on: ${{ vars.CI_RUNNER_8VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
