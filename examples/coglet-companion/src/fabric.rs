@@ -235,7 +235,8 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                 // A caller whose absolute deadline expired must not leave
                 // queued work that dispatches later with fresh authority.
                 if reply.is_closed() || tokio::time::Instant::now() >= deadline { continue; }
-                if pending.len() >= 64 || (method != "mc.stop" && pending.len() >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
+                let active = pending.values().filter(|(reply, deadline)| !reply.is_closed() && tokio::time::Instant::now() < *deadline).count();
+                if active >= 64 || (method != "mc.stop" && active >= 32) { let _ = reply.send(Err("Fabric pending limit".into())); continue; }
                 let restore = params.as_object_mut().and_then(|p|p.remove("_restore_fence"));
                 if let Some(expected) = &restore {
                     if !paused.load(std::sync::atomic::Ordering::SeqCst) || !telemetry.lock().map(|t|crate::creative_undo::fenced(&t,expected)).unwrap_or(false) {
