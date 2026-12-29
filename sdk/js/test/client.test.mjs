@@ -268,6 +268,8 @@ test('session close retains the first fault and reaches waiters after cleanup ca
   assert.throws(()=>session.check(),error=>error===fault);
 });
 
+// behavior: sdk.settled-operation-bound
+// behavior: sdk.pending-operation-validation
 // Far more settled requests than a connection remembers (1024).
 const many=1100;
 const wrongResult=id=>({...fixture('result.done.mc.query.inventory'),id});
