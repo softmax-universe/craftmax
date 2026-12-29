@@ -159,6 +159,12 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     assert_eq!(entries.iter().filter(|e| e["id"] == recent_id && e["phase"] == "result").count(), 1);
     assert_eq!(telemetry.lock().unwrap().product, fence);
     assert_eq!(telemetry.lock().unwrap().binding, binding);
+    {
+        let t = telemetry.lock().unwrap();
+        let scope = crate::creative_undo::scope(&t, &json!("h1"));
+        assert_eq!(t.undo.plan(&scope, "held", "held", None)[0]["prior_block"], "minecraft:air");
+        assert_eq!(t.undo.summary(&scope)["parts"][0]["terminal"], false);
+    }
     assert!(server.calls.try_recv().is_err(), "no replay after late receipts");
 }
 
