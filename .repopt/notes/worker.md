@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- D1b security provenance runs without historical Git objects: `node --test evals/test/d1b-security-provenance.test.mjs`. Pinned original evidence and 621 archived Git blobs (export provenance: `evals/test/fixtures/README.md`) preserve exact inventory/hash checks; never regenerate fixtures during tests.
 - CI: `repopt-hygiene` runs `test_ci_workflow_contract.py` and `test_qualification_vulnerability_budget.py` offline (45s each); not live scan/qualification proof. `scripts/test-palette-packaging.py` needs a JDK matching `adapter/build.gradle` plus a warm Gradle cache; it is not a stdlib-only hygiene test.
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).
 - Headless push/clone: HTTPS helper picks interactive-only `user/github` (403). Use `git@github.com:softmax-universe/craftmax.git` (SSH) or org/github scope; `gh api` works. `evals/` doctor checks need `npm ci --prefix evals` first (else ERR_MODULE_NOT_FOUND `yaml`).
