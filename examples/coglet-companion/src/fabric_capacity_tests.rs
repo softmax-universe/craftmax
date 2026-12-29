@@ -126,6 +126,25 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     server.round_trip(&fabric, "mc.query").await;
     server.round_trip(&fabric, "mc.stop").await;
 
+    // Expired explicit Stops also relinquish their transport slots, including
+    // the reserved half above ordinary admission's ceiling.
+    let mut stops = Vec::new();
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(300);
+    for _ in 0..64 {
+        let f = fabric.clone();
+        stops.push(tokio::spawn(async move {
+            f.call_until("mc.stop".into(), json!({"body":"h1"}), deadline).await
+        }));
+        // Pace enqueueing so this tests pending slots, not the 32-entry queue.
+        let call = server.next().await;
+        assert_eq!(call["method"], "mc.stop");
+    }
+    for task in stops {
+        assert!(task.await.unwrap().unwrap_err().contains("effects uncertain"));
+    }
+    server.round_trip(&fabric, "mc.query").await;
+    server.round_trip(&fabric, "mc.stop").await;
+
     // Cancel callers after dispatch, long before their absolute deadlines.
     let mut cancelled = Vec::new();
     for _ in 0..32 {
