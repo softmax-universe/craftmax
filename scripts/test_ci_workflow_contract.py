@@ -244,7 +244,12 @@ class WorkflowContract(unittest.TestCase):
             self.assertIn(f'\n  {event}:\n', triggers)
         self.assertIn('      sdk: ${{ steps.filter.outputs.sdk }}', text)
         job = re.split(r'\n  [\w-]+:\n', text.split('\n  sdk-unit:\n', 1)[1], 1)[0]
-        self.assertIn('\n    needs: changes\n', job)
+        self.assertTrue(job.startswith('    needs: changes\n'))
+        summary = text.split('\n  demo:\n', 1)[1]
+        self.assertIn('      - sdk-unit\n', summary)
+        self.assertIn("CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}", summary)
+        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]]', summary)
+        self.assertIn('"${{ needs.sdk-unit.result }}" \\', summary)
         self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
         self.assertIn('\n    timeout-minutes: 1\n', job)
         self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
