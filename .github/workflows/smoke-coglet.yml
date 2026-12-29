@@ -45,6 +45,8 @@ jobs:
         run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs scripts/move-block-evaluator.test.mjs scripts/build-and-recall-evaluator.test.mjs
       - name: Leftover server recovery
         run: timeout --kill-after=1s 15s python3 demo/test_demo_runs.py
+  # Browser/UI and release builds are opt-in; PRs run only boot-contract above.
+  # gh workflow run smoke-coglet.yml --ref <branch>
   smoke-deterministic:
     name: Native daemon release gate
     if: github.event_name == 'workflow_dispatch'
