@@ -231,6 +231,7 @@ export class Connector {
     } catch {
       trace('in', raw, [this.token]);
       this.violations.push({ msg: String(data), errors: ['/ not JSON'] });
+      this.#wake();
       return;
     }
     // Snapshot receipt eligibility BEFORE any reentrant trace hook. A guessed
