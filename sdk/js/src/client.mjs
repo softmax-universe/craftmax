@@ -292,6 +292,8 @@ export class Connector {
       throw new WireError('text/session authority changed before send');
     if (this.#textIds.has(msg.id) || (textOps.has(msg.method) && this.ops.has(msg.id)))
       throw new WireError('text request IDs cannot be reused');
+    if (pending && this.#pendingOps.has(msg.id) && this.ops.get(msg.id) !== msg.method)
+      throw new WireError('pending request ID belongs to another operation');
     if (textOps.has(msg.method)) this.#textIds.add(msg.id);
     this.#settledOps.delete(msg.id); // a reused id is pending again
     // The first outstanding request owns response validation until all of its
