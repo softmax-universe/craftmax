@@ -372,10 +372,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     // Keep help, refusal and terminal reports (including legacy status-only payloads).
     if (['action', 'build-plan'].includes(type) && cap === 'product.report' &&
         (args.intent_status === 'working' || (!args.intent_status && ['working', 'planning', 'steering'].includes(args.status)))) return null;
-    if (type === 'action') {
-      if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
-        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
-      }
+    if (['action', 'build-plan'].includes(type)) {
       if (cap === 'product.report') {
         return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
           text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
