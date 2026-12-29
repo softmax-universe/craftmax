@@ -188,11 +188,10 @@ jobs:
       - name: "Test: Driver unit and offline ops checks"
         run: |
           timeout 100s bash -euo pipefail -c '
-            if [ "${{ matrix.shard }}" = "ops" ]; then
+            (cd driver && mapfile -t files < <(find test -type f -name "*.test.mjs" ! -path "test/product-hosts.test.mjs" | sort); node --test --test-shard=${{ matrix.shard }}/6 "${files[@]}")
+            if [ "${{ matrix.shard }}" = "6" ]; then
               node --test client-adapter/test/*.test.mjs
               node --test ops/timeline/*.test.mjs ops/inspector/*.test.mjs ops/report/report.test.mjs ops/oncall/docs.test.mjs
-            else
-              (cd driver && mapfile -t files < <(find test -type f -name "*.test.mjs" ! -path "test/product-hosts.test.mjs" | sort); node --test --test-shard=${{ matrix.shard }}/6 "${files[@]}")
             fi
           '
 
