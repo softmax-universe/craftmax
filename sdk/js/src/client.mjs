@@ -320,7 +320,7 @@ export class Connector {
       (!issue || this.#receiptIssue.get(m) === issue), { timeoutMs })
       .finally(() => {
         if (issue) this.#issuedText.delete(msg.id);
-        this.#settleOp(msg.id);
+        this.#settleOp(msg.id, true);
       });
   }
 
