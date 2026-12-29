@@ -614,7 +614,8 @@ fn ping_read_with_upgrade_keeps_idle_link() {
                 assert!(ws.read().unwrap().is_close());
             },
             move |config, backend| {
-                let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+                let link =
+                    Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
                 rx.recv_timeout(LIMIT).unwrap();
                 assert!(backend.has_route() && !backend.is_lost());
                 drop(link);
