@@ -398,9 +398,9 @@
   },
   "examples/flightdeck/ui/views.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "eca08e0896eedc9a471b4fad0a73170e41293783cf445b6c91f3b25f1a52f60e",
-    "callsSignature": "fe0223e0fa9398a7cdddeeda957fb32f555027dc98c19edc687e7b0be3f718c0",
-    "callCount": 590,
+    "executableSignature": "7ed86a26f996b7f81025f8931f5150b1e57aba13a30ef6d2a5abadd6be307877",
+    "callsSignature": "3595d486710595357f4b24a6921a652171ae500b6ff6a12146073f691840296f",
+    "callCount": 589,
     "sendSites": [],
     "imports": []
   },
