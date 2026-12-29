@@ -4,16 +4,18 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
-import { once } from 'node:events';
+import { once, EventEmitter } from 'node:events';
 import { TlsSocket } from '../src/transport.mjs';
 import { spawnSync } from 'node:child_process';
 import { validateTransport, schemas } from '../src/schema.mjs';
 import { endpointConfig } from '../src/client.mjs';
-async function localTls(t, onPeer) {
+async function localTls(t, onPeer, {
+  host = '127.0.0.1', san = 'DNS:localhost,IP:127.0.0.1', waitForOpen = true,
+} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'craftmax-transport-'));
   const generated = spawnSync('openssl', ['req','-x509','-newkey','rsa:2048','-nodes',
     '-keyout',join(dir,'key.pem'),'-out',join(dir,'cert.pem'),'-days','1','-subj','/CN=localhost',
-    '-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'], {stdio:'ignore'});
+    '-addext',`subjectAltName=${san}`], {stdio:'ignore'});
   assert.equal(generated.status,0);
   const cert = readFileSync(join(dir,'cert.pem')), key = readFileSync(join(dir,'key.pem'));
   const peers = new Set();
@@ -21,12 +23,80 @@ async function localTls(t, onPeer) {
     peer.on('error',()=>{}); onPeer(peer);
   });
   server.on('connection', peer => { peers.add(peer); peer.on('close',()=>peers.delete(peer)); });
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const socket = new TlsSocket(`tls://127.0.0.1:${server.address().port}`,{ca:cert});
+  let socket;
+  t.after(async()=>{
+    socket?.terminate(); for(const peer of peers) peer.destroy();
+    if (server.listening) await new Promise(resolve=>server.close(resolve));
+    rmSync(dir,{recursive:true,force:true});
+  });
+  try {
+    await new Promise((resolve, reject)=>{
+      server.once('error', reject); server.listen(0,host,resolve);
+    });
+  } catch (error) {
+    if (host === '::1' && ['EAFNOSUPPORT','EADDRNOTAVAIL','EPROTONOSUPPORT'].includes(error.code)) {
+      t.skip(`IPv6 loopback unavailable: ${error.code}`); return;
+    }
+    throw error;
+  }
+  const address = host.includes(':') ? `[${host}]` : host;
+  socket = new TlsSocket(`tls://${address}:${server.address().port}`,{ca:cert});
   socket.on('error',()=>{});
-  t.after(async()=>{socket.terminate(); for(const peer of peers) peer.destroy(); await new Promise(resolve=>server.close(resolve)); rmSync(dir,{recursive:true,force:true});});
-  await once(socket,'open'); return socket;
+  if (waitForOpen) await once(socket,'open');
+  return socket;
 }
+
+test('TLS connection options normalize only IPv6 brackets and preserve SNI policy', t => {
+  const calls = [];
+  t.mock.method(tls, 'connect', options => {
+    calls.push(options);
+    const peer = new EventEmitter();
+    peer.setTimeout = () => peer;
+    return peer;
+  });
+  for (const [hostname, host, servername] of [
+    ['[::1]', '::1', undefined],
+    ['[2001:db8::1]', '2001:db8::1', undefined],
+    ['127.0.0.1', '127.0.0.1', undefined],
+    ['adapter.example', 'adapter.example', 'adapter.example'],
+  ]) {
+    new TlsSocket(`tls://${hostname}:1234`, {rejectUnauthorized:false});
+    assert.deepEqual(calls.at(-1), {host, port:1234, servername, rejectUnauthorized:true});
+    new TlsSocket(`tls://${hostname}:1234`, {servername:'certificate.example'});
+    assert.equal(calls.at(-1).host, host);
+    assert.equal(calls.at(-1).servername, 'certificate.example');
+    assert.equal(calls.at(-1).rejectUnauthorized, true);
+  }
+});
+
+test('TLS IPv6 literal opens with matching IP SAN and exchanges NDJSON', {timeout:10000}, async t => {
+  let received = '';
+  const socket = await localTls(t, peer => {
+    assert.equal(peer.servername, false, 'IP endpoints must not send DNS SNI');
+    peer.on('data', chunk => {
+      received += chunk.toString();
+      if (received.endsWith('\n')) peer.write(received);
+    });
+  }, {host:'::1', san:'IP:::1'});
+  if (!socket) return; // The fixture explicitly marks unavailable IPv6 as skipped.
+  const record = '{"jsonrpc":"2.0","id":1,"result":{"ok":true}}';
+  const message = once(socket, 'message');
+  socket.send(record);
+  assert.equal((await message)[0].toString(), record);
+  assert.equal(received, record + '\n');
+});
+
+test('TLS IPv6 literal rejects a trusted certificate without matching IP SAN', {timeout:10000}, async t => {
+  const socket = await localTls(t, () => {}, {
+    host:'::1', san:'DNS:localhost,IP:127.0.0.1', waitForOpen:false,
+  });
+  if (!socket) return;
+  let opened = false;
+  socket.on('open', () => { opened = true; });
+  const [error] = await once(socket, 'error');
+  assert.equal(error.code, 'ERR_TLS_CERT_ALTNAME_INVALID');
+  assert.equal(opened, false);
+});
 
 const examples = JSON.parse(readFileSync(new URL('../../spec/v0.1/transport/examples.json', import.meta.url)));
 
