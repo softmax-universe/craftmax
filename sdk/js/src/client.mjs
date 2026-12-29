@@ -11,6 +11,9 @@ import { networkSocket, tlsOptions } from './transport.mjs';
 import { validateMessage, VERSION } from './schema.mjs';
 
 const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_local']);
+// Settled requests (answered, timed out or failed) whose op is still remembered, so that a
+// late or repeated response is checked against it. Pending requests don't count.
+const SETTLED_OPS = 1024;
 
 const expand = (p) => (p.startsWith('~/') ? homedir() + p.slice(1) : p);
 
@@ -131,6 +134,7 @@ export class Connector {
   #textBusy = new Set();
   #admission = 0;
   #textIds = new Set();
+  #settledOps = new Set(); // ids in ops with no request waiting, oldest first
   #opened = false;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
@@ -262,6 +266,15 @@ export class Connector {
     return copy;
   }
 
+  #settleOp(id) {
+    this.#settledOps.delete(id);
+    this.#settledOps.add(id);
+    if (this.#settledOps.size <= SETTLED_OPS) return;
+    const [oldest] = this.#settledOps;
+    this.#settledOps.delete(oldest);
+    this.ops.delete(oldest);
+  }
+
   #write(msg, verify = () => true) {
     const ws = this.ws;
     const ticket = this.#admission;
@@ -273,6 +286,7 @@ export class Connector {
     if (this.#textIds.has(msg.id) || (textOps.has(msg.method) && this.ops.has(msg.id)))
       throw new WireError('text request IDs cannot be reused');
     if (textOps.has(msg.method)) this.#textIds.add(msg.id);
+    this.#settledOps.delete(msg.id); // a reused id is pending again
     this.ops.set(msg.id, msg.method);
     const issue = textOps.has(msg.method) ? { ws } : undefined;
     if (issue) this.#issuedText.set(msg.id, issue);
@@ -280,6 +294,7 @@ export class Connector {
       ws.send(raw); // no callback/queue between final admission and the socket
     } catch (err) {
       if (issue) this.#issuedText.delete(msg.id);
+      this.#settleOp(msg.id);
       throw err; // owner reservation remains uncertain
     }
     return issue;
@@ -295,7 +310,10 @@ export class Connector {
     const issue = this.#write(msg, verify);
     return this.next(m => m.id === msg.id && ('result' in m || 'error' in m) &&
       (!issue || this.#receiptIssue.get(m) === issue), { timeoutMs })
-      .finally(() => { if (issue) this.#issuedText.delete(msg.id); });
+      .finally(() => {
+        if (issue) this.#issuedText.delete(msg.id);
+        this.#settleOp(msg.id);
+      });
   }
 
   async #text(msg, timeoutMs, release = () => {}, admit = () => true) {

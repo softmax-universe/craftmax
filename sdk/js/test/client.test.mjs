@@ -267,3 +267,56 @@ test('session close retains the first fault and reaches waiters after cleanup ca
   assert.equal(session.closed,true);
   assert.throws(()=>session.check(),error=>error===fault);
 });
+
+// Far more settled requests than a connection remembers (1024).
+const many=1100;
+const wrongResult=id=>({...fixture('result.done.mc.query.inventory'),id});
+
+test('a direct Connector bounds what it keeps of timed-out, failed and answered requests',async t=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=(id,timeoutMs=5)=>connector.request('mc.stop',{body:'h_test'},{id,timeoutMs});
+  const pending=watch(stop('pending',60_000));
+  const lost=Array.from({length:many},(_,i)=>watch(stop(`lost-${i}`)));
+  assert.equal(connector.ops.size,many+1,'a waiting request was forgotten');
+  t.mock.timers.tick(5);await setImmediate();
+  for(const seen of lost) assertWireRejection(seen,/no matching message/);
+  assert.equal(connector.ops.size,1025);
+  assert.equal(connector.ops.has('pending'),true);
+  assert.equal(socket.sent.length,many+1,'a timed-out request was retried');
+  // A late response to a remembered request is still checked against its op.
+  receive(wrongResult(`lost-${many-1}`));
+  assert.equal(connector.violations.length,1);
+  connector.violations.length=0;connector.inbox.length=0;
+  receive({jsonrpc:'2.0',id:'pending',error:{code:-32602,message:'Invalid params',data:{code:'bad_args'}}});
+  await setImmediate();
+  assert.equal(pending[0].value.id,'pending');
+  assert.equal(connector.ops.size,1024);
+
+  socket.send=()=>{throw new Error('socket failed');};
+  for(let i=0;i<many;i++) assert.throws(()=>stop(`unsent-${i}`),/socket failed/);
+  assert.equal(connector.ops.size,1024);
+  socket.send=raw=>queueMicrotask(()=>receive({jsonrpc:'2.0',id:JSON.parse(raw).id,error:{code:-32602,message:'Invalid params',data:{code:'bad_args'}}}));
+  for(let i=0;i<many;i++) await stop(`answered-${i}`);
+  assert.equal(connector.ops.size,1024);
+  assert.deepEqual(connector.violations,[]);
+});
+
+test('AgentSession requests that time out or are cut off do not accumulate',async t=>{
+  const {connector,socket,opened,receive,disconnect}=silentConnector();await opened;
+  const session=new AgentSession(connector);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=()=>watch(session.request('mc.stop','h_test',{},1));
+  const lost=Array.from({length:many},stop);
+  t.mock.timers.tick(6000);await setImmediate();
+  for(const seen of lost) assertWireRejection(seen,/no matching message within 6000 ms/);
+  assert.equal(connector.ops.size,1024);
+  assert.equal(socket.sent.length,many,'a timed-out request was retried');
+  receive(wrongResult(JSON.parse(socket.sent.at(-1)).id));
+  assert.equal(connector.violations.length,1,'late response lost its op');
+  connector.violations.length=0;connector.inbox.length=0;
+  const cut=Array.from({length:many},stop);
+  disconnect();await setImmediate();
+  for(const seen of cut) assertWireRejection(seen,/closed \(1006\) while waiting/);
+  assert.equal(connector.ops.size,1024);
+});
