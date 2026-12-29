@@ -274,6 +274,7 @@ const wrongResult=id=>({...fixture('result.done.mc.query.inventory'),id});
 
 test('a direct Connector bounds what it keeps of timed-out, failed and answered requests',async t=>{
   const {connector,socket,opened,receive}=silentConnector();await opened;
+  connector.strict=false; // a violation must not reject the request still waiting
   t.mock.timers.enable({apis:['setTimeout']});
   const stop=(id,timeoutMs=5)=>connector.request('mc.stop',{body:'h_test'},{id,timeoutMs});
   const pending=watch(stop('pending',60_000));
