@@ -2,11 +2,19 @@
 
 Kind: contract
 
+The explicit-Stop admission and late-receipt rules below reflect the narrow
+[approval relayed from the owner-authorized assistant](https://github.com/softmax-universe/craftmax/pull/1364#issuecomment-8169021726):
+"Approve confirmed explicit Stop releasing older mutation admission and excluding
+that action's late receipt from stall_detected accounting". This changes the
+previous receipt-based wait and accounting for that stopped action only.
+
 - **safety.area-limit-2000** Area operations (`mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.collect`) accept receipts up to the configured 2000-block limit and reject 2001+ entries or completed counts. Witness: `driver/test/area-limit.test.mjs`.
 - **budget.build-roof-pinned** The roof build engineering budget is frozen at 200 blocks / 90000 ms / >= 130 blocks per minute and rejects slower, missing, duplicated, or failed placements. Witness: `driver/test/build-budget.test.mjs`.
 - **feedback.unchanged-placement-note** A `done` `mc.fill_area` or `mc.blueprint` result that changed no block and skipped at least one cell states that no blocks changed, with skip counts by code, in `note`. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/core/AreaWorkTest.java`.
 - **ci.workflow-concurrency-isolation** PR CI workflows isolate concurrency by pull-request ref and never cancel push-to-main or merge-group runs. Witness: `scripts/test_ci_workflow_contract.py`.
 - **safety.body-stop-confirmed** The Surface 0.2 body adapter drops the game link when a safety `mc.stop` is refused or not confirmed; a refusal because the body is killed, unknown or switched off confirms it. Witness: `connector/runtime/minecraft-body-surface/tests/conformance.rs`.
+- **safety.body-explicit-stop-admission** In the Surface 0.2 body adapter, a `done` response to an explicit `mc.stop` releases only mutation admission older than that Stop, without waiting for the original action's receipt. Failed, refused (including `killed`), malformed and JSON-RPC error responses release nothing; an older Stop response and delayed old receipts never release newer pending mutations. Ordinary spacing, grants and kill fences remain in force. Witness: `connector/runtime/minecraft-body-surface/tests/stop_release.rs`.
+- **safety.body-explicit-stop-late-receipt** After a confirmed explicit Stop releases a pending mutation, that mutation's later receipt is still reported with its real outcome but does not contribute to `stall_detected` accounting. Already accumulated surprises remain intact; subsequent mutations still contribute normally. No receipt is manufactured and no effects are replayed. Witness: `connector/runtime/minecraft-body-surface/tests/stop_release.rs`.
 - **safety.body-kill-latch** A kill of the Surface 0.2 body adapter stops the body, cancels in-flight work and stays latched across restarts until an operator reset. Witness: `connector/runtime/minecraft-body-surface/tests/conformance.rs`.
 - **safety.body-reply-lines** The Surface 0.2 body adapter sends only reviewed reply lines. Witness: `connector/runtime/minecraft-body-surface/tests/conformance.rs`.
 - **feedback.rejected-turn-event** A `model.result` or `body.receipt` that the product guest keeps rejecting cancels the turn (replacing a wedged guest, as Stop does), stops the bound body and tells the owner; if that is not confirmed, the notice asks for Stop instead. Witness: `examples/coglet-companion/src/daemon/stalled_turn_tests.rs`.

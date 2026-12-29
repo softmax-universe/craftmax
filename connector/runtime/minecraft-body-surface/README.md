@@ -50,7 +50,10 @@ cargo test -p craftmax-minecraft-body-surface
 * Actions closer together than `min_interval_ms` (default 100), or than the
   rates the game server advertises, are refused as `paced`.
 * An expected mutation (the list in `connector/expected-delta.mjs`) is refused as
-  `paced` while another awaits its receipt. After three identical ones that
+  `paced` while another awaits its receipt. An `mc.stop` that the game answers
+  with `done` also ends that wait for a mutation sent before it; the stopped
+  action stays open for its own receipt, which then no longer counts below. A
+  refused or malformed stop answer ends nothing. After three identical ones that
   failed or changed nothing, the next is refused as `stall_detected`. A new body
   route or a restart clears the count.
 * If the control loop makes no progress for 400 ms, the game thread drops the
