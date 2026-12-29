@@ -309,6 +309,59 @@ test('a direct Connector bounds what it keeps of timed-out, failed and answered 
   assert.equal(connector.ops.size,1024);
 });
 
+// behavior: sdk.late-response-validation-window
+test('late responses use op validation inside the window and shape validation after eviction',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const raw=id=>connector.sendRaw({jsonrpc:'2.0',id,method:'mc.stop',params:{body:'h_test'}});
+  raw('oldest');
+  for(let i=0;i<1023;i++) raw(`window-${i}`);
+  receive(wrongResult('oldest'));
+  assert.equal(connector.violations.length,1,'the oldest retained ID must still use its op');
+  connector.violations.length=0;connector.inbox.length=0;
+  raw('evicts-oldest');
+  assert.equal(connector.ops.has('oldest'),false);
+  receive(wrongResult('oldest'));
+  assert.deepEqual(await connector.next(),wrongResult('oldest'));
+  assert.equal(connector.violations.length,0,'an evicted ID uses generic shape validation');
+  receive({jsonrpc:'2.0',id:'oldest',result:{status:'not-a-status'}});
+  await assert.rejects(connector.next(),/off-spec/);
+  assert.equal(socket.sent.length,1025,'late responses must never cause retries');
+});
+
+// behavior: sdk.text-id-retention-fence
+test('text may reuse evicted non-text IDs but used text IDs remain fenced after churn',async t=>{
+  const {connector,socket,opened,receive}=silentConnector({
+    textSafety:{root:'fixture',context:()=>({owner:'fixture-owner'})},
+  });await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  connector.hello=fixture('hello.result').result;
+  // Authenticated host-gate fixture: exercise real SDK admission and issuance,
+  // not moderation policy (the thin SDK has no policy implementation).
+  connector.createTextGate=()=>({send:async(action,context,send)=>{
+    context();await send(action);return {sent:true};
+  }});
+  const raw=id=>connector.sendRaw({jsonrpc:'2.0',id,method:'mc.stop',params:{body:'h_test'}});
+  const text=()=>connector.request('mc.reply',fixture('action.mc.reply').params,{id:'reusable'});
+  raw('reusable');
+  await assert.rejects(text(),/text request IDs cannot be reused/);
+  assert.equal(socket.sent.length,1);
+  for(let i=0;i<1024;i++) raw(`before-${i}`);
+  assert.equal(connector.ops.has('reusable'),false);
+  t.mock.timers.tick(1000);
+  const pending=watch(text());await setImmediate();
+  assert.equal(JSON.parse(socket.sent.at(-1)).method,'mc.reply');
+  receive({...fixture('result.done.mc.reply'),id:'reusable'});
+  await setImmediate();
+  assert.equal(pending.length,1);assert.equal(pending[0].value.result.code,'shown');
+  for(let i=0;i<1024;i++) raw(`after-${i}`);
+  assert.equal(connector.ops.has('reusable'),false);
+  t.mock.timers.tick(1000);
+  await assert.rejects(text(),/text request IDs cannot be reused/);
+  assert.throws(()=>raw('reusable'),/text request IDs cannot be reused/);
+  assert.equal(socket.sent.length,2050,'text reuse must neither send nor retry');
+  assert.deepEqual(connector.violations,[]);
+});
+
 test('overlapping non-text IDs stay pinned until every request instance settles',async t=>{
   const {connector,socket,opened,receive}=silentConnector();await opened;
   t.mock.timers.enable({apis:['setTimeout']});
