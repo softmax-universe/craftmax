@@ -115,9 +115,9 @@ test('strict validation and disconnects reject pending reads; sessions never rep
   connector.close();await connector.whenClosed();assert.equal(frames.length,1);
 });
 // No socket: the adapter stays silent unless the test hands next() a message itself.
-function silentConnector() {
+function silentConnector(options = {}) {
   const socket=Object.assign(new EventTarget(),{sent:[],closes:0,send(raw){this.sent.push(raw);},close(){this.closes++;}});
-  const connector=new Connector({url:'ws://silent.invalid',WebSocket:function(){return socket;}});
+  const connector=new Connector({url:'ws://silent.invalid',WebSocket:function(){return socket;},...options});
   const opened=connector.open();socket.dispatchEvent(new Event('open'));
   const receive=m=>socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(m)}));
   const disconnect=()=>socket.dispatchEvent(Object.assign(new Event('close'),{code:1006,reason:''}));
