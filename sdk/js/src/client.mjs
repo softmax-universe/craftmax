@@ -31,7 +31,7 @@ export function endpointConfig(config = {}) {
   const transport = process.env.CRAFTMAX_TRANSPORT ?? config.transport ?? 'ws';
   if (!['ws','wss','tls'].includes(transport)) throw new WireError('unknown transport');
   if (!['token','mtls'].includes(auth) || (transport === 'ws' && auth === 'mtls')) throw new WireError('invalid auth/transport');
-  return { url: process.env.CRAFTMAX_PROXY_URL ?? config.url ?? `${transport}://${host}:${port}`, token, tls: tlsOptions(config) };
+  return { url: process.env.CRAFTMAX_PROXY_URL ?? config.url ?? `${transport}://${host.includes(':') && !host.startsWith('[') ? `[${host}]` : host}:${port}`, token, tls: tlsOptions(config) };
 }
 
 export class WireError extends Error {}
