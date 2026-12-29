@@ -85,6 +85,44 @@ class WorkflowContract(unittest.TestCase):
                              r'        run: timeout 45s python3 -m unittest discover '
                              r'-s scripts -p test_ci_workflow_contract\.py\n(?=      - |\Z)')
 
+    def test_hygiene_fetches_only_the_exact_baseline(self):
+        text = (WORKFLOWS / 'repopt.yml').read_text()
+        self.assertIn('fetch-depth: 1\n', text)
+        self.assertNotIn('fetch-depth: 0', text)
+        script = textwrap.dedent(text.split(
+            '      - name: Fetch only the exact gate baseline\n        run: |\n', 1
+        )[1].split('      - uses:', 1)[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Path(tmp) / 'remote'
+            remote.mkdir()
+
+            def git(cwd, *args):
+                return subprocess.check_output(['git', '-C', str(cwd), *args], text=True).strip()
+
+            git(remote, 'init', '-b', 'main')
+            git(remote, 'config', 'user.name', 'Test')
+            git(remote, 'config', 'user.email', 'test@example.invalid')
+            (remote / 'baseline').write_text('exact baseline\n')
+            git(remote, 'add', '.')
+            git(remote, 'commit', '-m', 'base')
+            base = git(remote, 'rev-parse', 'HEAD')
+            git(remote, 'checkout', '-b', 'candidate')
+            (remote / 'baseline').write_text('candidate\n')
+            git(remote, 'commit', '-am', 'candidate')
+            git(remote, 'branch', 'unrelated')
+            # file:// honors depth and single-branch, unlike a local-path clone.
+            for ref in (base, 'origin/main'):
+                checkout = Path(tmp) / ref.replace('/', '-')
+                subprocess.run(['git', 'clone', '--depth=1', '--single-branch',
+                                '--branch', 'candidate', remote.as_uri(), str(checkout)],
+                               check=True, capture_output=True)
+                subprocess.run(['bash', '-euo', 'pipefail', '-c', script], cwd=checkout,
+                               env={**os.environ, 'CRAFTMAX_GATE_BASE': ref},
+                               check=True, capture_output=True)
+                self.assertEqual(git(checkout, 'show', f'{ref}:baseline'), 'exact baseline')
+                self.assertEqual(git(checkout, 'rev-parse', '--is-shallow-repository'), 'true')
+                self.assertNotIn('origin/unrelated', git(checkout, 'branch', '-r'))
+
     def test_vulnerability_budget_runs_automatically_offline(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
         job = re.split(r'\n  [\w-]+:\n', text.split('\n  repopt-hygiene:\n', 1)[1], 1)[0]
