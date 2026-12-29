@@ -23,7 +23,7 @@ async function peer(t, respond, options = {}) {
       reply.id=m.id;ws.send(JSON.stringify(reply));
     });
   });
-  const connector=new Connector({url:`ws://127.0.0.1:${server.address().port}`,token:'fixture',pace:true});
+  const connector=new Connector({url:`ws://127.0.0.1:${server.address().port}`,token:'fixture',pace:true,...options});
   t.after(()=>connector.close());
   return {connector,frames,server,send:m=>socket.send(JSON.stringify(m))};
 }
