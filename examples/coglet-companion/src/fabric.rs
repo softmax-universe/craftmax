@@ -194,7 +194,8 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     n: &mut u64,
 ) -> SessionOutcome {
     let mut pending = std::collections::BTreeMap::<
-        String, (oneshot::Sender<Result<Value>>, tokio::time::Instant)
+        String,
+        (oneshot::Sender<Result<Value>>, tokio::time::Instant),
     >::new();
     let mut late = std::collections::VecDeque::new();
     let mut reap = tokio::time::interval(REAP_INTERVAL);
@@ -210,12 +211,16 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
         // This is transport bookkeeping only: no synthetic receipt, undo entry,
         // Stop, retry, or mutation/custody fence release is produced here.
         let now = tokio::time::Instant::now();
-        let retired: Vec<_> = pending.iter()
+        let retired: Vec<_> = pending
+            .iter()
             .filter(|(_, (reply, deadline))| reply.is_closed() || now >= *deadline)
-            .map(|(id, _)| id.clone()).collect();
+            .map(|(id, _)| id.clone())
+            .collect();
         for id in retired {
             if let Some((reply, _)) = pending.remove(&id) {
-                let _ = reply.send(Err("Fabric deadline; effects uncertain (not retried)".into()));
+                let _ = reply.send(Err(
+                    "Fabric deadline; effects uncertain (not retried)".into()
+                ));
             }
             late.push_back(id);
         }

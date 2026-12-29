@@ -45,34 +45,55 @@ impl StandIn {
                 }
             }
         });
-        (url, Self { calls, receipts, task })
+        (
+            url,
+            Self {
+                calls,
+                receipts,
+                task,
+            },
+        )
     }
     async fn next(&mut self) -> Value {
         tokio::time::timeout(Duration::from_secs(2), self.calls.recv())
-            .await.expect("RPC must reach the same session").unwrap()
+            .await
+            .expect("RPC must reach the same session")
+            .unwrap()
     }
     async fn answer(&self, call: &Value) {
-        self.receipts.send(json!({"jsonrpc":"2.0","id":call["id"],
+        self.receipts
+            .send(json!({"jsonrpc":"2.0","id":call["id"],
             "result":{"status":"done","code":"answered","evidence":{"changed":[
                 {"pos":{"x":1,"y":2,"z":3},"from":"minecraft:air","to":"minecraft:stone"}
-            ]}}})).await.unwrap();
+            ]}}}))
+            .await
+            .unwrap();
     }
     async fn round_trip(&mut self, fabric: &Fabric, method: &str) {
         let f = fabric.clone();
         let method = method.to_owned();
         let expected = method.clone();
         let task = tokio::spawn(async move {
-            f.call_until(method, json!({"body":"h1","args":{}}),
-                tokio::time::Instant::now() + Duration::from_secs(1)).await
+            f.call_until(
+                method,
+                json!({"body":"h1","args":{}}),
+                tokio::time::Instant::now() + Duration::from_secs(1),
+            )
+            .await
         });
         let call = self.next().await;
-        assert_eq!(call["method"], expected, "expired mutations must never replay");
+        assert_eq!(
+            call["method"], expected,
+            "expired mutations must never replay"
+        );
         self.answer(&call).await;
         assert_eq!(task.await.unwrap().unwrap()["result"]["code"], "answered");
     }
 }
 impl Drop for StandIn {
-    fn drop(&mut self) { self.task.abort(); }
+    fn drop(&mut self) {
+        self.task.abort();
+    }
 }
 
 #[tokio::test]
@@ -81,8 +102,15 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     let dir = tempdir().unwrap();
     let telemetry = crate::telemetry::Telemetry::open(dir.path()).unwrap();
     let (events, _) = broadcast::channel(32);
-    let fabric = Fabric::connect(&url, "fixture".into(), events, telemetry.clone(),
-        Arc::new(AtomicBool::new(false))).await.unwrap();
+    let fabric = Fabric::connect(
+        &url,
+        "fixture".into(),
+        events,
+        telemetry.clone(),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .await
+    .unwrap();
     // Keep a higher-level uncertain parcel fence; transport retirement must not
     // turn this into a completion or release its custody/binding.
     {
@@ -105,7 +133,12 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
         for i in 0..32 {
             let f = fabric.clone();
             tasks.push(tokio::spawn(async move {
-                f.call_until("mc.place".into(), json!({"body":"h1","_product_action":"flight","args":{"batch":batch,"i":i}}), deadline).await
+                f.call_until(
+                    "mc.place".into(),
+                    json!({"body":"h1","_product_action":"flight","args":{"batch":batch,"i":i}}),
+                    deadline,
+                )
+                .await
             }));
         }
         for _ in 0..32 {
@@ -116,7 +149,12 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
         }
         for task in tasks {
             let error = task.await.unwrap().unwrap_err();
-            assert!(error.contains("deadline") && error.contains("effects uncertain") && error.contains("not retried"), "{error}");
+            assert!(
+                error.contains("deadline")
+                    && error.contains("effects uncertain")
+                    && error.contains("not retried"),
+                "{error}"
+            );
         }
     }
     assert_eq!(seen.len(), 288);
@@ -133,14 +171,20 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     for _ in 0..64 {
         let f = fabric.clone();
         stops.push(tokio::spawn(async move {
-            f.call_until("mc.stop".into(), json!({"body":"h1"}), deadline).await
+            f.call_until("mc.stop".into(), json!({"body":"h1"}), deadline)
+                .await
         }));
         // Pace enqueueing so this tests pending slots, not the 32-entry queue.
         let call = server.next().await;
         assert_eq!(call["method"], "mc.stop");
     }
     for task in stops {
-        assert!(task.await.unwrap().unwrap_err().contains("effects uncertain"));
+        assert!(
+            task.await
+                .unwrap()
+                .unwrap_err()
+                .contains("effects uncertain")
+        );
     }
     server.round_trip(&fabric, "mc.query").await;
     server.round_trip(&fabric, "mc.stop").await;
@@ -150,8 +194,12 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     for _ in 0..32 {
         let f = fabric.clone();
         cancelled.push(tokio::spawn(async move {
-            f.call_until("mc.dig".into(), json!({"body":"h1","args":{}}),
-                tokio::time::Instant::now() + Duration::from_secs(60)).await
+            f.call_until(
+                "mc.dig".into(),
+                json!({"body":"h1","args":{}}),
+                tokio::time::Instant::now() + Duration::from_secs(60),
+            )
+            .await
         }));
     }
     for _ in 0..32 {
@@ -159,32 +207,67 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
         assert_eq!(call["method"], "mc.dig");
         late.push(call);
     }
-    for task in cancelled { task.abort(); assert!(task.await.unwrap_err().is_cancelled()); }
+    for task in cancelled {
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+    }
     server.round_trip(&fabric, "mc.query").await;
     server.round_trip(&fabric, "mc.stop").await;
     {
         let t = telemetry.lock().unwrap();
         let scope = crate::creative_undo::scope(&t, &json!("h1"));
-        assert_eq!(t.undo.summary(&scope)["cells"], 0, "expiry is not a receipt");
+        assert_eq!(
+            t.undo.summary(&scope)["cells"],
+            0,
+            "expiry is not a receipt"
+        );
     }
-    for call in &late { server.answer(call).await; }
+    for call in &late {
+        server.answer(call).await;
+    }
     // A read response is ordered after all the late receipts on this socket.
     server.round_trip(&fabric, "mc.query").await;
     let traces = telemetry.lock().unwrap().traces().unwrap();
     let entries = traces["entries"].as_array().unwrap();
-    assert_eq!(entries.iter().filter(|e| e["phase"] == "dispatch-attempt" && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig"))).count(), 320);
-    assert_eq!(entries.iter().filter(|e| e["phase"] == "result" && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig"))).count(), MAX_LATE_RECEIPTS - 64);
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e["phase"] == "dispatch-attempt"
+                && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig")))
+            .count(),
+        320
+    );
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e["phase"] == "result"
+                && matches!(e["op"].as_str(), Some("mc.place" | "mc.dig")))
+            .count(),
+        MAX_LATE_RECEIPTS - 64
+    );
     let recent_id = late.last().unwrap()["id"].clone();
-    assert_eq!(entries.iter().filter(|e| e["id"] == recent_id && e["phase"] == "result").count(), 1);
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e["id"] == recent_id && e["phase"] == "result")
+            .count(),
+        1
+    );
     assert_eq!(telemetry.lock().unwrap().product, fence);
     assert_eq!(telemetry.lock().unwrap().binding, binding);
     {
         let t = telemetry.lock().unwrap();
         let scope = crate::creative_undo::scope(&t, &json!("h1"));
-        assert_eq!(t.undo.plan(&scope, "held", "held", None)[0]["prior_block"], "minecraft:air");
+        assert_eq!(
+            t.undo.plan(&scope, "held", "held", None)[0]["prior_block"],
+            "minecraft:air"
+        );
         assert_eq!(t.undo.summary(&scope)["parts"][0]["terminal"], false);
     }
-    assert!(server.calls.try_recv().is_err(), "no replay after late receipts");
+    assert!(
+        server.calls.try_recv().is_err(),
+        "no replay after late receipts"
+    );
 }
 
 #[tokio::test]
@@ -193,15 +276,34 @@ async fn explicit_stop_has_reserved_admission_while_ordinary_calls_are_live() {
     let dir = tempdir().unwrap();
     let telemetry = crate::telemetry::Telemetry::open(dir.path()).unwrap();
     let (events, _) = broadcast::channel(32);
-    let fabric = Fabric::connect(&url, "fixture".into(), events, telemetry,
-        Arc::new(AtomicBool::new(false))).await.unwrap();
+    let fabric = Fabric::connect(
+        &url,
+        "fixture".into(),
+        events,
+        telemetry,
+        Arc::new(AtomicBool::new(false)),
+    )
+    .await
+    .unwrap();
     let mut held = Vec::new();
     for _ in 0..32 {
         let f = fabric.clone();
-        held.push(tokio::spawn(async move { f.call("mc.query".into(), json!({})).await }));
+        held.push(tokio::spawn(async move {
+            f.call("mc.query".into(), json!({})).await
+        }));
     }
-    for _ in 0..32 { server.next().await; }
-    assert!(fabric.call("mc.query".into(), json!({})).await.unwrap_err().contains("pending limit"));
+    for _ in 0..32 {
+        server.next().await;
+    }
+    assert!(
+        fabric
+            .call("mc.query".into(), json!({}))
+            .await
+            .unwrap_err()
+            .contains("pending limit")
+    );
     server.round_trip(&fabric, "mc.stop").await;
-    for task in held { task.abort(); }
+    for task in held {
+        task.abort();
+    }
 }
