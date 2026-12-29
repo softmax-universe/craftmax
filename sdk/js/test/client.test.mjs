@@ -327,6 +327,7 @@ for(const method of ['open','connect','session']) {
       await remoteClosed;await localClosed;await setImmediate();
       assertWireRejection(pending,cancel?/cannot connect|closed .* before open/:/cannot connect/);
       for(const read of reads)assertWireRejection(read,/closed .* while waiting/);
+      assert.equal(ws.configuredDeadline,10_000);
       assert.equal(ws.readyState,WebSocket.CLOSED);
       assert.equal(request.destroyed,true,'pending HTTP request survived');
       assert.equal(request.socket.destroyed,true,'opening socket survived');
