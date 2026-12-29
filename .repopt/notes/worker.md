@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- Hygiene checkout is shallow; fetch only `CRAFTMAX_GATE_BASE` (exact PR/queue base SHA, `origin/main` for dispatch). Ratchets need baseline objects, not all branches/tags or full history. Workflow contract tests exercise both modes against a shallow local remote.
 - CI: `repopt-hygiene` runs `test_ci_workflow_contract.py` and `test_qualification_vulnerability_budget.py` offline (45s each); not live scan/qualification proof. `scripts/test-palette-packaging.py` needs a JDK matching `adapter/build.gradle` plus a warm Gradle cache; it is not a stdlib-only hygiene test.
 - Before push or manual companion dispatch, run [the pinned formatter](../../CONTRIBUTING.md#rust-and-coglet-dependencies).
 - Headless push/clone: HTTPS helper picks interactive-only `user/github` (403). Use `git@github.com:softmax-universe/craftmax.git` (SSH) or org/github scope; `gh api` works. `evals/` doctor checks need `npm ci --prefix evals` first (else ERR_MODULE_NOT_FOUND `yaml`).
