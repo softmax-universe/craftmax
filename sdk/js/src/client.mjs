@@ -135,6 +135,7 @@ export class Connector {
   #admission = 0;
   #textIds = new Set();
   #settledOps = new Set(); // ids in ops with no request waiting, oldest first
+  #pendingOps = new Map(); // id -> number of outstanding request instances
   #opened = false;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
