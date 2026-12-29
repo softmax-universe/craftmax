@@ -325,6 +325,11 @@ for (const type of ['action', 'build-plan']) {
   }
 }
 
+test('live action and retained plan report/thought rows have identical DOM', () => {
+  const rows = (type, data) => { const ui = browser({ dom: true }); type === 'action' ? ui.event(type, data, 1) : ui.snapshot(1, { [type]: [{ type, data, sequence: 1 }] }); return JSON.stringify(ui.node('chat-feed').children); };
+  for (const [capability, cases] of [['product.report', [undefined, {}, { text: '**Done**', phase: 'done' }, { status: 'working' }, { status: 'refused', intent_status: 'working' }]], ['product.thought', [{ text: '**Thinking**' }, { goal_title: 'Plan' }, { text: '', goal_title: 'Plan' }]]])
+    for (const args of cases) assert.equal(rows('action', { capability, args }), rows('build-plan', { capability, args }), JSON.stringify({ capability, args }));
+});
 test('producer-style action progress advances Working On without report rows', () => {
   const ui = browser({ dom: true });
   ui.event('action', { capability: 'product.report', args: { intent: 'Build wall', status: 'planning', intent_status: 'working', progress: { done: 0, total: 1, unit: 'steps', phase: 'planning' } } }, 1);
