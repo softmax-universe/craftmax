@@ -314,6 +314,7 @@ for(const method of ['open','connect','session']) {
       t.after(()=>connector.close());
       const session=method==='session'?new AgentSession(connector):null;
       const connection=once(server,'connection');
+      const idle=timers();
       const pending=watch(session?session.connect():connector[method]());
       const [socket]=await connection;
       const remoteClosed=once(socket,'close');
