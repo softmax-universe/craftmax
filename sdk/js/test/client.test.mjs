@@ -339,6 +339,7 @@ for(const method of ['open','connect','session']) {
       for(const seen of [pending,...reads])assert.equal(seen.length,1);
       assert.equal(connector.n,0);
       assert.equal(connections,1);
+      assert.equal(timers(),idle,'opening left a deadline behind');
       if(!cancel)assert.match(chunks.join(''),/^GET .*HTTP\/1\.1\r\n/);
       assert.ok(chunks.every(chunk=>!chunk.includes('hello')));
     });
