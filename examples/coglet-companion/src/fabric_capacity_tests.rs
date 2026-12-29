@@ -143,6 +143,11 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     for task in cancelled { task.abort(); assert!(task.await.unwrap_err().is_cancelled()); }
     server.round_trip(&fabric, "mc.query").await;
     server.round_trip(&fabric, "mc.stop").await;
+    {
+        let t = telemetry.lock().unwrap();
+        let scope = crate::creative_undo::scope(&t, &json!("h1"));
+        assert_eq!(t.undo.summary(&scope)["cells"], 0, "expiry is not a receipt");
+    }
     for call in &late { server.answer(call).await; }
     // A read response is ordered after all the late receipts on this socket.
     server.round_trip(&fabric, "mc.query").await;
