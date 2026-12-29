@@ -401,3 +401,155 @@ fn websocket_failure_does_not_try_next_address() {
         io::ErrorKind::WouldBlock
     );
 }
+
+const SHORT: Duration = Duration::from_millis(200);
+const LIMIT: Duration = Duration::from_secs(2);
+
+// Run even the client (including its joining destructor) behind a timeout.
+fn post_hello(
+    peer: impl FnOnce(WebSocket<TcpStream>) + Send + 'static,
+    client: impl FnOnce(Server, Arc<GameBackend>) + Send + 'static,
+) {
+    let listener = listener();
+    let config = Server {
+        url: format!("ws://{}/", listener.local_addr().unwrap()),
+        token: Some("fixture".into()),
+        peer_uid: None,
+        peer_pid: None,
+    };
+    let (done, rx) = channel();
+    let sent = done.clone();
+    std::thread::spawn(move || {
+        let stream = listener.accept().unwrap().0;
+        stream.set_nodelay(true).unwrap();
+        stream.set_read_timeout(Some(LIMIT)).unwrap();
+        stream.set_write_timeout(Some(LIMIT)).unwrap();
+        let mut ws = tungstenite::accept(stream).unwrap();
+        let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
+        assert_eq!(request["method"], "hello");
+        ws.send(Message::text(
+            r#"{"id":"hello","result":{"version":"0.1"}}"#,
+        ))
+        .unwrap();
+        peer(ws);
+        sent.send(()).unwrap();
+    });
+    std::thread::spawn(move || {
+        client(
+            config,
+            Arc::new(GameBackend::new("fixture", Vec::<String>::new())),
+        );
+        done.send(()).unwrap();
+    });
+    rx.recv_timeout(LIMIT).unwrap();
+    rx.recv_timeout(LIMIT).unwrap();
+}
+
+fn appeared() -> String {
+    json!({"method":"body.appeared","params":{"seq":1,"at":1,"body":"fixture","data":{"capabilities":{"ops":[]}}}}).to_string()
+}
+
+fn trickle(stream: &mut TcpStream, bytes: &[u8]) {
+    let start = Instant::now();
+    while start.elapsed() < LIMIT {
+        if stream.write_all(bytes).is_err() {
+            assert!(start.elapsed() >= SHORT / 2);
+            return;
+        }
+        std::thread::sleep(POLL / 5);
+    }
+    panic!("connection survived unfinished message");
+}
+
+#[test]
+fn unfinished_appearance_expires() {
+    post_hello(
+        |mut ws| {
+            ws.get_mut().write_all(&[0x81, 126, 0xff, 0xff]).unwrap();
+            trickle(ws.get_mut(), b" ");
+        },
+        |config, backend| {
+            let error = Southbound::connect_with_budget(&config, backend.clone(), SHORT)
+                .err()
+                .unwrap();
+            assert!(error.contains("message deadline"), "{error}");
+            assert!(backend.is_lost());
+        },
+    );
+}
+
+#[test]
+fn unfinished_continuations_with_pongs_lose_established_route() {
+    post_hello(
+        |mut ws| {
+            ws.send(Message::text(appeared())).unwrap();
+            ws.get_mut().write_all(&[1, 1, b'{']).unwrap();
+            trickle(ws.get_mut(), &[0, 1, b' ', 0x8a, 0]);
+        },
+        |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            assert!(backend.has_route());
+            let start = Instant::now();
+            while !backend.is_lost() && start.elapsed() < LIMIT / 2 {
+                std::thread::sleep(POLL);
+            }
+            assert!(backend.is_lost() && !backend.has_route());
+            drop(link);
+        },
+    );
+}
+
+#[test]
+fn drop_during_unfinished_frame_is_bounded() {
+    let (tx, rx) = channel();
+    post_hello(
+        move |mut ws| {
+            ws.send(Message::text(appeared())).unwrap();
+            ws.get_mut().write_all(&[0x81, 126, 0xff, 0xff]).unwrap();
+            tx.send(()).unwrap();
+            trickle(ws.get_mut(), b" ");
+        },
+        move |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            rx.recv_timeout(LIMIT).unwrap();
+            assert!(backend.has_route());
+            std::thread::sleep(SHORT / 2);
+            drop(link);
+        },
+    );
+}
+
+#[test]
+fn idle_and_control_frames_between_fragments_are_valid() {
+    let (tx, rx) = channel();
+    post_hello(
+        move |mut ws| {
+            std::thread::sleep(SHORT * 2);
+            let text = appeared();
+            let (first, last) = text.as_bytes().split_at(30);
+            let stream = ws.get_mut();
+            stream.write_all(&[1, 30]).unwrap();
+            stream.write_all(first).unwrap();
+            stream.write_all(&[0x89, 1, 42, 0x8a, 0]).unwrap();
+            assert_eq!(ws.read().unwrap(), Message::Pong(vec![42].into()));
+            std::thread::sleep(POLL * 3);
+            let stream = ws.get_mut();
+            assert!(last.len() < 126);
+            stream.write_all(&[0x80, last.len() as u8]).unwrap();
+            stream.write_all(last).unwrap();
+            for _ in 0..5 {
+                std::thread::sleep(SHORT / 3);
+                ws.send(Message::Ping(Default::default())).unwrap();
+                assert!(ws.read().unwrap().is_pong());
+            }
+            tx.send(()).unwrap();
+            assert!(ws.read().unwrap().is_close());
+        },
+        move |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            rx.recv_timeout(LIMIT).unwrap();
+            assert!(backend.has_route() && !backend.is_lost());
+            drop(link);
+        },
+    );
+}
