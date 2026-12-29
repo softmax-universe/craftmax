@@ -188,13 +188,47 @@ class CapacityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capacity.project(candidate)
 
+    def test_committed_inputs_do_not_invent_capacity_or_model_prices(self):
+        data = capacity.load_inputs(capacity.DEFAULT_INPUTS)
+        for field in ("capacity", "activities", "billing_hours_per_day",
+                      "active_owners_per_helper"):
+            self.assertNotIn(field, data)
+        prices = data["prices"]
+        self.assertNotIn("request_price", prices)
+        self.assertNotIn("cache_hit_price", prices)
+        compute = prices["compute_price"]
+        self.assertEqual(compute["unit"], "USD/instance-hour")
+        self.assertEqual(compute["provenance"]["kind"], "quote")
+        self.assertEqual(compute["provenance"]["environment"], "billing")
+        self.assertTrue(compute["provenance"]["source"].strip())
+        self.assertEqual(Decimal(str(compute["value"])), Decimal("1.428"))
+        result = capacity.project(data)
+        self.assertEqual(result["qualification"], "input-based-projection")
+        self.assertIn("unqualified", result["physical_acceptance"])
+        self.assertEqual([row["helpers"] for row in result["projections"]],
+                         [1000, 3000, 10000])
+        row = result["projections"][0]
+        self.assertIsNone(row["scenario_instances"]["value"])
+        self.assertIsNone(row["physical_instances"]["value"])
+        self.assertIsNone(row["compute_usd_per_hour"]["value"])
+        self.assertIsNone(row["usd_per_helper_hour"]["value"])
+        self.assertIn("capacity.helpers_per_instance",
+                      row["compute_usd_per_hour"]["missing_inputs"])
+        self.assertIn("activities", row["usd_per_helper_hour"]["missing_inputs"])
+
     def test_cli_help_default_json_and_invalid_input(self):
         script = str(Path(capacity.__file__).resolve())
         def run(*args):
             return subprocess.run([sys.executable, script, *args], capture_output=True, text=True)
         self.assertEqual(run("--help").returncode, 0)
         self.assertIn("unavailable", run().stdout)
-        self.assertEqual(len(json.loads(run("--json").stdout)["projections"]), 3)
+        default = json.loads(run("--json").stdout)
+        explicit = json.loads(run(str(capacity.DEFAULT_INPUTS), "--json").stdout)
+        self.assertEqual(default, explicit)
+        self.assertEqual(len(default["projections"]), 3)
+        self.assertEqual(Decimal(default["inputs"]["prices"]["compute_price"]["value"]),
+                         Decimal("1.428"))
+        self.assertIsNone(default["projections"][0]["usd_per_helper_hour"]["value"])
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "synthetic.json"
             file.write_text(json.dumps(fixture()))

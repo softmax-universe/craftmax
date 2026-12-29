@@ -1,0 +1,13 @@
+{
+  "prices": {
+    "compute_price": {
+      "value": 1.428,
+      "unit": "USD/instance-hour",
+      "provenance": {
+        "kind": "quote",
+        "environment": "billing",
+        "source": "docs/evidence/aide-scale/isolated-confirmation/pricing-compute.json product[0].price 1.4280000000 USD for c7i.8xlarge US West (Oregon) Linux on-demand; hawkFilePublicationDate 2026-12-03T19:01:39Z; public list quote, not a settled invoice. Taxes, credits, discounts, storage, network and model spend are excluded and not treated as zero. No instance type, provider or spend is selected for launch."
+      }
+    }
+  }
+}

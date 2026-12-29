@@ -22,6 +22,11 @@ UNITS = {
 KINDS = {"measured", "synthetic", "quote"}
 ENVIRONMENTS = {"physical-paper", "offline", "fake-wire", "billing"}
 D = Decimal
+DEFAULT_INPUTS = Path(__file__).resolve().with_name("capacity-inputs.json")
+
+
+def load_inputs(path):
+    return json.loads(Path(path).read_text(), parse_float=D)
 
 
 def keys(obj, allowed, path):
@@ -238,14 +243,12 @@ def walk(value):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", nargs="?", type=Path,
-                        help="provenance-tagged JSON; omitted means all inputs unavailable")
+    parser.add_argument("input", nargs="?", type=Path, default=DEFAULT_INPUTS,
+                        help="provenance-tagged JSON (default: sibling capacity-inputs.json)")
     parser.add_argument("--json", action="store_true", help="emit exact decimal strings and provenance")
     args = parser.parse_args(argv)
     try:
-        data = {} if args.input is None else json.loads(
-            args.input.read_text(), parse_float=D)
-        result = project(data)
+        result = project(load_inputs(args.input))
         if args.json:
             print(json.dumps(result, indent=2, default=str, allow_nan=False))
         else:
