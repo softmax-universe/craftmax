@@ -225,6 +225,8 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     for call in &late {
         server.answer(call).await;
     }
+    // Duplicate late receipts are ignored after the first real receipt.
+    server.answer(late.last().unwrap()).await;
     // A read response is ordered after all the late receipts on this socket.
     server.round_trip(&fabric, "mc.query").await;
     let traces = telemetry.lock().unwrap().traces().unwrap();
