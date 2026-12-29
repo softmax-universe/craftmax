@@ -358,7 +358,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
     if let Ok(mut t) = telemetry.lock() {
         t.disconnected();
     }
-    for (_, reply) in pending {
+    for (_, (reply, _)) in pending {
         let _ = reply.send(Err("Fabric disconnected; effects uncertain".into()));
     }
     let _ = events.send(json!({"type":"fabric.disconnected","data":{"effects":"uncertain"}}));
