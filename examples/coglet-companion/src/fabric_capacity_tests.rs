@@ -87,8 +87,11 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     // turn this into a completion or release its custody/binding.
     {
         let mut t = telemetry.lock().unwrap();
-        t.product = json!({"uncertain_regions":[{"body":"h1","pending":true}]});
-        t.binding = json!({"turn":"held","body":"h1"});
+        let owner = json!({"player":"owner","online":true,"stop_epoch":"s","presence_epoch":"p","delegation_epoch":"d"});
+        t.bodies = json!([{"body":"h1","data":{"capabilities":{"creative":true}}}]);
+        t.state = json!({"body":"h1","data":{"owner":owner,"scan":[{"pos":{"x":1,"y":2,"z":3},"block":"minecraft:air"}]}});
+        t.product = json!({"active":{"correlation":"held","flight":{"id":"flight"}},"uncertain_regions":[{"body":"h1","pending":true}]});
+        t.binding = json!({"turn":"held","body":"h1","session":"s1","owner":owner});
     }
     let fence = telemetry.lock().unwrap().product.clone();
     let binding = telemetry.lock().unwrap().binding.clone();
