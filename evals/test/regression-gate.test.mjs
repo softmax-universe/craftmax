@@ -177,7 +177,7 @@ test('required workflows run under merge_group with the queue base/head, not PR-
 test('CI runs sub-minute offline gate before landing; retains full physical shards in paper-soak',async()=>{
   const workflow=parse(await readFile(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8'));
   const gate=workflow.jobs['regression-gate'];assert.equal(gate.if,undefined);assert.ok(gate['timeout-minutes']<=2);
-  assert.equal(gate.steps[0].with['fetch-depth'],0);assert.match(gate.env.CRAFTMAX_GATE_BASE,/base\.sha/);
+  assert.equal(gate.steps[0].with['fetch-depth'],1);assert.match(gate.env.CRAFTMAX_GATE_BASE,/base\.sha/);
   assert.ok(workflow.jobs.demo.needs.includes('regression-gate'));
   assert.match(workflow.jobs.demo.steps[0].run,/needs\.regression-gate\.result/);
   const aggregate=workflow.jobs.demo.steps[0].run;
