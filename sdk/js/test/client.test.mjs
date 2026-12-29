@@ -307,6 +307,29 @@ test('a direct Connector bounds what it keeps of timed-out, failed and answered 
   assert.equal(connector.ops.size,1024);
 });
 
+test('overlapping non-text IDs stay pinned until every request instance settles',async t=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stop=(id,timeoutMs)=>connector.request('mc.stop',{body:'h_test'},{id,timeoutMs});
+  const first=watch(stop('shared',5));
+  const second=watch(stop('shared',60_000));
+  t.mock.timers.tick(5);await setImmediate();
+  assertWireRejection(first,/no matching message/);
+  assert.equal(second.length,0);
+  // Raw sends and failed sends with the same ID must not unpin the waiter either.
+  connector.sendRaw({jsonrpc:'2.0',id:'shared',method:'mc.stop',params:{body:'h_test'}});
+  socket.send=()=>{throw new Error('socket failed');};
+  assert.throws(()=>stop('shared',5),/socket failed/);
+  for(let i=0;i<many;i++) assert.throws(()=>stop(`churn-${i}`,5),/socket failed/);
+  assert.equal(connector.ops.get('shared'),'mc.stop','a pending ID was evicted');
+  assert.equal(connector.ops.size,1025);
+  receive(wrongResult('shared'));
+  await setImmediate();
+  assertWireRejection(second,/off-spec/);
+  assert.equal(connector.violations.length,1,'pending response lost operation validation');
+  assert.equal(connector.ops.size,1024);
+});
+
 test('AgentSession requests that time out or are cut off do not accumulate',async t=>{
   const {connector,socket,opened,receive,disconnect}=silentConnector();await opened;
   const session=new AgentSession(connector);
