@@ -372,10 +372,7 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
     // Keep help, refusal and terminal reports (including legacy status-only payloads).
     if (['action', 'build-plan'].includes(type) && cap === 'product.report' &&
         (args.intent_status === 'working' || (!args.intent_status && ['working', 'planning', 'steering'].includes(args.status)))) return null;
-    if (type === 'action') {
-      if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
-        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
-      }
+    if (['action', 'build-plan'].includes(type)) {
       if (cap === 'product.report') {
         return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
           text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
@@ -383,6 +380,11 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       if (cap === 'product.thought' && (args.text || args.goal_title)) {
         return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
           text: String(args.text ?? args.goal_title ?? '') };
+      }
+    }
+    if (type === 'action') {
+      if (['face.say', 'speech.speak_chunk'].includes(cap) && typeof args.text === 'string') {
+        return { seq: sequence, layer: 'chat', tone: 'reply', label: activeHelperName(), text: args.text };
       }
       if (cap) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: cap,
@@ -390,14 +392,6 @@ export function mountViews({ window = {}, document, queryRoute, scheduleFlush, p
       }
     }
     if (type === 'build-plan') {
-      if (cap === 'product.thought' && (args.text || args.goal_title)) {
-        return { seq: sequence, layer: 'thoughts', tone: 'thinking', label: args.goal_title ?? 'thought',
-          text: String(args.text ?? args.goal_title ?? '') };
-      }
-      if (cap === 'product.report') {
-        return { seq: sequence, layer: 'ops', tone: 'working', label: 'report',
-          text: `${args.intent ?? args.text ?? ''} [${args.progress?.phase ?? args.phase ?? args.status ?? ''}]`.trim() };
-      }
       if (cap === 'minecraft.act' || args.op || args.skill) {
         return { seq: sequence, layer: 'tools', tone: 'info', label: args.op ?? args.skill ?? 'minecraft.act',
           text: formatActArgs(args) };
