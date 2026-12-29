@@ -182,6 +182,37 @@ function assertWireRejection(seen,message) {
   assert.ok(seen[0].error instanceof WireError);
   assert.match(seen[0].error.message,message);
 }
+test('malformed JSON promptly rejects all pending strict reads and requests',async()=>{
+  const {connector,socket,opened}=silentConnector();await opened;
+  const idle=timers();
+  const pending=[watch(connector.next()),watch(connector.next(()=>false)),
+    watch(connector.request('mc.stop',{body:'h_test'}))];
+  assert.equal(connector.waiters.length,3);
+  assert.equal(socket.sent.length,1);
+  socket.dispatchEvent(new MessageEvent('message',{data:'{'}));
+  await setImmediate();
+  for(const seen of pending) assertWireRejection(seen,/off-spec message: \/ not JSON/);
+  assert.equal(connector.waiters.length,0);
+  assert.equal(timers(),idle);
+  assert.deepEqual(connector.inbox,[]);
+  assert.equal(socket.closes,0);
+});
+
+test('non-strict reads ignore malformed JSON and accept the next valid frame',async()=>{
+  const {connector,socket,opened,receive}=silentConnector({strict:false});await opened;
+  const seen=watch(connector.next());
+  socket.dispatchEvent(new MessageEvent('message',{data:'{'}));
+  await setImmediate();
+  assert.deepEqual(connector.violations,[{msg:'{',errors:['/ not JSON']}]);
+  assert.deepEqual(seen,[]);
+  assert.equal(connector.waiters.length,1);
+  const appeared=fixture('event.body.appeared');
+  receive(appeared);
+  await setImmediate();
+  assert.deepEqual(seen,[{value:appeared}]);
+  assert.equal(connector.waiters.length,0);
+});
+
 // Like TlsSocket while connecting: close() emits close later, with neither open nor error.
 function connectingConnector() {
   const socket=Object.assign(new EventTarget(),{sent:[],closes:0,send(raw){this.sent.push(raw);},close(code){this.closes++;queueMicrotask(()=>drop(code));}});
