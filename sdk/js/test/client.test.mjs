@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {setImmediate} from 'node:timers/promises';
 import {TlsSocket} from '../src/transport.mjs';
-import {WebSocketServer} from 'ws';
+import {WebSocket,WebSocketServer} from 'ws';
 import Ajv from 'ajv/dist/2020.js';
 import {Connector,AgentSession,WireError,endpointConfig} from '../src/index.mjs';
 const fixture=name=>JSON.parse(readFileSync(new URL(`../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
