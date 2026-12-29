@@ -129,7 +129,7 @@ async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     // Expired explicit Stops also relinquish their transport slots, including
     // the reserved half above ordinary admission's ceiling.
     let mut stops = Vec::new();
-    let deadline = tokio::time::Instant::now() + Duration::from_millis(300);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
     for _ in 0..64 {
         let f = fabric.clone();
         stops.push(tokio::spawn(async move {
