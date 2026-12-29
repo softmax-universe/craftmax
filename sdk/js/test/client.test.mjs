@@ -392,6 +392,7 @@ test('overlapping non-text IDs stay pinned until every request instance settles'
 for(const overlap of ['raw','failed request','failed raw']) {
   test(`${overlap} with a different operation cannot replace pending response validation`,async t=>{
     const {connector,socket,opened,receive}=silentConnector();await opened;
+    t.after(()=>connector.close());
     const pending=watch(connector.request('mc.stop',{body:'h_test'},{id:'shared'}));
     const originalSend=socket.send;
     let attempts=0;
