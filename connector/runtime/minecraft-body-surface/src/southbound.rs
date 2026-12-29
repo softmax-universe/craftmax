@@ -38,6 +38,8 @@ fn websocket() -> Option<WebSocketConfig> {
 
 trait Stream: Read + Write + Send {
     fn clock(&mut self) -> &mut Clock;
+    /// No partly received TLS record is waiting for more bytes.
+    fn settled(&self) -> bool;
 }
 
 trait Transport: Read + Write + Send {
@@ -99,18 +101,52 @@ impl Clock {
     }
 }
 
+/// TLS record boundaries, counted from the connection's first byte.
+#[derive(Default)]
+struct Records {
+    header: Vec<u8>,
+    payload: usize,
+}
+
+impl Records {
+    fn observe(&mut self, mut bytes: &[u8]) {
+        while !bytes.is_empty() {
+            if self.payload == 0 {
+                self.header.push(bytes[0]);
+                bytes = &bytes[1..];
+                // Type, two version bytes, then the length.
+                if let [_, _, _, high, low] = self.header[..] {
+                    self.payload = u16::from_be_bytes([high, low]).into();
+                    self.header.clear();
+                }
+            } else {
+                let take = self.payload.min(bytes.len());
+                self.payload -= take;
+                bytes = &bytes[take..];
+            }
+        }
+    }
+
+    fn complete(&self) -> bool {
+        self.payload == 0 && self.header.is_empty()
+    }
+}
+
 // Start timing below TLS, even if rustls never produces plaintext. After
 // hello keep the socket's short idle poll, checking expiry on every I/O.
 struct HelloIo<T> {
     inner: T,
     clock: Clock,
+    /// Only when the stream carries TLS.
+    records: Option<Records>,
 }
 
 impl<T> HelloIo<T> {
-    fn new(inner: T) -> Self {
+    fn new(inner: T, tls: bool) -> Self {
         Self {
             inner,
             clock: Clock::default(),
+            records: tls.then(Records::default),
         }
     }
 }
@@ -123,6 +159,9 @@ impl<T: Transport> Read for HelloIo<T> {
         let n = self.inner.read(buffer)?;
         if n > 0 {
             self.clock.progress();
+            if let Some(records) = &mut self.records {
+                records.observe(&buffer[..n]);
+            }
         }
         self.clock.check()?;
         Ok(n)
@@ -147,11 +186,17 @@ impl<T: Transport> Stream for HelloIo<T> {
     fn clock(&mut self) -> &mut Clock {
         &mut self.clock
     }
+    fn settled(&self) -> bool {
+        self.records.as_ref().is_none_or(Records::complete)
+    }
 }
 
 impl Stream for rustls::StreamOwned<rustls::ClientConnection, HelloIo<TcpStream>> {
     fn clock(&mut self) -> &mut Clock {
         self.sock.clock()
+    }
+    fn settled(&self) -> bool {
+        self.sock.settled()
     }
 }
 
@@ -166,6 +211,10 @@ struct Boundaries {
 }
 
 impl Boundaries {
+    fn pending(&self) -> bool {
+        self.payload != 0 || !self.header.is_empty() || self.fragmented
+    }
+
     fn observe(&mut self, mut bytes: &[u8], clock: &mut Clock) -> io::Result<()> {
         use tungstenite::protocol::frame::{FrameHeader, coding::OpCode};
         while !bytes.is_empty() {
@@ -199,6 +248,10 @@ struct GameIo {
     stream: Box<dyn Stream>,
     frames: Boundaries,
     upgraded: bool,
+    /// The last upgrade byte ended a line, so another line end ends the head.
+    line_end: bool,
+    /// Bytes read past the upgrade head, returned by the following reads.
+    held: Vec<u8>,
 }
 
 impl GameIo {
@@ -207,8 +260,29 @@ impl GameIo {
             stream,
             frames: Boundaries::default(),
             upgraded: false,
+            line_end: false,
+            held: Vec::new(),
         }
     }
+
+    /// End an upgrade read at every blank line. Tungstenite then never takes
+    /// WebSocket bytes along with the response, where they would go unobserved.
+    /// An extra split is harmless: it just reads the rest of the head next.
+    fn split_upgrade(&mut self, bytes: &[u8]) -> usize {
+        for (i, byte) in bytes.iter().enumerate() {
+            match byte {
+                b'\n' if self.line_end => {
+                    self.held.splice(0..0, bytes[i + 1..].iter().copied());
+                    return i + 1;
+                }
+                b'\n' => self.line_end = true,
+                b'\r' => {}
+                _ => self.line_end = false,
+            }
+        }
+        bytes.len()
+    }
+
     fn clock(&mut self) -> &mut Clock {
         self.stream.clock()
     }
@@ -216,11 +290,33 @@ impl GameIo {
 
 impl Read for GameIo {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.stream.read(buf)?;
+        let n = if self.held.is_empty() {
+            let result = self.stream.read(buf);
+            // A TLS record without plaintext (session ticket, key update)
+            // starts the clock too. Once the link idles with nothing partly
+            // received, no message is unfinished.
+            if let Err(e) = &result
+                && matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                )
+                && !self.frames.pending()
+                && self.stream.settled()
+            {
+                self.clock().message = None;
+            }
+            result?
+        } else {
+            let n = self.held.len().min(buf.len());
+            buf[..n].copy_from_slice(&self.held[..n]);
+            self.held.drain(..n);
+            n
+        };
         self.clock().check()?;
-        if self.upgraded {
-            self.frames.observe(&buf[..n], self.stream.clock())?;
+        if !self.upgraded {
+            return Ok(self.split_upgrade(&buf[..n]));
         }
+        self.frames.observe(&buf[..n], self.stream.clock())?;
         Ok(n)
     }
 }
@@ -323,7 +419,7 @@ fn open_unix(server: &Server, path: &str) -> Result<(Socket, SetTimeout), String
     let request = "ws://localhost/"
         .into_client_request()
         .map_err(|e| e.to_string())?;
-    let boxed: Box<dyn Stream> = Box::new(HelloIo::new(stream));
+    let boxed: Box<dyn Stream> = Box::new(HelloIo::new(stream, false));
     let (socket, _) =
         client_with_config(request, GameIo::new(boxed), websocket()).map_err(|e| e.to_string())?;
     Ok((socket, timeout))
@@ -394,7 +490,7 @@ fn open_network_resolved(
         control.set_write_timeout(Some(write))
     });
     timeout(HANDSHAKE, HANDSHAKE).map_err(|e| e.to_string())?;
-    let stream = HelloIo::new(stream);
+    let stream = HelloIo::new(stream, tls);
     let boxed: Box<dyn Stream> = if tls {
         let roots =
             rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -470,8 +566,7 @@ impl Southbound {
         let mut seq = 0;
         let deadline = Instant::now() + HANDSHAKE;
         let io = socket.get_mut();
-        let pending =
-            io.frames.payload != 0 || !io.frames.header.is_empty() || io.frames.fragmented;
+        let pending = io.frames.pending() || !io.held.is_empty();
         let clock = io.clock();
         clock.hello = None;
         clock.route = Some(deadline);
