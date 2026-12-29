@@ -237,6 +237,24 @@ class WorkflowContract(unittest.TestCase):
             for path in ('Cargo.toml', 'examples/coglet-companion/Cargo.toml', '.github/workflows/factory-companion.yml'):
                 self.assertIn(f"'{path}'", key)
 
+    def test_sdk_job_runs_selected_pr_and_queue_checks_within_one_minute(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        triggers = text.split('\npermissions:', 1)[0]
+        for event in ('pull_request', 'merge_group'):
+            self.assertIn(f'\n  {event}:\n', triggers)
+        self.assertIn('      sdk: ${{ steps.filter.outputs.sdk }}', text)
+        job = re.split(r'\n  [\w-]+:\n', text.split('\n  sdk-unit:\n', 1)[1], 1)[0]
+        self.assertIn('\n    needs: changes\n', job)
+        self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
+        self.assertIn('\n    timeout-minutes: 1\n', job)
+        self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
+        self.assertIn('node-version: 22', job)
+        self.assertIn('cache-dependency-path: sdk/js/package-lock.json', job)
+        install = 'npm --prefix sdk/js ci --no-audit --no-fund'
+        checks = 'timeout 45s bash -euo pipefail -c \'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck\''
+        self.assertLess(job.index(install), job.index(checks))
+        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n        run: ' + re.escape(checks) + r'\n(?=\Z)')
+
     def test_compare_selects_both_rename_paths_and_runs_all_on_partial_data(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
