@@ -317,7 +317,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                                 let (op,call_body,call_args)=operations.remove(id).unwrap_or((String::new(),Value::Null,Value::Null));
                                 let status=v.pointer("/result/result/status").or_else(||v.pointer("/result/status")).cloned().unwrap_or(Value::Null);
                                 let saved=telemetry.lock().map_err(|_|"inspection poisoned".to_string()).and_then(|mut t|t.trace_call("result",&json!(id),&json!(op),status,"adapter",v.clone(),&call_body,&call_args));
-                                let _ = reply.send(saved.map(|_|v));
+                                if let Some(reply) = reply { let _ = reply.send(saved.map(|_|v)); }
                             }
                         } else {
                             if let Ok(mut t)=telemetry.lock(){
