@@ -401,3 +401,272 @@ fn websocket_failure_does_not_try_next_address() {
         io::ErrorKind::WouldBlock
     );
 }
+
+const SHORT: Duration = Duration::from_millis(200);
+const LIMIT: Duration = Duration::from_secs(2);
+
+// Run even the client (including its joining destructor) behind a timeout.
+fn post_hello(
+    peer: impl FnOnce(WebSocket<TcpStream>) + Send + 'static,
+    client: impl FnOnce(Server, Arc<GameBackend>) + Send + 'static,
+) {
+    post_upgrade(|stream| tungstenite::accept(stream).unwrap(), peer, client);
+}
+
+fn post_upgrade(
+    accept: impl FnOnce(TcpStream) -> WebSocket<TcpStream> + Send + 'static,
+    peer: impl FnOnce(WebSocket<TcpStream>) + Send + 'static,
+    client: impl FnOnce(Server, Arc<GameBackend>) + Send + 'static,
+) {
+    let listener = listener();
+    let config = Server {
+        url: format!("ws://{}/", listener.local_addr().unwrap()),
+        token: Some("fixture".into()),
+        peer_uid: None,
+        peer_pid: None,
+    };
+    let (done, rx) = channel();
+    let sent = done.clone();
+    std::thread::spawn(move || {
+        let stream = listener.accept().unwrap().0;
+        stream.set_nodelay(true).unwrap();
+        stream.set_read_timeout(Some(LIMIT)).unwrap();
+        stream.set_write_timeout(Some(LIMIT)).unwrap();
+        let mut ws = accept(stream);
+        let request: Value = serde_json::from_str(ws.read().unwrap().to_text().unwrap()).unwrap();
+        assert_eq!(request["method"], "hello");
+        ws.send(Message::text(
+            r#"{"id":"hello","result":{"version":"0.1"}}"#,
+        ))
+        .unwrap();
+        peer(ws);
+        sent.send(()).unwrap();
+    });
+    std::thread::spawn(move || {
+        client(
+            config,
+            Arc::new(GameBackend::new("fixture", Vec::<String>::new())),
+        );
+        done.send(()).unwrap();
+    });
+    rx.recv_timeout(LIMIT).unwrap();
+    rx.recv_timeout(LIMIT).unwrap();
+}
+
+fn appeared() -> String {
+    json!({"method":"body.appeared","params":{"seq":1,"at":1,"body":"fixture","data":{"capabilities":{"ops":[]}}}}).to_string()
+}
+
+fn trickle(stream: &mut TcpStream, bytes: &[u8]) {
+    let start = Instant::now();
+    while start.elapsed() < LIMIT {
+        if stream.write_all(bytes).is_err() {
+            assert!(start.elapsed() >= SHORT / 2);
+            return;
+        }
+        std::thread::sleep(POLL / 5);
+    }
+    panic!("connection survived unfinished message");
+}
+
+#[test]
+fn unfinished_appearance_expires() {
+    post_hello(
+        |mut ws| {
+            ws.get_mut().write_all(&[0x81, 126, 0xff, 0xff]).unwrap();
+            trickle(ws.get_mut(), b" ");
+        },
+        |config, backend| {
+            let error = Southbound::connect_with_budget(&config, backend.clone(), SHORT)
+                .err()
+                .unwrap();
+            assert!(error.contains("message deadline"), "{error}");
+            assert!(backend.is_lost());
+        },
+    );
+}
+
+#[test]
+fn unfinished_continuations_with_pongs_lose_established_route() {
+    post_hello(
+        |mut ws| {
+            ws.send(Message::text(appeared())).unwrap();
+            ws.get_mut().write_all(&[1, 1, b'{']).unwrap();
+            trickle(ws.get_mut(), &[0, 1, b' ', 0x8a, 0]);
+        },
+        |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            assert!(backend.has_route());
+            let start = Instant::now();
+            while !backend.is_lost() && start.elapsed() < LIMIT / 2 {
+                std::thread::sleep(POLL);
+            }
+            assert!(backend.is_lost() && !backend.has_route());
+            drop(link);
+        },
+    );
+}
+
+#[test]
+fn drop_during_unfinished_frame_is_bounded() {
+    let (tx, rx) = channel();
+    post_hello(
+        move |mut ws| {
+            ws.send(Message::text(appeared())).unwrap();
+            ws.get_mut().write_all(&[0x81, 126, 0xff, 0xff]).unwrap();
+            tx.send(()).unwrap();
+            trickle(ws.get_mut(), b" ");
+        },
+        move |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            rx.recv_timeout(LIMIT).unwrap();
+            assert!(backend.has_route());
+            std::thread::sleep(SHORT / 2);
+            drop(link);
+        },
+    );
+}
+
+#[test]
+fn idle_and_control_frames_between_fragments_are_valid() {
+    let (tx, rx) = channel();
+    post_hello(
+        move |mut ws| {
+            std::thread::sleep(SHORT * 2);
+            let text = appeared();
+            let (first, last) = text.as_bytes().split_at(30);
+            let stream = ws.get_mut();
+            stream.write_all(&[1, 30]).unwrap();
+            stream.write_all(first).unwrap();
+            stream.write_all(&[0x89, 1, 42, 0x8a, 0]).unwrap();
+            assert_eq!(ws.read().unwrap(), Message::Pong(vec![42].into()));
+            std::thread::sleep(POLL * 3);
+            let stream = ws.get_mut();
+            assert!(last.len() < 126);
+            stream.write_all(&[0x80, last.len() as u8]).unwrap();
+            stream.write_all(last).unwrap();
+            for _ in 0..5 {
+                std::thread::sleep(SHORT / 3);
+                ws.send(Message::Ping(Default::default())).unwrap();
+                assert!(ws.read().unwrap().is_pong());
+            }
+            tx.send(()).unwrap();
+            assert!(ws.read().unwrap().is_close());
+        },
+        move |config, backend| {
+            let link = Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+            rx.recv_timeout(LIMIT).unwrap();
+            assert!(backend.has_route() && !backend.is_lost());
+            drop(link);
+        },
+    );
+}
+
+/// Answers the upgrade by hand, with the first `cut` bytes of a Ping in the
+/// same write as the end of the response, and the rest after the client's hello.
+fn upgrade_with_ping(mut stream: TcpStream, cut: usize, split_head: bool) -> WebSocket<TcpStream> {
+    let mut request = Vec::new();
+    while !request.ends_with(b"\r\n\r\n") {
+        let mut byte = [0];
+        stream.read_exact(&mut byte).unwrap();
+        request.push(byte[0]);
+    }
+    let request = String::from_utf8(request).unwrap();
+    let key = request
+        .lines()
+        .filter_map(|line| line.split_once(": "))
+        .find(|(name, _)| name.eq_ignore_ascii_case("sec-websocket-key"))
+        .unwrap()
+        .1;
+    let accept = tungstenite::handshake::derive_accept_key(key.as_bytes());
+    let mut bytes = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+    )
+    .into_bytes();
+    if split_head {
+        let last = bytes.split_off(bytes.len() - 1);
+        stream.write_all(&bytes).unwrap();
+        std::thread::sleep(POLL * 3);
+        bytes = last;
+    }
+    let ping = [0x89, 3, b'a', b'b', b'c'];
+    bytes.extend(&ping[..cut]);
+    stream.write_all(&bytes).unwrap();
+    // Hello bytes prove that the client finished reading the upgrade.
+    assert_eq!(stream.peek(&mut [0]).unwrap(), 1);
+    stream.write_all(&ping[cut..]).unwrap();
+    WebSocket::from_raw_socket(stream, tungstenite::protocol::Role::Server, None)
+}
+
+#[test]
+fn ping_read_with_upgrade_keeps_idle_link() {
+    for (cut, split_head) in [(1, false), (3, false), (3, true), (5, false)] {
+        let (tx, rx) = channel();
+        post_upgrade(
+            move |stream| upgrade_with_ping(stream, cut, split_head),
+            move |mut ws| {
+                assert_eq!(ws.read().unwrap(), Message::Pong(b"abc".to_vec().into()));
+                ws.send(Message::text(appeared())).unwrap();
+                std::thread::sleep(SHORT * 2);
+                ws.send(Message::Ping(Default::default())).unwrap();
+                assert!(ws.read().unwrap().is_pong());
+                tx.send(()).unwrap();
+                assert!(ws.read().unwrap().is_close());
+            },
+            move |config, backend| {
+                let link =
+                    Southbound::connect_with_budget(&config, backend.clone(), SHORT).unwrap();
+                rx.recv_timeout(LIMIT).unwrap();
+                assert!(backend.has_route() && !backend.is_lost());
+                drop(link);
+            },
+        );
+    }
+}
+
+/// Consumes TLS records that carry no plaintext, as rustls does.
+struct NoPlaintext(HelloIo<UnixStream>);
+
+impl Read for NoPlaintext {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        loop {
+            self.0.read(&mut [0; 64])?;
+        }
+    }
+}
+impl Write for NoPlaintext {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.write(bytes)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.0.flush()
+    }
+}
+impl Stream for NoPlaintext {
+    fn clock(&mut self) -> &mut Clock {
+        self.0.clock()
+    }
+    fn settled(&self) -> bool {
+        self.0.settled()
+    }
+}
+
+#[test]
+fn only_unfinished_tls_records_expire_an_idle_link() {
+    // Handshake record with three payload bytes, whole or missing the last.
+    let record = [22, 3, 3, 0, 3, 1, 2, 3];
+    for (sent, survives) in [(8, true), (7, false), (4, false)] {
+        let (mut peer, stream) = UnixStream::pair().unwrap();
+        stream.set_read_timeout(Some(POLL)).unwrap();
+        let mut io = GameIo::new(Box::new(NoPlaintext(HelloIo::new(stream, true))));
+        io.upgraded = true;
+        io.clock().budget = Some(SHORT);
+        peer.write_all(&record[..sent]).unwrap();
+        let start = Instant::now();
+        let mut expired = false;
+        while !expired && start.elapsed() < SHORT * 2 {
+            expired = io.read(&mut [0; 64]).unwrap_err().kind() == io::ErrorKind::Other;
+        }
+        assert_eq!(expired, !survives, "{sent} bytes");
+    }
+}
