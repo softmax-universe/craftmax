@@ -267,7 +267,13 @@ export class Connector {
     return copy;
   }
 
-  #settleOp(id) {
+  #settleOp(id, pending = false) {
+    if (pending) {
+      const count = this.#pendingOps.get(id) - 1;
+      if (count) this.#pendingOps.set(id, count);
+      else this.#pendingOps.delete(id);
+    }
+    if (this.#pendingOps.has(id)) return;
     this.#settledOps.delete(id);
     this.#settledOps.add(id);
     if (this.#settledOps.size <= SETTLED_OPS) return;
