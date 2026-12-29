@@ -8,6 +8,12 @@ The explicit-Stop admission and late-receipt rules below reflect the narrow
 that action's late receipt from stall_detected accounting". This changes the
 previous receipt-based wait and accounting for that stopped action only.
 
+The manual-only `macos-ptt.yml` rule below (`ci.specialist-qualification-opt-in`)
+removes its automatic pull-request and main-push runs. ENGINEERING.md R1 decision,
+[relayed from the owner-authorized assistant](https://github.com/softmax-universe/craftmax/pull/1377#issuecomment-8176642117)
+on 2026-12-29 at 06:02:34 UTC: "Yes, make macos-ptt manual-only". It covers only
+that scheduling change and is not merge approval.
+
 - **safety.area-limit-2000** Area operations (`mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.collect`) accept receipts up to the configured 2000-block limit and reject 2001+ entries or completed counts. Witness: `driver/test/area-limit.test.mjs`.
 - **budget.build-roof-pinned** The roof build engineering budget is frozen at 200 blocks / 90000 ms / >= 130 blocks per minute and rejects slower, missing, duplicated, or failed placements. Witness: `driver/test/build-budget.test.mjs`.
 - **feedback.unchanged-placement-note** A `done` `mc.fill_area` or `mc.blueprint` result that changed no block and skipped at least one cell states that no blocks changed, with skip counts by code, in `note`. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/core/AreaWorkTest.java`.
