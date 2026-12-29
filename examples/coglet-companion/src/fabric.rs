@@ -304,7 +304,10 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                         let Ok(v) = serde_json::from_str::<Value>(&text) else { break };
                         if v["jsonrpc"] != "2.0" { break; }
                         if let Some(id) = v["id"].as_str() {
-                            if let Some(reply) = pending.remove(id) {
+                            let reply = pending.remove(id).map(|(reply, _)| reply);
+                            let retired = late.iter().position(|entry| entry == id)
+                                .and_then(|index| late.remove(index)).is_some();
+                            if reply.is_some() || retired {
                                 if let Some(capture)=captures.remove(id) {
                                     if let Ok(mut t)=telemetry.lock() {
                                         t.undo.record(capture,&v);
