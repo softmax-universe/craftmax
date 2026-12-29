@@ -345,6 +345,8 @@ test('text may reuse evicted non-text IDs but used text IDs remain fenced after 
   raw('reusable');
   await assert.rejects(text(),/text request IDs cannot be reused/);
   assert.equal(socket.sent.length,1);
+  let now=10_000;
+  connector.pacer.now=()=>now;
   for(let i=0;i<1024;i++) raw(`before-${i}`);
   assert.equal(connector.ops.has('reusable'),false);
   t.mock.timers.tick(1000);
