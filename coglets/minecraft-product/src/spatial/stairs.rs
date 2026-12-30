@@ -30,7 +30,7 @@ pub(crate) fn validate_plan(steps: &[Step], builds: &[Value]) -> Result<(), Vali
             Some("east") => (1,0), Some("west") => (-1,0),
             _ => return Err(bad().into()),
         };
-        let last = rise - i64::from(!flag(&m, "clear_headroom", true)?);
+        let last = if flag(&m, "clear_headroom", true)? { rise } else { rise - 1 };
         for (lo, hi) in &shells {
             if ![x,y,z].iter().enumerate().all(|(a, n)| lo[a] < *n && *n < hi[a]) { continue; }
             // A cardinal straight flight is monotone: start and last cell bound every tread.
