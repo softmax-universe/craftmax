@@ -65,6 +65,9 @@ test('SDK retries strict legacy hello on the same loopback connection',async t=>
   const response=await connector.act('mc.query','h_test',{what:'inventory'});
   assert.equal(response.result.status,'done');
   assert.equal(connections,1);
+  assert.equal(connector.closing,false,'fallback closed the session');
+  assert.equal(connector.closed,null);
+  assert.equal(connector.waiters.length,0);
   assert.deepEqual(frames.map(m=>m.method),['hello','hello','mc.query']);
   assert.deepEqual(connector.violations,[]);
 });
