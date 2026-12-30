@@ -311,10 +311,38 @@ pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> boo
 pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
     let mut primitives = Vec::new();
     for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
+    // Cache geometry and receipt predicates once per validation, not once per target fill.
+    // Keep receipt and primitive order intact: the most recent overlapping removal wins.
+    let bounds: Vec<_> = primitives.iter().map(|(op, a)| mutation_bounds(op, a)).collect();
+    if !primitives.iter().zip(&bounds).any(|((op, _), b)| *op == "mc.fill_area" && b.is_some()) {
+        return Ok(());
+    }
+    let flight_args = job.flight.as_ref().filter(|f| !f.survey)
+        .and_then(|f| serde_json::from_str::<Value>(&f.args_json).ok());
+    let mut pending = Vec::new();
+    if let (Some(flight), Some(a)) = (&job.flight, &flight_args) {
+        primitive_calls(&flight.op, a, &mut pending);
+    }
+    let pending: Vec<_> = pending.into_iter().map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
+    let receipts: Vec<_> = job.receipts.iter().filter_map(|raw| {
+        let row = serde_json::from_str::<Value>(raw).ok()?;
+        let geometry = fill_projection(&row);
+        let complete = crate::receipts::receipt_complete(&row);
+        let done = crate::receipts::receipt_done(&row);
+        let stalled = crate::receipts::receipt_stalled(&row);
+        let superseded = row["superseded"] == true;
+        let mutations: Vec<_> = geometry.as_array().into_iter().flatten().filter_map(|prior| {
+            let op = prior["op"].as_str()?;
+            let a = &prior["args"];
+            Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
+                prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(&row, op, prior)))
+        }).collect();
+        Some((mutations, done, stalled, superseded))
+    }).collect();
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
-        let Some(target) = mutation_bounds(op, args) else { continue; };
-        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b| {
+        let Some(target) = bounds[i] else { continue; };
+        let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| bounds.is_some_and(|b| {
             let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
             let inside_hollow = ((op == "mc.fill_area" && a["hollow"] == true)
                 || (op == "mc.blueprint" && a["shape"] == "hut"))
