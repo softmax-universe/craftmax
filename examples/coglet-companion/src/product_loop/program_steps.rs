@@ -10,6 +10,7 @@ pub(super) async fn run_steps(
     telemetry: &Shared,
     paused: &AtomicBool,
     fabric: Option<&Fabric>,
+    progress: Option<&ProgressSink<'_>>,
 ) -> Value {
     let total = steps.len();
     let Some(fabric) = fabric else {
@@ -29,6 +30,9 @@ pub(super) async fn run_steps(
     let mut fill_skipped = false;
     let mut skipped = SkippedWork::default();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
+        if let Some(sink) = progress {
+            sink.publish(telemetry, paused, action, completed, total, cells_changed);
+        }
         let result = dispatch_checked_step(
             &op,
             &args,
@@ -135,6 +139,9 @@ pub(super) async fn run_steps(
                 return skipped.finish(outcome);
             }
         }
+    }
+    if let Some(sink) = progress {
+        sink.publish(telemetry, paused, action, completed, total, cells_changed);
     }
     skipped.finish(actor_outcome(
         "done",
