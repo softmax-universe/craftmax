@@ -121,7 +121,7 @@ fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Optio
         "hollow_box" | "cut_opening" | "path" | "span" | "pitched_roof" | "cylinder" | "repeat_line"
         | "perimeter_pattern" | "furnish_wall" | "step_back" => {
             let ops = spatial::compile(&step.skill, m, &plan.builds)
-            .map_err(|_| field_error(format!("invalid arguments for {}; check bounds, dimensions, anchor, and block IDs", step.skill)))?;
+                .map_err(|_| field_error(format!("invalid arguments for {}; check bounds, dimensions, anchor, and block IDs", step.skill)))?;
             if step.skill == "hollow_box" { plan.record_shell(m, part)?; }
             Ok(ops)
         }
