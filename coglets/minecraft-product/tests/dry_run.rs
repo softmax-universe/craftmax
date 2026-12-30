@@ -78,7 +78,7 @@ fn decide(h: &mut MemoryHost, skill: &str, args: Value) {
 
 fn structure_receipt(h: &mut MemoryHost, max_x: i64) {
     let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
-    assert_eq!(h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().args["op"].as_str(), Some("mc.query"));
+    assert_eq!(h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().args["op"], "mc.query".into());
     h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
         "status":"done","code":"queried","evidence":{"what":"structure","found":true,"block_count":300,
             "bounds":{"min":{"x":0,"y":64,"z":0},"max":{"x":max_x,"y":68,"z":8}},
