@@ -65,6 +65,9 @@ test('SDK retries strict legacy hello on the same loopback connection',async t=>
   const response=await connector.act('mc.query','h_test',{what:'inventory'});
   assert.equal(response.result.status,'done');
   assert.equal(connections,1);
+  assert.equal(connector.closing,false,'fallback closed the session');
+  assert.equal(connector.closed,null);
+  assert.equal(connector.waiters.length,0);
   assert.deepEqual(frames.map(m=>m.method),['hello','hello','mc.query']);
   assert.deepEqual(connector.violations,[]);
 });
@@ -80,6 +83,72 @@ test('SDK can send a plain hello and does not retry authorization failures',asyn
   await assert.rejects(denied.connector.connect(),/hello refused: Unauthorized/);
   assert.equal(denied.frames.length,1);
   assert.equal(denied.connector.pacer,null);
+});
+
+// behavior: sdk.failed-hello-teardown
+// The adapter's side of one refused or unanswered negotiation: exactly one connection, closed by the client.
+async function negotiation(t,respond) {
+  const {connector,frames,server}=await peer(t,respond);
+  const seen={connections:0};
+  seen.closed=new Promise(resolve=>server.on('connection',ws=>{seen.connections++;ws.once('close',resolve);}));
+  await drainTimers();
+  return {connector,frames,seen};
+}
+// Earlier tests' socket teardown may still hold timers; start from none so any left behind is ours.
+async function drainTimers() { while(timers()) await setImmediate(); }
+async function assertTornDown(connector,seen) {
+  assert.equal(await seen.closed,1000,'peer did not see a normal closure');
+  assert.equal((await connector.whenClosed()).code,1000);
+  await setImmediate();
+  assert.equal(connector.ws.readyState,WebSocket.CLOSED);
+  assert.equal(seen.connections,1);
+  assert.equal(connector.waiters.length,0);
+  assert.equal(connector.pacer,null);
+  assert.equal(timers(),0,'negotiation left a timer behind');
+  await assert.rejects(connector.open(),/single-session/);
+}
+const refusal=code=>({jsonrpc:'2.0',error:{code:code==='bad_args'?-32602:-32001,message:code,data:{code}}});
+
+for(const [name,replies] of [['an unauthorized hello',['unauthorized']],['a refused plain-hello fallback',['bad_args','unauthorized']]]) {
+  test(`${name} closes the socket and keeps the refusal`,{timeout:3000},async t=>{
+    let n=0;
+    const {connector,frames,seen}=await negotiation(t,()=>refusal(replies[n++]));
+    await assert.rejects(connector.connect(),{name:'Error',message:'hello refused: unauthorized'});
+    await assertTornDown(connector,seen);
+    assert.equal(frames.length,replies.length,'hello was resent after the refusal');
+  });
+}
+
+test('a silent hello closes the socket once its response deadline passes',{timeout:3000},async t=>{
+  let heard;
+  const received=new Promise(resolve=>{heard=resolve;});
+  const {connector,frames,server}=await peer(t);
+  server.removeAllListeners('connection');
+  const seen={connections:0};
+  seen.closed=new Promise(resolve=>server.on('connection',ws=>{
+    seen.connections++;ws.once('close',resolve);
+    ws.on('message',bytes=>{frames.push(JSON.parse(bytes));heard();});
+  }));
+  await drainTimers();
+  t.mock.timers.enable({apis:['setTimeout']});
+  const pending=watch(connector.connect());
+  await received;
+  t.mock.timers.tick(9999);await setImmediate();
+  assert.equal(pending.length,0);
+  assert.equal(connector.closed,null);
+  t.mock.timers.tick(1);await setImmediate();
+  assertWireRejection(pending,/^no matching message within 10000 ms$/);
+  t.mock.timers.reset();
+  await assertTornDown(connector,seen);
+  assert.equal(frames.length,1,'hello was resent after the deadline');
+});
+
+test('a teardown fault does not replace the hello rejection',{timeout:3000},async t=>{
+  const {connector}=await peer(t,()=>refusal('unauthorized'));
+  const close=connector.close;
+  connector.close=()=>{throw new Error('teardown failed');};
+  try {await assert.rejects(connector.connect(),/hello refused: unauthorized/);}
+  finally {connector.close=close;}
 });
 
 test('thin client suppresses every text surface through act, request and raw routes',async t=>{
