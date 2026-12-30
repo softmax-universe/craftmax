@@ -68,6 +68,16 @@ def ready(env):
     return True
 
 
+def disconnected(env):
+    """Whether the companion says it has no Fabric connection. No answer means unknown."""
+    url = f'http://127.0.0.1:{env["COGLET_DAEMON_PORT"]}/api/overview'
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            return json.load(response)['status']['connected'] is False
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+        return False
+
+
 def reason(log):
     """The line of a failed start's log that says why."""
     text = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', log.read_text(errors='replace'))
