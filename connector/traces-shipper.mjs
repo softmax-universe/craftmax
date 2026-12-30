@@ -611,13 +611,24 @@ export class WireLogTracesShipper {
               batchEndOffset = item.lineEndOffset;
               continue;
             }
-            const row = JSON.parse(item.rawLine);
-            const hasRecordedEpisode = Object.hasOwn(row, 'episode');
-            const rowEpisode = hasRecordedEpisode ? row.episode : this.#episodeForSession(row.session);
-            const event = mapWireLogRecordToTraceEvent(row, {
-              appId: this.appId,
-              episode: rowEpisode,
-            });
+            let row;
+            let hasRecordedEpisode;
+            let rowEpisode;
+            let event;
+            try {
+              row = JSON.parse(item.rawLine);
+              hasRecordedEpisode = Object.hasOwn(row, 'episode');
+              rowEpisode = hasRecordedEpisode ? row.episode : this.#episodeForSession(row.session);
+              event = mapWireLogRecordToTraceEvent(row, {
+                appId: this.appId,
+                episode: rowEpisode,
+              });
+            } catch (error) {
+              // The sink already holds the earlier rows: commit them before reporting this one.
+              // A failed flush stays in #pendingCommit, so the next call retries it first.
+              await flushAcceptedPrefix().catch(() => {});
+              throw error;
+            }
             let accepted = this.#sink.record(event);
             if (!accepted && batchEvents > 0) {
               // Flush accepted prefix first so sink capacity limits never wedge retries.
