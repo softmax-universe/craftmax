@@ -1,4 +1,6 @@
 //! Turning flights: offline voxel geometry, not live Minecraft traversal proof.
+// behavior: stairs.turning-inside-room
+// behavior: stairs.plan-local-ref
 use craftmax_minecraft_product::{Step, skill, skill_with_memory};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
