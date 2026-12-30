@@ -135,7 +135,7 @@ test('a silent hello closes the socket once its response deadline passes',{timeo
   t.mock.timers.tick(1);await setImmediate();
   assertWireRejection(pending,/^no matching message within 10000 ms$/);
   t.mock.timers.reset();
-  await assertTornDown(connector,seen,idle);
+  await assertTornDown(connector,seen);
   assert.equal(frames.length,1,'hello was resent after the deadline');
 });
 
