@@ -102,6 +102,7 @@ export declare class Connector {
      */
     open(): Promise<this>;
     /** Opens and says hello. Resolves to the hello result.
+     * A failed negotiation closes this connector's socket and rejects with the original error.
      * @param {Partial<import('./protocol.d.ts').HelloParams>} options
      * @returns {Promise<import('./protocol.d.ts').HelloResult>}
      */
