@@ -1586,10 +1586,17 @@
   },
   "driver/kit/trace.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "1bb641e145319d15dfa93aa1996c2994e57759c067bff9a86875677da4267a44",
-    "callsSignature": "0b896079369feb943fe9d0cd48478b813be0c1d9a5d6f197e7533f39173edcdf",
-    "callCount": 28,
-    "sendSites": [],
+    "executableSignature": "ae428fbcd456e6382199cbf1942aac39da963271571c363fd39cdb73428b06a8",
+    "callsSignature": "d43aad5e0b0d048de55769eec0bfcedfe6a9adba081b8d34dc486a00bf75a80b",
+    "callCount": 30,
+    "sendSites": [
+      {
+        "context": "<module>/trace",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "5bb9ef1b75cf8ece41bc31533f834c1887ad64d994ef4a077d136464764215b8"
+      }
+    ],
     "imports": [
       {
         "kind": "ImportDeclaration",
