@@ -1586,9 +1586,9 @@
   },
   "driver/kit/trace.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "ae428fbcd456e6382199cbf1942aac39da963271571c363fd39cdb73428b06a8",
-    "callsSignature": "d43aad5e0b0d048de55769eec0bfcedfe6a9adba081b8d34dc486a00bf75a80b",
-    "callCount": 30,
+    "executableSignature": "01290098ee9cf24ff4d981f5d16ea68277043fe3c572bebbc49d8f5fc3335140",
+    "callsSignature": "18baaac313bae25b934693e665266eb67bd3509208eaccc1531079a5ca5eb064",
+    "callCount": 31,
     "sendSites": [
       {
         "context": "<module>/trace",
