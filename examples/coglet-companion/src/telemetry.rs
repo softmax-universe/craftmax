@@ -238,7 +238,10 @@ impl Telemetry {
                 self.bodies = json!([wire["params"].clone()]);
             }
         }
-        if matches!(wire["method"].as_str(), Some("body.gone" | "body.vanished")) {
+        if matches!(
+            wire["method"].as_str(),
+            Some("body.gone" | "body.vanished" | "body.departed")
+        ) {
             let body = &wire["params"]["body"];
             if let Some(body) = body.as_str() {
                 self.states.remove(body);
