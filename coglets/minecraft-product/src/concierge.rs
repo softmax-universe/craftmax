@@ -309,7 +309,37 @@ pub(super) fn result<H: Host>(ctx: &mut Context<'_, H>, turns: &mut Vec<TurnReco
 
 #[cfg(test)]
 mod tests {
-    use super::condense_plan_ack;
+    use super::{condense_plan_ack, fast_goal_ledger, goal_memory, json};
+
+    #[test]
+    fn fast_ledger_removes_identity_links_without_changing_shared_ledger() {
+        let mut goals = Vec::new();
+        goal_memory::open_goal_with_uid(&mut goals, &"a".repeat(32), "Build upstairs", None, false, 7);
+        goal_memory::open_goal_with_uid(&mut goals, &"b".repeat(32), "Build downstairs", None, false, 8);
+        goal_memory::modify_goal_by_uid(&mut goals, &"b".repeat(32), "Add a landing", None, 8);
+        goals[1].attempts = 3;
+        goals[1].failed_attempts = 1;
+        goals[1].placed_cells = 12;
+        goals[1].bounds = Some([0, 64, 0, 4, 70, 4]);
+        goals[1].floor_y = Some(64);
+        goals[1].stall_reason = Some("Path blocked".into());
+        let shared = goal_memory::prompt_ledger(&goals);
+        assert_eq!(shared["history"][0]["superseded_by"], "b".repeat(32));
+        assert_eq!(shared["active"][0]["modified_from"], "Build downstairs");
+        let fast = fast_goal_ledger(&goals);
+        for group in ["active", "history"] {
+            for (full, reduced) in shared[group].as_array().unwrap().iter().zip(fast[group].as_array().unwrap()) {
+                let mut expected = full.clone();
+                for key in ["id", "uid", "superseded_by", "modified_from"] {
+                    assert!(expected.as_object_mut().unwrap().remove(key).is_some());
+                    assert!(reduced.get(key).is_none());
+                }
+                assert_eq!(*reduced, expected);
+            }
+        }
+        assert_eq!(goal_memory::prompt_ledger(&goals), shared);
+        assert_eq!(fast_goal_ledger(&[]), json!({"active": [], "history": []}));
+    }
 
     #[test]
     fn short_acknowledgements_pass_through() {
