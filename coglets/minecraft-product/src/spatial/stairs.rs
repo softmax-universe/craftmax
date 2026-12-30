@@ -48,3 +48,22 @@ pub(crate) fn validate_plan(steps: &[Step], builds: &[Value]) -> Result<(), Vali
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejection_explains_span_and_connected_flight_remedy() {
+        let steps = vec![
+            Step { skill: "hollow_box".into(), args_json: json!({"x":-35,"y":104,"z":-10,
+                "width":9,"depth":9,"height":9}).to_string() },
+            Step { skill: "stairs".into(), args_json: json!({"x":-32,"y":105,"z":-8,
+                "facing":"east","rise":8}).to_string() },
+        ];
+        let error = validate_plan(&steps, &[]).unwrap_err().to_string();
+        for detail in ["steps[1] (stairs)", "x=-34..=-28", "z=-9..=-3", "4 forward cells",
+            "exit landing", "connected shorter stairs flights", "L-shaped or switchback"] {
+            assert!(error.contains(detail), "missing {detail}: {error}");
+        }
+    }
+}
