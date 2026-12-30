@@ -47,7 +47,7 @@ fn multistory_model_result_stays_within_wamr_compute_budget() {
         "budgets":manifest["budgets"],"grants":manifest["required_capabilities"],"events":[event]});
     let result = runtime.step(&inputs, &mut engine).unwrap();
     let journal = &result["journal"];
-    assert_eq!(journal["status"], "committed", "{journal}");
+    assert_eq!(journal["status"], "committed", "failure={} usage={}", journal["failure"], journal["usage"]);
     let compute = journal["usage"]["compute"].as_u64().unwrap();
     eprintln!("multi-story model.result compute: {compute} / 100000000");
     assert!(compute > 0 && compute < 75_000_000, "retain at least 25% compute headroom: {compute}");
