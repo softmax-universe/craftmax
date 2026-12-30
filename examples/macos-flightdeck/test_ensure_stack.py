@@ -23,8 +23,13 @@ SERVE = '''exec python3 - <<'PY'
 import http.server, os, threading
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200); self.end_headers(); self.wfile.write(b'{"result":{"state":"ready"}}')
+        body = '{"result":{"state":"ready"}}'
+        if self.path == "/api/overview" and replies:
+            body = '{"status":{"connected":%s}}' % (replies.pop(0) if len(replies) > 1 else replies[0])
+        self.send_response(200); self.end_headers(); self.wfile.write(body.encode())
     def log_message(self, *a): pass
+# Successive /api/overview answers; the last one repeats.
+replies = os.environ.get("TEST_CONNECTED", "").split()
 open(os.environ["TEST_PID"], "w").write(str(os.getpid()))
 servers = [http.server.HTTPServer(("127.0.0.1", int(os.environ[k])), H) for k in ("COMMAND_DECK_PORT", "COGLET_DAEMON_PORT")]
 threading.Thread(target=servers[0].serve_forever, daemon=True).start()
