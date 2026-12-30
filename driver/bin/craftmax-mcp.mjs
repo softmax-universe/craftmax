@@ -16,7 +16,7 @@ function stop() {
     // Startup's EOF probe starts a pipe read before the SDK owns stdin.
     // Removing its listener alone leaves that read alive on an open client pipe.
     process.stdin.removeListener('readable', probeEof);
-    process.stdin.pause();
+    process.stdin.destroy();
   }
   // Negotiation has no helper work to Stop; abort its socket immediately.
   // Once ready, retain HTTP's confirmed Stop-before-session-close ordering.
