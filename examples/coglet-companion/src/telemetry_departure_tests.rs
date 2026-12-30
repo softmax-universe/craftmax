@@ -23,7 +23,7 @@ fn state(body: &str, hp: u32) -> Value {
 
 fn depart(t: &mut Telemetry, body: &str) {
     t.wire(&json!({"method":"body.departed","params":{"body":body,
-        "data":{"to_server":"other"}}}));
+        "seq":1,"at":"2026-12-30T00:00:00Z","data":{"server":"other"}}}));
 }
 
 #[test]
