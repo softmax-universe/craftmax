@@ -1,5 +1,5 @@
 # CraftMax worker notes
-- Stair containment uses complete structure observations only after the latest world-action receipt, and none during a pending world flight; older bounds are not current walls. Explicit `replace_existing:true` with `preserve_existing:false` ignores observed shells even in a preservation job; the replacement plan's own shells still constrain stairs. `cargo test --locked -p craftmax-minecraft-product --test dry_run` covers extension/re-query freshness (offline only).
+- Stair bounds: use complete post-mutation observations, none during pending world flights. `replace_existing:true` + `preserve_existing:false` ignores observed shells, not plan shells. Offline freshness/replacement tests: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
 - Slow JSON mode: translated only in companion `product_loop/model_request.rs`; guest ABI and Fast unchanged. Limits and offline proof: `examples/coglet-companion/README.md#slow-planner-json-mode`.
 - Decision JSON retries and SDK trace-sink invariants: [runtime details](runtime-details.md#json-retries-and-optional-trace-sinks) (required reading before either change).
