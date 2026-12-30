@@ -26,6 +26,7 @@ export function tlsOptions(config = {}) {
 export class TlsSocket extends EventEmitter {
   /** @type {Map<Function, (...args: any[]) => void>} */
   listenersMap;
+  #openingTimer;
   constructor(url, options = {}) {
     super();
     this.readyState = 0;
@@ -37,12 +38,25 @@ export class TlsSocket extends EventEmitter {
       servername: options.servername ?? (isIP(host) ? undefined : host), rejectUnauthorized: true });
     this.buffer = Buffer.alloc(0);
     this.code = 1006;
-    this._socket.setTimeout(10_000, () => this._socket.destroy(new Error('TLS connect timeout')));
+    // Socket timeouts measure inactivity: partial handshake traffic must not
+    // extend the absolute opening deadline. Established sockets have no deadline.
+    this.#openingTimer = setTimeout(() => {
+      this.#clearOpeningTimer();
+      if (this.readyState !== 0) return;
+      this.readyState = 2;
+      this._socket.destroy(new Error('TLS connect timeout'));
+    }, 10_000);
     this._socket.on('secureConnect', () => {
-      this._socket.setTimeout(0); this.readyState = 1; this.emit('open');
+      this.#clearOpeningTimer();
+      if (this.readyState !== 0 || this._socket.destroyed) return;
+      this.readyState = 1; this.emit('open');
     });
-    this._socket.on('error', error => this.emit('error', error));
-    this._socket.on('close', () => { clearTimeout(this.closeTimer); this.readyState = 3; this.emit('close', this.code, Buffer.alloc(0)); });
+    this._socket.on('error', error => {
+      this.#clearOpeningTimer();
+      if (this.readyState === 0) this.readyState = 2;
+      this.emit('error', error);
+    });
+    this._socket.on('close', () => { this.#clearOpeningTimer(); clearTimeout(this.closeTimer); this.readyState = 3; this.emit('close', this.code, Buffer.alloc(0)); });
     this._socket.on('data', data => {
       if (this.readyState >= 2) return;
       this.buffer = Buffer.concat([this.buffer, data]);
@@ -65,7 +79,8 @@ export class TlsSocket extends EventEmitter {
       }
     });
   }
-  #fail(code) { this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
+  #clearOpeningTimer() { clearTimeout(this.#openingTimer); this.#openingTimer = undefined; }
+  #fail(code) { this.#clearOpeningTimer(); this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
   /** @param {any} data @param {any} [options] @param {(error?: Error | null) => void} [callback] */
   send(data, options, callback) {
     // Match ws callers that supply {binary} before their completion callback.
@@ -82,6 +97,7 @@ export class TlsSocket extends EventEmitter {
   ping() { this.send(PING); }
   pong() { this.send(PONG); }
   close(code = 1000) {
+    this.#clearOpeningTimer();
     if (this.readyState >= 2) return;
     this.code = code;
     const connecting = this.readyState === 0;
@@ -91,7 +107,11 @@ export class TlsSocket extends EventEmitter {
     this.closeTimer = setTimeout(() => this._socket.destroy(), 500);
     this.closeTimer.unref();
   }
-  terminate() { this._socket.destroy(); }
+  terminate() {
+    this.#clearOpeningTimer();
+    if (this.readyState < 2) this.readyState = 2;
+    this._socket.destroy();
+  }
   addEventListener(name, callback, options = {}) {
     this.listenersMap ??= new Map();
     const listener = name === 'message' ? data => callback({ data })

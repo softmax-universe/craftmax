@@ -273,9 +273,9 @@
   },
   "sdk/js/src/transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c903090f4f28362f420071051d3a06ba45f3a197bf93f038df915f4bb9fb4227",
-    "callsSignature": "55e8460482289ab466d4a97028f83ac7b7b963fca2972b5b2d862fa450e2aeb0",
-    "callCount": 71,
+    "executableSignature": "7537f7da563f3bbd6c58a962b8dfcd4a21ce10b460a36f88e3aa4616a41ea145",
+    "callsSignature": "a9a50f1beee7c16c24fa7f7015baa43d64f405031151ce4750ba19d050fdd282",
+    "callCount": 78,
     "sendSites": [
       {
         "context": "<module>/TlsSocket/send",
