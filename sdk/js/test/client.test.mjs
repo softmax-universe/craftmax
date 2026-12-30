@@ -85,6 +85,7 @@ test('SDK can send a plain hello and does not retry authorization failures',asyn
   assert.equal(denied.connector.pacer,null);
 });
 
+// behavior: sdk.failed-hello-teardown
 // The adapter's side of one refused or unanswered negotiation: exactly one connection, closed by the client.
 async function negotiation(t,respond) {
   const {connector,frames,server}=await peer(t,respond);
