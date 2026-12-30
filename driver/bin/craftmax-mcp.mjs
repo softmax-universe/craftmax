@@ -57,6 +57,7 @@ try {
   } else {
     if (!stopping) await session.connect();
     if (!stopping) {
+      adapterReady = true;
       const mcp = createMcpServer(session);
       mcp.onclose = () => { session.close(); };
       // SDK connect starts its transport before resolving. Keep local ownership
