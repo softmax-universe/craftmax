@@ -115,13 +115,14 @@ fn calls(
         return Err(format!("Decision.actions: expanded recipes exceed {MAX_BATCH} steps"));
     }
     let build_op = |op: &str| matches!(op, "mc.place" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint" | "mc.dig");
-    let mut building = job.build_plan.is_some() || job.receipts.iter().any(|raw|
-        serde_json::from_str::<Value>(raw).is_ok_and(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op)));
+    let rows = job.parsed_receipts();
+    let mut building = job.build_plan.is_some() || rows.iter()
+        .any(|r| r["superseded"] != true && r["op"].as_str().is_some_and(build_op));
     let mut fresh_queries = Vec::new();
     // Reads may be separated by other reads/local lookups, but any world action
     // (including uncertain work) invalidates the cache and permits verification.
-    for raw in job.receipts.iter().rev() {
-        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { break; };
+    // An unreadable row has no op, so it ends the scan like any world action.
+    for receipt in rows.iter().rev() {
         let op = receipt["op"].as_str().unwrap_or("");
         if matches!(op, "mc.query" | "skill.search" | "skill.read") && receipt["outcome"]["result"]["status"] == "done" && receipt["verified"] == true && receipt["compact"] != true && receipt["prompt_summary"].is_null() {
             if let Some(args) = receipt["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
@@ -140,8 +141,7 @@ fn calls(
     // never learns why nothing ran and the run burns its observation deadline. Refuse the exact
     // replay up front with actionable feedback instead.
     let mut interrupted: Vec<Value> = Vec::new();
-    for raw in &job.receipts {
-        let Ok(receipt) = serde_json::from_str::<Value>(raw) else { continue; };
+    for receipt in rows.iter() {
         let (op, result) = (receipt["op"].as_str().unwrap_or(""), &receipt["outcome"]["result"]);
         if receipt["superseded"] == true { continue; }
         if op == "mc.place" && result["status"] == "rejected" && result["code"] == "occupied" {
@@ -162,6 +162,7 @@ fn calls(
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
+                    else if step.skill.starts_with("mc.") { format!("use catalog skill '{}' without the 'mc.' prefix", step.skill.trim_start_matches("mc.")) }
                     else { format!("{error}; expected {}", skill_contract(&step.skill)) };
                 format!("skill {}: {reason}", clip_chars(&step.skill, 64))
             })?;
@@ -330,12 +331,11 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     }
     let pending: Vec<_> = pending.into_iter().filter(|(op, _)| !matches!(*op, "mc.fill_area" | "mc.blueprint"))
         .map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
-    let receipts: Vec<_> = job.receipts.iter().filter_map(|raw| {
-        let row = serde_json::from_str::<Value>(raw).ok()?;
-        let geometry = fill_projection(&row);
-        let complete = crate::receipts::receipt_complete(&row);
-        let done = crate::receipts::receipt_done(&row);
-        let stalled = crate::receipts::receipt_stalled(&row);
+    let receipts: Vec<_> = job.parsed_receipts().iter().map(|row| {
+        let geometry = fill_projection(row);
+        let complete = crate::receipts::receipt_complete(row);
+        let done = crate::receipts::receipt_done(row);
+        let stalled = crate::receipts::receipt_stalled(row);
         let superseded = row["superseded"] == true;
         let ev = &row["outcome"]["result"]["evidence"];
         let count = ev["completed_cells"].as_u64().or(ev["completed"].as_u64());
@@ -346,9 +346,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             let op = prior["op"].as_str()?;
             let a = &prior["args"];
             Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
-                prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(&row, op, prior)))
+                prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(row, op, prior)))
         }).collect();
-        Some((mutations, done, stalled, superseded, zero_changed))
+        (mutations, done, stalled, superseded, zero_changed)
     }).collect();
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
@@ -460,7 +460,7 @@ fn check_clear_floor_target(job: &Job, building_plan: bool, args: &Value) -> Res
     }
     Ok(())
 }
-fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<(), String> {
+fn check_clear_no_progress(receipts: &[(&Value, Value)], args: &Value) -> Result<(), String> {
     let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
     let target_floor = args["floor_y"].as_i64();
     let target_blocks = args.get("blocks").filter(|v| !v.is_null());
@@ -516,12 +516,9 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
 fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Result<(), String> {
     // Stair/opening macros can emit many clears too. Share their receipt projections
     // rather than reintroducing per-primitive JSON parsing in the floor guard.
+    let rows = job.parsed_receipts();
     let clear_receipts: Vec<_> = if clear_boxes(calls).is_empty() { Vec::new() } else {
-        job.receipts.iter().filter_map(|raw| {
-            let row = serde_json::from_str::<Value>(raw).ok()?;
-            let geometry = fill_projection(&row);
-            Some((row, geometry))
-        }).collect()
+        rows.iter().map(|row| (row, fill_projection(row))).collect()
     };
     let building_plan = job.construction_required == Some(true)
         || decision.construction_required == Some(true)
@@ -571,11 +568,10 @@ fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Res
 /// structure query instead of the request wording: `found:false` means there is no cottage over the
 /// queried seed to extend, and `found:true` bounds mark lower stories a wholesale clear would erase.
 fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    let Some(row) = job
-        .receipts
+    let rows = job.parsed_receipts();
+    let Some(row) = rows
         .iter()
         .rev()
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .find(|r| {
             r["op"] == "mc.query"
                 && r["superseded"] != true
@@ -678,11 +674,10 @@ fn fill_boxes<'a>(calls: &'a [(&'static str, Value)]) -> Vec<&'a Value> {
 }
 
 fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), String> {
-    let Some(row) = job
-        .receipts
+    let rows = job.parsed_receipts();
+    let Some(row) = rows
         .iter()
         .rev()
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .find(|r| {
             r["op"] == "mc.query"
                 && r["superseded"] != true
@@ -709,13 +704,11 @@ fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]
     else {
         return Ok(());
     };
-    let has_projection = job.receipts.iter().any(|raw| {
-        serde_json::from_str::<Value>(raw).is_ok_and(|r| {
-            r["op"] == "mc.query"
-                && r["superseded"] != true
-                && r["outcome"]["result"]["status"] == "done"
-                && r["outcome"]["result"]["evidence"]["what"] == "voxel_projection"
-        })
+    let has_projection = rows.iter().any(|r| {
+        r["op"] == "mc.query"
+            && r["superseded"] != true
+            && r["outcome"]["result"]["status"] == "done"
+            && r["outcome"]["result"]["evidence"]["what"] == "voxel_projection"
     });
     if has_projection {
         return Ok(());

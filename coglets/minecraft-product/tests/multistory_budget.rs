@@ -4,6 +4,26 @@ mod common;
 mod multistory;
 use serde_json::{Value, json};
 
+/// One `decision()` over five stories and fifty prior receipts, then the failed receipt
+/// that sends the run back through `request()`.
+#[test]
+fn five_story_plan_over_fifty_receipts_completes_decision_and_request() {
+    let (mut host, event) = multistory::scaled(5, 8, 50);
+    let corr = event["correlation_id"].as_str().unwrap();
+    host.event(event["source"].as_str().unwrap(), "model.result", event["payload"].clone(), corr).unwrap();
+    let saved: Value = serde_json::from_slice(&host.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(saved["active"]["validation_errors"], json!([]));
+    assert!(!saved["active"]["queue"].as_array().unwrap().is_empty(), "{saved}");
+    assert_eq!(saved["active"]["receipts"].as_array().unwrap().len(), 50);
+
+    let outcome = json!({"source":"actor","result":{"status":"failed","code":"interrupted"}});
+    host.event(craftmax_minecraft_product::BODY, "body.receipt",
+        json!({"action_id":saved["active"]["flight"]["id"],"outcome_json":outcome.to_string()}), corr).unwrap();
+    assert_eq!(host.models.len(), 2, "the failed receipt must reach the planner");
+    let next: Value = serde_json::from_slice(&host.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(next["active"]["receipts"].as_array().unwrap().len(), 51);
+}
+
 #[test]
 fn large_plan_with_receipt_history_stages_without_validation_errors() {
     let (mut host, event) = multistory::workload();
@@ -22,8 +42,17 @@ mod normalize;
 #[test]
 #[ignore = "build the release wasm32-wasip1 product first; set CRAFTMAX_PRODUCT_WASM"]
 fn multistory_model_result_stays_within_wamr_compute_budget() {
+    model_result_within_budget(multistory::workload());
+}
+
+#[test]
+#[ignore = "build the release wasm32-wasip1 product first; set CRAFTMAX_PRODUCT_WASM"]
+fn long_history_model_result_stays_within_wamr_compute_budget() {
+    model_result_within_budget(multistory::scaled(5, 8, 50));
+}
+
+fn model_result_within_budget((host, event): (common::MemoryHost, Value)) {
     use coglet_runtime::{NativeEngine, Runtime, cbor, digest};
-    let (host, event) = multistory::workload();
     let wasm = std::fs::read(std::env::var("CRAFTMAX_PRODUCT_WASM").expect("CRAFTMAX_PRODUCT_WASM required")).unwrap();
     let code = normalize::canonicalize(&wasm).unwrap();
     let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();

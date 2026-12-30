@@ -22,6 +22,10 @@ and a pending flight. It requires a committed `model.result`, a staged plan, no
 validation repair, and at least 25% headroom under the unchanged 100M budget.
 It proves offline compute/validation only, not live planning or world completion.
 
+A second case plans five stories over 50 prior receipts (47 single-fill rows and
+three build-plan rows). It runs through `decision()` and `request()` in the
+ordinary tests, and under the compute budget in the ignored WAMR tests.
+
 ## Planner-owned completion requirements
 
 Construction decisions declare `completion_requirements` from `active_request`,

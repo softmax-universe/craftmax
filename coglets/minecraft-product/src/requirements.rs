@@ -95,8 +95,7 @@ pub(crate) fn missing(job: &Job) -> Vec<String> {
     let Some(requirements) = &job.completion_requirements else {
         return vec!["completion_requirements declaration for active_request (unknown)".into()];
     };
-    let blocks: Vec<String> = job.receipts.iter().filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .flat_map(|row| confirmed_blocks(&row)).collect();
+    let blocks: Vec<String> = job.parsed_receipts().iter().flat_map(confirmed_blocks).collect();
     let missing: Vec<String> = requirements.iter()
         .filter(|requirement| !requirement.any_of.iter().any(|block| blocks.contains(block)))
         .map(|requirement| requirement.name.clone()).collect();
