@@ -6,7 +6,7 @@ import { endpoint, until, bodyId } from './endpoint.mjs';
 const done = { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
 
 async function fixture(t, { throwingDiagnostic }) {
-  const e = await endpoint(t, { hold: true });
+  const e = await endpoint(t, { hold: true, ops: ['mc.stop'] });
   let clock = 0;
   const c = new Connector({ servers: [e.config], minIntervalMs: 1, now: () => clock });
   t.after(() => c.stop()); c.start(); await until(() => c.routes.size === 1);
