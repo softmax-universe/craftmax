@@ -272,7 +272,8 @@ fn multi_story_guidance_demands_continuous_stairs_and_fresh_upper_floors() {
     let g = craftmax_minecraft_product::architecture::GUIDANCE;
     for needle in ["Multi-story requests", "fresh hollow_box", "strictly higher y",
         "continuous stair route per story using build_plan stairs", "rise equal to the floor-to-floor distance",
-        "Never scatter isolated single stairs blocks"] {
+        "Never scatter isolated single stairs blocks",
+        "stairs style:auto with room_bounds", "ref (an earlier hollow_box part_id in this build_plan)"] {
         assert!(g.contains(needle), "guidance missing {needle:?}");
     }
 }
