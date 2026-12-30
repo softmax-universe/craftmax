@@ -8,7 +8,6 @@ const session = new AgentSession();
 let server;
 let stopping = false;
 let shutdown;
-let initialized = false;
 function stop() {
   if (stopping) return shutdown;
   stopping = true;
