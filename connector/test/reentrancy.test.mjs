@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 
 const corner = { x: 0, y: 64, z: 0 };
 const spatialArgs = {
-  'mc.fill_area': { from: corner, to: { ...corner, x: 1 }, block: 'minecraft:dirt' },
-  'mc.clear_area': { from: corner, to: { ...corner, x: 1 } },
+  'mc.fill_area': { ...corner, x2: 1, y2: 64, z2: 0, block: 'minecraft:dirt' },
+  'mc.clear_area': { ...corner, x2: 1, y2: 64, z2: 0 },
   'mc.blueprint': { ...corner, shape: 'floor', block: 'minecraft:dirt', size: { x: 2, y: 1, z: 1 } },
 };
 async function landmarkFixture(t) {
