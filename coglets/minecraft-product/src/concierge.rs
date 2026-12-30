@@ -157,7 +157,7 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
         "recent_turns": s.recent_turns,
         "recent_user_requests": super::prior_user_requests(&s.recent_turns, job),
         "memory_context": job.memory_context,
-        "goal_ledger": goal_memory::prompt_ledger(&s.goals),
+        "goal_ledger": fast_goal_ledger(&s.goals),
         "observation_wire_json": compact_fast_observation(&s.observation),
         "adapter_receipts_json": crate::receipts::compact_all(&job.receipts),
         "prior_turn_receipts_json": if job.receipts.is_empty() { crate::receipts::compact_all(&s.last_work_receipts) } else { Vec::new() },
