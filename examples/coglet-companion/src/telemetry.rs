@@ -238,7 +238,10 @@ impl Telemetry {
                 self.bodies = json!([wire["params"].clone()]);
             }
         }
-        if matches!(wire["method"].as_str(), Some("body.gone" | "body.vanished")) {
+        if matches!(
+            wire["method"].as_str(),
+            Some("body.gone" | "body.vanished" | "body.departed")
+        ) {
             let body = &wire["params"]["body"];
             if let Some(body) = body.as_str() {
                 self.states.remove(body);
@@ -554,6 +557,10 @@ fn memory_builds(product: &Value) -> Value {
     let skip = out.len().saturating_sub(24);
     Value::Array(out.split_off(skip))
 }
+
+#[cfg(test)]
+#[path = "telemetry_departure_tests.rs"]
+mod departure_tests;
 
 #[cfg(test)]
 mod tests {
