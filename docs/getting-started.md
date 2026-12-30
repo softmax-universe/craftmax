@@ -458,7 +458,7 @@ Exercise the fixture’s admission and safety controls with the built-in operato
 /helper open all
 /helper open none
 
-# Set player speech/data safety tier (unlisted players default to strict "minor" rules)
+# Set player speech/data safety tier (overrides the recorded class)
 /helper class Alice adult
 /helper class Bob minor
 
