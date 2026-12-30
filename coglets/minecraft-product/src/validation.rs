@@ -369,13 +369,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         if reopened { continue; }
         // Lookahead plans are staged behind the live flight. A removal there
         // may reopen these cells before the staged fill is dispatched.
-        if let Some(flight) = job.flight.as_ref().filter(|f| !f.survey) {
-            if let Ok(a) = serde_json::from_str::<Value>(&flight.args_json) {
-                let mut pending = Vec::new();
-                primitive_calls(&flight.op, &a, &mut pending);
-                if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
-            }
-        }
+        if pending.iter().any(|(op, a, b)| overlaps(op, a, *b)) { continue; }
         // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
         let mut unconfirmed_runs = 0;
         for raw in job.receipts.iter().rev() {
