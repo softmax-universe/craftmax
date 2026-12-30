@@ -182,7 +182,11 @@ fn compile(m: &Map<String, Value>, builds: &[Value], shells: &[Box3]) -> Result<
         _ => return Err(field_error("stairs turn must be left or right".into())),
     };
     let landing = m.get("landing_block").cloned().unwrap_or_else(|| json!("minecraft:oak_planks"));
-    if !placeable(Some(&landing)) { return Err(field_error("stairs landing_block must be a solid minecraft:block ID".into())); }
+    // Syntax alone admits fluids and decorations. A raised landing must have
+    // a full supporting surface and must not fall when there is air below it.
+    let supporting = landing.as_str().and_then(|id| crate::knowledge::vanilla().blocks.get(id))
+        .is_some_and(|facts| facts.full && facts.support && !facts.gravity);
+    if !supporting { return Err(field_error("stairs landing_block must be a known full supporting non-falling Minecraft block (for example minecraft:oak_planks)".into())); }
 
     // Named or explicit room (walls included, as for furnish_wall) and enclosing plan shells.
     let explicit = if m.contains_key("room_bounds") || m.contains_key("ref") {
