@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { WebSocket as NodeWebSocket } from 'ws';
 import { trace } from './trace.mjs';
 import {closeDiagnostic, diagnosticConnection} from './close-diagnostic.mjs';
-import { networkSocket, tlsOptions } from './transport.mjs';
+import { MAX_RECEIPT_FRAME_BYTES, networkSocket, tlsOptions } from './transport.mjs';
 import { validateMessage, VERSION } from './schema.mjs';
 
 const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_local']);
