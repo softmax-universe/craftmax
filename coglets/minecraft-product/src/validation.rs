@@ -184,7 +184,13 @@ fn calls(
                     return Err("duplicate_fresh_query: use the successful query receipt (already present in adapter_receipts_json) for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
                 }
                 fresh_queries.push((call.0.to_owned(), call.1.clone()));
-            } else if call.0 != "local.plan" && !crate::is_readonly_lookup(call.0) { fresh_queries.clear(); }
+            } else if call.0 != "local.plan" && !crate::is_readonly_lookup(call.0) {
+                fresh_queries.clear();
+                // Subsequent batch actions run after this world work. The old
+                // structure bounds are no longer current; a queued query has
+                // no receipt yet and cannot supply replacement bounds here.
+                observed.clear();
+            }
             if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
                 Ok(call)
