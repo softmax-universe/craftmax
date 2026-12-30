@@ -258,10 +258,17 @@
   },
   "sdk/js/src/trace.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1bb641e145319d15dfa93aa1996c2994e57759c067bff9a86875677da4267a44",
-    "callsSignature": "0b896079369feb943fe9d0cd48478b813be0c1d9a5d6f197e7533f39173edcdf",
-    "callCount": 28,
-    "sendSites": [],
+    "executableSignature": "01290098ee9cf24ff4d981f5d16ea68277043fe3c572bebbc49d8f5fc3335140",
+    "callsSignature": "18baaac313bae25b934693e665266eb67bd3509208eaccc1531079a5ca5eb064",
+    "callCount": 31,
+    "sendSites": [
+      {
+        "context": "<module>/trace",
+        "callee": "process.stderr.write",
+        "type": "CallExpression",
+        "signature": "5bb9ef1b75cf8ece41bc31533f834c1887ad64d994ef4a077d136464764215b8"
+      }
+    ],
     "imports": [
       {
         "kind": "ImportDeclaration",
