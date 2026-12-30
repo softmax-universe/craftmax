@@ -1,0 +1,94 @@
+//! Offline build_plan clearance checks, not world completion evidence.
+//! behavior: stairs.contained-across-stories
+//! behavior: build-plan.openings-stay-open
+mod common;
+use common::MemoryHost;
+use craftmax_minecraft_product::{BODY, PLANNER, Step, USER, skill};
+use serde_json::{Value, json};
+
+fn s(name: &str, args: Value) -> Value {
+    json!({"skill":name,"args_json":args})
+}
+fn compiles(steps: Vec<Value>) -> bool {
+    skill(&Step { skill: "build_plan".into(), args_json: json!({"steps":steps}).to_string() }).is_ok()
+}
+fn shell(y: i64) -> Value {
+    s("hollow_box", json!({"x":0,"y":y,"z":0,"width":9,"depth":9,"height":5,
+        "wall":"minecraft:stone","floor":"minecraft:oak_planks","roof":"minecraft:oak_planks"}))
+}
+fn stairs(x: i64, y: i64, rise: i64) -> Value {
+    s("stairs", json!({"x":x,"y":y,"z":4,"facing":"east","rise":rise,"block":"minecraft:oak_stairs"}))
+}
+
+#[test]
+fn flight_from_the_lower_floor_stays_inside_the_upper_story() {
+    // The upper shell begins above the first tread.
+    let upper = shell(68);
+    assert!(compiles(vec![upper.clone(), stairs(2, 65, 4)]));
+    for (breach, x, rise) in [("entry", 1, 4), ("tread", 6, 4), ("exit", 4, 4)] {
+        assert!(!compiles(vec![upper.clone(), stairs(x, 65, rise)]), "{breach}");
+        assert!(!compiles(vec![stairs(x, 65, rise), upper.clone()]), "{breach}, stairs first");
+    }
+    // Exterior flights and flights above the roof are unconstrained.
+    assert!(compiles(vec![upper.clone(), stairs(12, 65, 4)]));
+    assert!(compiles(vec![shell(64), stairs(6, 69, 4)]));
+}
+
+#[test]
+fn later_shells_and_fills_may_not_seal_openings() {
+    // A split-round upper story whose floor covers the lower flight.
+    assert!(!compiles(vec![stairs(2, 65, 4), shell(68)]));
+    // A later roof over an earlier stair opening, with the flight outside any wall.
+    let roofed = |skip: bool| s("hollow_box", json!({"x":0,"y":64,"z":0,"width":9,"depth":9,"height":5,
+        "wall":"minecraft:stone","roof":"minecraft:oak_planks","skip_roof":skip}));
+    assert!(!compiles(vec![stairs(2, 65, 4), roofed(false)]));
+    assert!(compiles(vec![stairs(2, 65, 4), roofed(true)]));
+
+    let door = s("cut_opening", json!({"x":0,"y":65,"z":4,"x2":0,"y2":66,"z2":4}));
+    let fill = |block: &str, hollow: bool| s("fill_area", json!({
+        "x":0,"y":65,"z":4,"x2":0,"y2":66,"z2":4,"block":block,"hollow":hollow,"mode":"replace_air"}));
+    assert!(!compiles(vec![door.clone(), shell(64)]));
+    assert!(!compiles(vec![door.clone(), fill("minecraft:stone", false)]));
+    assert!(!compiles(vec![door.clone(), fill("minecraft:stone", true)]));
+    assert!(compiles(vec![door.clone(), fill("minecraft:glass_pane", false)]));
+    assert!(compiles(vec![fill("minecraft:stone", false), door]));
+}
+
+#[test]
+fn shell_then_opening_stairs_and_rooftop_flight_compile() {
+    assert!(compiles(vec![
+        shell(64),
+        shell(68),
+        s("cut_opening", json!({"x":0,"y":65,"z":4,"x2":0,"y2":66,"z2":4})),
+        stairs(2, 65, 4),
+        stairs(2, 73, 3),
+    ]));
+}
+
+const CORR: &str = "29292929292929292929292929292929";
+fn decide(h: &mut MemoryHost, skill: &str, args: Value) {
+    let id = h.models.last().unwrap().id.clone();
+    let decision = json!({"preserve_existing":true,"construction_required":true,"completion_requirements":[],
+        "action":{"skill":skill,"args_json":args.to_string()}});
+    h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
+}
+
+#[test]
+fn observed_structure_bounds_contain_extension_stairs() {
+    let attempt = |x: i64| {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"Add stairs inside that cottage.",
+            "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+        decide(&mut h, "query", json!({"what":"structure","seed":{"x":0,"y":64,"z":0}}));
+        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+            "status":"done","code":"queried","evidence":{"what":"structure","found":true,"block_count":300,
+                "bounds":{"min":{"x":0,"y":64,"z":0},"max":{"x":8,"y":68,"z":8}},
+                "materials":["minecraft:oak_planks"],"roof_y":68,"truncated":false}}}).to_string()}), CORR).unwrap();
+        decide(&mut h, "build_plan", json!({"steps":[stairs(x, 65, 4)]}));
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        state["active"]["validation_errors"].to_string()
+    };
+    assert!(!attempt(2).contains("exterior wall"), "{}", attempt(2));
+    assert!(attempt(6).contains("exterior wall"), "{}", attempt(6));
+}
