@@ -387,6 +387,19 @@ impl RconHud {
         self.notify.notify_one();
     }
 
+    /// Host step progress is advisory, never a committed product report.
+    pub(crate) fn plan_progress(&self, body: &str, mission: &str, done: usize, total: usize) {
+        let Ok(mut guard) = self.state.lock() else { return; };
+        if guard.external_face { return; }
+        let Some((b, m, title)) = &guard.goal_title else { return; };
+        if b != body || m != mission { return; }
+        // Put counters first so long titles cannot truncate the changing progress.
+        let text = sanitize_text(&format!("{done}/{total} · {title}"), GOAL_MAX_CHARS);
+        self.apply_goal(&mut guard, body, Some(DesiredHud {
+            body: body.into(), mood: "working".into(), text,
+        }));
+    }
+
     /// Drop any goal projection for `body` (e.g. helper deselected).
     pub(crate) fn clear_goal(&self, body: &str) {
         if let Ok(mut guard) = self.state.lock() {
