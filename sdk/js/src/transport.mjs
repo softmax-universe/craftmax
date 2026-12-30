@@ -26,6 +26,7 @@ export function tlsOptions(config = {}) {
 export class TlsSocket extends EventEmitter {
   /** @type {Map<Function, (...args: any[]) => void>} */
   listenersMap;
+  #openingTimer;
   constructor(url, options = {}) {
     super();
     this.readyState = 0;
@@ -39,7 +40,7 @@ export class TlsSocket extends EventEmitter {
     this.code = 1006;
     // Socket timeouts measure inactivity: partial handshake traffic must not
     // extend the absolute opening deadline. Established sockets have no deadline.
-    this.openingTimer = setTimeout(() => {
+    this.#openingTimer = setTimeout(() => {
       this.#clearOpeningTimer();
       if (this.readyState !== 0) return;
       this.readyState = 2;
@@ -78,7 +79,7 @@ export class TlsSocket extends EventEmitter {
       }
     });
   }
-  #clearOpeningTimer() { clearTimeout(this.openingTimer); this.openingTimer = undefined; }
+  #clearOpeningTimer() { clearTimeout(this.#openingTimer); this.#openingTimer = undefined; }
   #fail(code) { this.#clearOpeningTimer(); this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
   /** @param {any} data @param {any} [options] @param {(error?: Error | null) => void} [callback] */
   send(data, options, callback) {
