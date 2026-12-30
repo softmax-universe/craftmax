@@ -156,6 +156,30 @@ pub(crate) fn compact_actor_args(op: &str, raw_args: &str) -> Option<(String, St
 
 /// Keep verifier facts separate from the lossy prose sent to the planner.
 /// Exact op/args retain retry identity; source/status/skips retain completion truth.
+fn dig_cleared_cells(row: &Value) -> Option<Vec<Value>> {
+    if row["op"] != "mc.dig" || row["superseded"] == true || row["verified"] != true
+        || row["outcome"]["result"]["status"] != "done"
+    {
+        return None;
+    }
+    let evidence = &row["outcome"]["result"]["evidence"];
+    if let Some(cells) = evidence["changed"].as_array() {
+        let mut out = Vec::new();
+        for cell in cells {
+            if matches!(cell["to"].as_str(), Some("air" | "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air")) {
+                if let (Some(x), Some(y), Some(z)) = (cell["pos"]["x"].as_i64(), cell["pos"]["y"].as_i64(), cell["pos"]["z"].as_i64()) {
+                    let pt = serde_json::json!([x, y, z]);
+                    if !out.contains(&pt) { out.push(pt); }
+                    if out.len() >= 8 { break; }
+                }
+            }
+        }
+        if !out.is_empty() { return Some(out); }
+    }
+    evidence["cleared_cells"].as_array().filter(|a| !a.is_empty())
+        .map(|a| a.iter().take(8).cloned().collect())
+}
+
 pub(crate) fn compact_evidence(receipts: &mut [String]) {
     let older = receipts.len().saturating_sub(FULL_RECEIPTS);
     for raw in &mut receipts[older..] {
@@ -181,6 +205,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
         // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
         if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
+        if outcome["result"]["note"].as_str() == Some("target_changed") { result["note"] = "target_changed".into(); }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
@@ -189,6 +214,9 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
             if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {
                 result["evidence"][key] = n.clone();
             }
+        }
+        if let Some(cells) = dig_cleared_cells(&v) {
+            result["evidence"]["cleared_cells"] = Value::Array(cells);
         }
         // Structure facts are bounded guard evidence, not lossy planner prose.
         if v["op"] == "mc.query" {
