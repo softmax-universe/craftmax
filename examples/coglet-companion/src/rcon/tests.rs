@@ -596,16 +596,31 @@ async fn final_hud_displays_transcript_for_at_least_two_seconds_across_updates()
 #[tokio::test]
 async fn host_plan_progress_is_mission_fenced_and_yields_to_voice() {
     let (hud, _) = goal_harness().await;
-    hud.observe_journal("h_pip", &journal(serde_json::json!([thought("Building a house")])));
+    hud.observe_journal(
+        "h_pip",
+        &journal(serde_json::json!([thought("Building a house")])),
+    );
     hud.plan_progress("h_pip", "other", 1, 4);
-    assert_eq!(hud.state.lock().unwrap().goal.as_ref().unwrap().text, "Building a house");
+    assert_eq!(
+        hud.state.lock().unwrap().goal.as_ref().unwrap().text,
+        "Building a house"
+    );
     hud.plan_progress("h_pip", "m1", 1, 4);
-    assert_eq!(hud.state.lock().unwrap().goal.as_ref().unwrap().text, "1/4 · Building a house");
+    assert_eq!(
+        hud.state.lock().unwrap().goal.as_ref().unwrap().text,
+        "1/4 · Building a house"
+    );
     hud.update("h_pip", "partial", "speaking", Some("voice"));
     hud.plan_progress("h_pip", "m1", 2, 4);
-    assert_ne!(hud.state.lock().unwrap().desired.as_ref().unwrap().text, "2/4 · Building a house");
+    assert_ne!(
+        hud.state.lock().unwrap().desired.as_ref().unwrap().text,
+        "2/4 · Building a house"
+    );
     hud.update("h_pip", "clear", "", Some("voice"));
-    assert_eq!(hud.state.lock().unwrap().desired.as_ref().unwrap().text, "2/4 · Building a house");
+    assert_eq!(
+        hud.state.lock().unwrap().desired.as_ref().unwrap().text,
+        "2/4 · Building a house"
+    );
     hud.clear_goal("h_pip");
     hud.plan_progress("h_pip", "m1", 3, 4);
     assert!(hud.state.lock().unwrap().goal.is_none());
