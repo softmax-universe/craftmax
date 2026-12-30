@@ -37,12 +37,25 @@ export class TlsSocket extends EventEmitter {
       servername: options.servername ?? (isIP(host) ? undefined : host), rejectUnauthorized: true });
     this.buffer = Buffer.alloc(0);
     this.code = 1006;
-    this._socket.setTimeout(10_000, () => this._socket.destroy(new Error('TLS connect timeout')));
+    // Socket timeouts measure inactivity: partial handshake traffic must not
+    // extend the absolute opening deadline. Established sockets have no deadline.
+    this.openingTimer = setTimeout(() => {
+      this.#clearOpeningTimer();
+      if (this.readyState !== 0) return;
+      this.readyState = 2;
+      this._socket.destroy(new Error('TLS connect timeout'));
+    }, 10_000);
     this._socket.on('secureConnect', () => {
-      this._socket.setTimeout(0); this.readyState = 1; this.emit('open');
+      this.#clearOpeningTimer();
+      if (this.readyState !== 0 || this._socket.destroyed) return;
+      this.readyState = 1; this.emit('open');
     });
-    this._socket.on('error', error => this.emit('error', error));
-    this._socket.on('close', () => { clearTimeout(this.closeTimer); this.readyState = 3; this.emit('close', this.code, Buffer.alloc(0)); });
+    this._socket.on('error', error => {
+      this.#clearOpeningTimer();
+      if (this.readyState === 0) this.readyState = 2;
+      this.emit('error', error);
+    });
+    this._socket.on('close', () => { this.#clearOpeningTimer(); clearTimeout(this.closeTimer); this.readyState = 3; this.emit('close', this.code, Buffer.alloc(0)); });
     this._socket.on('data', data => {
       if (this.readyState >= 2) return;
       this.buffer = Buffer.concat([this.buffer, data]);
