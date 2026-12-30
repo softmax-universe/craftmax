@@ -39,6 +39,25 @@ fn treads_and_default_exit_landing_must_fit_in_every_direction() {
 }
 
 #[test]
+fn entry_headroom_must_not_clear_the_rear_wall_in_any_direction() {
+    for (facing,x,z) in [("east",-34,-6),("west",-28,-6),
+        ("south",-31,-9),("north",-31,-3)] {
+        let stairs = flight(x,105,z,facing,1,true);
+        for steps in [vec![shell(),stairs.clone()],vec![stairs.clone(),shell()]] {
+            assert!(skill(&plan(steps)).is_err(), "{facing}: entry clears rear wall");
+        }
+        let mut default_clear = stairs;
+        default_clear["args_json"].as_object_mut().unwrap().remove("clear_headroom");
+        assert!(skill(&plan(vec![shell(),default_clear])).is_err(), "{facing}: default clearance");
+        assert!(skill(&plan(vec![shell(),flight(x,105,z,facing,1,false)])).is_ok(),
+            "{facing}: no clearance leaves rear wall intact");
+        assert!(skill(&plan(vec![shell(),flight(x + match facing { "east" => 1, "west" => -1, _ => 0 },
+            105,z + match facing { "south" => 1, "north" => -1, _ => 0 },facing,1,true)])).is_ok(),
+            "{facing}: entry clearance fits one cell inward");
+    }
+}
+
+#[test]
 fn connected_shorter_flights_with_an_interior_landing_are_allowed() {
     // Three east treads reach y=107; landing at (-30,107,-8).
     // A south flight starts one above that landing, climbing to y=109.
