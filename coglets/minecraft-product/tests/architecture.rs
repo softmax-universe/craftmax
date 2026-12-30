@@ -232,6 +232,9 @@ fn soft_targets_reject_partial_collision_blocks() {
     assert!(!craftmax_minecraft_product::knowledge::vanilla().blocks["minecraft:chest"].full);
     w.blocks.insert(p(0,64,0),"minecraft:cobblestone".into());
     assert!(b.verify(&w).done);
+    w.solid_blocks.remove("minecraft:cobblestone");
+    assert!(!b.verify(&w).done); // registry alone is not an observed full-cube attestation
+    assert_eq!(b.shopping_list(&w,&Default::default(),&Default::default()).needs["minecraft:stone"],1);
 }
 #[test]
 fn failure_metadata_is_local_and_preserves_raw_outcome() {
