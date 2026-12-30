@@ -6,7 +6,8 @@ import { Connector } from '../index.mjs';
 import { endpoint, until, bodyId } from './endpoint.mjs';
 
 const observation = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.json', import.meta.url))).message;
-const done = { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
+const stopped = { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
+const followed = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/result.done.mc.follow.json', import.meta.url))).message.result;
 
 for (const throwingDiagnostic of [false, true]) {
   const label = throwingDiagnostic ? 'follow-start and diagnostic observers' : 'follow-start observer';
