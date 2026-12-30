@@ -506,8 +506,6 @@ export class Connector extends EventEmitter {
     const result = { id, ...outcome };
     if (outcome.source === 'adapter') this.#receiptSequences.set(result, receiptSequence);
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
-    if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
-      server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
     // The reserved stop slot cannot bypass the adapter's own rolling limits.
     // A refused safety stop is not physical quiescence: retire this transport,
     // whose close cancels its tasks, before publishing the refusal. Never replay
@@ -528,7 +526,17 @@ export class Connector extends EventEmitter {
     this.#expectedDelta.finish(p.expectedDelta, outcome);
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
-
+    // Optional projection runs only after terminal custody is committed. Neither
+    // it nor its diagnostic observers may change a receipt or interrupt teardown.
+    if (p.spatial) {
+      try {
+        this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
+          server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
+      } catch {
+        try { this.emit('status', { server: s.id, state: 'landmark-observer-failed' }); }
+        catch { /* Best-effort diagnostic; never expose observer error text. */ }
+      }
+    }
   }
 
   #disconnect(s, retry, expected = s.ws, { cause = 'transport', closeCode, actionId } = {}) {
