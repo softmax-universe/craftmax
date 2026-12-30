@@ -154,6 +154,7 @@ public final class Endpoint extends WebSocketServer {
     }
 
 	@Override public void onStart() {
+		listening = true;
 		log.info("endpoint listening on " + cfg.bind() + ":" + getPort());
 		// A bound socket is visible before this callback. Shutdown may already have begun.
 		synchronized (liveness) {
