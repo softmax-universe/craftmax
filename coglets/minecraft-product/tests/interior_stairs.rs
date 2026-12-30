@@ -66,7 +66,7 @@ fn string_aliases_and_anchored_shells_and_stairs_are_checked() {
     let mut box_step = shell();
     let m = box_step["args"].as_object_mut().unwrap();
     for k in ["x","y","z"] { m.remove(k); }
-    m.insert("anchor".into(),json!({"ref":"base","face":"min"}));
+    m.insert("anchor".into(),json!({"ref":"base","face":"bottom"}));
     let mut stairs = flight(-32,105,-8,"east",8,true);
     let m = stairs["args_json"].as_object_mut().unwrap();
     for k in ["x","y","z"] { m.remove(k); }
