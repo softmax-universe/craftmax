@@ -8,14 +8,18 @@ const session = new AgentSession();
 let server;
 let stopping = false;
 let shutdown;
+let adapterReady = false;
 function stop() {
   if (stopping) return shutdown;
   stopping = true;
-  // Fence adapter negotiation immediately, not after asynchronous MCP teardown.
-  session.close();
+  // Negotiation has no helper work to Stop; abort its socket immediately.
+  // Once ready, retain HTTP's confirmed Stop-before-session-close ordering.
+  if (!adapterReady) session.close();
   const owned = server;
   server = undefined;
-  shutdown = Promise.resolve().then(() => owned?.close());
+  shutdown = Promise.resolve().then(() => owned?.close()).finally(() => {
+    if (adapterReady) session.close();
+  });
   return shutdown;
 }
 // Transfer ownership only while running. A resource completing after stop is
