@@ -5,6 +5,7 @@ pub(crate) mod deliver;
 mod follow;
 mod level;
 pub(crate) mod model_route;
+mod json_response;
 mod orbit;
 pub(crate) mod program;
 mod program_clear;
@@ -57,6 +58,18 @@ pub(crate) fn model(
     t: &Shared,
     paused: &AtomicBool,
     planner_model: String,
+) -> Result<String> {
+    json_response::complete(request, || current(t, paused, request, true), |attempt| {
+        model_once(root, request, t, paused, planner_model.clone(), attempt)
+    })
+}
+fn model_once(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+    attempt: u8,
 ) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
     let check = || {
@@ -130,6 +143,10 @@ pub(crate) fn model(
     // Per-request gateway retains uncertain claims. Never pump another request
     // from a prior daemon lifetime or automatically retry an ambiguous HTTP send.
     let id = request["id"].as_str().ok_or("model request id absent")?;
+    let retry_id = format!("{id}-json-retry");
+    let id = if attempt == 0 { id } else { &retry_id };
+    let mut admitted = request.clone();
+    admitted["id"] = json!(id);
     let mut gateway = Gateway::open(
         root.join(format!("model-{id}.sqlite")),
         BTreeMap::from([(
@@ -150,7 +167,7 @@ pub(crate) fn model(
             llm_complete_granted: true,
             llm_chat_granted: false,
         },
-        request,
+        &admitted,
     )?;
     let mut text = None;
     gateway.dispatch_next_checked(

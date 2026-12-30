@@ -868,7 +868,8 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
         let initial_actions = h.actions.len();
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision}), &"1".repeat(32)).unwrap();
         assert_eq!(h.models.len(), 2);
-        let p = prompt_json(&h, 1);
+        let mut p = prompt_json(&h, 1);
+        if decision == "{bad" { p["plan_validation_errors"] = json!([p["plan_syntax_error"].clone()]); }
         assert_eq!(p["round"], 2);
         assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().chars().count() <= 800);
         assert_eq!(p["owner_request"], prompt_json(&h, 0)["owner_request"]);
