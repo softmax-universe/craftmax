@@ -2,6 +2,88 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Connector } from '../index.mjs';
 import { endpoint, until, bodyId } from './endpoint.mjs';
+import { readFileSync } from 'node:fs';
+
+const corner = { x: 0, y: 64, z: 0 };
+const spatialArgs = {
+  'mc.fill_area': { from: corner, to: { ...corner, x: 1 }, block: 'minecraft:dirt' },
+  'mc.clear_area': { from: corner, to: { ...corner, x: 1 } },
+  'mc.blueprint': { ...corner, shape: 'floor', block: 'minecraft:dirt', size: { x: 2, y: 1, z: 1 } },
+};
+async function landmarkFixture(t) {
+  const e = await endpoint(t, { hold: true, ops: [...Object.keys(spatialArgs), 'mc.stop'] });
+  let clock = 0;
+  const c = new Connector({ servers: [e.config], minIntervalMs: 1, now: () => clock });
+  t.after(() => c.stop()); c.start(); await until(() => c.routes.size === 1);
+  const act = (op, args = spatialArgs[op] ?? {}, options = {}) => {
+    clock += 1000; return c.act(op, bodyId(1), args, options);
+  };
+  return { c, e, act };
+}
+
+for (const op of Object.keys(spatialArgs)) {
+  test(`throwing landmark observer preserves ${op} receipt and later dispatch`, { timeout: 3000 }, async t => {
+    const { c, e, act } = await landmarkFixture(t);
+    const observed = [], outcomes = [], statuses = [];
+    c.on('landmark-outcome', event => { observed.push(event); throw Error('observer-private-detail'); });
+    c.on('action-outcome', event => outcomes.push(event));
+    c.on('status', event => statuses.push(event));
+    const result = JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/result.${op}.json`, import.meta.url))).message.result;
+    const landmark = { name: 'fixture' };
+    const pending = act(op, spatialArgs[op], { landmark });
+    await until(() => e.applications.length === 1);
+    const frame = { jsonrpc: '2.0', id: e.applications[0].id, result };
+    e.latest.send(JSON.stringify(frame));
+    const receipt = await pending;
+    assert.deepEqual(receipt, { id: frame.id, source: 'adapter', result });
+    assert.equal(c.receiptSequence(receipt), 1);
+    assert.deepEqual(c.actionObservation(receipt), { op, body: bodyId(1), click: undefined });
+    assert.deepEqual(observed, [{ op, args: spatialArgs[op], landmark, id: frame.id,
+      body: bodyId(1), server: 'a', generation: 1, source: 'adapter', result }]);
+    assert.equal(c.health()[0].pending, 0);
+    assert.equal(c.health()[0].ready, true);
+    e.latest.send(JSON.stringify(frame));
+    await until(() => statuses.some(x => x.state === 'unmatched-response'));
+    assert.equal(observed.length, 1); assert.equal(outcomes.length, 1);
+    assert.equal(statuses.filter(x => x.state === 'landmark-observer-failed').length, 1);
+    assert.ok(!JSON.stringify(statuses).includes('observer-private-detail'));
+    // A same-route mutation proves ExpectedDelta's pending ticket was released.
+    const later = act(op);
+    await until(() => e.applications.length === 2);
+    e.latest.send(JSON.stringify({ ...frame, id: e.applications[1].id }));
+    assert.equal((await later).source, 'adapter');
+    assert.equal(c.health()[0].pending, 0);
+  });
+}
+
+for (const mode of ['stop', 'disconnect', 'refused-safety-stop']) {
+  test(`throwing landmark and diagnostic observers cannot interrupt ${mode} cleanup`, { timeout: 3000 }, async t => {
+    const { c, e, act } = await landmarkFixture(t);
+    const settled = [], landmarks = [], closed = [];
+    c.on('landmark-outcome', event => { landmarks.push(event); throw Error('optional observer'); });
+    c.on('status', event => { if (event.state === 'landmark-observer-failed') throw Error('diagnostic observer'); });
+    c.on('transport-closed', event => closed.push(event));
+    const spatial = act('mc.fill_area').then(x => { settled.push(x); return x; });
+    await until(() => e.applications.length === 1);
+    const sibling = act('mc.stop', {}, { safetyStop: true }).then(x => { settled.push(x); return x; });
+    await until(() => e.applications.length === 2);
+    const ws = c.servers.get('a').ws;
+    if (mode === 'stop') assert.doesNotThrow(() => c.stop());
+    else if (mode === 'disconnect') e.latest.close(4003);
+    else e.latest.send(JSON.stringify({ jsonrpc: '2.0', id: e.applications[1].id,
+      result: { status: 'rejected', code: 'not_in_claim', note: '', evidence: {} } }));
+    const [first, second] = await Promise.all([spatial, sibling]);
+    assert.equal(first.source, 'local'); assert.equal(first.result.code, 'disconnected');
+    assert.equal(second.source, mode === 'refused-safety-stop' ? 'adapter' : 'local');
+    assert.equal(second.result.code, mode === 'refused-safety-stop' ? 'not_in_claim' : 'disconnected');
+    await until(() => e.wss.clients.size === 0 && ws.readyState === 3);
+    assert.equal(c.servers.get('a').ws, null);
+    assert.equal(c.health()[0].pending, 0); assert.equal(c.routes.size, 0);
+    assert.equal(settled.length, 2); assert.equal(landmarks.length, 1); assert.equal(closed.length, 1);
+    assert.equal(landmarks[0].source, 'local');
+    c.stop(); assert.equal(settled.length, 2);
+  });
+}
 
 test('logger mutation of caller args cannot bypass validation or diverge from the wire log', async (t) => {
   const e = await endpoint(t, { hold: true });
