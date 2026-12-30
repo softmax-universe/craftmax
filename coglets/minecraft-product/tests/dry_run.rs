@@ -76,6 +76,46 @@ fn decide(h: &mut MemoryHost, skill: &str, args: Value) {
     h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
 }
 
+fn structure_receipt(h: &mut MemoryHost, max_x: i64) {
+    let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    assert_eq!(h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().args["op"], "mc.query");
+    h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter","result":{
+        "status":"done","code":"queried","evidence":{"what":"structure","found":true,"block_count":300,
+            "bounds":{"min":{"x":0,"y":64,"z":0},"max":{"x":max_x,"y":68,"z":8}},
+            "materials":["minecraft:oak_planks"],"roof_y":68,"truncated":false}}}).to_string()}), CORR).unwrap();
+}
+
+#[test]
+fn construction_invalidates_old_walls_before_a_refreshed_structure_query() {
+    for (refresh, x, rejected) in [(true, 6, false), (true, 12, true), (false, 6, false)] {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"Extend the cottage and add stairs inside it.",
+            "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+        let query = json!({"what":"structure","seed":{"x":0,"y":64,"z":0}});
+        decide(&mut h, "query", query.clone());
+        structure_receipt(&mut h, 8);
+        // This flight crosses the original x=8 wall, but fits the extended x=16 wall.
+        decide(&mut h, "fill_area", json!({"x":9,"x2":16,"y":64,"y2":64,
+            "z":0,"z2":8,"block":"minecraft:oak_planks"}));
+        let id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter",
+            "result":{"status":"done","code":"area_filled","evidence":{"skipped":[]}}}).to_string()}), CORR).unwrap();
+        if refresh {
+            decide(&mut h, "query", query);
+            structure_receipt(&mut h, 16);
+        }
+        let actions = h.actions.len();
+        decide(&mut h, "build_plan", json!({"steps":[stairs(x, 65, 4)]}));
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        let errors = state["active"]["validation_errors"].to_string();
+        assert_eq!(errors.contains("exterior wall"), rejected, "refresh={refresh}, x={x}: {errors}");
+        if !rejected {
+            assert!(h.actions[actions..].iter().any(|a| a.capability == "actor.assign_program"),
+                "accepted flight must dispatch, not merely avoid the wall error: {errors}");
+        }
+    }
+}
+
 #[test]
 fn observed_structure_bounds_contain_extension_stairs() {
     let attempt = |x: i64, y: i64| {
