@@ -261,6 +261,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("body.gone", b, Map.of("reason", "removed"));
         }
     }
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void died(org.bukkit.event.entity.EntityDeathEvent event) { HelperBelongings.died(plugin, event); }
     private void adopt(Entity e) {
         if (!terrainReady()) return;
         if (!(e instanceof Mob allay) || !(allay instanceof Allay || allay instanceof IronGolem)) return;
@@ -610,9 +611,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             case "spawn", "spawn-team" -> spawnHelper(player, args.length > 3 ? "" : args.length > 2 ? args[2] : "allay",
                 args.length > 1 ? args[1] : null, player, () -> true);
             case "dismiss" -> {
-                if (existing == null) break;
+                if (existing == null) { HelperBelongings.nothingToDismiss(player, index.getConfigurationSection("helpers")); break; }
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
-                existing.closeVisual(); existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
+                existing.closeVisual(); HelperBelongings.drop(plugin, existing.entity); existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
                 index.set("helpers." + existing.id, null); if (mesh != null) mesh.remove(existing.id, serverName); save(); player.sendMessage("helper: dismissed");
             }
             default -> { return false; }
