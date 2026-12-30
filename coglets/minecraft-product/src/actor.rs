@@ -223,6 +223,7 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
                 return Err(field_error(format!("build_plan requires 1..=256 input steps (got {})", steps.len())));
             }
             let mut compiled = Vec::new();
+            let mut primitives = Vec::new();
             for (i, item) in steps.iter().enumerate() {
                 let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
                 let mut primitive = item.clone();
