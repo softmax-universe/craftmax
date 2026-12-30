@@ -565,10 +565,10 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
 fn explicit_rebuild_classification_resets_sticky_preservation() {
     let mut h = extension_host();
     query_structure(&mut h, true);
-    let mut checkpoint = common::state(&h);
+    let mut checkpoint = serde_json::from_slice::<Value>(&h.files["/data/minecraft-product.json"]).unwrap();
     checkpoint["active"]["intent"] = json!("Tear down and rebuild the whole building");
     checkpoint["active"]["active_request"] = checkpoint["active"]["intent"].clone();
-    let mut h = MemoryHost::from_state(checkpoint);
+    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&checkpoint).unwrap());
     let acts = world_acts(&h);
     // A false preservation declaration alone still cannot defeat the sticky guard.
     let mut clear = clear_decision();
@@ -578,7 +578,7 @@ fn explicit_rebuild_classification_resets_sticky_preservation() {
     clear["replace_existing"] = json!(true);
     plan(&mut h, clear);
     assert!(world_acts(&h) > acts, "{}", refusal(&h));
-    assert_eq!(common::state(&h)["active"]["preserve_existing"], false);
+    assert_eq!(serde_json::from_slice::<Value>(&h.files["/data/minecraft-product.json"]).unwrap()["active"]["preserve_existing"], false);
 }
 
 #[test]

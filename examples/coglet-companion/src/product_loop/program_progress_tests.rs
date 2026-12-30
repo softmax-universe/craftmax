@@ -139,3 +139,36 @@ async fn blocked_build_plan_cancels_promptly_without_dispatching_tail() {
         server.abort();
     }
 }
+
+/// behavior: product.non-retained-plan-progress
+#[tokio::test]
+async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_history() {
+    let (fabric, t, p, _dir, server, mut calls) = fixture(true).await;
+    let (events, mut live) = tokio::sync::broadcast::channel(64);
+    let sink = steps::ProgressSink { events: &events, rcon: None };
+    let before = {
+        let mut t = t.lock().unwrap();
+        for i in 0..128 { t.retain("build-plan", json!({"planned":i})); }
+        t.panels.clone()
+    };
+    let action = json!({"id":"a"});
+    let plan = program();
+    let task = run("build_plan", &action, &plan, &t, &p, Some(&fabric), Some(&sink));
+    tokio::pin!(task);
+    tokio::select! {
+        _ = calls.recv() => {},
+        result = &mut task => panic!("returned before held receipt: {result}"),
+    }
+    let progress = live.try_recv().unwrap();
+    assert_eq!(progress["type"], "build-plan");
+    assert_eq!(progress["data"]["args"]["progress"]["done"], 0);
+    assert_eq!(progress["data"]["args"]["progress"]["total"], 32);
+    assert!(progress.get("sequence").is_none());
+    assert!(progress["data"].get("capability").is_none());
+    assert_eq!(t.lock().unwrap().panels, before);
+    p.store(true, Ordering::SeqCst);
+    let outcome = tokio::time::timeout(Duration::from_millis(500), task).await.unwrap();
+    assert_eq!(outcome["result"]["status"], "cancelled");
+    assert!(live.try_recv().is_err(), "no progress after Stop");
+    server.abort();
+}
