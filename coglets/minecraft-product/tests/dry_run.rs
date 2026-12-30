@@ -117,6 +117,36 @@ fn construction_invalidates_old_walls_before_a_refreshed_structure_query() {
 }
 
 #[test]
+fn explicit_replacement_ignores_observed_walls_but_keeps_plan_containment() {
+    for (replace, preserve, x, rejected) in [
+        (true, false, 6, false),
+        (false, true, 6, true),
+        (true, false, 12, true),
+    ] {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"Rebuild the cottage with a larger shell.",
+            "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+        decide(&mut h, "query", json!({"what":"structure","seed":{"x":0,"y":64,"z":0}}));
+        structure_receipt(&mut h, 8);
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        assert_eq!(state["active"]["preserve_existing"], true);
+        let mut larger_shell = shell(64);
+        larger_shell["args_json"]["width"] = json!(17);
+        let actions = h.actions.len();
+        let id = h.models.last().unwrap().id.clone();
+        let decision = json!({"replace_existing":replace,"preserve_existing":preserve,
+            "construction_required":true,"completion_requirements":[],
+            "action":{"skill":"build_plan","args_json":json!({"steps":[larger_shell, stairs(x, 65, 4)]}).to_string()}});
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        let errors = state["active"]["validation_errors"].to_string();
+        assert_eq!(errors.contains("exterior wall"), rejected, "replace={replace}, preserve={preserve}, x={x}: {errors}");
+        assert_eq!(h.actions[actions..].iter().any(|a| a.capability == "actor.assign_program"), !rejected,
+            "replacement must dispatch only when it fits the new shell: {errors}");
+    }
+}
+
+#[test]
 fn observed_structure_bounds_contain_extension_stairs() {
     let attempt = |x: i64, y: i64| {
         let mut h = MemoryHost::default();
