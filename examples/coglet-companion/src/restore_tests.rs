@@ -88,7 +88,8 @@ async fn exercise(cancel: &str) {
                 &program,
                 &telemetry,
                 &paused,
-                Some(&fabric)
+                Some(&fabric),
+                None,
             ),
             async {
                 let req = read(&mut peer, "mc.place").await;
@@ -115,7 +116,8 @@ async fn exercise(cancel: &str) {
                 &plan,
                 &telemetry,
                 &paused,
-                Some(&fabric)
+                Some(&fabric),
+                None,
             ),
             async {
                 let fill = read(&mut peer, "mc.fill_area").await;
@@ -148,7 +150,8 @@ async fn exercise(cancel: &str) {
                 &program,
                 &telemetry,
                 &paused,
-                Some(&fabric)
+                Some(&fabric),
+                None,
             ),
             async {
                 let nav = read(&mut peer, "mc.goto").await;

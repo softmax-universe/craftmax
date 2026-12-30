@@ -559,3 +559,41 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
     let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
 }
+
+/// behavior: product.live-rebuild-grounding
+#[test]
+fn explicit_rebuild_classification_resets_sticky_preservation() {
+    let mut h = extension_host();
+    query_structure(&mut h, true);
+    let mut checkpoint = common::state(&h);
+    checkpoint["active"]["intent"] = json!("Tear down and rebuild the whole building");
+    checkpoint["active"]["active_request"] = checkpoint["active"]["intent"].clone();
+    let mut h = MemoryHost::from_state(checkpoint);
+    let acts = world_acts(&h);
+    // A false preservation declaration alone still cannot defeat the sticky guard.
+    let mut clear = clear_decision();
+    clear["preserve_existing"] = json!(false);
+    plan(&mut h, clear.clone());
+    assert_eq!(world_acts(&h), acts);
+    clear["replace_existing"] = json!(true);
+    plan(&mut h, clear);
+    assert!(world_acts(&h) > acts, "{}", refusal(&h));
+    assert_eq!(common::state(&h)["active"]["preserve_existing"], false);
+}
+
+#[test]
+fn rebuild_guidance_uses_memory_only_as_live_query_seed() {
+    let mut h = extension_host();
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    let text = prompt.to_string();
+    for rule in ["seed hint", "evidence.bounds", "evidence.materials", "floor_y: bounds.min.y - 1", "found:false, truncated or unavailable", "replace_existing"] {
+        assert!(text.contains(rule), "missing {rule}");
+    }
+    query_structure(&mut h, true);
+    let acts = world_acts(&h);
+    let mut clear = clear_decision();
+    clear["replace_existing"] = json!(true);
+    plan(&mut h, clear);
+    assert_eq!(world_acts(&h), acts, "replacement must explicitly opt out of preservation");
+    assert!(refusal(&h).contains("requires preserve_existing:false"));
+}

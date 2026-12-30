@@ -93,6 +93,7 @@ async fn build_plan_skips_unreachable_and_keeps_making_progress() {
             &t,
             &p,
             Some(&fabric),
+            None,
         ),
     )
     .await
@@ -118,7 +119,7 @@ async fn blocked_build_plan_cancels_promptly_without_dispatching_tail() {
         let (fabric, t, p, _dir, server, mut calls) = fixture(true).await;
         let action = json!({"id":"a"});
         let plan = program();
-        let task = run("build_plan", &action, &plan, &t, &p, Some(&fabric));
+        let task = run("build_plan", &action, &plan, &t, &p, Some(&fabric), None);
         tokio::pin!(task);
         tokio::select! {
             _ = calls.recv() => {},
