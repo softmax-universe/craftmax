@@ -81,12 +81,16 @@ pub fn supersede_active_with_uid(goals: &mut Vec<GoalRecord>, id: &str, new_inte
     }
     open_goal_with_uid(goals, id, new_intent, snapshot, false, uid);
 }
+fn extract_box(args: &Value) -> Option<[i64; 6]> {
+    let coords: Option<Vec<i64>> = ["x", "y", "z", "x2", "y2", "z2"].iter().map(|k| args[k].as_i64()).collect();
+    coords.map(|c| [c[0].min(c[3]), c[1].min(c[4]), c[2].min(c[5]), c[0].max(c[3]), c[1].max(c[4]), c[2].max(c[5])])
+}
+fn union_box(a: [i64; 6], b: [i64; 6]) -> [i64; 6] {
+    [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2]), a[3].max(b[3]), a[4].max(b[4]), a[5].max(b[5])]
+}
 fn geometry(g: &mut GoalRecord, args: &Value) {
     if let Some(y) = args["floor_y"].as_i64() { g.floor_y = Some(y); }
-    let coords: Option<Vec<i64>> = ["x", "y", "z", "x2", "y2", "z2"].iter().map(|k| args[k].as_i64()).collect();
-    if let Some(c) = coords {
-        g.bounds = Some([c[0].min(c[3]), c[1].min(c[4]), c[2].min(c[5]), c[0].max(c[3]), c[1].max(c[4]), c[2].max(c[5])]);
-    }
+    if let Some(b) = extract_box(args) { g.bounds = Some(b); }
 }
 pub fn record_receipt(goals: &mut [GoalRecord], id: &str, op: &str, args_json: &str, superseded: bool, receipt_ok: bool, receipt: &Value) { record_receipt_by_uid(goals, id, op, args_json, superseded, receipt_ok, receipt, 0) }
 pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_json: &str, superseded: bool, receipt_ok: bool, receipt: &Value, uid: u64) {
@@ -108,9 +112,34 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
         g.failed_attempts = if receipt_ok || cells > 0 { 0 } else { g.failed_attempts.saturating_add(1) };
         match args["program"].as_str() {
             Some("level_area" | "clear_area") => geometry(g, &args["params"]),
-            Some("build_plan") => for step in args["params"]["steps"].as_array().into_iter().flatten() {
-                if matches!(step["op"].as_str(), Some("mc.clear_area" | "mc.fill_area")) { geometry(g, &step["args"]); }
-            },
+            Some("build_plan") => {
+                let mut fill_union: Option<[i64; 6]> = None;
+                let mut clear_union: Option<[i64; 6]> = None;
+                for step in args["params"]["steps"].as_array().into_iter().flatten() {
+                    let step_args = &step["args"];
+                    match step["op"].as_str() {
+                        Some("mc.fill_area") => {
+                            if let Some(y) = step_args["floor_y"].as_i64() { g.floor_y = Some(y); }
+                            if let Some(b) = extract_box(step_args) {
+                                fill_union = Some(fill_union.map_or(b, |u| union_box(u, b)));
+                            }
+                        }
+                        Some("mc.clear_area") => {
+                            if let Some(y) = step_args["floor_y"].as_i64() {
+                                if g.floor_y.is_none() || fill_union.is_none() { g.floor_y = Some(y); }
+                            }
+                            if let Some(b) = extract_box(step_args) {
+                                clear_union = Some(clear_union.map_or(b, |u| union_box(u, b)));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if let Some(b) = fill_union.or(clear_union) {
+                    if g.floor_y.is_none() { g.floor_y = Some(b[1] - 1); }
+                    g.bounds = Some(b);
+                }
+            }
             _ => {},
         }
     } else if matches!(op, "mc.clear_area" | "mc.fill_area") { geometry(g, &args); }

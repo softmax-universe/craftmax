@@ -59,9 +59,49 @@ fn strip_internal_steer_label(text: &str) -> String {
     trimmed.to_owned()
 }
 
+fn is_bare_ack_prefix(head: &str) -> bool {
+    let cleaned = head.trim().trim_end_matches(|c: char| !c.is_alphanumeric()).to_ascii_lowercase();
+    matches!(cleaned.as_str(), "great" | "got it" | "okay" | "ok" | "sure" | "alright" | "all right"
+        | "yes" | "yeah" | "yep" | "right" | "sounds good" | "no problem" | "of course")
+}
+
+fn capitalize_first(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+fn condense_tail_clause(tail: &str) -> String {
+    let sub = tail.split(|c| matches!(c, '—' | '–' | ';' | ':' | ','))
+        .next().unwrap_or("")
+        .trim().trim_end_matches(|c: char| !c.is_alphanumeric()).trim();
+    if !sub.chars().any(char::is_alphanumeric) {
+        return FALLBACK_ACK.into();
+    }
+    let words: Vec<&str> = sub.split_whitespace().collect();
+    let mut end = words.len().min(6);
+    while end > 2 && words[..end].join(" ").len() + 1 > ACK_CLAUSE_MAX_LEN {
+        end -= 1;
+    }
+    while end > 2 && matches!(
+        words[end - 1].trim_end_matches(|c: char| !c.is_alphanumeric()).to_ascii_lowercase().as_str(),
+        "the" | "a" | "an" | "to" | "of" | "with" | "and" | "or" | "for" | "in" | "on" | "at" | "by" | "into" | "that" | "this" | "those" | "these" | "from"
+    ) {
+        end -= 1;
+    }
+    let trimmed = capitalize_first(&words[..end].join(" "));
+    if trimmed.len() + 1 <= ACK_CLAUSE_MAX_LEN && end >= 2 {
+        format!("{trimmed}.")
+    } else {
+        FALLBACK_ACK.into()
+    }
+}
+
 /// Deterministic clamp for `route == "plan"` acknowledgements: Pip speaks 2-6 words, never a plan.
 /// Short single-sentence acknowledgements pass through unchanged; verbose ones are reduced to
-/// their first sentence/clause when that fits, else the neutral fallback.
+/// their first meaningful clause when that fits, else the neutral fallback.
 pub(super) fn condense_plan_ack(reply: &str) -> String {
     let text = strip_internal_steer_label(&reply.split_whitespace().collect::<Vec<_>>().join(" "));
     let first = match sentence_end(&text) { Some(end) => &text[..end], None => text.as_str() };
@@ -69,9 +109,16 @@ pub(super) fn condense_plan_ack(reply: &str) -> String {
         return FALLBACK_ACK.into();
     }
     let single_sentence = first.len() == text.len();
-    if single_sentence && text.len() <= ACK_MAX_LEN { return text; }
+    if single_sentence && text.len() <= ACK_MAX_LEN && !text.ends_with(['—', '–', ';', ':', ',']) {
+        return text;
+    }
     let fits = |s: &str| !s.is_empty() && s.len() <= ACK_CLAUSE_MAX_LEN;
     if fits(first) && first.len() < text.len() { return first.to_owned(); }
+    if let Some((head, tail)) = first.split_once(|c| matches!(c, '—' | '–' | ';' | ':' | ',')) {
+        if is_bare_ack_prefix(head) {
+            return condense_tail_clause(tail);
+        }
+    }
     let clause = first.split(|c| matches!(c, '—' | '–' | ';' | ':' | ',')).next().unwrap_or("")
         .trim().trim_end_matches(|c: char| !c.is_alphanumeric()).trim();
     if fits(clause) && clause.chars().any(char::is_alphanumeric) { format!("{clause}.") } else { FALLBACK_ACK.into() }
@@ -353,6 +400,11 @@ mod tests {
         let long = "Got it—I'll plan how to build a house right here, including what materials and clear space you'll need first.";
         let out = condense_plan_ack(long);
         assert!(out.len() <= 50 && out.split_whitespace().count() <= 6, "{out}");
+        assert_ne!(out, "Got it.");
+        let great = condense_plan_ack("Great—let me expand it into that mansion with gardens and a statue.");
+        assert!(great.len() <= 50 && great.split_whitespace().count() <= 6, "{great}");
+        assert_ne!(great, "Great.");
+        assert_eq!(condense_plan_ack("No problem—"), "On it.");
         assert_eq!(condense_plan_ack("Building you a house. First I will gather oak logs, cobblestone and glass for the walls."), "Building you a house.");
         assert_eq!(condense_plan_ack("I will now carefully plan and then construct everything you could possibly want there"), "On it.");
         assert_eq!(condense_plan_ack("  \n "), "On it.");
