@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.Mob;
 import org.bukkit.event.EventHandler;
@@ -108,6 +109,38 @@ class HelperBelongingsTest extends HelperBodiesFixture {
         order.verify(world).dropItemNaturally(any(Location.class), same(reserve));
         order.verify(golem).remove();
         verify(world, times(2)).dropItemNaturally(any(Location.class), any(ItemStack.class));
+    }
+
+    @Test void allayDeathUsesTheHandAlreadyInPaperDropsAndDrainsReserves() throws Exception {
+        config.set("allay-inventory-stacks", 3);
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        Mob allay = spawned.getLast();
+        assertInstanceOf(Allay.class, allay);
+        var data = allay.getPersistentDataContainer();
+        NamespacedKey slot = new NamespacedKey(plugin, "inventory_2");
+        boolean[] full = {true};
+        when(data.get(eq(slot), eq(PersistentDataType.BYTE_ARRAY))).thenAnswer(c -> full[0] ? new byte[] {1} : null);
+        doAnswer(c -> { full[0] = false; return null; }).when(data).remove(slot);
+        // Allay.dropEquipment has already emptied the hand before EntityDeathEvent.
+        List<ItemStack> drops = new ArrayList<>(List.of(held));
+        EntityDeathEvent event = death(allay, drops);
+        die(helpers, event);
+        assertEquals(List.of(held, reserve), drops);
+        verify(event).setDroppedExp(0);
+        List<ItemStack> again = new ArrayList<>();
+        die(helpers, death(allay, again));
+        assertTrue(again.isEmpty());
+    }
+
+    @Test void dismissEmptyHelperMakesNoItemsAndRepeatedDismissCannotDuplicate() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        command(helpers, owner, "dismiss");
+        command(helpers, owner, "dismiss");
+        verify(spawned.getFirst()).remove();
+        verify(world, never()).dropItemNaturally(any(Location.class), any(ItemStack.class));
+        verify(owner).sendMessage("helper: you have no helper to dismiss");
     }
 
     @Test void dismissWithNothingLoadedSaysWhy() throws Exception {
