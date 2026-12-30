@@ -51,6 +51,9 @@ fn later_shells_and_fills_may_not_seal_openings() {
     assert!(!compiles(vec![door.clone(), fill("minecraft:stone", false)]));
     assert!(!compiles(vec![door.clone(), fill("minecraft:stone", true)]));
     assert!(compiles(vec![door.clone(), fill("minecraft:glass_pane", false)]));
+    // Glazing and doors fill openings, but still obstruct a flight.
+    let pane = s("fill_area", json!({"x":2,"y":66,"z":4,"x2":2,"y2":66,"z2":4,"block":"minecraft:glass_pane","mode":"replace_air"}));
+    assert!(!compiles(vec![stairs(2, 65, 4), pane]));
     assert!(compiles(vec![fill("minecraft:stone", false), door]));
 }
 
