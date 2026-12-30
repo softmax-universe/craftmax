@@ -35,9 +35,12 @@ pub(crate) fn validate_plan(steps: &[Step], builds: &[Value]) -> Result<(), Vali
         let last = if clear { rise } else { rise - 1 };
         for (lo, hi) in &shells {
             if ![x,y,z].iter().enumerate().all(|(a, n)| lo[a] < *n && *n < hi[a]) { continue; }
-            // A cardinal straight flight is monotone: start and last cell bound every tread.
-            let (end_x, end_z) = (x + dx*last, z + dz*last);
-            if lo[0] < end_x && end_x < hi[0] && lo[2] < end_z && end_z < hi[2] { continue; }
+            // A cardinal straight flight is monotone: these endpoints bound every tread
+            // and, with clearance, the cell behind the entry and the exit landing.
+            if [first, last].iter().all(|offset| {
+                let (px, pz) = (x + dx*offset, z + dz*offset);
+                lo[0] < px && px < hi[0] && lo[2] < pz && pz < hi[2]
+            }) { continue; }
             let span = match (dx, dz) {
                 (1,0) => hi[0]-1-x, (-1,0) => x-lo[0]-1,
                 (0,1) => hi[2]-1-z, _ => z-lo[2]-1,
