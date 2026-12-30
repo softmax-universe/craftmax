@@ -341,8 +341,8 @@ mod tests {
         supersede(&mut job.receipts);
         job.receipts.push(can_reach(1, false));
         let next = job.parsed_receipts();
-        assert_eq!(next.len(), 3);
-        assert_eq!(next[2], serde_json::from_str::<Value>(&job.receipts[2]).unwrap());
+        assert_eq!(next.len(), 2, "the superseded query is gone");
+        assert_eq!(next[1], serde_json::from_str::<Value>(&job.receipts[1]).unwrap());
         assert!(serde_json::to_value(&job).unwrap().get("parsed").is_none());
     }
 
