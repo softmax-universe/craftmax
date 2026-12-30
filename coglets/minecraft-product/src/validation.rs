@@ -349,10 +349,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             bounds.is_some_and(|b| {
             let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
             // Additive operations cannot reopen cells; disjoint bounds need no material checks.
-            if !intersects || matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
-            let inside_hollow = ((op == "mc.fill_area" && a["hollow"] == true)
-                || (op == "mc.blueprint" && a["shape"] == "hut"))
-                && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
+            if !intersects { return false; }
             let inside_target_hollow = args["hollow"] == true
                 && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
             let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
