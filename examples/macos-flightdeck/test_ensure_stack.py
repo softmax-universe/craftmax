@@ -104,14 +104,16 @@ class EnsureTests(unittest.TestCase):
     def test_running_stack_without_fabric_is_not_reused(self):
         self.launcher('echo started >> "$HOME/starts"\n' + SERVE)
         env = {**self.env, **self.config['env'], 'TEST_CONNECTED': 'false'}
-        with subprocess.Popen(['bash', 'scripts/demo-coglet.sh'], cwd=self.home / 'repo', env=env) as running:
-            self.addCleanup(running.kill)
-            deadline = time.monotonic() + 10
-            while not stack.ready(env) and time.monotonic() < deadline:
-                time.sleep(.05)
-            result = self.ensure()
-            running.terminate()
-        self.pid.unlink()
+        running = subprocess.Popen(['bash', 'scripts/demo-coglet.sh'], cwd=self.home / 'repo', env=env)
+        # Cleanups run last first: forget the PID, then kill and reap the stack.
+        self.addCleanup(running.wait)
+        self.addCleanup(running.kill)
+        self.addCleanup(self.pid.unlink, missing_ok=True)
+        deadline = time.monotonic() + 10
+        while not stack.ready(env) and time.monotonic() < deadline:
+            time.sleep(.05)
+        self.assertTrue(stack.ready(env))
+        result = self.ensure()
         self.assertEqual(result['state'], 'failed')
         self.assertIn('disconnected from Fabric', result['message'])
         self.assertEqual((self.home / 'starts').read_text(), 'started\n')
