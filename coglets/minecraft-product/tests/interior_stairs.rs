@@ -70,7 +70,10 @@ fn string_aliases_and_anchored_shells_and_stairs_are_checked() {
     let mut stairs = flight(-32,105,-8,"east",8,true);
     let m = stairs["args_json"].as_object_mut().unwrap();
     for k in ["x","y","z"] { m.remove(k); }
-    m.insert("anchor".into(),json!({"ref":"base","face":"min","dx":3,"dy":1,"dz":2}));
+    m.insert("anchor".into(),json!({"ref":"base","face":"bottom","align":"min_corner","dx":3,"dy":1,"dz":2}));
+    stairs["args_json"]["rise"] = json!(3);
+    assert!(skill_with_memory(&plan(vec![box_step.clone(),stairs.clone()]), &builds).is_ok());
+    stairs["args_json"]["rise"] = json!(8);
     stairs["args_json"] = json!(stairs["args_json"].to_string());
     assert!(skill_with_memory(&plan(vec![box_step,stairs]), &builds).is_err());
 }
