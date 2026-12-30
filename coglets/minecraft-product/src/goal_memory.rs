@@ -94,13 +94,14 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
     let Some(g) = goals.iter_mut().rev().find(|g| matches_uid(g, id, uid)) else { return; };
     let args: Value = serde_json::from_str(args_json).unwrap_or(Value::Null);
     let evidence = &receipt["result"]["evidence"];
-    let cells = evidence["completed_cells"].as_u64()
-        .or_else(|| evidence["removed_cells"].as_u64())
-        .or_else(|| evidence["completed"].as_u64())
-        .or_else(|| evidence["changed"].as_array().map(|a| a.len() as u64))
-        .or_else(|| receipt["result"]["completed_cells"].as_u64())
-        .or_else(|| receipt["result"]["removed_cells"].as_u64())
-        .or_else(|| receipt["result"]["completed"].as_u64())
+    let nonzero = |v: &Value| v.as_u64().filter(|&n| n > 0);
+    let cells = nonzero(&evidence["completed_cells"])
+        .or_else(|| nonzero(&evidence["removed_cells"]))
+        .or_else(|| nonzero(&evidence["completed"]))
+        .or_else(|| evidence["changed"].as_array().map(|a| a.len() as u64).filter(|&n| n > 0))
+        .or_else(|| nonzero(&receipt["result"]["completed_cells"]))
+        .or_else(|| nonzero(&receipt["result"]["removed_cells"]))
+        .or_else(|| nonzero(&receipt["result"]["completed"]))
         .unwrap_or(0);
     if op == "actor.assign_program" {
         g.attempts = g.attempts.saturating_add(1);
