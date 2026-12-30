@@ -25,15 +25,19 @@ function sendText(ws,data,fragments){
   ws.send(data.subarray(0,half),{binary:false,fin:false});
   ws.send(data.subarray(half),{binary:false,fin:true});
 }
-function certificate(t){
+// One throwaway self-signed loopback certificate for the whole file; nothing is committed.
+let certificateCache;
+function certificate(){
+  if(certificateCache)return certificateCache;
   const dir=mkdtempSync(join(tmpdir(),'craftmax-receipt-'));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const key=join(dir,'key.pem'),cert=join(dir,'cert.pem');
-  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
-  return {key:readFileSync(key),cert:readFileSync(cert)};
+  try{
+    const key=join(dir,'key.pem'),cert=join(dir,'cert.pem');
+    execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
+    return certificateCache={key:readFileSync(key),cert:readFileSync(cert)};
+  }finally{rmSync(dir,{recursive:true,force:true});}
 }
 async function listen(t,scheme,onConnection){
-  const credentials=scheme==='wss'?certificate(t):undefined;
+  const credentials=scheme==='wss'?certificate():undefined;
   const web=credentials&&https.createServer(credentials);
   const server=new WebSocketServer(web?{server:web}:{host:'127.0.0.1',port:0});
   server.on('connection',onConnection);
