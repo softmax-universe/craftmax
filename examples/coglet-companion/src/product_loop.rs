@@ -3,9 +3,9 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 pub(crate) mod approach;
 pub(crate) mod deliver;
 mod follow;
+mod json_response;
 mod level;
 pub(crate) mod model_route;
-mod json_response;
 mod orbit;
 pub(crate) mod program;
 mod program_clear;
@@ -59,9 +59,11 @@ pub(crate) fn model(
     paused: &AtomicBool,
     planner_model: String,
 ) -> Result<String> {
-    json_response::complete(request, || current(t, paused, request, true), |attempt| {
-        model_once(root, request, t, paused, planner_model.clone(), attempt)
-    })
+    json_response::complete(
+        request,
+        || current(t, paused, request, true),
+        |attempt| model_once(root, request, t, paused, planner_model.clone(), attempt),
+    )
 }
 fn model_once(
     root: &Path,
