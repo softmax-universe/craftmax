@@ -12,7 +12,7 @@ This is the standing engineering contract for `softmax-universe/craftmax`. Each 
 
 ## Core Rules
 
-- **R1. Refactors preserve externally observable behavior.** Retiring a mechanism does not retire the behavior it supplied. Removing a behavior requires an explicit human decision and a contract update in the same PR.
+- **R1. Refactors preserve externally observable behavior.** Retiring a mechanism does not retire the behavior it supplied. Intentional behavior changes (including removals) must be identified as behavior changes, not hidden in refactors. Reversible changes that serve the repository's purpose and that reverting the PR cleanly undoes are covered by standing approval; update the affected `docs/behavior/*.md` row and automated witness in the same PR. A separate owner decision is required only for the human-only gates and rule protections below.
 - **R2. Required behaviors live in `docs/behavior/*.md` and have automated witnesses.** Each bullet uses `- **area.behavior-name** <observable result>. Witness: <path>` and is backed by a `behavior: area.behavior-name` witness marker in tests (or declares `(witness: none ...)` as an explicit gap). Enforced by `scripts/check_behavior_contracts.py` on every PR.
 - **R3. One owner per decision; transport is not intelligence hosting.** `adapter/` enforces server safety, budgets, and kill switches; `connector/` owns authenticated transport; `driver/` and `minds/` own agent control and cognition; `coglets/` run sandboxed Wasm guests.
 - **R4. Distinct outcomes stay distinct.** Never collapse "rejected/out-of-claim", "skipped", "cancelled", and "failed" into a boolean or `None`. Return explicit typed status/code receipts.
