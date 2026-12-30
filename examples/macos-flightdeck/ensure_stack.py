@@ -115,7 +115,8 @@ def start_stack(config, env):
     except OSError as error:
         raise Failed(f'{command[0]} could not run: {error.strerror}', log) from None
     deadline = time.monotonic() + START_SECONDS
-    while not ready(env):
+    # A new companion may still be connecting, so wait rather than fail.
+    while not ready(env) or disconnected(env):
         if child.poll() is not None:
             raise Failed(reason(log), log)
         if time.monotonic() > deadline:
