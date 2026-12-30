@@ -503,6 +503,15 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
 }
 
 fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Result<(), String> {
+    // Stair/opening macros can emit many clears too. Share their receipt projections
+    // rather than reintroducing per-primitive JSON parsing in the floor guard.
+    let clear_receipts: Vec<_> = if clear_boxes(calls).is_empty() { Vec::new() } else {
+        job.receipts.iter().filter_map(|raw| {
+            let row = serde_json::from_str::<Value>(raw).ok()?;
+            let geometry = fill_projection(&row);
+            Some((row, geometry))
+        }).collect()
+    };
     let building_plan = job.construction_required == Some(true)
         || decision.construction_required == Some(true)
         || decision.build_brief.is_some()
