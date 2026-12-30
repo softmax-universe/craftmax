@@ -372,17 +372,13 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         if pending.iter().any(|(op, a, b)| overlaps(op, a, *b)) { continue; }
         // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
         let mut unconfirmed_runs = 0;
-        for raw in job.receipts.iter().rev() {
-            let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
-            let geometry = fill_projection(&row);
+        for (mutations, done, stalled, superseded) in receipts.iter().rev() {
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
-            for prior in geometry.as_array().into_iter().flatten().rev() {
-                let Some(prior_op) = prior["op"].as_str() else { continue; };
-                let prior_args = &prior["args"];
-                let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
+            for (prior_op, prior_args, b, confirmed, removed_nothing) in mutations.iter().rev() {
+                let matches_fill = prior_op == "mc.fill_area" && same_fill(prior_args, *b) && !superseded;
+                if matches_fill && *confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
                 // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
