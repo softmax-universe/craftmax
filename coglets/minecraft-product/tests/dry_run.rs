@@ -78,7 +78,7 @@ fn decide(h: &mut MemoryHost, skill: &str, args: Value) {
 
 #[test]
 fn observed_structure_bounds_contain_extension_stairs() {
-    let attempt = |x: i64| {
+    let attempt = |x: i64, y: i64| {
         let mut h = MemoryHost::default();
         h.event(USER, "user.request", json!({"intent":"Add stairs inside that cottage.",
             "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
@@ -88,10 +88,12 @@ fn observed_structure_bounds_contain_extension_stairs() {
             "status":"done","code":"queried","evidence":{"what":"structure","found":true,"block_count":300,
                 "bounds":{"min":{"x":0,"y":64,"z":0},"max":{"x":8,"y":68,"z":8}},
                 "materials":["minecraft:oak_planks"],"roof_y":68,"truncated":false}}}).to_string()}), CORR).unwrap();
-        decide(&mut h, "build_plan", json!({"steps":[stairs(x, 65, 4)]}));
+        decide(&mut h, "build_plan", json!({"steps":[stairs(x, y, 4)]}));
         let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
         state["active"]["validation_errors"].to_string()
     };
-    assert!(!attempt(2).contains("exterior wall"), "{}", attempt(2));
-    assert!(attempt(6).contains("exterior wall"), "{}", attempt(6));
+    assert!(!attempt(2, 65).contains("exterior wall"), "{}", attempt(2, 65));
+    assert!(attempt(6, 65).contains("exterior wall"), "{}", attempt(6, 65));
+    // Bounds may begin above the floor, at the first tread's own height.
+    assert!(attempt(6, 64).contains("exterior wall"), "{}", attempt(6, 64));
 }

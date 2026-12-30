@@ -212,6 +212,9 @@ fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3
         (row["op"] == "mc.query" && row["superseded"] != true && crate::receipts::receipt_done(row)
             && evidence["what"] == "structure" && evidence["found"] == true && evidence["truncated"] != true)
             .then(|| spatial::dry_run::bounds(&evidence["bounds"])).flatten()
+            // The query leaves out floor_y and below, so its lowest layer may already be air
+            // height above the floor: count one more layer as the story's floor.
+            .map(|(mut lo, hi)| { lo[1] -= 1; (lo, hi) })
     }).collect()
 }
 
