@@ -122,7 +122,7 @@ async fn departure_publishes_undo_for_selected_and_unselected_helpers() {
         t.select("h1").unwrap();
         let capture = crate::creative_undo::Capture::new(
             crate::creative_undo::scope(&t, &json!("h1")),
-            json!({"task":"task","part":"part"}),
+            json!({"job":"job","task":"task","part":"part"}),
             &json!([{ "pos":{"x":1,"y":2,"z":3},"block":"minecraft:air"}]),
         );
         t.undo.record(
