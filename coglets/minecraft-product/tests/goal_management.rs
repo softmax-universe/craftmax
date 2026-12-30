@@ -79,6 +79,14 @@ fn ring_history_receipt_shapes_and_superseded_receipt_noop() {
     assert_eq!(goals.last().unwrap().floor_y, Some(64));
     record_receipt(&mut goals, "19", "actor.assign_program", &args, false, true, &Value::Null);
     assert_eq!(goals.last().unwrap().failed_attempts, 0);
+    // Partial progress (e.g. skipped_unreachable after clearing cells) resets failed_attempts,
+    // even when completed_cells: 0 and changed: [] precede removed_cells.
+    for cells in [98_u64, 17, 4] {
+        record_receipt(&mut goals, "19", "actor.assign_program", &args, false, false,
+            &json!({"result":{"status":"failed","code":"skipped_unreachable","evidence":{"completed_cells":0,"removed_cells":cells,"changed":[]}}}));
+        assert_eq!(goals.last().unwrap().failed_attempts, 0);
+        assert!(should_stall(&goals, "19").is_none());
+    }
     let ledger = prompt_ledger(&goals);
     assert_eq!(ledger["active"].as_array().unwrap().len(), 1);
     assert_eq!(ledger["history"].as_array().unwrap().len(), 5);

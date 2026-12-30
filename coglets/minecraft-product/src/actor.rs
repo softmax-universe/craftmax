@@ -223,6 +223,7 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
                 return Err(field_error(format!("build_plan requires 1..=256 input steps (got {})", steps.len())));
             }
             let mut compiled = Vec::new();
+            let mut primitives = Vec::new();
             for (i, item) in steps.iter().enumerate() {
                 let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
                 let mut primitive = item.clone();
@@ -241,12 +242,14 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
                         return Err(field_error(format!("steps[{i}] ({label}): part_id must be 1..=64 non-control characters")));
                     }
                 }
+                primitives.push(step);
                 for (op, step_args) in ops {
                     let mut child = json!({"op": op, "args": step_args});
                     if let Some(id) = &part { child["part_id"] = json!(id.as_str().unwrap().trim()); }
                     compiled.push(child);
                 }
             }
+            spatial::validate_stairs_plan(&primitives, builds)?;
             let mut params = json!({"steps": compiled});
             if let Some(n) = m.get("name") { params["name"] = n.clone(); }
             return Ok(Some(json!({"program": name, "params": params})));
