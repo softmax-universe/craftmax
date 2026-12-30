@@ -1,9 +1,6 @@
 # CraftMax worker notes
-<<<<<<< 9426f223045ab4785d34d65fbaaec07b22910ca2
-- Rebuild: Slow declares replace_existing:true with preserve_existing:false for explicit whole-structure replacement, not roof edits or extensions. Historical world_memory is only a structure-query seed. Companion parcel progress is non-retained host presentation (no guest product.report/sequence); current action and HUD mission fence it. Offline witnesses: stories_preservation, program_progress_tests, rcon/tests.
-=======
+- Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
 - Decision JSON retries and SDK trace-sink invariants: [runtime details](runtime-details.md#json-retries-and-optional-trace-sinks) (required reading before either change).
->>>>>>> 9d085c3ef9aad874804128ded572a61aa6e1be97
 - Mixed-plan compute: `coglets/minecraft-product/README.md` documents the opt-in real-WAMR `multistory_budget` test (release Wasm required); the default suite runs its checkpoint twin. Receipt parsing/projection stays outside per-fill/per-clear loops; preserve backwards mutation ordering and zero-removal semantics. Offline compute is not live-world proof.
 - Helper belongings: `HelperBelongings` drains hand/PDC slots on death or dismiss, never on mesh crossing. Golem hand-drop chance is zero so Paper retains the hand for the death handler; Allays put theirs in event drops first. Regression: `HelperBelongingsTest` (mock Paper, not live loot physics).
 - SDK overlapping IDs: first outstanding request pins the response operation as well as the ID. Raw/failed writes cannot replace it; a different-op request with that pending ID fails before send. Cross-operation regressions exercise raw writes and both failure routes.
