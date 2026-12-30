@@ -302,6 +302,12 @@ export class Connector extends EventEmitter {
     const dialSeq = ++s.dialSeq;
     const forceRefresh = s.authForceRefresh;
     s.dialing = true;
+    // Credential acquisition has its own pre-socket handshakeMs budget.
+    s.credentialTimer = setTimeout(() => {
+      if (!this.running || s.disabled || s.draining || s.dialSeq !== dialSeq) return;
+      s.dialSeq += 1; // Fence late provider settlement before recovery callbacks.
+      this.#handleServerAuthFailure(s, null, 'credential-timeout', 4001);
+    }, this.options.handshakeMs);
     Promise.resolve()
       .then(() => s.credential({ forceRefresh }))
       .then(resolved => {
