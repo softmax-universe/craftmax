@@ -306,6 +306,20 @@ fn fast_concierge_prompt_goal_ledger_includes_prior_goal_history() {
     let ledger = prompt["goal_ledger"].to_string();
     assert!(ledger.contains("clear the trees"), "prior goal must be visible to Fast: {ledger}");
     assert!(ledger.contains("what happened?"), "{ledger}");
+    for group in ["active", "history"] {
+        let entries = prompt["goal_ledger"][group].as_array().unwrap();
+        assert!(!entries.is_empty());
+        for entry in entries {
+            for key in ["id", "uid", "superseded_by", "modified_from"] {
+                assert!(entry.get(key).is_none(), "Fast must omit {key}: {entry}");
+            }
+            for key in ["intent", "status", "attempts", "failed_attempts", "placed_cells", "bounds", "floor_y", "stall_reason"] {
+                assert!(entry.get(key).is_some(), "Fast must retain {key}: {entry}");
+            }
+        }
+    }
+    assert!(!ledger.contains(&"1".repeat(32)));
+    assert!(!ledger.contains(&"2".repeat(32)));
 }
 
 fn fast_reply_spoken(route: &str, reply: &str) -> String {
