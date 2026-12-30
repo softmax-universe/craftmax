@@ -249,6 +249,7 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
                     compiled.push(child);
                 }
             }
+            spatial::validate_stairs_plan(&primitives, builds)?;
             let mut params = json!({"steps": compiled});
             if let Some(n) = m.get("name") { params["name"] = n.clone(); }
             return Ok(Some(json!({"program": name, "params": params})));
