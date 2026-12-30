@@ -124,5 +124,8 @@ export class TlsSocket extends EventEmitter {
 // Keep the injectable framing boundary independent of optional ws type packages.
 /** @returns {any} */
 export function networkSocket(url, options = {}) {
-  return url.startsWith('tls:') ? new TlsSocket(url, options) : new WebSocket(url, { ...options, rejectUnauthorized: true });
+  if (url.startsWith('tls:')) return new TlsSocket(url, options);
+  // A caller may lower the receipt limit, never raise or disable it (ws: 0 is unlimited).
+  const maxPayload = options.maxPayload > 0 ? Math.min(options.maxPayload, MAX_RECEIPT_FRAME_BYTES) : MAX_RECEIPT_FRAME_BYTES;
+  return new WebSocket(url, { ...options, maxPayload, rejectUnauthorized: true });
 }
