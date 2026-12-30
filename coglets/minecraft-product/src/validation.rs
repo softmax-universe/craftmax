@@ -360,11 +360,11 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             && (target.iter().any(|(lo, hi)| hi - lo < 2)
                 || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
         let mut reopened = false;
-        for (prior_op, a) in primitives[..i].iter().rev() {
-            if *prior_op == "mc.fill_area" && same_fill(a) {
+        for ((prior_op, a), b) in primitives[..i].iter().zip(&bounds[..i]).rev() {
+            if *prior_op == "mc.fill_area" && same_fill(a, *b) {
                 return Err("fill_already_complete: duplicate fill in the same plan; build the next missing part instead".into());
             }
-            if overlaps(prior_op, a) { reopened = true; break; }
+            if overlaps(prior_op, a, *b) { reopened = true; break; }
         }
         if reopened { continue; }
         // Lookahead plans are staged behind the live flight. A removal there
