@@ -313,7 +313,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
     // Cache geometry and receipt predicates once per validation, not once per target fill.
     // Keep receipt and primitive order intact: the most recent overlapping removal wins.
-    let bounds: Vec<_> = primitives.iter().map(|(op, a)| mutation_bounds(op, a)).collect();
+    let (primitives, bounds): (Vec<_>, Vec<_>) = primitives.into_iter().filter_map(|(op, a)| {
+        mutation_bounds(op, a).map(|b| ((op, a), Some(b)))
+    }).unzip();
     if !primitives.iter().zip(&bounds).any(|((op, _), b)| *op == "mc.fill_area" && b.is_some()) {
         return Ok(());
     }
