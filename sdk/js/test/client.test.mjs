@@ -100,7 +100,7 @@ async function assertTornDown(connector,seen) {
   assert.equal(seen.connections,1);
   assert.equal(connector.waiters.length,0);
   assert.equal(connector.pacer,null);
-  assert.equal(timers(),idle,'negotiation left a timer behind');
+  assert.equal(timers(),0,'negotiation left a timer behind');
   await assert.rejects(connector.open(),/single-session/);
 }
 const refusal=code=>({jsonrpc:'2.0',error:{code:code==='bad_args'?-32602:-32001,message:code,data:{code}}});
