@@ -22,6 +22,19 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## Dynamic adapter credential deadline
+
+Each `credential({forceRefresh})` acquisition has a connector-owned `handshakeMs`
+deadline (default 5,000 ms), separate from the subsequent WebSocket/hello budget.
+Expiry fences that attempt before using the existing authentication-failure policy:
+up to `maxAuthRetries` retries (default 3), with backoff and `forceRefresh: true`,
+then `refused` and disabled. Success resets that policy only after authenticated
+hello. Settlement, stop, removal and replacement clear the acquisition timer;
+a late result cannot open a socket or disturb a newer attempt. The provider is
+not forcibly cancelled and may still finish its own work. Credentials are never
+included in timeout diagnostics. No helper action is queued or replayed.
+Offline witnesses: `node --test connector/test/adapter-transport.test.mjs`.
+
 ## ExpectedDelta no-repeat admission
 
 Required invariant: a helper cannot dispatch a fourth identical expected mutation
