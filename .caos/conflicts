@@ -1,7 +1,0 @@
-100644 2bf6904f3b9d69b7b086f4e735b214b665f0350a 1	.repopt/notes/worker.md
-100644 5693e9251c11ae6474c7feea52ddd324c8fc6084 2	.repopt/notes/worker.md
-100644 17be7cc9c52111612250e9f32fc1afe6d2e2dd1b 3	.repopt/notes/worker.md
-
-Auto-merging .repopt/notes/worker.md
-CONFLICT (content): Merge conflict in .repopt/notes/worker.md
-Auto-merging coglets/minecraft-product/src/validation.rs
