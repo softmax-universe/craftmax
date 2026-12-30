@@ -90,6 +90,26 @@ fn compact_fast_observation(obs: &Option<String>) -> Value {
     Value::String(wire.to_string())
 }
 
+/// Fast needs receipt-backed goal context, not the planner's internal identity links.
+/// Keep the shared ledger (and its active/history selection) unchanged for Slow.
+fn fast_goal_ledger(goals: &[goal_memory::GoalRecord]) -> Value {
+    let mut ledger = goal_memory::prompt_ledger(goals);
+    for group in ["active", "history"] {
+        if let Some(entries) = ledger[group].as_array_mut() {
+            for entry in entries {
+                if let Some(fields) = entry.as_object_mut() {
+                    for key in ["id", "uid", "superseded_by", "modified_from"] {
+                        fields.remove(key);
+                    }
+                }
+            }
+        }
+    }
+    ledger
+}
+
+const PLAYER_REPLY_GUIDANCE: &str = "In concierge_reply, speak in plain player-facing terms. Never repeat internal goal IDs, hex hashes, UUIDs, action IDs, raw block coordinates, raw telemetry counters (such as placed_cells), or telemetry jargon. Translate recorded status and progress into everyday language without inventing facts.";
+
 pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &State) -> Result<(), HostError> {
     let id = ctx.next_id()?;
     let prompt = json!({
