@@ -555,6 +555,7 @@ export class Connector extends EventEmitter {
   #disconnect(s, retry, expected = s.ws, { cause = 'transport', closeCode, actionId } = {}) {
     if (s.ws !== expected) return;
     s.dialSeq += 1;
+    clearTimeout(s.credentialTimer); s.credentialTimer = null;
     s.dialing = false;
     const lost = s.ready && s.ws ? { server: s.id, generation: s.generation,
       intentional: !this.running || s.draining || s.rotating, disabled: s.disabled } : null;
