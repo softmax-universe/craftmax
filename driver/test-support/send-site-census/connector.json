@@ -1899,9 +1899,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "480cea583b32978fc40b8412a78bc60ab7ca0843bb7751c6b50f7ff012f59bb4",
-    "callsSignature": "03926787efd446c4f5b4045ddf60c7507bd5c00c77d5866b92e8fc2c1394800c",
-    "callCount": 158,
+    "executableSignature": "d5824c27cd13bca694e37789aaace57b11961e4cedba3cd317456b657719bcce",
+    "callsSignature": "4b40f1cef94f9c6b3dda64a3c285a832227cddbd2c50fb0085ef45a03e024027",
+    "callCount": 160,
     "sendSites": [],
     "imports": [
       {
