@@ -84,6 +84,11 @@ fn program() -> Value {
 #[tokio::test]
 async fn build_plan_skips_unreachable_and_keeps_making_progress() {
     let (fabric, t, p, _dir, server, mut calls) = fixture(false).await;
+    let (events, mut progress) = tokio::sync::broadcast::channel(64);
+    let sink = steps::ProgressSink {
+        events: &events,
+        rcon: None,
+    };
     let outcome = tokio::time::timeout(
         std::time::Duration::from_secs(3),
         run(
@@ -93,6 +98,7 @@ async fn build_plan_skips_unreachable_and_keeps_making_progress() {
             &t,
             &p,
             Some(&fabric),
+            Some(&sink),
         ),
     )
     .await
@@ -102,6 +108,18 @@ async fn build_plan_skips_unreachable_and_keeps_making_progress() {
     assert_eq!(ev["completed_steps"], 31);
     assert_eq!(ev["completed_cells"], 31);
     assert_eq!(ev["skipped_steps"], 1);
+    let mut counts = Vec::new();
+    while let Ok(frame) = progress.try_recv() {
+        assert!(frame.get("sequence").is_none());
+        counts.push(frame["data"]["args"]["progress"]["done"].as_u64().unwrap());
+    }
+    assert_eq!(counts.first(), Some(&0));
+    assert_eq!(counts.last(), Some(&31));
+    assert!(counts.windows(2).all(|v| v[0] <= v[1]));
+    assert!(
+        counts.contains(&1),
+        "live intermediate progress, not just a final summary"
+    );
     assert_eq!(ev["completed_plan_steps"], 1);
     assert_eq!(ev["skipped_work"][0]["bounds"]["x"], 1);
     assert_eq!(ev["skipped_work"][0]["code"], "out_of_reach");
@@ -118,7 +136,7 @@ async fn blocked_build_plan_cancels_promptly_without_dispatching_tail() {
         let (fabric, t, p, _dir, server, mut calls) = fixture(true).await;
         let action = json!({"id":"a"});
         let plan = program();
-        let task = run("build_plan", &action, &plan, &t, &p, Some(&fabric));
+        let task = run("build_plan", &action, &plan, &t, &p, Some(&fabric), None);
         tokio::pin!(task);
         tokio::select! {
             _ = calls.recv() => {},
@@ -137,4 +155,64 @@ async fn blocked_build_plan_cancels_promptly_without_dispatching_tail() {
         assert!(calls.try_recv().is_err());
         server.abort();
     }
+}
+
+// behavior: product.non-retained-plan-progress
+#[tokio::test]
+async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_history() {
+    let (fabric, t, p, _dir, server, mut calls) = fixture(true).await;
+    let (events, mut live) = tokio::sync::broadcast::channel(64);
+    let sink = steps::ProgressSink {
+        events: &events,
+        rcon: None,
+    };
+    let before = {
+        let mut t = t.lock().unwrap();
+        for i in 0..128 {
+            t.retain("build-plan", json!({"planned":i}));
+        }
+        (
+            t.snapshot()["panels"].clone(),
+            t.snapshot()["sequence"].clone(),
+        )
+    };
+    let action = json!({"id":"a"});
+    let plan = program();
+    let task = run(
+        "build_plan",
+        &action,
+        &plan,
+        &t,
+        &p,
+        Some(&fabric),
+        Some(&sink),
+    );
+    tokio::pin!(task);
+    tokio::select! {
+        _ = calls.recv() => {},
+        result = &mut task => panic!("returned before held receipt: {result}"),
+    }
+    let progress = live.try_recv().unwrap();
+    assert_eq!(progress["type"], "build-plan");
+    assert_eq!(progress["data"]["args"]["progress"]["done"], 0);
+    assert_eq!(progress["data"]["args"]["progress"]["total"], 32);
+    assert!(progress.get("sequence").is_none());
+    assert!(progress["data"].get("capability").is_none());
+    {
+        let t = t.lock().unwrap();
+        assert_eq!(
+            (
+                t.snapshot()["panels"].clone(),
+                t.snapshot()["sequence"].clone()
+            ),
+            before
+        );
+    }
+    p.store(true, Ordering::SeqCst);
+    let outcome = tokio::time::timeout(Duration::from_millis(500), task)
+        .await
+        .unwrap();
+    assert_eq!(outcome["result"]["status"], "cancelled");
+    assert!(live.try_recv().is_err(), "no progress after Stop");
+    server.abort();
 }

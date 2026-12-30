@@ -828,3 +828,18 @@ test('successful malformed JSON remains an error instead of looking like empty d
   assert.match(ui.node('trace-summary').textContent, /error|Unexpected|JSON/i);
   assert.doesNotMatch(ui.node('trace-summary').textContent, /No trace entries returned/);
 });
+
+// behavior: product.non-retained-plan-progress
+test('host parcel progress without capability or sequence advances mission without conversation rows', () => {
+  const ui = browser({ dom: true });
+  for (const done of [0, 1, 2]) {
+    ui.event('build-plan', { source: 'actor', body: 'h', action_id: 'a', args: {
+      mission: 'm', progress: { phase: 'building', done, total: 3, unit: 'parcels', completed_cells: done * 96 },
+    } });
+    assert.equal(ui.node('mission-progress').value, done);
+    assert.equal(ui.node('mission-step-label').textContent, `${done}/3 parcels`);
+  }
+  ui.node('filter-ops').handlers.click();
+  ui.node('filter-ops').handlers.click();
+  assert.ok(ui.node('chat-feed').children.every(row => !row.textContent.includes('building')));
+});
