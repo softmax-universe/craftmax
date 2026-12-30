@@ -82,6 +82,69 @@ test('SDK can send a plain hello and does not retry authorization failures',asyn
   assert.equal(denied.connector.pacer,null);
 });
 
+// The adapter's side of one refused or unanswered negotiation: exactly one connection, closed by the client.
+async function negotiation(t,respond) {
+  const {connector,frames,server}=await peer(t,respond);
+  const seen={connections:0};
+  seen.closed=new Promise(resolve=>server.on('connection',ws=>{seen.connections++;ws.once('close',resolve);}));
+  return {connector,frames,seen};
+}
+async function assertTornDown(connector,seen,idle) {
+  assert.equal(await seen.closed,1000,'peer did not see a normal closure');
+  assert.equal((await connector.whenClosed()).code,1000);
+  await setImmediate();
+  assert.equal(connector.ws.readyState,WebSocket.CLOSED);
+  assert.equal(seen.connections,1);
+  assert.equal(connector.waiters.length,0);
+  assert.equal(connector.pacer,null);
+  assert.equal(timers(),idle,'negotiation left a timer behind');
+  await assert.rejects(connector.open(),/single-session/);
+}
+const refusal=code=>({jsonrpc:'2.0',error:{code:code==='bad_args'?-32602:-32001,message:code,data:{code}}});
+
+for(const [name,replies] of [['an unauthorized hello',['unauthorized']],['a refused plain-hello fallback',['bad_args','unauthorized']]]) {
+  test(`${name} closes the socket and keeps the refusal`,{timeout:3000},async t=>{
+    let n=0;
+    const {connector,frames,seen}=await negotiation(t,()=>refusal(replies[n++]));
+    const idle=timers();
+    await assert.rejects(connector.connect(),{name:'Error',message:'hello refused: unauthorized'});
+    await assertTornDown(connector,seen,idle);
+    assert.equal(frames.length,replies.length,'hello was resent after the refusal');
+  });
+}
+
+test('a silent hello closes the socket once its response deadline passes',{timeout:3000},async t=>{
+  let heard;
+  const received=new Promise(resolve=>{heard=resolve;});
+  const {connector,frames,server}=await peer(t);
+  server.removeAllListeners('connection');
+  const seen={connections:0};
+  seen.closed=new Promise(resolve=>server.on('connection',ws=>{
+    seen.connections++;ws.once('close',resolve);
+    ws.on('message',bytes=>{frames.push(JSON.parse(bytes));heard();});
+  }));
+  const idle=timers();
+  t.mock.timers.enable({apis:['setTimeout']});
+  const pending=watch(connector.connect());
+  await received;
+  t.mock.timers.tick(9999);await setImmediate();
+  assert.equal(pending.length,0);
+  assert.equal(connector.closed,null);
+  t.mock.timers.tick(1);await setImmediate();
+  assertWireRejection(pending,/^no matching message within 10000 ms$/);
+  t.mock.timers.reset();
+  await assertTornDown(connector,seen,idle);
+  assert.equal(frames.length,1,'hello was resent after the deadline');
+});
+
+test('a teardown fault does not replace the hello rejection',{timeout:3000},async t=>{
+  const {connector}=await peer(t,()=>refusal('unauthorized'));
+  const close=connector.close;
+  t.after(()=>{connector.close=close;});
+  connector.close=()=>{throw new Error('teardown failed');};
+  await assert.rejects(connector.connect(),/hello refused: unauthorized/);
+});
+
 test('thin client suppresses every text surface through act, request and raw routes',async t=>{
   const {connector,frames}=await peer(t);await connector.connect();
   for(const op of ['mc.reply','menu.open','villager.say','villager.say_local']) {
