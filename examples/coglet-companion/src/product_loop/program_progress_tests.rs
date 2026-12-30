@@ -85,7 +85,10 @@ fn program() -> Value {
 async fn build_plan_skips_unreachable_and_keeps_making_progress() {
     let (fabric, t, p, _dir, server, mut calls) = fixture(false).await;
     let (events, mut progress) = tokio::sync::broadcast::channel(64);
-    let sink = steps::ProgressSink { events: &events, rcon: None };
+    let sink = steps::ProgressSink {
+        events: &events,
+        rcon: None,
+    };
     let outcome = tokio::time::timeout(
         std::time::Duration::from_secs(3),
         run(
@@ -113,7 +116,10 @@ async fn build_plan_skips_unreachable_and_keeps_making_progress() {
     assert_eq!(counts.first(), Some(&0));
     assert_eq!(counts.last(), Some(&31));
     assert!(counts.windows(2).all(|v| v[0] <= v[1]));
-    assert!(counts.contains(&1), "live intermediate progress, not just a final summary");
+    assert!(
+        counts.contains(&1),
+        "live intermediate progress, not just a final summary"
+    );
     assert_eq!(ev["completed_plan_steps"], 1);
     assert_eq!(ev["skipped_work"][0]["bounds"]["x"], 1);
     assert_eq!(ev["skipped_work"][0]["code"], "out_of_reach");
