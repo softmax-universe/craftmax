@@ -164,7 +164,7 @@ fn model_once(
             llm_complete_granted: true,
             llm_chat_granted: false,
         },
-        &admitted,
+        request,
     )?;
     let mut text = None;
     gateway.dispatch_next_checked(
