@@ -479,7 +479,6 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
                 }
             }
         }
-        let geometry = fill_projection(&row);
         for prior in geometry.as_array().into_iter().flatten().rev() {
             let Some(prior_op) = prior["op"].as_str() else { continue; };
             let prior_args = &prior["args"];
