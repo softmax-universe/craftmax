@@ -164,3 +164,39 @@ fn mixed_primitives_and_json_string_envelopes_still_compile() {
     assert_eq!(ops[6]["op"],"mc.clear_area");
     assert_eq!(ops[13]["op"],"mc.place");
 }
+
+#[test]
+fn nested_build_plan_groups_flatten_and_validate_stairs() {
+    let grouped = json!({
+        "skill": "build_plan",
+        "part_id": "main_shell",
+        "args_json": {
+            "steps": [
+                {"skill": "hollow_box", "args_json": shell()},
+                {"skill": "cut_opening", "part_id": "door", "args_json": {"x": 12, "y": 65, "z": 20, "x2": 12, "y2": 66, "z2": 20}}
+            ]
+        }
+    });
+    let ops = compile(vec![grouped]).unwrap();
+    assert_eq!(ops.len(), 7);
+    assert_eq!(ops[0]["part_id"], "main_shell");
+    assert_eq!(ops[6]["part_id"], "door");
+
+    let breaching = json!({
+        "skill": "build_plan",
+        "args_json": {
+            "steps": [
+                {"skill": "hollow_box", "args_json": {"x": 0, "y": 64, "z": 0, "width": 5, "depth": 5, "height": 6, "wall": "minecraft:stone_bricks"}},
+                {"skill": "stairs", "args_json": {"x": 1, "y": 65, "z": 2, "facing": "east", "rise": 5, "block": "minecraft:oak_stairs"}}
+            ]
+        }
+    });
+    assert!(compile(vec![breaching]).is_err());
+
+    let too_deep = json!({"skill": "build_plan", "args_json": {"steps": [
+        {"skill": "build_plan", "args_json": {"steps": [
+            {"skill": "build_plan", "args_json": {"steps": [step("hollow_box", shell())]}}
+        ]}}
+    ]}});
+    assert!(compile(vec![too_deep]).is_err());
+}

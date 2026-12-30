@@ -1,0 +1,7 @@
+100644 ca79bd9f001689ded5861c74cf2aad2cd813440f 1	coglets/minecraft-product/src/validation.rs
+100644 9e35de3b168ed06a67806b49a00e0770cec7a12d 2	coglets/minecraft-product/src/validation.rs
+100644 0c410885aacf0a72d51ff6130c17fee7a6ec1d6b 3	coglets/minecraft-product/src/validation.rs
+
+Auto-merging coglets/minecraft-product/src/lib.rs
+Auto-merging coglets/minecraft-product/src/validation.rs
+CONFLICT (content): Merge conflict in coglets/minecraft-product/src/validation.rs

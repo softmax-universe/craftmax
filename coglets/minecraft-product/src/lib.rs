@@ -724,6 +724,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             // Settle against the planner's own words, not the substituted refusal line.
             let planner_reply = reply.clone();
             let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
+            let feature_nudge = call.is_empty() && !construction_nudge && status::needs_feature_nudge(&job, decision.disposition.as_ref());
+            let bounce_nudge = construction_nudge || feature_nudge;
             if matches!(decision.disposition, Some(Disposition::Done))
                 && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
                     || !call.is_empty()) {
@@ -732,8 +734,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 } else { String::new() };
             }
             let factory_call = call.iter().any(|(op, _)| *op == "factory.request");
-            let deferred = !construction_nudge && concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
-            if !construction_nudge && !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            let deferred = !bounce_nudge && concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
+            if !bounce_nudge && !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -786,7 +788,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
-            } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
+            } else if feature_nudge {
                 job.feature_nudges += 1;
                 let missing = requirements::missing(&job).join(", ");
                 push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"building_features_missing",
