@@ -21,7 +21,7 @@ pub fn workload() -> (MemoryHost, Value) {
         }
     }
     steps.push(step("pitched_roof", json!({"x":0,"y":88,"z":0,"width":12,"depth":12,
-        "axis":"x","block":"minecraft:oak_stairs"})));
+        "ridge_axis":"x","stair_block":"minecraft:oak_stairs","gable_block":"minecraft:oak_planks"})));
     assert_eq!(steps.len(), 45);
     let mut saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     // Old lower-story programs are disjoint from the new geometry, forcing every fill
