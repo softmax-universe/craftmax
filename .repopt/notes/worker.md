@@ -20,6 +20,7 @@
 Grading: `evals/graders/README.md`; UI: `evals/owner/helper-ui.README.md`.
 Leftover demo servers: `demo/demo_runs.py` (tests: `python3 demo/test_demo_runs.py`); reclaim needs a dead recorded launcher and zero players, SIGTERM only. Boot: `node --test scripts/{demo-coglet,smoke-coglet-boot}.test.mjs`. Launcher fixtures must set `SOFTMAX_HUB_ROOT` to a private test root; a Hub `config.json` opts interactive launches into socket retries even before `domains.sock` exists. Azalea: `driver/test-clients/azalea-owner/README.md`.
 
+- Local census preflight: `node driver/test-support/review-send-site-census.mjs --check` is read-only; existing inventoried executable edits need source/identity review too. It does not authorize existing-entry refreshes; retain exact-head independent review/approval.
 - Own new `.mjs` census entries are pre-authorized: [scope](../../AGENTS.md#send-site-census-scope); cold review + census tests required.
 
 - Fabric subzones: `FabricSubzonesTest` covers two bodies against mocked native ports; `mc.claim_subzone` fences sibling mutations and releases on terminal area jobs/Stop/body loss. Never treat these tests as live L6 proof.
