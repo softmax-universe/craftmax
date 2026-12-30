@@ -366,6 +366,7 @@ fn mid_mission_destroy_replace_routes_to_slow_and_contract_guards_cancel() {
     h.event(USER, "user.steer", json!({"text":"Destroy this.","fast_concierge":true}), &corr).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
     let steer_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_player_reply_guidance(&steer_prompt);
     let contract = steer_prompt["steering_contract"].as_str().unwrap();
     assert!(contract.contains("no further planner turn or world action"), "{contract}");
     for word in ["destroy", "demolish", "tear down", "remove", "delete", "undo"] {
