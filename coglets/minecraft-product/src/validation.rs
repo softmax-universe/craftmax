@@ -394,8 +394,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                     return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                let removed_nothing = removed_nothing(&row, prior_op, prior);
-                if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
+                if !removed_nothing && overlaps(prior_op, prior_args, *b) { reopened = true; break; }
             }
             if reopened { break; }
         }
