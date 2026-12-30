@@ -207,7 +207,16 @@ fn calls(
 /// Remembered aggregate build AABBs are anchors, not room-shell evidence.
 fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3> {
     if job.preserve_existing != Some(true) && decision.preserve_existing != Some(true) { return vec![]; }
-    job.parsed_receipts().iter().filter_map(|row| {
+    // Use the same conservative freshness boundary as duplicate-query validation:
+    // any intervening world action (including uncertain/compacted work) can change
+    // a structure's connected footprint. Read-only lookups do not age observations.
+    // Do not keep obsolete walls alongside a refreshed, enlarged structure.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && !crate::is_readonly_lookup(&f.op)) { return vec![]; }
+    let rows = job.parsed_receipts();
+    let fresh_start = rows.iter().rposition(|row| {
+        !crate::is_readonly_lookup(row["op"].as_str().unwrap_or(""))
+    }).map_or(0, |i| i + 1);
+    rows[fresh_start..].iter().filter_map(|row| {
         let evidence = &row["outcome"]["result"]["evidence"];
         (row["op"] == "mc.query" && row["superseded"] != true && crate::receipts::receipt_done(row)
             && evidence["what"] == "structure" && evidence["found"] == true && evidence["truncated"] != true)
