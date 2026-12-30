@@ -166,6 +166,8 @@ struct Job {
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
+    #[serde(skip)]
+    parsed: receipts::ParsedReceipts,
     /// Last movement action the adapter confirmed `done`, and the last spoken reply.
     /// Used to stop a model that keeps repeating a satisfied request.
     #[serde(default)]
@@ -583,6 +585,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 model: None,
                 flight: None,
                 receipts: if continuing { s.goal_receipts.clone() } else { vec![] },
+                parsed: Default::default(),
                 last_done: None,
                 last_reply: None,
                 build_plan: None,

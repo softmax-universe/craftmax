@@ -1,6 +1,27 @@
 //! Bounded prompt projections of historical adapter receipts.
 use serde_json::Value;
-use crate::FULL_RECEIPTS;
+use std::{cell::RefCell, rc::Rc};
+use crate::{FULL_RECEIPTS, Job};
+
+/// Never persisted: `Job::receipts` stays the only record. The raw rows are kept
+/// beside their parse, so any edit to the record invalidates it on the next read.
+#[derive(Default)]
+pub(crate) struct ParsedReceipts(RefCell<(Vec<String>, Rc<[Value]>)>);
+
+impl Job {
+    /// One row per receipt, in order (`Null` if unreadable), parsed once per
+    /// receipt list however many policy checks read it during a wake.
+    pub(crate) fn parsed_receipts(&self) -> Rc<[Value]> {
+        let mut cache = self.parsed.0.borrow_mut();
+        if cache.0 != self.receipts {
+            let rows = self.receipts.iter()
+                .map(|raw| serde_json::from_str(raw).unwrap_or(Value::Null))
+                .collect();
+            *cache = (self.receipts.clone(), rows);
+        }
+        cache.1.clone()
+    }
+}
 
 /// Verify the pinned prediction, never a newly replanned expectation. Old flights
 /// without a prediction migrate to the conservative terminal-done contract.
@@ -307,6 +328,22 @@ mod tests {
         json!({"op":"mc.query","args_json":json!({"what":"can_reach","to":{"x":i,"y":70,"z":0}}).to_string(),
             "outcome":{"source":"adapter","result":{"status":"done","code":"queried",
                 "evidence":{"what":"can_reach","reachable":reachable,"steps":12,"path":vec![0; 300]}}}}).to_string()
+    }
+
+    #[test]
+    fn parsed_receipts_are_reused_until_the_record_changes() {
+        let mut job: Job = serde_json::from_value(serde_json::json!({
+            "correlation":"test","intent":"Build","rounds":0,
+            "receipts":[can_reach(0, true), "not json"]})).unwrap();
+        let first = job.parsed_receipts();
+        assert!(Rc::ptr_eq(&first, &job.parsed_receipts()));
+        assert_eq!((first.len(), first[1].is_null()), (2, true));
+        supersede(&mut job.receipts);
+        job.receipts.push(can_reach(1, false));
+        let next = job.parsed_receipts();
+        assert_eq!(next.len(), 2, "the superseded query is gone");
+        assert_eq!(next[1], serde_json::from_str::<Value>(&job.receipts[1]).unwrap());
+        assert!(serde_json::to_value(&job).unwrap().get("parsed").is_none());
     }
 
     #[test]
