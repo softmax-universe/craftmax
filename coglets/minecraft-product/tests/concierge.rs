@@ -293,6 +293,14 @@ fn fast_concierge_prompt_carries_goal_ledger_and_contract() {
     assert!(instruction.contains("Never ask the owner what game, mod or quest"));
     assert!(instruction.contains("concierge_reply MUST be one brief acknowledgement sentence"));
     assert!(instruction.contains("Let me check what happened."));
+    assert_player_reply_guidance(&prompt);
+}
+
+fn assert_player_reply_guidance(prompt: &Value) {
+    let instruction = prompt["instruction"].as_str().unwrap();
+    for phrase in ["concierge_reply", "plain player-facing terms", "internal goal IDs", "hex hashes", "UUIDs", "action IDs", "raw block coordinates", "raw telemetry counters", "telemetry jargon"] {
+        assert!(instruction.contains(phrase), "missing {phrase}: {instruction}");
+    }
 }
 
 #[test]
