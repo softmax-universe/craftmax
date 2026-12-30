@@ -77,6 +77,92 @@ test('inbound log callbacks cannot dispatch through invalid sequence or departed
   }
 });
 
+// behavior: transport.departure-route-fence
+// Loopback transport proof only: no physical mesh migration is claimed.
+const meshEvent = (e, method, server) => e.latest.send(JSON.stringify({
+  jsonrpc: '2.0', method, params: {
+    body: bodyId(1), seq: ++e.latest.seq, at: Date.now(), data: { server },
+  },
+}));
+
+test('departure fences fresh actions before callbacks while retaining dispatched receipts', async (t) => {
+  const a = await endpoint(t, { hold: true });
+  const b = await endpoint(t, { id: 'b', bodies: [] });
+  let c, fromLog, fromNotification, arrived = false, clock = 0;
+  const events = [];
+  c = new Connector({ servers: [a.config, b.config], minIntervalMs: 1, now: () => clock,
+    log: ({ direction, message }) => {
+      if (direction !== 'to_runtime') return;
+      if (message.method === 'body.departed') fromLog = c.act('mc.stop', bodyId(1));
+      if (message.method === 'body.arrived') arrived = true;
+    } });
+  t.after(() => c.stop());
+  c.on('notification', n => {
+    events.push(n);
+    if (n.message.method === 'body.departed') fromNotification = c.act('mc.stop', bodyId(1));
+  });
+  c.start();
+  await until(() => c.health().every(s => s.ready) && c.routes.size === 1);
+  const pending = c.act('mc.stop', bodyId(1));
+  await until(() => a.applications.length === 1);
+  const dispatched = a.applications[0];
+  clock = 10_000; // Make any erroneous fresh send admissible, not merely paced.
+  meshEvent(a, 'body.departed', 'b');
+  await until(() => fromNotification);
+  for (const outcome of [await fromLog, await fromNotification, await c.act('mc.stop', bodyId(1))]) {
+    assert.equal(outcome.source, 'local');
+    assert.equal(outcome.result.code, 'disconnected');
+    assert.equal(c.definitelyNotSent(outcome), true);
+  }
+  assert.equal(c.routes.has(bodyId(1)), false);
+  assert.equal(c.health().find(s => s.id === 'a').pending, 1);
+  assert.equal(events.filter(n => n.message.method === 'body.departed').length, 1);
+
+  // Arrival lacks capabilities; only appeared can restore a routable roster.
+  meshEvent(b, 'body.arrived', 'b');
+  await until(() => arrived);
+  assert.equal(c.routes.has(bodyId(1)), false);
+  assert.equal((await c.act('mc.stop', bodyId(1))).result.code, 'disconnected');
+  b.announce(b.latest, bodyId(1));
+  await until(() => c.routes.get(bodyId(1))?.server === 'b');
+  const restored = await c.act('mc.stop', bodyId(1));
+  assert.equal(restored.source, 'adapter');
+  assert.equal(b.applications.length, 1);
+
+  a.respond(a.latest, dispatched);
+  const receipt = await pending;
+  assert.equal(receipt.id, dispatched.id);
+  assert.equal(receipt.source, 'adapter');
+  assert.equal(receipt.result.code, 'stopped');
+  assert.equal(c.health().find(s => s.id === 'a').pending, 0);
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(a.applications.length, 1, 'neither fresh work nor receipt replay reaches source');
+  assert.equal(b.applications.length, 1, 'old pending work is not resent to destination');
+});
+
+test('late source departure neither deletes nor notifies through the destination route', async (t) => {
+  const a = await endpoint(t);
+  const b = await endpoint(t, { id: 'b', bodies: [] });
+  let logged = false;
+  const events = [];
+  const c = new Connector({ servers: [a.config, b.config], minIntervalMs: 1,
+    log: ({ message }) => { if (message.method === 'body.departed') logged = true; } });
+  t.after(() => c.stop());
+  c.on('notification', n => events.push(n));
+  c.start();
+  await until(() => c.health().every(s => s.ready) && c.routes.size === 1);
+  b.announce(b.latest, bodyId(1));
+  await until(() => c.routes.get(bodyId(1))?.server === 'b');
+  const replacement = c.routes.get(bodyId(1));
+  meshEvent(a, 'body.departed', 'b');
+  await until(() => logged);
+  assert.equal(c.routes.get(bodyId(1)), replacement);
+  assert.equal(events.filter(n => n.message.method === 'body.departed').length, 0);
+  assert.equal((await c.act('mc.stop', bodyId(1))).source, 'adapter');
+  assert.equal(a.applications.length, 0);
+  assert.equal(b.applications.length, 1);
+});
+
 test('every endpoint credential is redacted in both directions, including overlapping tokens and regex metacharacters', async (t) => {
   const a = await endpoint(t, { token: 'h_0000', hold: true });
   const b = await endpoint(t, { id: 'b', bodies: [], token: bodyId(1) });

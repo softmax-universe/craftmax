@@ -436,10 +436,11 @@ export class Connector extends EventEmitter {
             this.routes.set(body, { server: s.id, generation: s.generation, capabilities: msg.params.data.capabilities });
           }
           // Late events from a previous owner must not drive or kill a helper
-          // now routed elsewhere. A valid gone event is delivered once, then removed.
+          // now routed elsewhere. Snapshot ownership so an owned departure is
+          // delivered once even though its route is retired before callbacks.
           const route = this.routes.get(body);
           const ownsRoute = route?.server === s.id;
-          if (ownsRoute && msg.method === 'body.gone') this.routes.delete(body);
+          if (ownsRoute && ['body.gone', 'body.departed'].includes(msg.method)) this.routes.delete(body);
           const taskId = ownsRoute && msg.method === 'mc.state' ? msg.params.data.task : null;
           const candidate = taskId ? s.pending.get(taskId) : undefined;
           const action = candidate && candidate.body === body && candidate.route === route ? candidate : undefined;
