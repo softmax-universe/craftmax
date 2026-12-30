@@ -113,7 +113,23 @@ pub(super) fn condense_plan_ack(reply: &str) -> String {
         return text;
     }
     let fits = |s: &str| !s.is_empty() && s.len() <= ACK_CLAUSE_MAX_LEN;
-    if fits(first) && first.len() < text.len() { return first.to_owned(); }
+    if fits(first) && first.len() < text.len() {
+        if is_bare_ack_prefix(first) {
+            let rest = text[first.len()..].trim();
+            if rest.chars().any(char::is_alphanumeric) {
+                let next = match sentence_end(rest) { Some(end) => &rest[..end], None => rest };
+                if next.ends_with(['?', '？']) || rest.ends_with(['?', '？']) {
+                    return FALLBACK_ACK.into();
+                }
+                if fits(next) && next.split_whitespace().count() <= 6 {
+                    return capitalize_first(next);
+                }
+                return condense_tail_clause(rest);
+            }
+            return FALLBACK_ACK.into();
+        }
+        return first.to_owned();
+    }
     if let Some((head, tail)) = first.split_once(|c| matches!(c, '—' | '–' | ';' | ':' | ',')) {
         if is_bare_ack_prefix(head) {
             return condense_tail_clause(tail);
@@ -404,6 +420,10 @@ mod tests {
         let great = condense_plan_ack("Great—let me expand it into that mansion with gardens and a statue.");
         assert!(great.len() <= 50 && great.split_whitespace().count() <= 6, "{great}");
         assert_ne!(great, "Great.");
+        let multi = condense_plan_ack("Great! Let me expand it into that mansion with gardens and a statue.");
+        assert!(multi.len() <= 50 && multi.split_whitespace().count() <= 6, "{multi}");
+        assert_ne!(multi, "Great!");
+        assert_eq!(condense_plan_ack("Got it. Expanding the cottage."), "Expanding the cottage.");
         assert_eq!(condense_plan_ack("No problem—"), "On it.");
         assert_eq!(condense_plan_ack("Building you a house. First I will gather oak logs, cobblestone and glass for the walls."), "Building you a house.");
         assert_eq!(condense_plan_ack("I will now carefully plan and then construct everything you could possibly want there"), "On it.");
