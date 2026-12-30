@@ -97,6 +97,61 @@ impl Drop for StandIn {
 }
 
 #[tokio::test]
+async fn departure_publishes_undo_for_selected_and_unselected_helpers() {
+    let (url, mut server) = StandIn::start().await;
+    let dir = tempdir().unwrap();
+    let telemetry = crate::telemetry::Telemetry::open(dir.path()).unwrap();
+    let (events, mut live) = broadcast::channel(32);
+    let fabric = Fabric::connect(
+        &url,
+        "fixture".into(),
+        events,
+        telemetry.clone(),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .await
+    .unwrap();
+    {
+        let mut t = telemetry.lock().unwrap();
+        t.bodies = json!([
+            {"body":"h1","data":{"capabilities":{"creative":true}}},
+            {"body":"h2","data":{"capabilities":{"creative":true}}}
+        ]);
+        t.wire(&json!({"method":"mc.state","params":{"body":"h1","data":{
+            "owner":{"player":"owner","online":true,"stop_epoch":"0"}}}}));
+        t.select("h1").unwrap();
+        let capture = crate::creative_undo::Capture::new(
+            crate::creative_undo::scope(&t, &json!("h1")),
+            json!({"task":"task","part":"part"}),
+            &json!([{ "pos":{"x":1,"y":2,"z":3},"block":"minecraft:air"}]),
+        );
+        t.undo.record(capture, &json!({"result":{"evidence":{"changed":[
+            {"pos":{"x":1,"y":2,"z":3},"from":"minecraft:air","to":"minecraft:stone"}
+        ]}}}));
+        t.undo.set_terminal(&json!("task"), true);
+        assert_eq!(t.undo_view()["cells"], 1);
+    }
+    for body in ["h2", "h1"] {
+        server.receipts.send(json!({"jsonrpc":"2.0","method":"body.departed",
+            "params":{"body":body,"data":{"to_server":"other"}}})).await.unwrap();
+        let update = tokio::time::timeout(Duration::from_secs(2), live.recv())
+            .await.unwrap().unwrap();
+        assert_eq!(update["type"], "creative.undo");
+        if body == "h2" {
+            assert_eq!(update["data"]["creative_undo"]["cells"], 1);
+        } else {
+            assert!(update["data"]["creative_undo"].is_null());
+        }
+        let event = tokio::time::timeout(Duration::from_secs(2), live.recv())
+            .await.unwrap().unwrap();
+        assert_eq!(event["type"], "fabric.event");
+        assert_eq!(event["data"]["method"], "body.departed");
+    }
+    assert!(telemetry.lock().unwrap().connected);
+    server.round_trip(&fabric, "mc.query").await;
+}
+
+#[tokio::test]
 async fn expired_and_cancelled_calls_recover_capacity_with_late_receipts() {
     let (url, mut server) = StandIn::start().await;
     let dir = tempdir().unwrap();
