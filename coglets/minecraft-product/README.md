@@ -3,6 +3,25 @@
 Pure Minecraft policy, architecture planning and receipt projection. The host
 and adapter retain all world-effect authority.
 
+## Offline multi-story compute regression
+
+`cargo test --locked -p craftmax-minecraft-product` runs the authored mixed-plan
+checkpoint test. The native WAMR budget test additionally needs the real release guest:
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z \
+RUSTFLAGS='-C link-arg=--max-memory=16777216 -C strip=symbols' \
+cargo build --locked --release --target wasm32-wasip1 -p craftmax-minecraft-product
+CRAFTMAX_PRODUCT_WASM="$PWD/target/wasm32-wasip1/release/craftmax_minecraft_product.wasm" \
+cargo test --locked -p craftmax-minecraft-product --test multistory_budget -- --ignored --nocapture
+```
+
+The fixture uses 45 input steps across four stories, encoded Actor receipt history,
+and a pending flight. It requires a committed `model.result`, a staged plan, no
+validation repair, and at least 25% headroom under the unchanged 100M budget.
+It proves offline compute/validation only, not live planning or world completion.
+
 ## Planner-owned completion requirements
 
 Construction decisions declare `completion_requirements` from `active_request`,
