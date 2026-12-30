@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "status": "offline-only",
+  "imageId": null,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "stdoutSha256": "698e7a9e253ccda4970229d5be0abfe4b1f08be740c5c0c524e2d1d2df3d1941",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "node",
+        "ops/image/mesh-rotation.mjs",
+        "/tmp/hermes-work/8fe95031-9fee-48f1-95e6-102d3478c157/tmp/mesh-proof-rxr7dw5b"
+      ],
+      "exit": 0,
+      "stdoutSha256": "5aea55457378260cff2acbac85cf8d79d51470dde7e7bf50149cb3ff4ebf555e",
+      "stderrSha256": "6c3046613be6df7d92d4c0577f9b6e19042b3fb92803abaaffd6f641800f626d"
+    }
+  ],
+  "sourceRevision": "fb536a7d79fd5de56d4e324b10f113296e6470d0",
+  "sourceHashes": {
+    "ops/image/mesh-secrets.py": "30d3c20f85c18af7c47427570a49299d0e67fe067361a6a1635611ca7b3d7d21",
+    "ops/image/mesh-rotation.mjs": "89dd9fe2a89a96f5a3f680da58694f92e8fd38b197c08536650206d5b7d5f862",
+    "ops/image/context.py": "24d484a19483031731a12e7ae286a39113e0dc823ab29819f22339325c9dbb07",
+    "ops/image/Dockerfile": "a0a5a198959df1a3b82df1c009811374157da436b4a94aab24fd221eae1acd08",
+    "connector/security/image_secrets.py": "610fe1781c7cfd6a30760a6b2119f3225d40ae82e1b750a1349a722b14e43852",
+    "connector/test/endpoint.mjs": "f132720a6f00eeed42375c0ff5fc063b4388af5263c147f0f6887f35ccdfcbbf",
+    "connector/index.mjs": "b028f4c09d71ce8283d4776b77ea6d4e71536d09615aac8a376dc57399c57867",
+    "connector/mesh.mjs": "e8ad5c78a4f617cc6afc9ca93db755845d8546d4b9f3fda2e6207319d86a757c",
+    "connector/wire-log.mjs": "dc1a9d71e3d07eeee5f9e9315d78053f0b23e544d2d1e2bb2e6f5e875088594a"
+  },
+  "canarySha256": [
+    "1d6eb208784fd2daea58ab82c03fb7d721506edd747742be742ad4b1a65dd675",
+    "e26af520ed9e052215904dfc84e2f086a91c389e8c81e92446240b2619f0a4f3"
+  ],
+  "controls": {
+    "seededLayerDetections": 2,
+    "seededLogDetections": 2
+  },
+  "rotation": {
+    "authenticatedOld": 1,
+    "authenticatedNew": 1,
+    "adapterResults": 2,
+    "cancelled": 0
+  },
+  "logs": [
+    {
+      "name": "wire.jsonl",
+      "sha256": "653d267071afaae379f99e93816dead46c934916f94217ce527a0b7914ea7905",
+      "bytes": 8440,
+      "leaks": 0
+    },
+    {
+      "name": "events.jsonl",
+      "sha256": "85a003cb8987dc5c0ec45164be583f1013b09bb003c0205d7bc01420f804c664",
+      "bytes": 3049,
+      "leaks": 0
+    }
+  ],
+  "cleanup": {
+    "engineResourcesRemoved": true
+  },
+  "harnessExit": 2
+}

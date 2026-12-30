@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "imageId": "sha256:04ef3d214c9b99924bfa016c447aa5beab1f71e640330ef69ecaf4ab2387f26b",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "stdoutSha256": "d0fab3e80fd9a9daf36623ed1b59f09cbd0c89d14f3bba745a7ac50537cabf35",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "info"
+      ],
+      "exit": 0,
+      "stdoutSha256": "e32343c6631fdaa842d92dfa9617218a577fde3a72d3df560f087220c501aaaf",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "python3",
+        "ops/image/context.py"
+      ],
+      "exit": 0,
+      "stdoutSha256": "891f3b612e5b2d1c1306aad4e1ed9ddc667008a9de21e5d83d9b52f5d50ca19a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "build",
+        "-f",
+        "ops/image/Dockerfile",
+        "--target",
+        "runtime",
+        "-t",
+        "craftmax-mesh-proof:b9b86b75c9cc311735a440f1",
+        "-"
+      ],
+      "exit": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "8f894b92d5b79dfbe1188b02ed5a3632585ec2bcabcb8a33c4d610e2fd4d7149"
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "inspect",
+        "craftmax-mesh-proof:b9b86b75c9cc311735a440f1",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit": 0,
+      "stdoutSha256": "4fc0bede860b4de8ffc4d857ce8cb7c1976dc6af847485e046bdf723d1eda533",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "save",
+        "sha256:04ef3d214c9b99924bfa016c447aa5beab1f71e640330ef69ecaf4ab2387f26b"
+      ],
+      "exit": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "create",
+        "--name",
+        "craftmax-mesh-proof-720c2e83847890fd0c19cd22",
+        "sha256:04ef3d214c9b99924bfa016c447aa5beab1f71e640330ef69ecaf4ab2387f26b"
+      ],
+      "exit": 0,
+      "stdoutSha256": "840e7b183541b57f374888bb09f55630148da203b46ccdf9d38ceef7e31035b8",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "export",
+        "craftmax-mesh-proof-720c2e83847890fd0c19cd22"
+      ],
+      "exit": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "run",
+        "--name",
+        "craftmax-mesh-proof-720c2e83847890fd0c19cd22-rotation",
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--user",
+        "1001:1001",
+        "--mount",
+        "type=bind,src=/tmp/mesh-proof-zcomwo4j,dst=/proof",
+        "--mount",
+        "type=bind,src=/tmp/mesh-proof-zcomwo4j/old,dst=/proof/old,readonly",
+        "--mount",
+        "type=bind,src=/tmp/mesh-proof-zcomwo4j/new,dst=/proof/new,readonly",
+        "--mount",
+        "type=bind,src=/home/runner/work/craftmax/craftmax/ops/image/mesh-rotation.mjs,dst=/app/ops/image/mesh-rotation.mjs,readonly",
+        "--mount",
+        "type=bind,src=/home/runner/work/craftmax/craftmax/connector/test/endpoint.mjs,dst=/app/connector/test/endpoint.mjs,readonly",
+        "--entrypoint",
+        "node",
+        "sha256:04ef3d214c9b99924bfa016c447aa5beab1f71e640330ef69ecaf4ab2387f26b",
+        "/app/ops/image/mesh-rotation.mjs",
+        "/proof"
+      ],
+      "exit": 0,
+      "stdoutSha256": "5aea55457378260cff2acbac85cf8d79d51470dde7e7bf50149cb3ff4ebf555e",
+      "stderrSha256": "6c3046613be6df7d92d4c0577f9b6e19042b3fb92803abaaffd6f641800f626d"
+    },
+    {
+      "argv": [
+        "docker",
+        "rm",
+        "-f",
+        "craftmax-mesh-proof-720c2e83847890fd0c19cd22-rotation"
+      ],
+      "exit": 0,
+      "stdoutSha256": "7820fb9a639a3129e66ae12ab3fb0746c52af42349b4d6ab523e8bce22557d2a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "rm",
+        "-f",
+        "craftmax-mesh-proof-720c2e83847890fd0c19cd22"
+      ],
+      "exit": 0,
+      "stdoutSha256": "e8950403f6be875c72495fe9997b4653e3f6213d6ee72a66c19cc02a58c19584",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "image",
+        "rm",
+        "-f",
+        "craftmax-mesh-proof:b9b86b75c9cc311735a440f1"
+      ],
+      "exit": 0,
+      "stdoutSha256": "d052689bd4b3f0bb6917a74f669df3998d3e6de478bb83105cf99841c7e2cf3e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sourceRevision": "c3c306388771463c95b1fb683430f9ae16a1ed91",
+  "sourceHashes": {
+    "ops/image/mesh-secrets.py": "30d3c20f85c18af7c47427570a49299d0e67fe067361a6a1635611ca7b3d7d21",
+    "ops/image/mesh-rotation.mjs": "89dd9fe2a89a96f5a3f680da58694f92e8fd38b197c08536650206d5b7d5f862",
+    "ops/image/context.py": "24d484a19483031731a12e7ae286a39113e0dc823ab29819f22339325c9dbb07",
+    "ops/image/Dockerfile": "a0a5a198959df1a3b82df1c009811374157da436b4a94aab24fd221eae1acd08",
+    "connector/security/image_secrets.py": "610fe1781c7cfd6a30760a6b2119f3225d40ae82e1b750a1349a722b14e43852",
+    "connector/test/endpoint.mjs": "f132720a6f00eeed42375c0ff5fc063b4388af5263c147f0f6887f35ccdfcbbf",
+    "connector/index.mjs": "b028f4c09d71ce8283d4776b77ea6d4e71536d09615aac8a376dc57399c57867",
+    "connector/mesh.mjs": "e8ad5c78a4f617cc6afc9ca93db755845d8546d4b9f3fda2e6207319d86a757c",
+    "connector/wire-log.mjs": "dc1a9d71e3d07eeee5f9e9315d78053f0b23e544d2d1e2bb2e6f5e875088594a"
+  },
+  "canarySha256": [
+    "47baf2fbe762f9b756635bda9b6d757d06807e886e786446dd4cb324949153d9",
+    "c59062cae3b52f1e72c4009d4223529877a5fb1ce34ca7ae721cc55845bfc1c5"
+  ],
+  "controls": {
+    "seededLayerDetections": 2,
+    "seededLogDetections": 2
+  },
+  "contextSha256": "891f3b612e5b2d1c1306aad4e1ed9ddc667008a9de21e5d83d9b52f5d50ca19a",
+  "imageArchiveSha256": "0415906296004d14712ce33df705f6e3cb0fe92386b4a86bcbba6a311670cba7",
+  "layers": {
+    "layers": 28,
+    "files": 32713,
+    "configs": 1,
+    "leaks": 0
+  },
+  "final": {
+    "files": 31454,
+    "leaks": 0
+  },
+  "rotation": {
+    "authenticatedOld": 1,
+    "authenticatedNew": 1,
+    "adapterResults": 2,
+    "cancelled": 0
+  },
+  "logs": [
+    {
+      "name": "wire.jsonl",
+      "sha256": "24f7a62818a611bf41af18f02a0ff9912384dd0aaba830aac5efeb4e23d52abe",
+      "bytes": 8440,
+      "leaks": 0
+    },
+    {
+      "name": "events.jsonl",
+      "sha256": "78bb5868bf8b2231b3e2069fcc414c06285ab9d3a49e6079f6dad19de5ce62ed",
+      "bytes": 3049,
+      "leaks": 0
+    }
+  ],
+  "cleanup": {
+    "engineResourcesRemoved": true
+  }
+}

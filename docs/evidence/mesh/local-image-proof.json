@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "status": "unavailable",
+  "imageId": null,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "stdoutSha256": "698e7a9e253ccda4970229d5be0abfe4b1f08be740c5c0c524e2d1d2df3d1941",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "docker",
+        "info"
+      ],
+      "exit": 1,
+      "stdoutSha256": "31b9f486eb8190820b76c27451bee217525c1c7bd538724ab7c02d8c5e1ce7dc",
+      "stderrSha256": "d0527b91b88a4736c47893d33c0242b10f32454ed6cacf1081bc07594358dfc5"
+    }
+  ],
+  "sourceRevision": "fb536a7d79fd5de56d4e324b10f113296e6470d0",
+  "sourceHashes": {
+    "ops/image/mesh-secrets.py": "30d3c20f85c18af7c47427570a49299d0e67fe067361a6a1635611ca7b3d7d21",
+    "ops/image/mesh-rotation.mjs": "89dd9fe2a89a96f5a3f680da58694f92e8fd38b197c08536650206d5b7d5f862",
+    "ops/image/context.py": "24d484a19483031731a12e7ae286a39113e0dc823ab29819f22339325c9dbb07",
+    "ops/image/Dockerfile": "a0a5a198959df1a3b82df1c009811374157da436b4a94aab24fd221eae1acd08",
+    "connector/security/image_secrets.py": "610fe1781c7cfd6a30760a6b2119f3225d40ae82e1b750a1349a722b14e43852",
+    "connector/test/endpoint.mjs": "f132720a6f00eeed42375c0ff5fc063b4388af5263c147f0f6887f35ccdfcbbf",
+    "connector/index.mjs": "b028f4c09d71ce8283d4776b77ea6d4e71536d09615aac8a376dc57399c57867",
+    "connector/mesh.mjs": "e8ad5c78a4f617cc6afc9ca93db755845d8546d4b9f3fda2e6207319d86a757c",
+    "connector/wire-log.mjs": "dc1a9d71e3d07eeee5f9e9315d78053f0b23e544d2d1e2bb2e6f5e875088594a"
+  },
+  "canarySha256": [
+    "02f3011068d33ad5822babcdfd7787cd1de4fb6b770c723d7c46d0f9c63374da",
+    "4e673c375bedd76d964440dddc690ede4db2cb63982383327b41a12507664443"
+  ],
+  "controls": {
+    "seededLayerDetections": 2,
+    "seededLogDetections": 2
+  },
+  "cleanup": {
+    "engineResourcesRemoved": true
+  },
+  "harnessExit": 2
+}
