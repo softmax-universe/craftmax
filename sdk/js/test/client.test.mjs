@@ -125,7 +125,7 @@ test('a silent hello closes the socket once its response deadline passes',{timeo
     seen.connections++;ws.once('close',resolve);
     ws.on('message',bytes=>{frames.push(JSON.parse(bytes));heard();});
   }));
-  const idle=timers();
+  await drainTimers();
   t.mock.timers.enable({apis:['setTimeout']});
   const pending=watch(connector.connect());
   await received;
