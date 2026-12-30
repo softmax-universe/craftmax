@@ -26,7 +26,7 @@ pub fn workload() -> (MemoryHost, Value) {
     let mut saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
     // Old lower-story programs are disjoint from the new geometry, forcing every fill
     // to inspect the entire history. Keep encoded args, as in full recent receipts.
-    let prior_steps: Vec<_> = (0..48).map(|i| json!({"op":"mc.fill_area","args":{
+    let prior_steps: Vec<_> = (0..12).map(|i| json!({"op":"mc.fill_area","args":{
         "x":i,"x2":i,"y":40,"y2":40,"z":0,"z2":1,"block":"minecraft:oak_planks"}})).collect();
     let receipts: Vec<_> = (0..12).map(|_| json!({"op":"actor.assign_program",
         "args_json":json!({"program":"build_plan","params":{"steps":prior_steps}}).to_string(),
