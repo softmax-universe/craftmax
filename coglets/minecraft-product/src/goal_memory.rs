@@ -135,9 +135,12 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
                         _ => {}
                     }
                 }
-                if let Some(b) = fill_union.or(clear_union) {
+                if let Some(b) = fill_union {
                     if g.floor_y.is_none() { g.floor_y = Some(b[1] - 1); }
-                    g.bounds = Some(b);
+                    g.bounds = Some(g.bounds.map_or(b, |u| union_box(u, b)));
+                } else if let Some(b) = clear_union {
+                    if g.floor_y.is_none() { g.floor_y = Some(b[1] - 1); }
+                    if g.bounds.is_none() { g.bounds = Some(b); }
                 }
             }
             _ => {},

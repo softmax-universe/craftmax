@@ -212,4 +212,12 @@ fn build_plan_unions_fill_bounds_without_overwriting_from_trailing_openings() {
     record_receipt(&mut goals, CORR, "actor.assign_program", &args, false, true, &json!({"result": {"evidence": {"completed_cells": 500}}}));
     assert_eq!(goals[0].bounds, Some([-8, 99, 0, 10, 106, 14]));
     assert_eq!(goals[0].floor_y, Some(98));
+
+    // A follow-up build_plan on the same goal unions its fill bounds with the existing structure.
+    let wing = json!({
+        "program": "build_plan",
+        "params": {"steps": [{"op": "mc.fill_area", "args": {"x": 11, "y": 99, "z": 2, "x2": 14, "y2": 103, "z2": 8, "block": "minecraft:stone_bricks"}}]}
+    }).to_string();
+    record_receipt(&mut goals, CORR, "actor.assign_program", &wing, false, true, &json!({"result": {"evidence": {"completed_cells": 40}}}));
+    assert_eq!(goals[0].bounds, Some([-8, 99, 0, 14, 106, 14]));
 }
