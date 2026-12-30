@@ -363,7 +363,7 @@ jobs:
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"
           cd adapter
-          timeout 45s ./gradlew --no-daemon test --tests '*SafetyTest' --tests '*CodecTest' --tests '*SpecExamplesTest'
+          timeout 45s ./gradlew --no-daemon test --rerun --tests '*SafetyTest' --tests '*CodecTest' --tests '*SpecExamplesTest'
       - name: "Test: Adapter unit tests excluding slow qualification"
         if: github.event_name == 'workflow_dispatch'
         run: |
