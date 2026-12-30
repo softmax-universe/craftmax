@@ -3,7 +3,8 @@ use crate::common::MemoryHost;
 use craftmax_minecraft_product::{PLANNER, USER};
 use serde_json::{Value, json};
 
-/// Four stories, 45 input steps and three full receipts.
+/// Four stories, 45 input steps and three full receipts. A longer history adds older,
+/// single-fill rows ahead of the three full ones.
 pub fn workload() -> (MemoryHost, Value) {
     scaled(4, 8, 3)
 }
@@ -33,9 +34,12 @@ pub fn scaled(stories: i64, strips: i64, history: usize) -> (MemoryHost, Value) 
     // to inspect the entire history. Keep encoded args, as in full recent receipts.
     let prior_steps: Vec<_> = (0..12).map(|i| json!({"op":"mc.fill_area","args":{
         "x":i,"x2":i,"y":40,"y2":40,"z":0,"z2":1,"block":"minecraft:oak_planks"}})).collect();
-    let receipts: Vec<_> = (0..history).map(|_| json!({"op":"actor.assign_program",
+    let mut receipts: Vec<_> = (0..3).map(|_| json!({"op":"actor.assign_program",
         "args_json":json!({"program":"build_plan","params":{"steps":prior_steps}}).to_string(),
         "verified":true,"outcome":{"source":"actor","result":{"status":"done"}}}).to_string()).collect();
+    receipts.splice(0..0, (3..history).map(|i| json!({"op":"mc.fill_area",
+        "args_json":json!({"x":i,"x2":i,"y":40,"y2":40,"z":4,"z2":5,"block":"minecraft:oak_planks"}).to_string(),
+        "verified":true,"outcome":{"source":"adapter","result":{"status":"done"}}}).to_string()));
     saved["active"]["receipts"] = json!(receipts);
     // A non-survey pending program must also be parsed once, even when disjoint.
     saved["active"]["flight"] = json!({"id":"2".repeat(32),"op":"actor.assign_program",
