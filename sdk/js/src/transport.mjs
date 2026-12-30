@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { validateTransport } from './schema.mjs';
 
 // Adapter receipts may exceed requests/state (64 KiB), but remain bounded.
-const MAX_RECEIPT_FRAME_BYTES = 1024 * 1024;
+export const MAX_RECEIPT_FRAME_BYTES = 1024 * 1024;
 
 export const PING = '{"jsonrpc":"2.0","method":"transport.ping","params":{}}';
 export const PONG = '{"jsonrpc":"2.0","method":"transport.pong","params":{}}';
