@@ -3,7 +3,7 @@ use super::{HostError, Map, Value, bad, integer, json};
 use super::geometry::{AXES, placeable};
 
 mod anchor; mod form; mod interior; mod terrain; mod stairs;
-pub(crate) use stairs::validate_plan as validate_stairs_plan;
+pub(crate) use stairs::PlanGeometry;
 pub(crate) use anchor::valid_name;
 pub(super) use anchor::{anchorable, resolve_origin};
 
@@ -112,32 +112,6 @@ pub(super) fn compile(name: &str, m: &Map<String, Value>, builds: &[Value]) -> R
                 end[i] = integer(m, &format!("{key}2"), lo, hi)?;
             }
             clear(&mut ops, [x,y,z], end, y.min(end[1])-1, true, 256)?;
-        }
-        "stairs" => {
-            fields(m, &["x","y","z","facing","rise","block","clear_headroom"])?;
-            let rise = integer(m, "rise", 1, 12)?;
-            if !placeable(m.get("block")) || !m["block"].as_str().unwrap().ends_with("_stairs") { return Err(bad()); }
-            let facing = m["facing"].as_str().ok_or_else(bad)?;
-            let (dx, dz) = match facing {
-                "north" => (0,-1), "south" => (0,1), "east" => (1,0), "west" => (-1,0),
-                _ => return Err(bad()),
-            };
-            if flag(m, "clear_headroom", true)? {
-                clear(&mut ops, [x-dx,y,z-dz], [x-dx,y+2,z-dz], y-1, true, 256)?;
-                for i in 0..rise {
-                    let extra = if i == rise-1 {2} else {3};
-                    clear(&mut ops, [x+dx*i,y+i,z+dz*i], [x+dx*i,y+i+extra,z+dz*i], y+i-1, true, 256)?;
-                }
-                // The final tread sits level with the upper floor. Its exit landing (the next cell
-                // along the flight, standing on that floor) needs two clear blocks or the route
-                // is not traversable (#1213).
-                let top = y + rise - 1;
-                clear(&mut ops, [x+dx*rise,top+1,z+dz*rise], [x+dx*rise,top+2,z+dz*rise], top, true, 256)?;
-            }
-            for i in 0..rise {
-                let p = [x+dx*i,y+i,z+dz*i]; point(p)?;
-                ops.push(("mc.place", json!({"x":p[0],"y":p[1],"z":p[2],"block":m["block"],"state":format!("[facing={facing}]")})));
-            }
         }
         _ => return Err(bad()),
     }
