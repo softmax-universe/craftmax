@@ -22,7 +22,12 @@ export function trace(direction, message, secrets=[]) {
   try { record(path,direction,message,secrets); }
   catch {
     unavailable=true;
-    try { process.stderr.write('{"type":"trace_unavailable","incomplete":true,"recordingDisabled":true}\n'); }
+    try {
+      // A broken pipe is reported later as an 'error' event, outside this try.
+      // Stay listening: an unhandled stream error would end the process.
+      process.stderr.on('error',()=>{});
+      process.stderr.write('{"type":"trace_unavailable","incomplete":true,"recordingDisabled":true}\n');
+    }
     catch { /* Even a broken diagnostic destination cannot block control. */ }
   }
 }
