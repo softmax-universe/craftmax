@@ -361,9 +361,8 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             })
         };
         let same_fill = |a: &Value, bounds: Option<[(i64, i64); 3]>| bounds == Some(target)
-            && a["block"] == args["block"]
-            && (target.iter().any(|(lo, hi)| hi - lo < 2)
-                || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
+            && &a["block"] == target_block
+            && (flat || a["hollow"].as_bool().unwrap_or(false) == target_hollow);
         let mut reopened = false;
         for ((prior_op, a), b) in primitives[..i].iter().zip(&bounds[..i]).rev() {
             if *prior_op == "mc.fill_area" && same_fill(a, *b) {
