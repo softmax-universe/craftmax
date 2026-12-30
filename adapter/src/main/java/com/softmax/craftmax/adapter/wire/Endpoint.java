@@ -106,6 +106,7 @@ public final class Endpoint extends WebSocketServer {
     private Conn publishing;
 	private final AtomicInteger connections = new AtomicInteger();
 	private final ScheduledExecutorService liveness;
+	private volatile boolean listening;
 	private volatile Consumer<String> trace = t -> {};
 
 	public Endpoint(EndpointConfig cfg, Schemas schemas, Executor serverThread, ActionHandler handler, Logger log) {
@@ -153,6 +154,7 @@ public final class Endpoint extends WebSocketServer {
     }
 
 	@Override public void onStart() {
+		listening = true;
 		log.info("endpoint listening on " + cfg.bind() + ":" + getPort());
 		// A bound socket is visible before this callback. Shutdown may already have begun.
 		synchronized (liveness) {
@@ -208,7 +210,12 @@ public final class Endpoint extends WebSocketServer {
 	}
 
 	@Override public void onError(WebSocket ws, Exception e) {
-		log.log(Level.WARNING, "endpoint transport error", e);
+		if (ws == null && !listening) {
+			log.log(Level.SEVERE, "endpoint cannot listen on " + cfg.bind() + ":" + cfg.port()
+					+ "; check bind and port in config.yml (address must be local and port unused)", e);
+		} else {
+			log.log(Level.WARNING, "endpoint transport error", e);
+		}
 	}
 
 	@Override public void onWebsocketPong(WebSocket ws, Framedata f) {
