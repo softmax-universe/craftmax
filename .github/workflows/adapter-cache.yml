@@ -1,0 +1,49 @@
+name: adapter-cache
+
+# A pull request can restore caches saved on main, but not those of other pull requests or
+# merge queue runs. Save the cache of demo.yml's adapter-unit here; its paths and keys must
+# stay identical (scripts/test_ci_workflow_contract.py). The daily run keeps the entry in
+# use and rebuilds it after an eviction.
+on:
+  push:
+    branches: [main]
+    paths:
+      - adapter/**
+      - spec/**
+      - demo/jdk.sh
+      - .github/workflows/adapter-cache.yml
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-adapter-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-adapter-${{ runner.os }}-
+      - name: Compile adapter and test classes
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon testClasses)
+      # Resolves the test runtime dependencies, so that the saved cache has them too.
+      - name: "Test: Adapter safety, codec and spec examples"
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter
+          timeout 45s ./gradlew --no-daemon test --rerun --tests '*SafetyTest' --tests '*CodecTest' --tests '*SpecExamplesTest'
