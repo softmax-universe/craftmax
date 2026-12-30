@@ -6,6 +6,8 @@
 Machine-specific settings live in the config file described in README.md.
 """
 import fcntl
+import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -112,6 +115,39 @@ def start_stack(config, env):
     return log
 
 
+def ensure_library(home, artifact):
+    libraries_dir = (home / 'libraries').resolve()
+    dest = home / 'libraries' / artifact['path']
+    resolved = dest.resolve()
+    if resolved == libraries_dir or not resolved.is_relative_to(libraries_dir):
+        raise ValueError(f'invalid library path: {artifact["path"]}')
+    if dest.is_file() or not artifact.get('url'):
+        return dest
+    url = artifact['url']
+    if not url.startswith(('https://', 'http://')):
+        raise ValueError(f'unsupported library URL: {url}')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(url, timeout=30) as response:
+        data = response.read()
+    expected = artifact.get('sha1')
+    if expected:
+        actual = hashlib.sha1(data).hexdigest()
+        if actual != expected.lower():
+            raise ValueError(f'SHA-1 mismatch for {artifact["path"]}: expected {expected}, got {actual}')
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix='.download-')
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+        os.replace(tmp, dest)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return dest
+
+
 def minecraft_command(config, env, home):
     version = config.get('minecraftVersion', '26.4')
     meta = json.loads((home / f'versions/{version}/{version}.json').read_text())
@@ -125,7 +161,7 @@ def minecraft_command(config, env, home):
                 verdict = rule['action'] == 'allow'
         return verdict
 
-    classpath = [str(home / 'libraries' / library['downloads']['artifact']['path'])
+    classpath = [str(ensure_library(home, library['downloads']['artifact']))
                  for library in meta.get('libraries', [])
                  if allowed(library) and library.get('downloads', {}).get('artifact')]
     classpath.append(str(home / f'versions/{version}/{version}.jar'))
@@ -144,11 +180,11 @@ def start_minecraft(config, env):
         return ''
     try:
         home = Path.home() / 'Library/Application Support/minecraft'
-        detached(minecraft_command(config, env, home), new_log('minecraft'))
+        detached(minecraft_command(config, env, home), new_log('minecraft'), cwd=home)
         return ''
     except FileNotFoundError as error:
         return f'Minecraft did not open: {error.filename} is missing'
-    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, http.client.HTTPException, KeyError, ValueError, subprocess.CalledProcessError) as error:
         return f'Minecraft did not open: {error}'
 
 

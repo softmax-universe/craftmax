@@ -1,3 +1,5 @@
+import hashlib
+import http.server
 import importlib.util
 import json
 import os
@@ -6,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -149,6 +152,59 @@ class EnsureTests(unittest.TestCase):
         self.assertEqual(command[0], '/jdk/bin/java')
         self.assertEqual(command[command.index('-cp') + 1], f'{home}/libraries/a.jar:{home}/versions/26.4/26.4.jar')
         self.assertEqual(command[command.index('--username') + 1], 'Tester')
+
+    def test_ensure_library_downloads_missing_jar_and_verifies_sha1(self):
+        payload = b'fake-shaderc-jar-bytes'
+        sha1 = hashlib.sha1(payload).hexdigest()
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        port = server.server_address[1]
+
+        home = self.home / 'minecraft'
+        dest = stack.ensure_library(home, {
+            'path': 'org/lwjgl/shaderc.jar',
+            'url': f'http://127.0.0.1:{port}/shaderc.jar',
+            'sha1': sha1.upper(),
+        })
+        self.assertEqual(dest, home / 'libraries/org/lwjgl/shaderc.jar')
+        self.assertEqual(dest.read_bytes(), payload)
+
+        with self.assertRaisesRegex(ValueError, 'SHA-1 mismatch'):
+            stack.ensure_library(home, {
+                'path': 'org/lwjgl/corrupt.jar',
+                'url': f'http://127.0.0.1:{port}/corrupt.jar',
+                'sha1': '0' * 40,
+            })
+        self.assertFalse((home / 'libraries/org/lwjgl/corrupt.jar').exists())
+        self.assertEqual(list((home / 'libraries/org/lwjgl').glob('.download-*')), [])
+
+        with self.assertRaisesRegex(ValueError, 'invalid library path'):
+            stack.ensure_library(home, {'path': '../escape.jar', 'url': f'http://127.0.0.1:{port}/escape.jar'})
+        with self.assertRaisesRegex(ValueError, 'unsupported library URL'):
+            stack.ensure_library(home, {'path': 'org/lwjgl/local.jar', 'url': 'file:///etc/passwd'})
+
+    def test_start_minecraft_launches_with_game_dir_as_cwd(self):
+        fake_home = self.home / 'Library/Application Support/minecraft'
+        with patch.object(stack.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)), \
+             patch.object(stack.Path, 'home', return_value=self.home), \
+             patch.object(stack, 'LOGS', self.home / 'logs'), \
+             patch.object(stack, 'minecraft_command', return_value=['java']), \
+             patch.object(stack, 'detached') as detached:
+            self.assertEqual(stack.start_minecraft({'repository': self.home / 'repo', 'player': 'Tester'}, {}), '')
+        detached.assert_called_once()
+        self.assertEqual(detached.call_args.kwargs.get('cwd'), fake_home)
 
 
 if __name__ == '__main__':
