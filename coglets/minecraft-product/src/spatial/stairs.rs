@@ -46,7 +46,7 @@ pub(crate) fn validate_plan(steps: &[Step], builds: &[Value]) -> Result<(), Vali
                 (0,1) => hi[2]-1-z, _ => z-lo[2]-1,
             };
             return Err(field_error(format!(
-                "steps[{i}] (stairs): interior flight crosses hollow_box exterior wall; interior x={}..={}, z={}..={} permits {span} forward cells from ({x},{z}), but rise={rise} requires {last} (including exit landing when clear_headroom=true). Use connected shorter stairs flights with an interior landing (L-shaped or switchback) rather than crossing the exterior wall",
+                "steps[{i}] (stairs): interior flight crosses hollow_box exterior wall; interior x={}..={}, z={}..={} permits {span} forward cells from ({x},{z}), but rise={rise} requires {last} (including exit landing when clear_headroom=true); entry headroom also requires one interior cell behind the first tread when clear_headroom=true. Move the entry inward if needed. Use connected shorter stairs flights with an interior landing (L-shaped or switchback) rather than crossing the exterior wall",
                 lo[0]+1, hi[0]-1, lo[2]+1, hi[2]-1
             )));
         }
