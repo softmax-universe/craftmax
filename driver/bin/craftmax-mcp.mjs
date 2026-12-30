@@ -51,7 +51,7 @@ try {
       const listener=await startMcpHttp(session,{host:match[1]==='[::1]'?'::1':match[1],port:Number(match[2]),tokenFile,ready:()=>initialized&&!stopping});
       if (await adopt(listener) && !stopping) {
         await session.connect();
-        if (!stopping) initialized=true;
+        if (!stopping) { adapterReady=true; initialized=true; }
       }
     }
   } else {
