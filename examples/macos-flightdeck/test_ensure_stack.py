@@ -101,6 +101,28 @@ class EnsureTests(unittest.TestCase):
         self.assertEqual((self.home / 'starts').read_text(), 'started\n')
         self.assertTrue(self.opened.exists())
 
+    def test_running_stack_without_fabric_is_not_reused(self):
+        self.launcher('echo started >> "$HOME/starts"\n' + SERVE)
+        env = {**self.env, **self.config['env'], 'TEST_CONNECTED': 'false'}
+        with subprocess.Popen(['bash', 'scripts/demo-coglet.sh'], cwd=self.home / 'repo', env=env) as running:
+            self.addCleanup(running.kill)
+            deadline = time.monotonic() + 10
+            while not stack.ready(env) and time.monotonic() < deadline:
+                time.sleep(.05)
+            result = self.ensure()
+            running.terminate()
+        self.pid.unlink()
+        self.assertEqual(result['state'], 'failed')
+        self.assertIn('disconnected from Fabric', result['message'])
+        self.assertEqual((self.home / 'starts').read_text(), 'started\n')
+        self.assertFalse(self.opened.exists())
+
+    def test_new_stack_is_waited_for_until_fabric_connects(self):
+        self.launcher(SERVE)
+        self.config['env']['TEST_CONNECTED'] = 'false false true'
+        self.assertEqual(self.ensure()['state'], 'ready')
+        self.assertTrue(self.opened.exists())
+
     def test_killed_start_does_not_block_the_next_one(self):
         self.launcher('echo $$ > "$TEST_PID"; exec sleep 60\n')
         child = self.spawn()
