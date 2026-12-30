@@ -1,5 +1,5 @@
 //! Authored offline workload: four stories, 45 input steps and nonempty receipt history.
-use super::MemoryHost;
+use crate::common::MemoryHost;
 use craftmax_minecraft_product::{PLANNER, USER};
 use serde_json::{Value, json};
 
