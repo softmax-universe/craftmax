@@ -449,7 +449,7 @@ fn check_clear_floor_target(job: &Job, building_plan: bool, args: &Value) -> Res
     }
     Ok(())
 }
-fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
+fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<(), String> {
     let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
     let target_floor = args["floor_y"].as_i64();
     let target_blocks = args.get("blocks").filter(|v| !v.is_null());
