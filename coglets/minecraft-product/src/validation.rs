@@ -355,7 +355,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             let additive = matches!(op, "mc.fill_area" | "mc.blueprint");
             intersects && !inside_hollow && !inside_target_hollow && !excludes_material && !additive
         });
-        let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
+        let same_fill = |a: &Value, bounds: Option<[(i64, i64); 3]>| bounds == Some(target)
             && a["block"] == args["block"]
             && (target.iter().any(|(lo, hi)| hi - lo < 2)
                 || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
