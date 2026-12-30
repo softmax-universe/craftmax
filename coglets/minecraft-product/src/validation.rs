@@ -325,7 +325,8 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     if let (Some(flight), Some(a)) = (&job.flight, &flight_args) {
         primitive_calls(&flight.op, a, &mut pending);
     }
-    let pending: Vec<_> = pending.into_iter().map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
+    let pending: Vec<_> = pending.into_iter().filter(|(op, _)| !matches!(*op, "mc.fill_area" | "mc.blueprint"))
+        .map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
     let receipts: Vec<_> = job.receipts.iter().filter_map(|raw| {
         let row = serde_json::from_str::<Value>(raw).ok()?;
         let geometry = fill_projection(&row);
