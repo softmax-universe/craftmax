@@ -106,6 +106,7 @@ public final class Endpoint extends WebSocketServer {
     private Conn publishing;
 	private final AtomicInteger connections = new AtomicInteger();
 	private final ScheduledExecutorService liveness;
+	private volatile boolean listening;
 	private volatile Consumer<String> trace = t -> {};
 
 	public Endpoint(EndpointConfig cfg, Schemas schemas, Executor serverThread, ActionHandler handler, Logger log) {
