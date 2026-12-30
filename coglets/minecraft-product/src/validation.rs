@@ -203,17 +203,14 @@ fn calls(
     Ok(calls)
 }
 
-/// Only verified, live structure-query geometry constrains preservation builds.
+/// Complete, live structure-query bounds also contain preservation-build stairs.
 /// Remembered aggregate build AABBs are anchors, not room-shell evidence.
 fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3> {
     if job.preserve_existing != Some(true) && decision.preserve_existing != Some(true) { return vec![]; }
     job.parsed_receipts().iter().filter_map(|row| {
-        let result = &row["outcome"]["result"];
-        let evidence = &result["evidence"];
-        (row["op"] == "mc.query" && row["verified"] == true
-            && row["superseded"] != true && row["compact"] != true
-            && row["prompt_summary"].is_null() && result["status"] == "done"
-            && evidence["what"] == "structure" && evidence["found"] == true)
+        let evidence = &row["outcome"]["result"]["evidence"];
+        (row["op"] == "mc.query" && row["superseded"] != true && crate::receipts::receipt_done(row)
+            && evidence["what"] == "structure" && evidence["found"] == true && evidence["truncated"] != true)
             .then(|| spatial::dry_run::bounds(&evidence["bounds"])).flatten()
     }).collect()
 }

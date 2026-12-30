@@ -221,7 +221,7 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         // Structure facts are bounded guard evidence, not lossy planner prose.
         if v["op"] == "mc.query" {
             let e = &outcome["result"]["evidence"];
-            for key in ["what", "found", "block_count", "bounds", "roof_y", "materials"] {
+            for key in ["what", "found", "block_count", "bounds", "roof_y", "materials", "truncated"] {
                 if let Some(value) = e.get(key) { result["evidence"][key] = value.clone(); }
             }
             // can_reach: keep the verdict and a bounded step count, never the path itself.
