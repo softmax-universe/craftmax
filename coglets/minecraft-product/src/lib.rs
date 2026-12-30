@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
