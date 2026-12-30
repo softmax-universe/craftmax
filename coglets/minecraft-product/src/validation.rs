@@ -154,11 +154,12 @@ fn calls(
             }
         } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
     }
+    let mut observed = observed_shells(job, decision);
     let calls: Vec<_> = expanded
         .iter()
         .copied()
         .map(|step| {
-            let mut call = geometry::validate_skill_with_memory(step, builds).map_err(|error| {
+            let mut call = geometry::validate_skill_with_context(step, builds, &observed).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
@@ -183,7 +184,13 @@ fn calls(
                     return Err("duplicate_fresh_query: use the successful query receipt (already present in adapter_receipts_json) for concrete actions, or explain the missing evidence; no identical query until intervening world work".into());
                 }
                 fresh_queries.push((call.0.to_owned(), call.1.clone()));
-            } else if call.0 != "local.plan" && !crate::is_readonly_lookup(call.0) { fresh_queries.clear(); }
+            } else if call.0 != "local.plan" && !crate::is_readonly_lookup(call.0) {
+                fresh_queries.clear();
+                // Subsequent batch actions run after this world work. The old
+                // structure bounds are no longer current; a queued query has
+                // no receipt yet and cannot supply replacement bounds here.
+                observed.clear();
+            }
             if call.0 == "mc.follow" { call.1["seconds"] = json!(call.1["seconds"].as_u64().unwrap_or(5).min(5)); }
             if call.0 == "local.plan" {
                 Ok(call)
@@ -203,6 +210,33 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// Complete, live structure-query bounds also contain preservation-build stairs.
+/// Remembered aggregate build AABBs are anchors, not room-shell evidence.
+fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3> {
+    // Whole-structure replacement retires observed walls, not containment by
+    // the new plan's own shells. Match the explicit preservation override.
+    if decision.replace_existing == Some(true) && decision.preserve_existing == Some(false) { return vec![]; }
+    if job.preserve_existing != Some(true) && decision.preserve_existing != Some(true) { return vec![]; }
+    // Use the same conservative freshness boundary as duplicate-query validation:
+    // any intervening world action (including uncertain/compacted work) can change
+    // a structure's connected footprint. Read-only lookups do not age observations.
+    // Do not keep obsolete walls alongside a refreshed, enlarged structure.
+    if job.flight.as_ref().is_some_and(|f| !f.survey && !crate::is_readonly_lookup(&f.op)) { return vec![]; }
+    let rows = job.parsed_receipts();
+    let fresh_start = rows.iter().rposition(|row| {
+        !crate::is_readonly_lookup(row["op"].as_str().unwrap_or(""))
+    }).map_or(0, |i| i + 1);
+    rows[fresh_start..].iter().filter_map(|row| {
+        let evidence = &row["outcome"]["result"]["evidence"];
+        (row["op"] == "mc.query" && row["superseded"] != true && crate::receipts::receipt_done(row)
+            && evidence["what"] == "structure" && evidence["found"] == true && evidence["truncated"] != true)
+            .then(|| spatial::dry_run::bounds(&evidence["bounds"])).flatten()
+            // The query leaves out floor_y and below, so its lowest layer may already be air
+            // height above the floor: count one more layer as the story's floor.
+            .map(|(mut lo, hi)| { lo[1] -= 1; (lo, hi) })
+    }).collect()
 }
 
 /// Inclusive occupied bounds, normalized independently of endpoint order.

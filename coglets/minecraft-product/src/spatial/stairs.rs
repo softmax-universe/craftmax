@@ -5,7 +5,7 @@ use super::{Ops, clear, fields, flag, origin, point};
 use crate::geometry::{ValidationError, field_error, placeable};
 use crate::{Map, Value, bad, integer, json};
 
-type Box3 = ([i64; 3], [i64; 3]);
+use super::dry_run::{Box3, DryRun, overlaps_flight};
 type Dir = (i64, i64);
 
 /// What one `build_plan` has established so far.
@@ -16,6 +16,7 @@ pub(crate) struct PlanGeometry {
     /// This plan's `hollow_box` shells (outer bounds).
     shells: Vec<Box3>,
     flights: Vec<(usize, Flight)>,
+    pub(crate) dry_run: DryRun,
     /// Index of the next flattened primitive step.
     pub(crate) index: usize,
 }
@@ -23,6 +24,10 @@ pub(crate) struct PlanGeometry {
 impl PlanGeometry {
     pub(crate) fn new(builds: &[Value]) -> Self {
         Self { builds: builds.to_vec(), ..Self::default() }
+    }
+
+    pub(crate) fn observe_shells(&mut self, shells: &[Box3]) {
+        self.shells.extend_from_slice(shells);
     }
 
     /// Record an already compiled `hollow_box`; a repeated `part_id` means the latest box.
@@ -49,7 +54,7 @@ impl PlanGeometry {
     pub(crate) fn validate(&self) -> Result<(), ValidationError> {
         for (i, flight) in &self.flights {
             for &(lo, hi) in &self.shells {
-                if !encloses((lo, hi), flight.start) || flight.route.fits(interior((lo, hi)), flight.clear) { continue; }
+                if !overlaps_flight((lo, hi), flight.start, flight.rise) || flight.route.fits(interior((lo, hi)), flight.clear) { continue; }
                 let ([x, _, z], (dx, dz), rise) = (flight.start, flight.facing, flight.rise);
                 if !flight.route.landings.is_empty() {
                     return Err(field_error(format!("steps[{i}] (stairs): turning flight crosses hollow_box exterior wall; {}",
@@ -66,11 +71,10 @@ impl PlanGeometry {
                 )));
             }
         }
-        Ok(())
+        self.dry_run.validate()
     }
 }
 
-fn encloses((lo, hi): Box3, p: [i64; 3]) -> bool { (0..3).all(|a| lo[a] < p[a] && p[a] < hi[a]) }
 /// Horizontal air cells inside a shell's walls; y is left as the outer bounds.
 fn interior((lo, hi): Box3) -> Box3 { ([lo[0]+1, lo[1], lo[2]+1], [hi[0]-1, hi[1], hi[2]-1]) }
 fn inside((lo, hi): Box3, p: [i64; 3]) -> bool { [0, 2].iter().all(|&a| lo[a] <= p[a] && p[a] <= hi[a]) }
@@ -193,7 +197,7 @@ fn compile(m: &Map<String, Value>, builds: &[Value], shells: &[Box3]) -> Result<
         Some(bounds_arg(m, "room_bounds", builds).map_err(|_| field_error(
             "stairs takes one of room_bounds {min,max} or ref naming a remembered build or an earlier hollow_box part_id".into()))?)
     } else { None };
-    let room = explicit.into_iter().chain(shells.iter().copied().filter(|s| encloses(*s, start)))
+    let room = explicit.into_iter().chain(shells.iter().copied().filter(|s| overlaps_flight(*s, start, rise)))
         .map(interior)
         .reduce(|a, b| (std::array::from_fn(|i| a.0[i].max(b.0[i])), std::array::from_fn(|i| a.1[i].min(b.1[i]))));
     // Without a turn, take the wider side of the room.

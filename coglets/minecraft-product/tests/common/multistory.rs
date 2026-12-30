@@ -16,16 +16,19 @@ pub fn scaled(stories: i64, strips: i64, history: usize) -> (MemoryHost, Value) 
         "advertised_ops":["mc.fill_area","mc.clear_area","mc.place"]}), &corr).unwrap();
     let step = |skill: &str, args: Value| json!({"skill":skill,"args_json":args});
     let mut steps = Vec::new();
+    // Openings and flights follow every shell, so no later floor seals them.
+    let mut openings = Vec::new();
     for story in 0..stories {
         let y = 64 + story * 6;
         steps.push(step("hollow_box", json!({"x":0,"y":y,"z":0,"width":12,"depth":12,"height":6,
             "wall":"minecraft:stone_bricks","floor":"minecraft:oak_planks","skip_roof":true})));
-        steps.push(step("cut_opening", json!({"x":0,"y":y+1,"z":4,"x2":0,"y2":y+2,"z2":5})));
-        steps.push(step("stairs", json!({"x":2,"y":y+1,"z":2,"facing":"east","rise":5,"block":"minecraft:oak_stairs"})));
+        openings.push(step("cut_opening", json!({"x":0,"y":y+1,"z":4,"x2":0,"y2":y+2,"z2":5})));
+        openings.push(step("stairs", json!({"x":2,"y":y+1,"z":2,"facing":"east","rise":5,"block":"minecraft:oak_stairs"})));
         for x in 0..strips {
             steps.push(step("fill_area", json!({"x":x,"y":y,"z":14,"x2":x,"y2":y,"z2":15,"block":"minecraft:oak_planks"})));
         }
     }
+    steps.append(&mut openings);
     steps.push(step("pitched_roof", json!({"x":0,"y":64 + stories * 6,"z":0,"width":12,"depth":12,
         "ridge_axis":"x","stair_block":"minecraft:oak_stairs","gable_block":"minecraft:oak_planks"})));
     assert_eq!(steps.len() as i64, stories * (3 + strips) + 1);
