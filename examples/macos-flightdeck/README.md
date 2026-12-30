@@ -11,8 +11,9 @@ instead, see `examples/macos-app`.
   to exit, and answers with one JSON line. Minecraft opens only after a good start.
 - Logs: `~/Library/Logs/CraftMax`, one file per start, newest ten kept.
 - Quitting the app stops only push-to-talk. The game and its servers keep running, and
-  opening the app again reuses them. `demo/demo_runs.py` handles servers left by a
-  launcher that was killed.
+  opening the app again reuses them. If the running companion reports that it has lost
+  Fabric, the window says to stop that stack instead. `demo/demo_runs.py` handles
+  servers left by a launcher that was killed.
 
 ## Set up
 

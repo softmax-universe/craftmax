@@ -68,6 +68,16 @@ def ready(env):
     return True
 
 
+def disconnected(env):
+    """Whether the companion says it has no Fabric connection. No answer means unknown."""
+    url = f'http://127.0.0.1:{env["COGLET_DAEMON_PORT"]}/api/overview'
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            return json.load(response)['status']['connected'] is False
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+        return False
+
+
 def reason(log):
     """The line of a failed start's log that says why."""
     text = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', log.read_text(errors='replace'))
@@ -105,7 +115,8 @@ def start_stack(config, env):
     except OSError as error:
         raise Failed(f'{command[0]} could not run: {error.strerror}', log) from None
     deadline = time.monotonic() + START_SECONDS
-    while not ready(env):
+    # A new companion may still be connecting, so wait rather than fail.
+    while not ready(env) or disconnected(env):
         if child.poll() is not None:
             raise Failed(reason(log), log)
         if time.monotonic() > deadline:
@@ -195,7 +206,12 @@ def ensure():
     # The kernel drops this lock if we die, so a killed start never blocks the next one.
     with (LOGS / '.ensure.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        log = None if ready(env) else start_stack(config, env)
+        running = ready(env)
+        # Starting over it would fail: the running stack still holds the ports.
+        if running and disconnected(env):
+            raise Failed(f'CraftMax companion is running on port {env["COGLET_DAEMON_PORT"]} but disconnected '
+                         'from Fabric; stop the running demo stack and try again')
+        log = None if running else start_stack(config, env)
         # Only now: a client that joins a leftover server would keep it from being cleaned up.
         return {'state': 'ready', 'message': start_minecraft(config, env), 'log': str(log) if log else None}
 

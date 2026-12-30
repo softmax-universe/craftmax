@@ -23,8 +23,13 @@ SERVE = '''exec python3 - <<'PY'
 import http.server, os, threading
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200); self.end_headers(); self.wfile.write(b'{"result":{"state":"ready"}}')
+        body = '{"result":{"state":"ready"}}'
+        if self.path == "/api/overview" and replies:
+            body = '{"status":{"connected":%s}}' % (replies.pop(0) if len(replies) > 1 else replies[0])
+        self.send_response(200); self.end_headers(); self.wfile.write(body.encode())
     def log_message(self, *a): pass
+# Successive /api/overview answers; the last one repeats.
+replies = os.environ.get("TEST_CONNECTED", "").split()
 open(os.environ["TEST_PID"], "w").write(str(os.getpid()))
 servers = [http.server.HTTPServer(("127.0.0.1", int(os.environ[k])), H) for k in ("COMMAND_DECK_PORT", "COGLET_DAEMON_PORT")]
 threading.Thread(target=servers[0].serve_forever, daemon=True).start()
@@ -94,6 +99,30 @@ class EnsureTests(unittest.TestCase):
             with child:
                 self.assertEqual(json.loads(child.communicate(timeout=30)[0])['state'], 'ready')
         self.assertEqual((self.home / 'starts').read_text(), 'started\n')
+        self.assertTrue(self.opened.exists())
+
+    def test_running_stack_without_fabric_is_not_reused(self):
+        self.launcher('echo started >> "$HOME/starts"\n' + SERVE)
+        env = {**self.env, **self.config['env'], 'TEST_CONNECTED': 'false'}
+        running = subprocess.Popen(['bash', 'scripts/demo-coglet.sh'], cwd=self.home / 'repo', env=env)
+        # Cleanups run last first: forget the PID, then kill and reap the stack.
+        self.addCleanup(running.wait)
+        self.addCleanup(running.kill)
+        self.addCleanup(self.pid.unlink, missing_ok=True)
+        deadline = time.monotonic() + 10
+        while not stack.ready(env) and time.monotonic() < deadline:
+            time.sleep(.05)
+        self.assertTrue(stack.ready(env))
+        result = self.ensure()
+        self.assertEqual(result['state'], 'failed')
+        self.assertIn('disconnected from Fabric', result['message'])
+        self.assertEqual((self.home / 'starts').read_text(), 'started\n')
+        self.assertFalse(self.opened.exists())
+
+    def test_new_stack_is_waited_for_until_fabric_connects(self):
+        self.launcher(SERVE)
+        self.config['env']['TEST_CONNECTED'] = 'false false true'
+        self.assertEqual(self.ensure()['state'], 'ready')
         self.assertTrue(self.opened.exists())
 
     def test_killed_start_does_not_block_the_next_one(self):
