@@ -121,8 +121,12 @@ pub(super) fn condense_plan_ack(reply: &str) -> String {
                 if next.ends_with(['?', '？']) || rest.ends_with(['?', '？']) {
                     return FALLBACK_ACK.into();
                 }
-                if fits(next) && next.split_whitespace().count() <= 6 {
-                    return capitalize_first(next);
+                let cap = capitalize_first(next);
+                if fits(&cap) && cap.split_whitespace().count() <= 6
+                    && cap.chars().any(char::is_alphanumeric)
+                    && !cap.ends_with(['—', '–', ';', ':', ','])
+                {
+                    return cap;
                 }
                 return condense_tail_clause(rest);
             }
@@ -424,6 +428,8 @@ mod tests {
         assert!(multi.len() <= 50 && multi.split_whitespace().count() <= 6, "{multi}");
         assert_ne!(multi, "Great!");
         assert_eq!(condense_plan_ack("Got it. Expanding the cottage."), "Expanding the cottage.");
+        assert_eq!(condense_plan_ack("Great! Expanding it—"), "Expanding it.");
+        assert_eq!(condense_plan_ack("Great! ... What now?"), "On it.");
         assert_eq!(condense_plan_ack("No problem—"), "On it.");
         assert_eq!(condense_plan_ack("Building you a house. First I will gather oak logs, cobblestone and glass for the walls."), "Building you a house.");
         assert_eq!(condense_plan_ack("I will now carefully plan and then construct everything you could possibly want there"), "On it.");
