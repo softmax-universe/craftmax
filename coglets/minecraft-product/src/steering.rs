@@ -72,14 +72,12 @@ pub(super) fn apply<H: Host>(
     // wording starts fresh rather than suspending or extending cancelled work.
     let explicit_supersede = kind == Some(concierge::SteerKind::Replace)
         || (kind.is_none() && matches!(e.payload.get("supersede"), Some(Cbor::Bool(true))));
-    let has_non_follow_work = job.receipts.iter().any(|raw| {
-        serde_json::from_str::<Value>(raw).is_ok_and(|r| {
-            r["superseded"] != true
-                && r["op"].as_str().is_some_and(|op| {
-                    op != "mc.follow" && !crate::is_readonly_lookup(op)
-                        && !receipts::is_follow_op(op, r["args_json"].as_str().unwrap_or(""))
-                })
-        })
+    let has_non_follow_work = job.parsed_receipts().iter().any(|r| {
+        r["superseded"] != true
+            && r["op"].as_str().is_some_and(|op| {
+                op != "mc.follow" && !crate::is_readonly_lookup(op)
+                    && !receipts::is_follow_op(op, r["args_json"].as_str().unwrap_or(""))
+            })
     });
     let follow_active = job
         .flight

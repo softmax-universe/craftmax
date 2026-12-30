@@ -38,9 +38,7 @@ pub(crate) fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str)
 }
 // Reuse progress metadata on existing action/thought events, without extra reports.
 pub(crate) fn mission_progress(job: &Job, phase: &str) -> Value {
-    let done = job.receipts.iter()
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(receipt_done).count();
+    let done = job.parsed_receipts().iter().filter(|row| receipt_done(row)).count();
     json!({"done":done,"total":job.rounds.max(job.receipts.len() as u64),"unit":"steps","phase":phase})
 }
 pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str, goal_status: Option<&str>, reason: Option<&str>) -> Result<(), HostError> {
@@ -53,12 +51,7 @@ pub(crate) fn report_with_goal<H: Host>(ctx: &mut Context<'_, H>, job: &Job, sta
         .chars()
         .take(256)
         .collect();
-    let done = job
-        .receipts
-        .iter()
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
-        .filter(receipt_done)
-        .count();
+    let done = job.parsed_receipts().iter().filter(|row| receipt_done(row)).count();
     // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
     let total = job.rounds.max(job.receipts.len() as u64);
     let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };

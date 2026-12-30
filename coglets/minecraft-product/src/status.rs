@@ -37,28 +37,24 @@ const MAX_UNBUILT_NUDGES: u64 = 2;
 /// (query, Stop, move receipts) and never attempted a placement. The run continues instead of
 /// settling unbuilt (#1010); attempted-but-unchanged placements keep settling as `needs_help`.
 pub(crate) fn needs_construction_nudge(job: &Job, disposition: Option<&Disposition>) -> bool {
-    let rows: Vec<Value> = job.receipts.iter().filter_map(|raw| serde_json::from_str(raw).ok()).collect();
+    let rows = job.parsed_receipts();
     job.construction_required == Some(true)
         && !matches!(disposition, Some(Disposition::NeedsHelp))
         && job.unbuilt_nudges < MAX_UNBUILT_NUDGES
         && job.rounds < crate::MAX_ROUNDS
-        && !rows.is_empty()
+        && rows.iter().any(|row| !row.is_null())
         && !rows.iter().any(|row| matches!(row["op"].as_str(),
             Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run")))
 }
 pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
-    let receipts = || {
-        job.receipts
-            .iter()
-            .map(|raw| serde_json::from_str::<Value>(raw).unwrap_or(Value::Null))
-    };
+    let receipts = job.parsed_receipts();
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
         // Done is always spoken. Retries use the latest receipt, except a redundant
         // dig target_changed cannot erase a prior verified success for that exact action.
         Some(Disposition::Done) => !reply.trim().is_empty() && {
             let mut latest: Vec<(String, bool, bool)> = Vec::new();
-            for row in receipts() {
+            for row in receipts.iter() {
                 if row["superseded"] == true {
                     continue;
                 }
@@ -71,7 +67,7 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
                     "build_plan".to_owned()
                 } else { args_key };
                 let key = format!("{}\u{0}{args_key}", row["op"]);
-                let ok = receipt_complete(&row);
+                let ok = receipt_complete(row);
                 let duplicate_dig = row["op"] == "mc.dig"
                     && row["outcome"]["source"] == "adapter"
                     && row["outcome"]["result"]["status"] == "rejected"
@@ -85,7 +81,7 @@ pub(crate) fn completion_status(job: &Job, reply: &str, disposition: Option<Disp
             }
             latest.iter().all(|(_, ok, _)| *ok) && job.construction_required.is_some()
                 && crate::requirements::missing(job).is_empty()
-                && (job.construction_required == Some(false) || receipts().any(|row| constructed(&row)))
+                && (job.construction_required == Some(false) || receipts.iter().any(constructed))
         },
         // Completion is a structured planner claim, never inferred from receipts.
         None => false,
