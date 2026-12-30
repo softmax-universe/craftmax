@@ -1,0 +1,21 @@
+name: Local replay viewer
+on:
+  pull_request:
+    paths: ['ops/replay-viewer/**', '.github/workflows/replay-viewer.yml']
+  push:
+    branches: [main]
+    paths: ['ops/replay-viewer/**', '.github/workflows/replay-viewer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay-viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline validation, seek and CLI/file smoke (not physical qualification)
+        run: node --test ops/replay-viewer/tape.test.mjs
