@@ -344,11 +344,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
                 prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(row, op, prior)))
         }).collect();
-<<<<<<< 3f55466dfe810c147beb7ce2a22c1e6aabdf15cf
-        (mutations, done, stalled, superseded)
-=======
-        Some((mutations, done, stalled, superseded, zero_changed))
->>>>>>> c70fb08c2ca64b4fc5ecef708ec75f40b8a70a7e
+        (mutations, done, stalled, superseded, zero_changed)
     }).collect();
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
