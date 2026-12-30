@@ -23,10 +23,11 @@ final class HelperBelongings {
         if (!(event.getEntity() instanceof Mob mob) || !(mob instanceof Allay || mob instanceof IronGolem)) return;
         if (!mob.getPersistentDataContainer().has(new NamespacedKey(plugin, "helper_id"), PersistentDataType.STRING)) return;
         ItemStack[] carried = take(plugin, mob);
-        // An allay has no loot table, but Paper may already have moved its held stack into the drops.
-        // A golem never does that (see HelperInventory), so everything listed for it is mob loot.
-        if (mob instanceof IronGolem) event.getDrops().clear();
-        else if (carried[0] != null) event.getDrops().removeIf(carried[0]::equals);
+        // Allays move their hand into death drops before this event. Golems keep theirs
+        // because HelperInventory disables the equipment-drop lottery for that slot.
+        if (mob instanceof Allay && carried[0] == null && !event.getDrops().isEmpty())
+            carried[0] = HelperInventory.copy(event.getDrops().getFirst());
+        event.getDrops().clear();
         event.setDroppedExp(0);
         for (ItemStack stack : carried) if (stack != null) event.getDrops().add(stack);
     }

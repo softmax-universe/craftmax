@@ -69,6 +69,10 @@ abstract class HelperBodiesFixture {
         doAnswer(call -> {
             Class<? extends Entity> type = call.getArgument(1);
             Entity body = mock(type);
+            if (body instanceof Mob mob) {
+                var equipment = mock(org.bukkit.inventory.EntityEquipment.class);
+                when(mob.getEquipment()).thenReturn(equipment);
+            }
             if (body instanceof Mob mob) when(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE)).thenReturn(mock(org.bukkit.attribute.AttributeInstance.class));
             Map<NamespacedKey, Object> values = new HashMap<>();
             PersistentDataContainer data = mock(PersistentDataContainer.class);
