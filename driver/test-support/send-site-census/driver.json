@@ -5969,9 +5969,9 @@
   },
   "driver/test-support/review-send-site-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "08a30a30757097bbe313d8e23c5da58faccc9a64b6f50ad223aaaab8b49cf182",
-    "callsSignature": "97005b9417fd132a631fd59dd13441c7f4249d15cf329726c13ff43cbed9c1e6",
-    "callCount": 15,
+    "executableSignature": "09461ccf7aee6368f8cc46b1b6c819ebca706b97537cfc60a6f817a28efd3b11",
+    "callsSignature": "c10662aee0eceb32d06c2e12aae8776ce4f7d66a068fca70fea309a530291ff5",
+    "callCount": 21,
     "sendSites": [],
     "imports": [
       {
@@ -5984,7 +5984,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./send-site-census.mjs",
         "target": "driver/test-support/send-site-census.mjs",
-        "signature": "75d494726d8d26a45443abb206f5348ec0bbbe7eab7d9fb330c023a47ba95538"
+        "signature": "c69a129a3dc6bbab117b95ff2fc5fcccab08197577f4780b84f60466fc912639"
       }
     ]
   },
