@@ -344,6 +344,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
         let Some(target) = bounds[i] else { continue; };
+        let target_hollow = args["hollow"].as_bool().unwrap_or(false);
+        let target_block = &args["block"];
+        let flat = target.iter().any(|(lo, hi)| hi - lo < 2);
         let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| {
             if matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
             bounds.is_some_and(|b| {
