@@ -560,7 +560,7 @@ fn cancelled_voxel_projection_does_not_satisfy_roof_inspection() {
     assert!(p["plan_validation_errors"].to_string().contains("roof_shape_uninspected"), "{}", p["plan_validation_errors"]);
 }
 
-/// behavior: product.live-rebuild-grounding
+// behavior: product.live-rebuild-grounding
 #[test]
 fn explicit_rebuild_classification_resets_sticky_preservation() {
     let mut h = extension_host();

@@ -140,7 +140,7 @@ async fn blocked_build_plan_cancels_promptly_without_dispatching_tail() {
     }
 }
 
-/// behavior: product.non-retained-plan-progress
+// behavior: product.non-retained-plan-progress
 #[tokio::test]
 async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_history() {
     let (fabric, t, p, _dir, server, mut calls) = fixture(true).await;

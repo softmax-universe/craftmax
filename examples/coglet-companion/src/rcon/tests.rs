@@ -592,7 +592,7 @@ async fn final_hud_displays_transcript_for_at_least_two_seconds_across_updates()
     );
 }
 
-/// behavior: product.non-retained-plan-progress
+// behavior: product.non-retained-plan-progress
 #[tokio::test]
 async fn host_plan_progress_is_mission_fenced_and_yields_to_voice() {
     let (hud, _) = goal_harness().await;
