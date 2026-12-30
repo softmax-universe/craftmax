@@ -89,7 +89,7 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), ValidationEr
     Ok(())
 }
 
-fn compile_build_step(step: &Step, builds: &[Value]) -> Result<Vec<(&'static str, Value)>, ValidationError> {
+fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Option<&str>) -> Result<Vec<(&'static str, Value)>, ValidationError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(field_error(format!("step args_json ({} bytes) exceeds {MAX_ARGS_BYTES}-byte limit", step.args_json.len())));
     }
@@ -99,7 +99,7 @@ fn compile_build_step(step: &Step, builds: &[Value]) -> Result<Vec<(&'static str
     let resolved;
     let (m, step) = if m.contains_key("anchor") && spatial::anchorable(&step.skill) {
         resolved = (
-            spatial::resolve_origin(&step.skill, m, builds)
+            spatial::resolve_origin(&step.skill, m, &plan.builds)
                 .map_err(|_| field_error(format!("invalid spatial anchor or origin for {}", step.skill)))?,
             Step { skill: step.skill.clone(), args_json: String::new() },
         );
@@ -114,9 +114,17 @@ fn compile_build_step(step: &Step, builds: &[Value]) -> Result<Vec<(&'static str
             validate_fill_area_in_plan(m)?;
             Ok(vec![("mc.fill_area", args)])
         }
-        "hollow_box" | "cut_opening" | "stairs" | "path" | "span" | "pitched_roof" | "cylinder" | "repeat_line"
-        | "perimeter_pattern" | "furnish_wall" | "step_back" => spatial::compile(&step.skill, m, builds)
-            .map_err(|_| field_error(format!("invalid arguments for {}; check bounds, dimensions, anchor, and block IDs", step.skill))),
+        "stairs" => plan.stairs(m).map_err(|e| match e {
+            ValidationError::Host(_) => field_error("invalid arguments for stairs; check bounds, dimensions, anchor, and block IDs".into()),
+            e => e,
+        }),
+        "hollow_box" | "cut_opening" | "path" | "span" | "pitched_roof" | "cylinder" | "repeat_line"
+        | "perimeter_pattern" | "furnish_wall" | "step_back" => {
+            let ops = spatial::compile(&step.skill, m, &plan.builds)
+                .map_err(|_| field_error(format!("invalid arguments for {}; check bounds, dimensions, anchor, and block IDs", step.skill)))?;
+            if step.skill == "hollow_box" { plan.record_shell(m, part)?; }
+            Ok(ops)
+        }
         "place" | "blueprint" | "goto" | "dig" => geometry::validate_skill_with_memory(step, &[]).map(|op| vec![op]),
         _ => Err(field_error(format!(
             "unsupported step {}; supported steps: hollow_box, cut_opening, stairs, path, span, pitched_roof, cylinder, repeat_line, perimeter_pattern, furnish_wall, step_back, clear_area, dig, place, fill_area, blueprint, goto",
@@ -183,9 +191,8 @@ fn collect_build_steps(
     steps: &[Value],
     inherited_part: Option<&str>,
     depth: u8,
-    builds: &[Value],
+    plan: &mut spatial::PlanGeometry,
     compiled: &mut Vec<Value>,
-    primitives: &mut Vec<Step>,
 ) -> Result<(), ValidationError> {
     for (i, item) in steps.iter().enumerate() {
         let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
@@ -211,14 +218,14 @@ fn collect_build_steps(
                 .ok_or_else(|| field_error(format!("steps[{i}] (build_plan): step args_json must be a JSON object")))?;
             let inner_steps = validate_build_plan_fields(inner_map)
                 .map_err(|e| field_error(format!("steps[{i}] (build_plan): {e}")))?;
-            collect_build_steps(inner_steps, step_part.as_deref(), depth + 1, builds, compiled, primitives)?;
+            collect_build_steps(inner_steps, step_part.as_deref(), depth + 1, plan, compiled)?;
             continue;
         }
-        let ops = compile_build_step(&step, builds).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
+        let ops = compile_build_step(&step, plan, step_part.as_deref()).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
         if compiled.len() + ops.len() > 512 {
             return Err(field_error(format!("steps[{i}] ({label}): build_plan exceeds 512 compiled adapter steps")));
         }
-        primitives.push(step);
+        plan.index += 1;
         for (op, step_args) in ops {
             let mut child = json!({"op": op, "args": step_args});
             if let Some(pname) = &step_part { child["part_id"] = json!(pname); }
@@ -285,9 +292,9 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
         "build_plan" => {
             let steps = validate_build_plan_fields(m)?;
             let mut compiled = Vec::new();
-            let mut primitives = Vec::new();
-            collect_build_steps(steps, None, 0, builds, &mut compiled, &mut primitives)?;
-            spatial::validate_stairs_plan(&primitives, builds)?;
+            let mut plan = spatial::PlanGeometry::new(builds);
+            collect_build_steps(steps, None, 0, &mut plan, &mut compiled)?;
+            plan.validate()?;
             let mut params = json!({"steps": compiled});
             if let Some(n) = m.get("name") { params["name"] = n.clone(); }
             return Ok(Some(json!({"program": name, "params": params})));

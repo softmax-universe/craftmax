@@ -34,7 +34,7 @@ fn stories_guidance_has_measured_layout_not_chairs_as_connections_1242() {
     let g = craftmax_minecraft_product::architecture::GUIDANCE;
     for needle in ["Story extension example (relative coordinates, never world authority)",
         "height:5, skip_floor:true", "F, F+4, F+8", "Build both shells BEFORE cutting stairs",
-        "(X+2,L+1,Z+6), facing:east, rise:4, clear_headroom:true",
+        "(X+2,L+1,Z+6), facing:east, rise:4, clear_headroom:true, style:auto", "room_bounds:{min:{x:X,y:L,z:Z}",
         "A furniture chair made of *_stairs is NOT a floor connection",
         "clear_headroom is destructive, not an observation",
         "never clear existing furnishings to fit this example"] {
@@ -83,7 +83,8 @@ fn compiled_relative_example_preserves_base_and_connects_both_upper_floors() {
         apply(&mut world,compile(vec![shell(x,f+4,z,true),shell(x,f+8,z,true)]));
         let flights = [f,f+4].into_iter().map(|l| step("stairs",json!({
             "x":x+2,"y":l+1,"z":z+6,"facing":"east","rise":4,
-            "block":"minecraft:oak_stairs","clear_headroom":true}))).collect();
+            "block":"minecraft:oak_stairs","clear_headroom":true,"style":"auto",
+            "room_bounds":{"min":{"x":x,"y":l,"z":z},"max":{"x":x+8,"y":l+4,"z":z+8}}}))).collect();
         apply(&mut world,compile(flights));
         // Existing shell is unchanged except the measured first stair cut through its roof.
         for (&(a,b,c), block) in &before {
