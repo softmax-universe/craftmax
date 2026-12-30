@@ -2,7 +2,11 @@
 // Review the diff of classifications, invocation identities and import routes.
 // Snapshot refresh is NOT evidence that a changed sender is safe.
 import {fileURLToPath} from 'node:url';
-import {buildCensus, snapshot, writeSnapshots} from './send-site-census.mjs';
+import {audit, buildCensus, loadSnapshots, snapshot, writeSnapshots} from './send-site-census.mjs';
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && !['--check', '--write-reviewed-snapshot'].includes(args[0]))) {
+  throw new Error('expected --check, --write-reviewed-snapshot or no argument');
+}
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const census = buildCensus(root);
 if (census.errors.length) throw new Error(census.errors.join('\n'));
