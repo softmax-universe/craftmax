@@ -38,12 +38,16 @@ pub fn skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str,
 }
 
 pub(crate) fn validate_skill_with_memory(step: &Step, builds: &[Value]) -> Result<(&'static str, Value), ValidationError> {
+    validate_skill_with_context(step, builds, &[])
+}
+
+pub(crate) fn validate_skill_with_context(step: &Step, builds: &[Value], observed: &[super::spatial::dry_run::Box3]) -> Result<(&'static str, Value), ValidationError> {
     if step.args_json.len() > super::max_args_bytes(&step.skill) {
         return Err(bad().into());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
-    if let Some(program) = actor::skill(step, &args, builds)? { return Ok(("actor.assign_program", program)); }
+    if let Some(program) = actor::skill(step, &args, builds, observed)? { return Ok(("actor.assign_program", program)); }
     if architecture::is_planning(&step.skill) {
         return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }

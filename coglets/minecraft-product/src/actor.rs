@@ -105,7 +105,7 @@ fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Optio
         );
         (&resolved.0, &Step { skill: step.skill.clone(), args_json: Value::Object(resolved.0.clone()).to_string() })
     } else { (m, step) };
-    match step.skill.as_str() {
+    let ops = match step.skill.as_str() {
         "clear_area" => {
             validate_clear_area(m)?;
             Ok(vec![("mc.clear_area", args)])
@@ -130,7 +130,9 @@ fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Optio
             "unsupported step {}; supported steps: hollow_box, cut_opening, stairs, path, span, pitched_roof, cylinder, repeat_line, perimeter_pattern, furnish_wall, step_back, clear_area, dig, place, fill_area, blueprint, goto",
             step.skill
         ))),
-    }
+    }?;
+    plan.dry_run.record(&step.skill, &ops);
+    Ok(ops)
 }
 
 #[derive(Deserialize)]
@@ -235,7 +237,7 @@ fn collect_build_steps(
     Ok(())
 }
 
-pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Option<Value>, ValidationError> {
+pub(super) fn skill(step: &Step, args: &Value, builds: &[Value], observed: &[spatial::dry_run::Box3]) -> Result<Option<Value>, ValidationError> {
     let name = step.skill.as_str();
     if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner" | "undo_last") { return Ok(None); }
     let m = args.as_object().ok_or_else(bad)?;
@@ -293,6 +295,7 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
             let steps = validate_build_plan_fields(m)?;
             let mut compiled = Vec::new();
             let mut plan = spatial::PlanGeometry::new(builds);
+            plan.observe_shells(observed);
             collect_build_steps(steps, None, 0, &mut plan, &mut compiled)?;
             plan.validate()?;
             let mut params = json!({"steps": compiled});

@@ -30,7 +30,7 @@ struct Regions { protected: Vec<Box3>, solid: Vec<Box3> }
 
 fn region(v: &Value) -> Box3 {
     let lo = ["x", "y", "z"].map(|a| v[a].as_i64().expect("compiled coordinate"));
-    let hi = ["x2", "y2", "z2"].map(|a| v[a].as_i64()).map(|v| v);
+    let hi = ["x2", "y2", "z2"].map(|a| v[a].as_i64());
     let hi = std::array::from_fn(|a| hi[a].unwrap_or(lo[a]));
     (std::array::from_fn(|a| lo[a].min(hi[a])), std::array::from_fn(|a| lo[a].max(hi[a])))
 }

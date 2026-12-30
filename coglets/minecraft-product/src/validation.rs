@@ -151,11 +151,12 @@ fn calls(
             }
         } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
     }
+    let observed = observed_shells(job, decision);
     let calls: Vec<_> = expanded
         .iter()
         .copied()
         .map(|step| {
-            let mut call = geometry::validate_skill_with_memory(step, builds).map_err(|error| {
+            let mut call = geometry::validate_skill_with_context(step, builds, &observed).map_err(|error| {
                 let reason = if step.args_json.len() > super::max_args_bytes(&step.skill) { "args_json exceeds byte limit".into() }
                     else if let Err(error) = serde_json::from_str::<Value>(&step.args_json) { format!("args_json is not JSON: {error}") }
                     else if step.skill == "fill_area" && serde_json::from_str::<Value>(&step.args_json).is_ok_and(|a| geometry::is_air(a.get("block"))) { geometry::AIR_FILL_HINT.into() }
@@ -200,6 +201,21 @@ fn calls(
         }
     }
     Ok(calls)
+}
+
+/// Only verified, live structure-query geometry constrains preservation builds.
+/// Remembered aggregate build AABBs are anchors, not room-shell evidence.
+fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3> {
+    if job.preserve_existing != Some(true) && decision.preserve_existing != Some(true) { return vec![]; }
+    job.parsed_receipts().iter().filter_map(|row| {
+        let result = &row["outcome"]["result"];
+        let evidence = &result["evidence"];
+        (row["op"] == "mc.query" && row["verified"] == true
+            && row["superseded"] != true && row["compact"] != true
+            && row["prompt_summary"].is_null() && result["status"] == "done"
+            && evidence["what"] == "structure" && evidence["found"] == true)
+            .then(|| spatial::dry_run::bounds(&evidence["bounds"])).flatten()
+    }).collect()
 }
 
 /// Inclusive occupied bounds, normalized independently of endpoint order.
