@@ -263,9 +263,12 @@ mod tests {
         let top_dup = dig_rejected(-14, 88, 5);
         // Compaction keeps cleared_cells on `bottom` even after FULL_RECEIPTS newer rows.
         assert_eq!(check(vec![bottom.clone(), top_dup.clone(), dig_ok(0,87,0,vec![]), dig_ok(1,87,0,vec![]), dig_ok(2,87,0,vec![])], true), "answered");
-        // Intervening placement clears prior cleared_cells so a later failed dig does not silently pass.
+        // Intervening placement clears prior cleared_cells AND duplicate-dig bypasses (both
+        // different-cell and same-cell), while never erasing an earlier unrecovered dig failure.
         let place = json!({"op":"mc.place","args_json":"{\"x\":-14,\"y\":88,\"z\":5,\"block\":\"minecraft:dirt\"}","verified":true,"outcome":{"source":"adapter","result":{"status":"done","code":"placed"}}});
-        assert_eq!(check(vec![bottom, place, top_dup], false), "needs_help");
+        assert_eq!(check(vec![bottom.clone(), place.clone(), top_dup], false), "needs_help");
+        assert_eq!(check(vec![bottom, place.clone(), dig_rejected(-14, 87, 5)], false), "needs_help");
+        assert_eq!(check(vec![dig_interrupted(-11, 87, 7, "out_of_reach"), place], false), "needs_help");
         // Off-by-1 column interrupted/target_changed recovers when (x, y+1, z) succeeds cleanly.
         assert_eq!(check(vec![dig_interrupted(-11, 87, 7, "target_changed"), dig_ok(-11, 88, 7, vec![changed_air(-11, 88, 7)])], false), "answered");
         // Unrecovered interrupted/target_changed, non-column dig, or other interrupted code stays needs_help.
