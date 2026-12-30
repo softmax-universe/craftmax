@@ -87,9 +87,12 @@ async function negotiation(t,respond) {
   const {connector,frames,server}=await peer(t,respond);
   const seen={connections:0};
   seen.closed=new Promise(resolve=>server.on('connection',ws=>{seen.connections++;ws.once('close',resolve);}));
+  await drainTimers();
   return {connector,frames,seen};
 }
-async function assertTornDown(connector,seen,idle) {
+// Earlier tests' socket teardown may still hold timers; start from none so any left behind is ours.
+async function drainTimers() { while(timers()) await setImmediate(); }
+async function assertTornDown(connector,seen) {
   assert.equal(await seen.closed,1000,'peer did not see a normal closure');
   assert.equal((await connector.whenClosed()).code,1000);
   await setImmediate();
