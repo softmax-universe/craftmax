@@ -35,9 +35,10 @@ locked native executable. `python3 test_build_source.py` exercises fresh, cached
 offline, dirty and missing-pin paths using real local Git repositories without
 compiling guests.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
-Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
-one codegen unit to reduce native
-load/execution work without increasing any pinned guest budget. Fast's 50ms
+Guest release builds use cross-crate LTO and one codegen unit. Reference guests
+use size optimization (`opt-level=z`); coworld and Minecraft product use execution
+optimization (`opt-level=3`) for their larger serialized state. No pinned guest
+budget is increased. Fast's 50ms
 wall gate still applies to normal event admission and execution; explicit bootstrap
 uses a 1s Fast allowance for cold startup. A passing trial does
 not waive intermittent deadline failures or qualify a product cutover.
