@@ -344,7 +344,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
         let Some(target) = bounds[i] else { continue; };
-        let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| bounds.is_some_and(|b| {
+        let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| {
+            if matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
+            bounds.is_some_and(|b| {
             let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
             // Additive operations cannot reopen cells; disjoint bounds need no material checks.
             if !intersects || matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
