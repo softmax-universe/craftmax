@@ -242,6 +242,7 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
                         return Err(field_error(format!("steps[{i}] ({label}): part_id must be 1..=64 non-control characters")));
                     }
                 }
+                primitives.push(step);
                 for (op, step_args) in ops {
                     let mut child = json!({"op": op, "args": step_args});
                     if let Some(id) = &part { child["part_id"] = json!(id.as_str().unwrap().trim()); }
