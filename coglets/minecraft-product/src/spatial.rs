@@ -2,7 +2,8 @@
 use super::{HostError, Map, Value, bad, integer, json};
 use super::geometry::{AXES, placeable};
 
-mod anchor; mod form; mod interior; mod terrain;
+mod anchor; mod form; mod interior; mod terrain; mod stairs;
+pub(crate) use stairs::validate_plan as validate_stairs_plan;
 pub(crate) use anchor::valid_name;
 pub(super) use anchor::{anchorable, resolve_origin};
 
