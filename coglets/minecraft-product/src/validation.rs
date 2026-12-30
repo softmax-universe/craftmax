@@ -457,8 +457,7 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
         "clear_no_progress: clear_area over [x={}..={}, y={}..={}, z={}..={}] already ran with completed=0 (already air). Adjust y..y2 to cover the solid blocks to remove (floor_y only protects blocks <= floor_y and does not dig below min(y,y2))",
         target[0].0, target[0].1, target[1].0, target[1].1, target[2].0, target[2].1
     );
-    for raw in job.receipts.iter().rev() {
-        let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+    for (row, geometry) in receipts.iter().rev() {
         if row["superseded"] == true { continue; }
         // Multi-parcel actor.assign_program(clear_area) receipts may project sliced sub-parcels
         // (or null when >12 parcels); check the top-level program params directly too.
