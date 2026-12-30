@@ -171,7 +171,10 @@ async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_hi
         for i in 0..128 {
             t.retain("build-plan", json!({"planned":i}));
         }
-        (t.snapshot()["panels"].clone(), t.snapshot()["sequence"].clone())
+        (
+            t.snapshot()["panels"].clone(),
+            t.snapshot()["sequence"].clone(),
+        )
     };
     let action = json!({"id":"a"});
     let plan = program();
@@ -197,7 +200,13 @@ async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_hi
     assert!(progress["data"].get("capability").is_none());
     {
         let t = t.lock().unwrap();
-        assert_eq!((t.snapshot()["panels"].clone(), t.snapshot()["sequence"].clone()), before);
+        assert_eq!(
+            (
+                t.snapshot()["panels"].clone(),
+                t.snapshot()["sequence"].clone()
+            ),
+            before
+        );
     }
     p.store(true, Ordering::SeqCst);
     let outcome = tokio::time::timeout(Duration::from_millis(500), task)
