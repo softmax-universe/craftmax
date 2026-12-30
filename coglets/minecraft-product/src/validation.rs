@@ -351,14 +351,14 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| {
             if matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
             bounds.is_some_and(|b| {
-            let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
-            // Additive operations cannot reopen cells; disjoint bounds need no material checks.
-            if !intersects { return false; }
-            let inside_target_hollow = args["hollow"] == true
-                && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
-            let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
-                .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
-            !inside_target_hollow && !excludes_material
+                let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
+                // Additive operations cannot reopen cells; disjoint bounds need no material checks.
+                if !intersects { return false; }
+                let inside_target_hollow = args["hollow"] == true
+                    && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
+                let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
+                    .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
+                !inside_target_hollow && !excludes_material
             })
         };
         let same_fill = |a: &Value, bounds: Option<[(i64, i64); 3]>| bounds == Some(target)
@@ -461,7 +461,7 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
         if row["superseded"] == true { continue; }
         // Multi-parcel actor.assign_program(clear_area) receipts may project sliced sub-parcels
         // (or null when >12 parcels); check the top-level program params directly too.
-        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(&row) && row["outcome"]["truncated"] != true {
+        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(row) && row["outcome"]["truncated"] != true {
             if let Some(pa) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
                 if pa["program"] == "clear_area" {
                     let params = &pa["params"];
@@ -492,8 +492,8 @@ fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<
             if mutation_bounds("mc.clear_area", prior_args) == Some(target)
                 && prior_args["floor_y"].as_i64() == target_floor
                 && prior_args.get("blocks").filter(|v| !v.is_null()) == target_blocks
-                && crate::receipts::receipt_complete(&row)
-                && removed_nothing(&row, prior_op, prior)
+                && crate::receipts::receipt_complete(row)
+                && removed_nothing(row, prior_op, prior)
             {
                 return Err(err_msg());
             }
