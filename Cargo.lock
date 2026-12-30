@@ -1128,9 +1128,13 @@ version = "0.1.0"
 dependencies = [
  "coglet-fast-loop",
  "coglet-guest-rust",
+ "coglet-runtime",
  "coglet-types",
+ "hex",
  "serde",
  "serde_json",
+ "wasm-encoder 0.245.1",
+ "wasmparser 0.245.1",
 ]
 
 [[package]]
