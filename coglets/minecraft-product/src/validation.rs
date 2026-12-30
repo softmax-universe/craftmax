@@ -209,6 +209,9 @@ fn calls(
 /// Complete, live structure-query bounds also contain preservation-build stairs.
 /// Remembered aggregate build AABBs are anchors, not room-shell evidence.
 fn observed_shells(job: &Job, decision: &Decision) -> Vec<spatial::dry_run::Box3> {
+    // Whole-structure replacement retires observed walls, not containment by
+    // the new plan's own shells. Match the explicit preservation override.
+    if decision.replace_existing == Some(true) && decision.preserve_existing == Some(false) { return vec![]; }
     if job.preserve_existing != Some(true) && decision.preserve_existing != Some(true) { return vec![]; }
     // Use the same conservative freshness boundary as duplicate-query validation:
     // any intervening world action (including uncertain/compacted work) can change
