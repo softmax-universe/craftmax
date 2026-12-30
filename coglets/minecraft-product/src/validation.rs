@@ -335,9 +335,10 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         let stalled = crate::receipts::receipt_stalled(&row);
         let superseded = row["superseded"] == true;
         let ev = &row["outcome"]["result"]["evidence"];
-        let zero_changed = row["confirmed_blocks"].as_array().is_some_and(|b| b.is_empty())
-            || (ev["changed"].as_array().is_some_and(|c| c.is_empty())
-                && ev["completed_cells"].as_u64().or(ev["completed"].as_u64()) == Some(0));
+        let count = ev["completed_cells"].as_u64().or(ev["completed"].as_u64());
+        let zero_changed = (row["confirmed_blocks"].as_array().is_some_and(|b| b.is_empty())
+            && count == Some(0))
+            || (ev["changed"].as_array().is_some_and(|c| c.is_empty()) && count.is_none_or(|n| n == 0));
         let mutations: Vec<_> = geometry.as_array().into_iter().flatten().filter_map(|prior| {
             let op = prior["op"].as_str()?;
             let a = &prior["args"];
