@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { validateTransport } from './schema.mjs';
 
 // Adapter receipts may exceed requests/state (64 KiB), but remain bounded.
-const MAX_RECEIPT_FRAME_BYTES = 1024 * 1024;
+export const MAX_RECEIPT_FRAME_BYTES = 1024 * 1024;
 
 export const PING = '{"jsonrpc":"2.0","method":"transport.ping","params":{}}';
 export const PONG = '{"jsonrpc":"2.0","method":"transport.pong","params":{}}';
@@ -124,5 +124,8 @@ export class TlsSocket extends EventEmitter {
 // Keep the injectable framing boundary independent of optional ws type packages.
 /** @returns {any} */
 export function networkSocket(url, options = {}) {
-  return url.startsWith('tls:') ? new TlsSocket(url, options) : new WebSocket(url, { ...options, rejectUnauthorized: true });
+  if (url.startsWith('tls:')) return new TlsSocket(url, options);
+  // A caller may lower the receipt limit, never raise or disable it (ws: 0 is unlimited).
+  const maxPayload = options.maxPayload > 0 ? Math.min(options.maxPayload, MAX_RECEIPT_FRAME_BYTES) : MAX_RECEIPT_FRAME_BYTES;
+  return new WebSocket(url, { ...options, maxPayload, rejectUnauthorized: true });
 }

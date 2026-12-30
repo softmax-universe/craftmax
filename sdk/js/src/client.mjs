@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { WebSocket as NodeWebSocket } from 'ws';
 import { trace } from './trace.mjs';
 import {closeDiagnostic, diagnosticConnection} from './close-diagnostic.mjs';
-import { networkSocket, tlsOptions } from './transport.mjs';
+import { MAX_RECEIPT_FRAME_BYTES, networkSocket, tlsOptions } from './transport.mjs';
 import { validateMessage, VERSION } from './schema.mjs';
 
 const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_local']);
@@ -185,7 +185,7 @@ export class Connector {
       // (including WSS/TLS), clears its deadline on upgrade/cancellation and
       // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
       const ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
-        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
+        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, maxPayload: MAX_RECEIPT_FRAME_BYTES, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
       /** @type {any} */
       this.ws = ws;
       ws.addEventListener('open', () => resolve(this), { once: true });
