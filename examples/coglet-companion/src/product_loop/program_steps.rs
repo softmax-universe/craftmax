@@ -8,19 +8,32 @@ pub(crate) struct ProgressSink<'a> {
     pub rcon: Option<&'a crate::rcon::RconHud>,
 }
 impl ProgressSink<'_> {
-    fn publish(&self, telemetry: &Shared, paused: &AtomicBool, action: &Value,
-        done: usize, total: usize, cells: u64) {
+    fn publish(
+        &self,
+        telemetry: &Shared,
+        paused: &AtomicBool,
+        action: &Value,
+        done: usize,
+        total: usize,
+        cells: u64,
+    ) {
         // Hold the authority snapshot through the synchronous, nonblocking sinks:
         // Stop, rebinding and replacement cannot interleave stale HUD publication.
-        let Ok(t) = telemetry.lock() else { return; };
-        let Some(body) = authorized_body_locked(&t, paused, &action["id"], None) else { return; };
+        let Ok(t) = telemetry.lock() else {
+            return;
+        };
+        let Some(body) = authorized_body_locked(&t, paused, &action["id"], None) else {
+            return;
+        };
         let mission = t.product["active"]["correlation"].clone();
         let _ = self.events.send(json!({"type":"build-plan","data":{
             "source":"actor", "body":body, "action_id":action["id"],
             "args":{"mission":mission,"progress":{"phase":"building","done":done,
                 "total":total,"unit":"parcels","completed_cells":cells}}
         }}));
-        if let (Some(rcon), Some(body), Some(mission)) = (self.rcon, body.as_str(), mission.as_str()) {
+        if let (Some(rcon), Some(body), Some(mission)) =
+            (self.rcon, body.as_str(), mission.as_str())
+        {
             rcon.plan_progress(body, mission, done, total);
         }
     }
