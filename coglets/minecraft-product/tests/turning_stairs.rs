@@ -126,6 +126,26 @@ fn refs_resolve_within_one_plan_and_room_bounds_constrain_the_route() {
 }
 
 #[test]
+fn landing_material_must_be_a_known_full_non_falling_support() {
+    for style in ["l_turn", "switchback", "auto"] {
+        for block in ["minecraft:water", "minecraft:lava", "minecraft:torch",
+            "minecraft:oak_slab", "minecraft:oak_stairs", "minecraft:oak_fence",
+            "minecraft:sand", "minecraft:gravel", "minecraft:unknown_block", "custom:stone"] {
+            let error = skill(&plan(vec![tower(), stairs(json!({"style":style,"landing_block":block}))]))
+                .expect_err(&format!("{style} must reject {block}"));
+            assert!(error.to_string().contains("landing_block"), "{error}");
+        }
+        for block in [LANDING, "minecraft:stone", "minecraft:glass"] {
+            let ops = compile(vec![tower(), stairs(json!({"style":style,"landing_block":block}))], &[]);
+            let landings: Vec<_> = ops.iter().filter(|o| o["op"] == "mc.place"
+                && o["args"]["block"] == block).collect();
+            assert_eq!(landings.len(), if style == "switchback" { 2 } else { 1 });
+            assert!(landings.iter().all(|o| o["args"]["y"] == 68));
+        }
+    }
+}
+
+#[test]
 fn unfeasible_spans_and_bad_options_are_rejected() {
     // rise 12 needs more run than a 7x7 interior offers in any style.
     for style in ["auto", "l_turn", "switchback"] {
