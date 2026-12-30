@@ -117,6 +117,52 @@ fn construction_invalidates_old_walls_before_a_refreshed_structure_query() {
 }
 
 #[test]
+fn earlier_batch_mutations_invalidate_observed_walls() {
+    // A preceding read or a later mutation cannot retire the observed walls.
+    // The batch may retire observations, never its build_plan's own shell.
+    for (prefix, x, rejected) in [("fill_area", 6, false), ("query", 6, true),
+        ("none", 6, true), ("fill_area", 12, true)] {
+        let mut h = MemoryHost::default();
+        h.event(USER, "user.request", json!({"intent":"Extend the cottage and add stairs inside it.",
+            "advertised_ops":["mc.place","mc.fill_area","mc.query","mc.clear_area"]}), CORR).unwrap();
+        decide(&mut h, "query", json!({"what":"structure","seed":{"x":0,"y":64,"z":0}}));
+        structure_receipt(&mut h, 8);
+        let fill = s("fill_area", json!({"x":9,"x2":16,"y":64,"y2":64,
+            "z":0,"z2":8,"block":"minecraft:oak_planks"}));
+        let mut larger_shell = shell(64);
+        larger_shell["args_json"]["width"] = json!(17);
+        let plan = s("build_plan", json!({"steps":[larger_shell, stairs(x, 65, 4)]}));
+        let steps = match prefix {
+            "fill_area" => vec![fill, plan],
+            "query" => vec![s("query", json!({"what":"inventory"})), plan],
+            _ => vec![plan, fill],
+        };
+        let actions = h.actions.len();
+        let id = h.models.last().unwrap().id.clone();
+        let decision = json!({"preserve_existing":true,"construction_required":true,
+            "completion_requirements":[],"actions":steps});
+        h.event(PLANNER, "model.result", json!({"request_id":id,"decision_json":decision.to_string()}), CORR).unwrap();
+        let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+        let errors = state["active"]["validation_errors"].to_string();
+        assert_eq!(errors.contains("exterior wall"), rejected, "prefix={prefix}, x={x}: {errors}");
+        if !rejected {
+            let first = h.actions[actions..].iter().find(|a| a.capability == "minecraft.act")
+                .expect("accepted batch must dispatch the extension");
+            assert_eq!(first.args["op"], "mc.fill_area");
+            let id = first.id.clone();
+            let next = h.actions.len();
+            h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter",
+                "result":{"status":"done","code":"area_filled","evidence":{"skipped":[]}}}).to_string()}), CORR).unwrap();
+            assert!(h.actions[next..].iter().any(|a| a.capability == "actor.assign_program"),
+                "stairs must dispatch after the extension receipt");
+        } else {
+            assert!(!h.actions[actions..].iter().any(|a| a.capability == "actor.assign_program" || a.capability == "minecraft.act"),
+                "invalid batch must not dispatch world work");
+        }
+    }
+}
+
+#[test]
 fn explicit_replacement_ignores_observed_walls_but_keeps_plan_containment() {
     for (replace, preserve, x, rejected) in [
         (true, false, 6, false),
