@@ -21,7 +21,10 @@ pub(super) fn complete(
     mut call: impl FnMut(u8) -> Result<String>,
 ) -> Result<String> {
     let text = call(0)?;
-    if !matches!(request["model"].as_str(), Some("minecraft-planner" | "minecraft-concierge")) {
+    if !matches!(
+        request["model"].as_str(),
+        Some("minecraft-planner" | "minecraft-concierge")
+    ) {
         return Ok(text);
     }
     if let Some(json) = normalize(&text) {
@@ -42,12 +45,22 @@ mod tests {
 
     #[test]
     fn valid_and_fenced_json_need_one_call() {
-        for text in ["{\"actions\":[]}", "```json\n{\"actions\":[]}\n```", "```\n{}\n```", "null"] {
+        for text in [
+            "{\"actions\":[]}",
+            "```json\n{\"actions\":[]}\n```",
+            "```\n{}\n```",
+            "null",
+        ] {
             let mut calls = 0;
-            let out = complete(&json!({"model":"minecraft-planner"}), || Ok(()), |_| {
-                calls += 1;
-                Ok(text.into())
-            }).unwrap();
+            let out = complete(
+                &json!({"model":"minecraft-planner"}),
+                || Ok(()),
+                |_| {
+                    calls += 1;
+                    Ok(text.into())
+                },
+            )
+            .unwrap();
             assert!(serde_json::from_str::<Value>(&out).is_ok());
             assert_eq!(calls, 1);
         }
@@ -57,10 +70,15 @@ mod tests {
     fn malformed_retries_once_for_both_decision_routes_only() {
         for route in ["minecraft-planner", "minecraft-concierge", "factory"] {
             let mut attempts = Vec::new();
-            let out = complete(&json!({"model":route}), || Ok(()), |n| {
-                attempts.push(n);
-                Ok("{bad".into())
-            }).unwrap();
+            let out = complete(
+                &json!({"model":route}),
+                || Ok(()),
+                |n| {
+                    attempts.push(n);
+                    Ok("{bad".into())
+                },
+            )
+            .unwrap();
             assert_eq!(out, "{bad");
             assert_eq!(attempts.len(), if route == "factory" { 1 } else { 2 });
         }
@@ -68,25 +86,42 @@ mod tests {
 
     #[test]
     fn corrected_retry_is_normalized() {
-        let out = complete(&json!({"model":"minecraft-planner"}), || Ok(()), |n| {
-            Ok(if n == 0 { "{bad" } else { "```json\n{}\n```" }.into())
-        }).unwrap();
+        let out = complete(
+            &json!({"model":"minecraft-planner"}),
+            || Ok(()),
+            |n| Ok(if n == 0 { "{bad" } else { "```json\n{}\n```" }.into()),
+        )
+        .unwrap();
         assert_eq!(out, "{}");
     }
 
     #[test]
     fn cancellation_or_uncertain_transport_never_retries() {
         let mut calls = 0;
-        assert!(complete(&json!({"model":"minecraft-planner"}), || Err("paused".into()), |_| {
-            calls += 1;
-            Ok("{bad".into())
-        }).is_err());
+        assert!(
+            complete(
+                &json!({"model":"minecraft-planner"}),
+                || Err("paused".into()),
+                |_| {
+                    calls += 1;
+                    Ok("{bad".into())
+                }
+            )
+            .is_err()
+        );
         assert_eq!(calls, 1);
         calls = 0;
-        assert!(complete(&json!({"model":"minecraft-planner"}), || Ok(()), |_| {
-            calls += 1;
-            Err("uncertain".into())
-        }).is_err());
+        assert!(
+            complete(
+                &json!({"model":"minecraft-planner"}),
+                || Ok(()),
+                |_| {
+                    calls += 1;
+                    Err("uncertain".into())
+                }
+            )
+            .is_err()
+        );
         assert_eq!(calls, 1);
     }
 }
