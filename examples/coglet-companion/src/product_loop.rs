@@ -143,12 +143,9 @@ fn model_once(
     // Per-request gateway retains uncertain claims. Never pump another request
     // from a prior daemon lifetime or automatically retry an ambiguous HTTP send.
     let id = request["id"].as_str().ok_or("model request id absent")?;
-    let retry_id = format!("{id}-json-retry");
-    let id = if attempt == 0 { id } else { &retry_id };
-    let mut admitted = request.clone();
-    admitted["id"] = json!(id);
+    let suffix = if attempt == 0 { "" } else { "-json-retry" };
     let mut gateway = Gateway::open(
-        root.join(format!("model-{id}.sqlite")),
+        root.join(format!("model-{id}{suffix}.sqlite")),
         BTreeMap::from([(
             request["model"]
                 .as_str()
