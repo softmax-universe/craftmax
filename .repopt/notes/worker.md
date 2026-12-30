@@ -1,5 +1,5 @@
 # CraftMax worker notes
-- Adapter credentials: pre-socket bound in [connector docs](../../connector/README.md).
+- Adapter credential deadline: `connector/README.md`.
 - Stair bounds: post-mutation observations expire on pending flights/earlier batch world calls. `replace_existing:true` + `preserve_existing:false` ignores observed, not plan shells. Offline: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
 - Slow JSON mode: translated only in companion `product_loop/model_request.rs`; guest ABI and Fast unchanged. Limits and offline proof: `examples/coglet-companion/README.md#slow-planner-json-mode`.
