@@ -41,6 +41,9 @@ export class McpHttpFence {
     });
     try { await record.stop; }
     catch { this.closed=true; throw Error('cancellation_unconfirmed'); }
+    // An acknowledged follow has already run its finally block. Retire only
+    // known, settled custody after confirmed Stop; keep its cancelled tombstone.
+    if(record.settled && !record.unknown)record.holder.active.delete(record);
   }
   async cancelRequest(holder, requestId) {
     if(!this.current(holder))return;
