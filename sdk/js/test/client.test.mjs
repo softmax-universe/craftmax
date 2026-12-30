@@ -142,9 +142,9 @@ test('a silent hello closes the socket once its response deadline passes',{timeo
 test('a teardown fault does not replace the hello rejection',{timeout:3000},async t=>{
   const {connector}=await peer(t,()=>refusal('unauthorized'));
   const close=connector.close;
-  t.after(()=>{connector.close=close;});
   connector.close=()=>{throw new Error('teardown failed');};
-  await assert.rejects(connector.connect(),/hello refused: unauthorized/);
+  try {await assert.rejects(connector.connect(),/hello refused: unauthorized/);}
+  finally {connector.close=close;}
 });
 
 test('thin client suppresses every text surface through act, request and raw routes',async t=>{
