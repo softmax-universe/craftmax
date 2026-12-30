@@ -293,6 +293,14 @@ fn fast_concierge_prompt_carries_goal_ledger_and_contract() {
     assert!(instruction.contains("Never ask the owner what game, mod or quest"));
     assert!(instruction.contains("concierge_reply MUST be one brief acknowledgement sentence"));
     assert!(instruction.contains("Let me check what happened."));
+    assert_player_reply_guidance(&prompt);
+}
+
+fn assert_player_reply_guidance(prompt: &Value) {
+    let instruction = prompt["instruction"].as_str().unwrap();
+    for phrase in ["concierge_reply", "plain player-facing terms", "internal goal IDs", "hex hashes", "UUIDs", "action IDs", "raw block coordinates", "raw telemetry counters", "telemetry jargon"] {
+        assert!(instruction.contains(phrase), "missing {phrase}: {instruction}");
+    }
 }
 
 #[test]
@@ -306,6 +314,20 @@ fn fast_concierge_prompt_goal_ledger_includes_prior_goal_history() {
     let ledger = prompt["goal_ledger"].to_string();
     assert!(ledger.contains("clear the trees"), "prior goal must be visible to Fast: {ledger}");
     assert!(ledger.contains("what happened?"), "{ledger}");
+    for group in ["active", "history"] {
+        let entries = prompt["goal_ledger"][group].as_array().unwrap();
+        assert!(!entries.is_empty());
+        for entry in entries {
+            for key in ["id", "uid", "superseded_by", "modified_from"] {
+                assert!(entry.get(key).is_none(), "Fast must omit {key}: {entry}");
+            }
+            for key in ["intent", "status", "attempts", "failed_attempts", "placed_cells", "bounds", "floor_y", "stall_reason"] {
+                assert!(entry.get(key).is_some(), "Fast must retain {key}: {entry}");
+            }
+        }
+    }
+    assert!(!ledger.contains(&"1".repeat(32)));
+    assert!(!ledger.contains(&"2".repeat(32)));
 }
 
 fn fast_reply_spoken(route: &str, reply: &str) -> String {
@@ -344,6 +366,7 @@ fn mid_mission_destroy_replace_routes_to_slow_and_contract_guards_cancel() {
     h.event(USER, "user.steer", json!({"text":"Destroy this.","fast_concierge":true}), &corr).unwrap();
     assert_eq!(h.models.last().unwrap().model, "minecraft-concierge");
     let steer_prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert_player_reply_guidance(&steer_prompt);
     let contract = steer_prompt["steering_contract"].as_str().unwrap();
     assert!(contract.contains("no further planner turn or world action"), "{contract}");
     for word in ["destroy", "demolish", "tear down", "remove", "delete", "undo"] {

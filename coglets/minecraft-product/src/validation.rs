@@ -311,74 +311,95 @@ pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> boo
 pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
     let mut primitives = Vec::new();
     for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
+    // Cache geometry and receipt predicates once per validation, not once per target fill.
+    // Keep receipt and primitive order intact: the most recent overlapping removal wins.
+    let (primitives, bounds): (Vec<_>, Vec<_>) = primitives.into_iter().filter_map(|(op, a)| {
+        mutation_bounds(op, a).map(|b| ((op, a), Some(b)))
+    }).unzip();
+    if !primitives.iter().zip(&bounds).any(|((op, _), b)| *op == "mc.fill_area" && b.is_some()) {
+        return Ok(());
+    }
+    let flight_args = job.flight.as_ref().filter(|f| !f.survey)
+        .and_then(|f| serde_json::from_str::<Value>(&f.args_json).ok());
+    let mut pending = Vec::new();
+    if let (Some(flight), Some(a)) = (&job.flight, &flight_args) {
+        primitive_calls(&flight.op, a, &mut pending);
+    }
+    let pending: Vec<_> = pending.into_iter().filter(|(op, _)| !matches!(*op, "mc.fill_area" | "mc.blueprint"))
+        .map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
+    let receipts: Vec<_> = job.receipts.iter().filter_map(|raw| {
+        let row = serde_json::from_str::<Value>(raw).ok()?;
+        let geometry = fill_projection(&row);
+        let complete = crate::receipts::receipt_complete(&row);
+        let done = crate::receipts::receipt_done(&row);
+        let stalled = crate::receipts::receipt_stalled(&row);
+        let superseded = row["superseded"] == true;
+        let mutations: Vec<_> = geometry.as_array().into_iter().flatten().filter_map(|prior| {
+            let op = prior["op"].as_str()?;
+            let a = &prior["args"];
+            Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
+                prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(&row, op, prior)))
+        }).collect();
+        Some((mutations, done, stalled, superseded))
+    }).collect();
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
-        let Some(target) = mutation_bounds(op, args) else { continue; };
-        let overlaps = |op: &str, a: &Value| mutation_bounds(op, a).is_some_and(|b| {
-            let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
-            let inside_hollow = ((op == "mc.fill_area" && a["hollow"] == true)
-                || (op == "mc.blueprint" && a["shape"] == "hut"))
-                && (0..3).all(|i| b[i].0 < target[i].0 && target[i].1 < b[i].1);
-            let inside_target_hollow = args["hollow"] == true
-                && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
-            let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
-                .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
-            // Additive operations skip occupied cells; only removal can reopen a completed fill.
-            let additive = matches!(op, "mc.fill_area" | "mc.blueprint");
-            intersects && !inside_hollow && !inside_target_hollow && !excludes_material && !additive
-        });
-        let same_fill = |a: &Value| mutation_bounds("mc.fill_area", a) == Some(target)
-            && a["block"] == args["block"]
-            && (target.iter().any(|(lo, hi)| hi - lo < 2)
-                || a["hollow"].as_bool().unwrap_or(false) == args["hollow"].as_bool().unwrap_or(false));
+        let Some(target) = bounds[i] else { continue; };
+        let target_hollow = args["hollow"].as_bool().unwrap_or(false);
+        let target_block = &args["block"];
+        let flat = target.iter().any(|(lo, hi)| hi - lo < 2);
+        let overlaps = |op: &str, a: &Value, bounds: Option<[(i64, i64); 3]>| {
+            if matches!(op, "mc.fill_area" | "mc.blueprint") { return false; }
+            bounds.is_some_and(|b| {
+                let intersects = (0..3).all(|i| b[i].0 <= b[i].1 && b[i].0 <= target[i].1 && target[i].0 <= b[i].1);
+                // Additive operations cannot reopen cells; disjoint bounds need no material checks.
+                if !intersects { return false; }
+                let inside_target_hollow = args["hollow"] == true
+                    && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
+                let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
+                    .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
+                !inside_target_hollow && !excludes_material
+            })
+        };
+        let same_fill = |a: &Value, bounds: Option<[(i64, i64); 3]>| bounds == Some(target)
+            && &a["block"] == target_block
+            && (flat || a["hollow"].as_bool().unwrap_or(false) == target_hollow);
         let mut reopened = false;
-        for (prior_op, a) in primitives[..i].iter().rev() {
-            if *prior_op == "mc.fill_area" && same_fill(a) {
+        for ((prior_op, a), b) in primitives[..i].iter().zip(&bounds[..i]).rev() {
+            if *prior_op == "mc.fill_area" && same_fill(a, *b) {
                 return Err("fill_already_complete: duplicate fill in the same plan; build the next missing part instead".into());
             }
-            if overlaps(prior_op, a) { reopened = true; break; }
+            if overlaps(prior_op, a, *b) { reopened = true; break; }
         }
         if reopened { continue; }
         // Lookahead plans are staged behind the live flight. A removal there
         // may reopen these cells before the staged fill is dispatched.
-        if let Some(flight) = job.flight.as_ref().filter(|f| !f.survey) {
-            if let Ok(a) = serde_json::from_str::<Value>(&flight.args_json) {
-                let mut pending = Vec::new();
-                primitive_calls(&flight.op, &a, &mut pending);
-                if pending.iter().any(|(op, a)| overlaps(op, a)) { continue; }
-            }
-        }
+        if pending.iter().any(|(op, a, b)| overlaps(op, a, *b)) { continue; }
         // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
         let mut unconfirmed_runs = 0;
-        for raw in job.receipts.iter().rev() {
-            let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
-            let geometry = fill_projection(&row);
+        for (mutations, done, stalled, superseded) in receipts.iter().rev() {
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
-            for prior in geometry.as_array().into_iter().flatten().rev() {
-                let Some(prior_op) = prior["op"].as_str() else { continue; };
-                let prior_args = &prior["args"];
-                let confirmed = prior["confirmed"].as_bool().unwrap_or_else(|| crate::receipts::receipt_complete(&row));
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && confirmed {
+            for (prior_op, prior_args, b, confirmed, removed_nothing) in mutations.iter().rev() {
+                let matches_fill = prior_op == "mc.fill_area" && same_fill(prior_args, *b) && !superseded;
+                if matches_fill && *confirmed {
                     return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
                 }
                 // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
                 // fill that still left cells unconfirmed made no progress either: stop replaying so the
                 // planner gets feedback instead of looping until the observation deadline expires.
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true
-                    && crate::receipts::receipt_done(&row) && !confirmed {
+                if matches_fill && *done && !confirmed {
                     unconfirmed_runs += 1;
                     if unconfirmed_runs >= 2 {
                         return Err(format!("fill_no_progress: {op} {args} already ran twice and still left cells unconfirmed, so replaying it again changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells, move closer or clear only the blocking cells first, then connect adjacent floors with a continuous stair route"));
                     }
                 }
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true && crate::receipts::receipt_stalled(&row) {
+                if matches_fill && *stalled {
                     return Err(format!("fill_no_progress: {op} {args} already ran and its remaining cells are occupied by other blocks or outside the claim, so replaying it changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells (mc.clear_area only the blocking cells first if they are yours), then connect adjacent floors with a continuous stair route"));
                 }
                 // Failed/superseded mutations may still have changed overlapping cells.
-                let removed_nothing = removed_nothing(&row, prior_op, prior);
-                if !removed_nothing && overlaps(prior_op, prior_args) { reopened = true; break; }
+                if !removed_nothing && overlaps(prior_op, prior_args, *b) { reopened = true; break; }
             }
             if reopened { break; }
         }
@@ -428,7 +449,7 @@ fn check_clear_floor_target(job: &Job, building_plan: bool, args: &Value) -> Res
     }
     Ok(())
 }
-fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
+fn check_clear_no_progress(receipts: &[(Value, Value)], args: &Value) -> Result<(), String> {
     let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
     let target_floor = args["floor_y"].as_i64();
     let target_blocks = args.get("blocks").filter(|v| !v.is_null());
@@ -436,12 +457,11 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
         "clear_no_progress: clear_area over [x={}..={}, y={}..={}, z={}..={}] already ran with completed=0 (already air). Adjust y..y2 to cover the solid blocks to remove (floor_y only protects blocks <= floor_y and does not dig below min(y,y2))",
         target[0].0, target[0].1, target[1].0, target[1].1, target[2].0, target[2].1
     );
-    for raw in job.receipts.iter().rev() {
-        let Ok(row) = serde_json::from_str::<Value>(raw) else { continue; };
+    for (row, geometry) in receipts.iter().rev() {
         if row["superseded"] == true { continue; }
         // Multi-parcel actor.assign_program(clear_area) receipts may project sliced sub-parcels
         // (or null when >12 parcels); check the top-level program params directly too.
-        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(&row) && row["outcome"]["truncated"] != true {
+        if row["op"] == "actor.assign_program" && crate::receipts::receipt_complete(row) && row["outcome"]["truncated"] != true {
             if let Some(pa) = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
                 if pa["program"] == "clear_area" {
                     let params = &pa["params"];
@@ -459,7 +479,6 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
                 }
             }
         }
-        let geometry = fill_projection(&row);
         for prior in geometry.as_array().into_iter().flatten().rev() {
             let Some(prior_op) = prior["op"].as_str() else { continue; };
             let prior_args = &prior["args"];
@@ -473,8 +492,8 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
             if mutation_bounds("mc.clear_area", prior_args) == Some(target)
                 && prior_args["floor_y"].as_i64() == target_floor
                 && prior_args.get("blocks").filter(|v| !v.is_null()) == target_blocks
-                && crate::receipts::receipt_complete(&row)
-                && removed_nothing(&row, prior_op, prior)
+                && crate::receipts::receipt_complete(row)
+                && removed_nothing(row, prior_op, prior)
             {
                 return Err(err_msg());
             }
@@ -484,6 +503,15 @@ fn check_clear_no_progress(job: &Job, args: &Value) -> Result<(), String> {
 }
 
 fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Result<(), String> {
+    // Stair/opening macros can emit many clears too. Share their receipt projections
+    // rather than reintroducing per-primitive JSON parsing in the floor guard.
+    let clear_receipts: Vec<_> = if clear_boxes(calls).is_empty() { Vec::new() } else {
+        job.receipts.iter().filter_map(|raw| {
+            let row = serde_json::from_str::<Value>(raw).ok()?;
+            let geometry = fill_projection(&row);
+            Some((row, geometry))
+        }).collect()
+    };
     let building_plan = job.construction_required == Some(true)
         || decision.construction_required == Some(true)
         || decision.build_brief.is_some()
@@ -508,18 +536,18 @@ fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Res
         }
         if *op == "mc.clear_area" {
             check_clear_floor_target(job, building_plan, args)?;
-            check_clear_no_progress(job, args)?;
+            check_clear_no_progress(&clear_receipts, args)?;
         }
         if *op == "actor.assign_program" {
             if args["program"] == "clear_area" {
                 check_clear_floor_target(job, building_plan, &args["params"])?;
-                check_clear_no_progress(job, &args["params"])?;
+                check_clear_no_progress(&clear_receipts, &args["params"])?;
             }
             if args["program"] == "build_plan" {
                 for step in args["params"]["steps"].as_array().into_iter().flatten() {
                     if step["op"] == "mc.clear_area" {
                         check_clear_floor_target(job, building_plan, &step["args"])?;
-                        check_clear_no_progress(job, &step["args"])?;
+                        check_clear_no_progress(&clear_receipts, &step["args"])?;
                     }
                 }
             }
@@ -598,7 +626,7 @@ fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), 
     Ok(())
 }
 /// Clear/level boxes a decision would dispatch: standalone, assigned program, or build_plan step.
-fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
+fn clear_boxes(calls: &[(&str, Value)]) -> Vec<Value> {
     let mut out = vec![];
     for (op, args) in calls {
         match *op {

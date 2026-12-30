@@ -593,7 +593,14 @@ export class Connector extends EventEmitter {
     const outcome = await this.#act(op, body, args, options);
     // Exactly the outcome returned to the caller, including pre-send refusals and
     // text-gate dispositions. Never label a local result an adapter receipt.
-    this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
+    // Optional projection: neither it nor its diagnostic observers may replace
+    // the disposition with an exception after a confirmed world effect.
+    try {
+      this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
+    } catch {
+      try { this.emit('status', { server: scope.server, state: 'action-observer-failed' }); }
+      catch { /* Best-effort diagnostic; never expose observer error text. */ }
+    }
     return outcome;
   }
 

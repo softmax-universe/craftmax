@@ -41,6 +41,9 @@ export class McpHttpFence {
     });
     try { await record.stop; }
     catch { this.closed=true; throw Error('cancellation_unconfirmed'); }
+    // An acknowledged follow has already run its finally block. Retire only
+    // known, settled custody after confirmed Stop; keep its cancelled tombstone.
+    if(record.settled && !record.unknown)record.holder.active.delete(record);
   }
   async cancelRequest(holder, requestId) {
     if(!this.current(holder))return;
@@ -71,7 +74,7 @@ export class McpHttpFence {
       holder.records.delete(victim[0]);
     }
     const pin=this.session.mcpFence(body);
-    record={fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,started:false,unknown:false,settled:false,promise:null,stop:null};
+    record={holder,fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,started:false,unknown:false,settled:false,promise:null,stop:null};
     holder.records.set(id,record); holder.highest=id; holder.active.add(record);
     const abort=()=>{ void this.cancel(record).catch(()=>{}); };
     extra.signal.addEventListener('abort',abort,{once:true});
