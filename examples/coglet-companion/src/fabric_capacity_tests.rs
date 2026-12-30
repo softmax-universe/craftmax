@@ -133,7 +133,7 @@ async fn departure_publishes_undo_for_selected_and_unselected_helpers() {
     }
     for body in ["h2", "h1"] {
         server.receipts.send(json!({"jsonrpc":"2.0","method":"body.departed",
-            "params":{"body":body,"data":{"to_server":"other"}}})).await.unwrap();
+            "params":{"body":body,"seq":1,"at":"2026-12-30T00:00:00Z","data":{"server":"other"}}})).await.unwrap();
         let update = tokio::time::timeout(Duration::from_secs(2), live.recv())
             .await.unwrap().unwrap();
         assert_eq!(update["type"], "creative.undo");
