@@ -61,6 +61,24 @@ floating-point producers and preserves imports. Actual Wasm/DB import admission
 remains WAMR's responsibility. This does not claim upstream transform/publication
 qualification or promotion authority.
 
+## Slow planner JSON mode
+
+The Minecraft guest keeps its `llm.complete` prompt/outbox ABI. Before gateway
+admission, the companion translates only `minecraft-planner` requests to
+`llm.chat` with `response_format: {"type":"json_object"}` on the existing
+OpenAI-compatible HTTP route (including OpenRouter). The prompt and request IDs
+are retained; returned `output.text` follows the existing `model.result` path.
+Fast concierge, Factory and legacy completion requests are unchanged. No guest
+manifest or retained setup migration is needed.
+
+JSON mode requests syntactically valid objects from supporting providers; it is
+not semantic Decision validation or a guarantee against truncation, refusal or
+an incompatible custom endpoint/model. Existing guest validation still applies.
+This adds no retry of an uncertain HTTP send and changes no syntax retry budget.
+Offline regression: `cargo +1.100.0 test --locked -p craftmax-coglet-companion
+model_request --quiet` after building the real embedded guests with `build.sh`.
+It uses a loopback HTTP fixture, not a live model or Minecraft server.
+
 ## Initialize once
 
 ```sh
