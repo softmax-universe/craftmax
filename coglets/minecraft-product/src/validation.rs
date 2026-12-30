@@ -354,10 +354,9 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 && (0..3).all(|i| target[i].0 < b[i].0 && b[i].1 < target[i].1);
             let excludes_material = op == "mc.clear_area" && a["blocks"].as_array()
                 .is_some_and(|blocks| !blocks.is_empty() && !blocks.iter().any(|b| b == &args["block"]));
-            // Additive operations skip occupied cells; only removal can reopen a completed fill.
-            let additive = matches!(op, "mc.fill_area" | "mc.blueprint");
-            intersects && !inside_hollow && !inside_target_hollow && !excludes_material && !additive
-        });
+            !inside_target_hollow && !excludes_material
+            })
+        };
         let same_fill = |a: &Value, bounds: Option<[(i64, i64); 3]>| bounds == Some(target)
             && a["block"] == args["block"]
             && (target.iter().any(|(lo, hi)| hi - lo < 2)
