@@ -456,6 +456,14 @@
       }
     ]
   },
+  "ops/metrics/tick-health.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ea3d1fcafdddc0a8957ea8199643354fa9d58f0089bac232a1d3dffa52ae676e",
+    "callsSignature": "b2c4ff2f7ca3a5e5ebc2a3ac1928c423ede14327223a9b9c08d588e79d81e9e1",
+    "callCount": 20,
+    "sendSites": [],
+    "imports": []
+  },
   "ops/report/projected-result.mjs": {
     "classification": "fixture-only",
     "executableSignature": "7f28aad54fd1339f6dc546b21304ddf928a692a1fa6fec370358fa2e474a94ae",
