@@ -536,18 +536,18 @@ fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Res
         }
         if *op == "mc.clear_area" {
             check_clear_floor_target(job, building_plan, args)?;
-            check_clear_no_progress(job, args)?;
+            check_clear_no_progress(&clear_receipts, args)?;
         }
         if *op == "actor.assign_program" {
             if args["program"] == "clear_area" {
                 check_clear_floor_target(job, building_plan, &args["params"])?;
-                check_clear_no_progress(job, &args["params"])?;
+                check_clear_no_progress(&clear_receipts, &args["params"])?;
             }
             if args["program"] == "build_plan" {
                 for step in args["params"]["steps"].as_array().into_iter().flatten() {
                     if step["op"] == "mc.clear_area" {
                         check_clear_floor_target(job, building_plan, &step["args"])?;
-                        check_clear_no_progress(job, &step["args"])?;
+                        check_clear_no_progress(&clear_receipts, &step["args"])?;
                     }
                 }
             }
