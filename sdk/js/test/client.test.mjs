@@ -1,4 +1,73 @@
 import {test} from 'node:test';
+import {spawnSync} from 'node:child_process';
+
+// Each process has an independent trace circuit breaker. Fake sockets invoke the
+// actual registered message callback synchronously, so callback throws fail here.
+for (const fault of ['missing-parent','directory','stat','write','partial-write','stderr','overflow-room']) {
+  for (const phase of ['out','in']) test(`optional trace ${fault} during ${phase} cannot lose Stop or receipt`, () => {
+    const script=`
+      import assert from 'node:assert/strict';
+      import fs from 'node:fs';
+      import {syncBuiltinESMExports} from 'node:module';
+      import {tmpdir} from 'node:os';
+      import {join} from 'node:path';
+      import {Connector} from ${JSON.stringify(new URL('../src/client.mjs',import.meta.url).href)};
+      const fault=process.env.TRACE_FAULT,phase=process.env.TRACE_PHASE;
+      const dir=fs.mkdtempSync(join(tmpdir(),'sdk-trace-fault-'));
+      const file=join(dir,'wire.jsonl');
+      const append=fs.appendFileSync,stat=fs.statSync,write=process.stderr.write;
+      const diagnostics=[];let attempts=0;
+      function fail(){throw Error('secret payload and private destination must not escape');}
+      function enable(){
+        process.env.CRAFTMAX_KIT_TRACE=fault==='missing-parent'?join(dir,'absent','wire.jsonl'):fault==='directory'?dir:file;
+        process.stderr.write=function(line){diagnostics.push(line);if(fault==='stderr')fail();return true;};
+        if(fault==='overflow-room')fs.writeFileSync(file,' '.repeat(4*1024*1024-1));
+        if(fault==='stat')fs.statSync=fail;
+        if(['write','partial-write','stderr'].includes(fault))fs.appendFileSync=function(p,line,options){
+          attempts++;if(fault==='partial-write')append(p,line.slice(0,12),options);fail();
+        };
+        syncBuiltinESMExports();
+      }
+      class Socket {
+        static current;
+        constructor(){Socket.current=this;this.handlers={};this.frames=[];queueMicrotask(()=>this.handlers.open({}));}
+        addEventListener(name,fn){this.handlers[name]=fn;}
+        send(raw){this.frames.push(JSON.parse(raw));}
+        close(){}
+      }
+      const c=new Connector({url:'ws://fixture.invalid',WebSocket:Socket,token:'fixture-secret'});
+      try {
+        delete process.env.CRAFTMAX_KIT_TRACE;
+        await c.open();
+        if(phase==='out')enable();
+        const pending=c.act('mc.stop','h_test',{}, {id:'stop-1',timeoutMs:500});
+        const socket=Socket.current;
+        assert.equal(socket.frames.length,1);
+        assert.equal(socket.frames[0].method,'mc.stop');
+        if(phase==='in')enable();
+        const receipt={jsonrpc:'2.0',id:'stop-1',result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}};
+        assert.doesNotThrow(()=>socket.handlers.message({data:JSON.stringify(receipt)}));
+        assert.deepEqual(await pending,receipt);
+        assert.deepEqual(c.violations,[]);
+        // Later traffic neither retries the failed sink nor repeats diagnostics.
+        assert.doesNotThrow(()=>socket.handlers.message({data:JSON.stringify(receipt)}));
+        assert.equal(socket.frames.length,1);
+        assert.deepEqual(diagnostics,['{\"type\":\"trace_unavailable\",\"incomplete\":true,\"recordingDisabled\":true}\\n']);
+        if(['write','partial-write','stderr'].includes(fault))assert.equal(attempts,1);
+        if(fault==='partial-write')assert.equal(fs.readFileSync(file,'utf8').length,12);
+      } finally {
+        fs.appendFileSync=append;fs.statSync=stat;process.stderr.write=write;syncBuiltinESMExports();
+        delete process.env.CRAFTMAX_KIT_TRACE;c.close();fs.rmSync(dir,{recursive:true,force:true});
+      }
+    `;
+    const result=spawnSync(process.execPath,['--input-type=module','-e',script],{
+      encoding:'utf8',env:{...process.env,TRACE_FAULT:fault,TRACE_PHASE:phase},timeout:5000,
+    });
+    assert.equal(result.status,0,result.stderr || String(result.error));
+    assert.equal(result.stderr,'');
+  });
+}
+
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
