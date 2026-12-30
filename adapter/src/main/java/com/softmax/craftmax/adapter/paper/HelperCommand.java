@@ -65,8 +65,8 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         boolean staff = sender.hasPermission("craftmax.staff");
         List<String> options = List.of();
         if (args.length == 1) {
-            options = new ArrayList<>(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate"));
-            if (staff) options.addAll(List.of("class", "kill", "release", "open", "hud"));
+            options = new ArrayList<>(List.of("spawn", "dismiss", "claim", "away", "help", "pair", "unpair", "delegate"));
+            if (staff) options.addAll(List.of("status", "class", "kill", "release", "open", "hud"));
         } else {
             switch (args[0]) {
                 case "spawn" -> {

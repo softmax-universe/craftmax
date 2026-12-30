@@ -35,9 +35,12 @@ class HelperCommandTest {
     }
 
     @Test void playerAndStaffSubcommands() {
-        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate"), complete(false, ""));
-        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate", "class", "kill", "release", "open", "hud"), complete(true, ""));
-        assertEquals(List.of("spawn", "status"), complete(false, "S"));
+        assertEquals(List.of("spawn", "dismiss", "claim", "away", "help", "pair", "unpair", "delegate"), complete(false, ""));
+        assertEquals(List.of("spawn", "dismiss", "claim", "away", "help", "pair", "unpair", "delegate", "status", "class", "kill", "release", "open", "hud"), complete(true, ""));
+        assertEquals(List.of("spawn"), complete(false, "S"));
+        assertEquals(List.of("spawn", "status"), complete(true, "S"));
+        assertEquals(List.of(), complete(false, "sta"));
+        assertEquals(List.of("status"), complete(true, "sta"));
         assertEquals(List.of(), complete(false, "k"));
         assertEquals(List.of("kill"), complete(true, "K"));
     }

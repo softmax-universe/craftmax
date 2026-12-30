@@ -451,6 +451,12 @@ See [`driver/kit/README.md`](../driver/kit/README.md) to run the extracted kit a
 
 Exercise the fixture’s admission and safety controls with the built-in operator commands (`craftmax.staff` permission / server console):
 
+When a player's first helper is created, the Paper adapter records the configured
+`default-class` if that player has no recorded class. The shipped default is
+`adult`; set `default-class: minor` in `config.yml` before helper creation to use
+strict minor rules for new players. Changing this default does not overwrite
+existing recorded classes; use `/helper class` to change those explicitly.
+
 ```text
 # Roll out gradually to a deterministic percentage of players (or an explicit allowlist)
 /helper open share 10
@@ -458,7 +464,7 @@ Exercise the fixture’s admission and safety controls with the built-in operato
 /helper open all
 /helper open none
 
-# Set player speech/data safety tier (unlisted players default to strict "minor" rules)
+# Set player speech/data safety tier (overrides the recorded class)
 /helper class Alice adult
 /helper class Bob minor
 
