@@ -626,7 +626,7 @@ fn missing_base_clear(job: &Job, calls: &[(&'static str, Value)]) -> Result<(), 
     Ok(())
 }
 /// Clear/level boxes a decision would dispatch: standalone, assigned program, or build_plan step.
-fn clear_boxes(calls: &[(&'static str, Value)]) -> Vec<Value> {
+fn clear_boxes(calls: &[(&str, Value)]) -> Vec<Value> {
     let mut out = vec![];
     for (op, args) in calls {
         match *op {
