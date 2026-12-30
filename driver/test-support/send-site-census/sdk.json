@@ -95,8 +95,8 @@
   },
   "sdk/js/src/client.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c4d815849f95b9a055c95a62921117f4367870ea6be12dbb72eeb38c8814e383",
-    "callsSignature": "3bc6c77392f192e6f6841077c6488e5358d60b7a903b11c522fb534c4ad45631",
+    "executableSignature": "fb4afc57534c8aed479e4009b8d469c3ef193b7ada199c9fb27ae970b5a533ff",
+    "callsSignature": "f09286e9a38116b2512e3643509066026a089e032eae04b7bf96369f9c05e71b",
     "callCount": 243,
     "sendSites": [
       {
@@ -177,7 +177,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./transport.mjs",
         "target": "sdk/js/src/transport.mjs",
-        "signature": "179e11cfe150a713f9814ed4108224e655b2d9907cd27331399db35f1e5584d2"
+        "signature": "0658d4276b98467dd9bd040930b07e7960bd6b43f2fc7abbe249216af8cea600"
       },
       {
         "kind": "ImportDeclaration",
@@ -273,9 +273,9 @@
   },
   "sdk/js/src/transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7537f7da563f3bbd6c58a962b8dfcd4a21ce10b460a36f88e3aa4616a41ea145",
-    "callsSignature": "a9a50f1beee7c16c24fa7f7015baa43d64f405031151ce4750ba19d050fdd282",
-    "callCount": 78,
+    "executableSignature": "6817c2d3ad3f8ab0089ec37131835bbfa45c91990fed6a650dd3e0ee14e4baed",
+    "callsSignature": "942643c401a4ee038394a799faec1ad47d901c613fedb65d78048b06cce0f994",
+    "callCount": 79,
     "sendSites": [
       {
         "context": "<module>/TlsSocket/send",
