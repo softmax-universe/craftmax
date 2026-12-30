@@ -312,6 +312,7 @@ export class Connector extends EventEmitter {
       .then(() => s.credential({ forceRefresh }))
       .then(resolved => {
         if (!this.running || s.disabled || s.draining || s.dialSeq !== dialSeq) return;
+        clearTimeout(s.credentialTimer); s.credentialTimer = null;
         s.dialing = false;
         if (typeof resolved !== 'string' || !resolved || /[\u0000-\u0020\u007f]/.test(resolved) || '[REDACTED]'.includes(resolved)) {
           throw new Error('invalid dynamic server credential');
