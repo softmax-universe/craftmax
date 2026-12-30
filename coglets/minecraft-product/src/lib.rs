@@ -240,7 +240,7 @@ pub struct Decision {
     pub preserve_existing: Option<bool>,
     /// Slow classification of an explicit owner directive to replace the entire structure.
     #[serde(default)]
-    pub replace_existing: bool,
+    pub replace_existing: Option<bool>,
     #[serde(default)]
     pub completion_requirements: Option<Vec<requirements::BlockRequirement>>,
     pub action: Option<Step>,
@@ -702,7 +702,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if job.construction_required != Some(true) {
                 job.construction_required = decision.construction_required.or(job.construction_required);
             }
-            if decision.replace_existing { job.preserve_existing = Some(false); }
+            if decision.replace_existing == Some(true) { job.preserve_existing = Some(false); }
             if job.preserve_existing != Some(true) {
                 job.preserve_existing = decision.preserve_existing.or(job.preserve_existing);
             }

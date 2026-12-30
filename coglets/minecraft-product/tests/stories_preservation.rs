@@ -573,7 +573,10 @@ fn explicit_rebuild_classification_resets_sticky_preservation() {
     // A false preservation declaration alone still cannot defeat the sticky guard.
     let mut clear = clear_decision();
     clear["preserve_existing"] = json!(false);
+    // Models send null for unused fields; it must parse and release nothing.
+    clear["replace_existing"] = Value::Null;
     plan(&mut h, clear.clone());
+    assert!(refusal(&h).contains("preserve_existing_structure"), "{}", refusal(&h));
     assert_eq!(world_acts(&h), acts);
     clear["replace_existing"] = json!(true);
     plan(&mut h, clear);
