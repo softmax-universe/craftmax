@@ -22,11 +22,21 @@ test('slow /api/command Stop is not aborted by the short read timeout (#1231)', 
   assert.equal(hits.length, 1);
 });
 
-test('POSTs are never replayed after a timeout', async t => {
-  const { origin, hits } = await server(t, () => {});
+test('POSTs are never replayed after a timeout', { timeout: 10000 }, async t => {
+  // Expire the request only after the server has received it: a wall-clock
+  // 100ms budget can expire before fetch connects on a busy CI worker.
+  const deadline = new AbortController();
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => deadline.signal);
+  const { origin, hits } = await server(t, () => {
+    deadline.abort(new DOMException('Request timeout', 'TimeoutError'));
+  });
   const deck = httpDeck(origin, new AbortController().signal, { readTimeoutMs: 100, commandTimeoutMs: 100 });
-  await assert.rejects(deck.post('/api/command', { op: 'stop' }), /timeout/i);
-  assert.equal(hits.length, 1);
+  await assert.rejects(deck.post('/api/command', { op: 'stop' }), { name: 'TimeoutError' });
+  assert.deepEqual(hits, ['POST /api/command']);
+  // A retry with the already-aborted signal might not reach the server. Count
+  // attempts too, so that replay bugs cannot hide behind the injected signal.
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.deepEqual(timeout.mock.calls[0].arguments, [100]);
 });
 
 test('idempotent reads retry a transient timeout', async t => {
