@@ -93,9 +93,18 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
     if superseded { return; }
     let Some(g) = goals.iter_mut().rev().find(|g| matches_uid(g, id, uid)) else { return; };
     let args: Value = serde_json::from_str(args_json).unwrap_or(Value::Null);
+    let evidence = &receipt["result"]["evidence"];
+    let cells = evidence["completed_cells"].as_u64()
+        .or_else(|| evidence["removed_cells"].as_u64())
+        .or_else(|| evidence["completed"].as_u64())
+        .or_else(|| evidence["changed"].as_array().map(|a| a.len() as u64))
+        .or_else(|| receipt["result"]["completed_cells"].as_u64())
+        .or_else(|| receipt["result"]["removed_cells"].as_u64())
+        .or_else(|| receipt["result"]["completed"].as_u64())
+        .unwrap_or(0);
     if op == "actor.assign_program" {
         g.attempts = g.attempts.saturating_add(1);
-        g.failed_attempts = if receipt_ok { 0 } else { g.failed_attempts.saturating_add(1) };
+        g.failed_attempts = if receipt_ok || cells > 0 { 0 } else { g.failed_attempts.saturating_add(1) };
         match args["program"].as_str() {
             Some("level_area" | "clear_area") => geometry(g, &args["params"]),
             Some("build_plan") => for step in args["params"]["steps"].as_array().into_iter().flatten() {
@@ -104,10 +113,6 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
             _ => {},
         }
     } else if matches!(op, "mc.clear_area" | "mc.fill_area") { geometry(g, &args); }
-    let evidence = &receipt["result"]["evidence"];
-    let cells = evidence["completed_cells"].as_u64().or_else(|| evidence["completed"].as_u64())
-        .or_else(|| evidence["changed"].as_array().map(|a| a.len() as u64))
-        .or_else(|| receipt["result"]["completed_cells"].as_u64()).or_else(|| receipt["result"]["completed"].as_u64()).unwrap_or(0);
     g.placed_cells = g.placed_cells.saturating_add(cells);
 }
 pub fn should_stall(goals: &[GoalRecord], id: &str) -> Option<String> { should_stall_by_uid(goals, id, 0) }
