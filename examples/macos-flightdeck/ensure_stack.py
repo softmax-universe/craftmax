@@ -7,6 +7,7 @@ Machine-specific settings live in the config file described in README.md.
 """
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -115,7 +116,11 @@ def start_stack(config, env):
 
 
 def ensure_library(home, artifact):
+    libraries_dir = (home / 'libraries').resolve()
     dest = home / 'libraries' / artifact['path']
+    resolved = dest.resolve()
+    if resolved == libraries_dir or not resolved.is_relative_to(libraries_dir):
+        raise ValueError(f'invalid library path: {artifact["path"]}')
     if dest.is_file() or not artifact.get('url'):
         return dest
     url = artifact['url']
@@ -127,7 +132,7 @@ def ensure_library(home, artifact):
     expected = artifact.get('sha1')
     if expected:
         actual = hashlib.sha1(data).hexdigest()
-        if actual != expected:
+        if actual != expected.lower():
             raise ValueError(f'SHA-1 mismatch for {artifact["path"]}: expected {expected}, got {actual}')
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix='.download-')
     try:
@@ -179,7 +184,7 @@ def start_minecraft(config, env):
         return ''
     except FileNotFoundError as error:
         return f'Minecraft did not open: {error.filename} is missing'
-    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, http.client.HTTPException, KeyError, ValueError, subprocess.CalledProcessError) as error:
         return f'Minecraft did not open: {error}'
 
 

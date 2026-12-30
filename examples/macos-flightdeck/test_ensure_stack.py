@@ -167,8 +167,8 @@ class EnsureTests(unittest.TestCase):
                 pass
 
         server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
-        self.addCleanup(server.shutdown)
         self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
 
@@ -176,7 +176,7 @@ class EnsureTests(unittest.TestCase):
         dest = stack.ensure_library(home, {
             'path': 'org/lwjgl/shaderc.jar',
             'url': f'http://127.0.0.1:{port}/shaderc.jar',
-            'sha1': sha1,
+            'sha1': sha1.upper(),
         })
         self.assertEqual(dest, home / 'libraries/org/lwjgl/shaderc.jar')
         self.assertEqual(dest.read_bytes(), payload)
@@ -188,6 +188,12 @@ class EnsureTests(unittest.TestCase):
                 'sha1': '0' * 40,
             })
         self.assertFalse((home / 'libraries/org/lwjgl/corrupt.jar').exists())
+        self.assertEqual(list((home / 'libraries/org/lwjgl').glob('.download-*')), [])
+
+        with self.assertRaisesRegex(ValueError, 'invalid library path'):
+            stack.ensure_library(home, {'path': '../escape.jar', 'url': f'http://127.0.0.1:{port}/escape.jar'})
+        with self.assertRaisesRegex(ValueError, 'unsupported library URL'):
+            stack.ensure_library(home, {'path': 'org/lwjgl/local.jar', 'url': 'file:///etc/passwd'})
 
     def test_start_minecraft_launches_with_game_dir_as_cwd(self):
         fake_home = self.home / 'Library/Application Support/minecraft'
