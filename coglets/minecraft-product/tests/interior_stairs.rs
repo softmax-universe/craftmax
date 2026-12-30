@@ -41,7 +41,7 @@ fn treads_and_default_exit_landing_must_fit_in_every_direction() {
 #[test]
 fn connected_shorter_flights_with_an_interior_landing_are_allowed() {
     // Three east treads reach y=107; landing at (-30,107,-8).
-    // A north flight starts one above that landing, climbing to y=109.
+    // A south flight starts one above that landing, climbing to y=109.
     assert!(skill(&plan(vec![shell(),flight(-33,105,-8,"east",3,true),
         flight(-30,108,-8,"south",2,true)])).is_ok());
 }
