@@ -76,7 +76,7 @@ test('stalled credentials leave dialing on deadline and exhaust bounded auth ret
   t.mock.timers.tick(1);
   assert.equal(s.dialing, false);
   assert.equal(s.credentialTimer, null);
-  assert.equal(statuses[0].cause, 'credential-timeout');
+  assert.equal(statuses[0].state, 'backoff');
   t.mock.timers.tick(statuses[0].delayMs);
   await flushAcquisition();
   assert.deepEqual(calls, [false, true]);
