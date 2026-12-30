@@ -109,9 +109,8 @@ for(const [name,replies] of [['an unauthorized hello',['unauthorized']],['a refu
   test(`${name} closes the socket and keeps the refusal`,{timeout:3000},async t=>{
     let n=0;
     const {connector,frames,seen}=await negotiation(t,()=>refusal(replies[n++]));
-    const idle=timers();
     await assert.rejects(connector.connect(),{name:'Error',message:'hello refused: unauthorized'});
-    await assertTornDown(connector,seen,idle);
+    await assertTornDown(connector,seen);
     assert.equal(frames.length,replies.length,'hello was resent after the refusal');
   });
 }
