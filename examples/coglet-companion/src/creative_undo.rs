@@ -246,6 +246,10 @@ impl Ledger {
     }
 }
 #[cfg(test)]
+#[path = "creative_undo_eviction_tests.rs"]
+mod eviction_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     fn key(part: &str) -> Value {
