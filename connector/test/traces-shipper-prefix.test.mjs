@@ -5,18 +5,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WireLogTracesShipper, readCheckpoint } from '../traces-shipper.mjs';
 
-const line = seq => `${JSON.stringify({
-  seq,
-  at: 1_700_000_000_000 + seq,
-  session: 'prefix-session',
-  server: 'test-server',
-  body: null,
-  generation: 1,
-  direction: 'to_adapter',
-  correlation_id: `call-${seq}`,
-  kind: 'wire',
-  payload: { message: { jsonrpc: '2.0', id: `call-${seq}`, method: 'mc.query', params: {} } },
-})}\n`;
+const example = JSON.parse(readFileSync(
+  new URL('../../spec/v0.1/examples/log/valid/action.json', import.meta.url), 'utf8'));
+const line = seq => {
+  const row = structuredClone(example);
+  Object.assign(row, { session: 'prefix-session', seq, logical_time: seq, correlation_id: `call-${seq}` });
+  row.payload.message.id = `call-${seq}`;
+  return `${JSON.stringify(row)}\n`;
+};
 
 // Holds at most `capacity` events until a flush succeeds.
 function boundedSink(capacity) {
