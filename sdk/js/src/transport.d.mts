@@ -1,5 +1,6 @@
 import tls from 'node:tls';
 import { EventEmitter } from 'node:events';
+export declare const MAX_RECEIPT_FRAME_BYTES: number;
 export declare const PING = "{\"jsonrpc\":\"2.0\",\"method\":\"transport.ping\",\"params\":{}}";
 export declare const PONG = "{\"jsonrpc\":\"2.0\",\"method\":\"transport.pong\",\"params\":{}}";
 export declare function tlsOptions(config?: {}): {};
