@@ -111,6 +111,10 @@ fn refs_resolve_within_one_plan_and_room_bounds_constrain_the_route() {
         "anchor":{"ref":"tower","face":"bottom","dx":-2,"dy":1,"dz":-3}}));
     for k in ["x", "y", "z"] { anchored["args_json"].as_object_mut().unwrap().remove(k); }
     check(vec![tower(), anchored], &treads, &landings, exit);
+    // The plan's own box wins over a remembered build of the same name.
+    let stale = [json!({"name":"tower","bounds":{"min":{"x":100,"y":64,"z":100},"max":{"x":108,"y":72,"z":108}}})];
+    let own = compile(vec![tower(), stairs(json!({"style":"auto","ref":"tower"}))], &stale);
+    assert_eq!(own, compile(vec![tower(), stairs(json!({"style":"auto"}))], &[]));
     // A remembered build or explicit box works without any shell in the plan.
     let bounds = json!({"min":{"x":0,"y":64,"z":0},"max":{"x":8,"y":72,"z":8}});
     let builds = [json!({"name":"old","bounds":bounds})];
