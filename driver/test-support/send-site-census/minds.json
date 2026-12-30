@@ -3334,6 +3334,35 @@
       }
     ]
   },
+  "minds/vision/camera.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "5c12c9f98aa17f3c501c5787e56a5a2f58f6f7e2e233ddf9096737edb23e54c8",
+    "callsSignature": "bae63c8933f1e9bac019ba3f769d1170ec8b7686fd69a528ce296d816ddd5b1a",
+    "callCount": 49,
+    "sendSites": [],
+    "imports": []
+  },
+  "minds/vision/render.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "cc457b553be346031d8558bf012ed34cc1a5a0a9dbe8ab8eb871747d316a61e6",
+    "callsSignature": "4df54b0a6d288d311ac0e360793d33b7dc1a9f828d14cb49554e1828cf2aa35e",
+    "callCount": 51,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../core/build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "c57f1fe9deb870f23ff47bc465de25b87e6c204d7d2a54fdea30ee9a5433a522"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./camera.js",
+        "target": "minds/vision/camera.js",
+        "signature": "998b5287fc2034318c40069c0e1cf601e048c799bac60c17b461bef6dfce7451"
+      }
+    ]
+  },
   "minds/wasm/aide-policy.mjs": {
     "classification": "fixture-only",
     "executableSignature": "a8120b4b819263645ee6ec2863bbb3b0a9249d968147088aa62c1779dfff42c5",
