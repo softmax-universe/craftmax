@@ -78,7 +78,8 @@ export class TlsSocket extends EventEmitter {
       }
     });
   }
-  #fail(code) { this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
+  #clearOpeningTimer() { clearTimeout(this.openingTimer); this.openingTimer = undefined; }
+  #fail(code) { this.#clearOpeningTimer(); this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
   /** @param {any} data @param {any} [options] @param {(error?: Error | null) => void} [callback] */
   send(data, options, callback) {
     // Match ws callers that supply {binary} before their completion callback.
@@ -95,6 +96,7 @@ export class TlsSocket extends EventEmitter {
   ping() { this.send(PING); }
   pong() { this.send(PONG); }
   close(code = 1000) {
+    this.#clearOpeningTimer();
     if (this.readyState >= 2) return;
     this.code = code;
     const connecting = this.readyState === 0;
@@ -104,7 +106,11 @@ export class TlsSocket extends EventEmitter {
     this.closeTimer = setTimeout(() => this._socket.destroy(), 500);
     this.closeTimer.unref();
   }
-  terminate() { this._socket.destroy(); }
+  terminate() {
+    this.#clearOpeningTimer();
+    if (this.readyState < 2) this.readyState = 2;
+    this._socket.destroy();
+  }
   addEventListener(name, callback, options = {}) {
     this.listenersMap ??= new Map();
     const listener = name === 'message' ? data => callback({ data })
