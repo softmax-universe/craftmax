@@ -45,6 +45,12 @@ npm --prefix minds test
 (cd adapter && ./gradlew --no-daemon test)
 ```
 
+For edits to existing inventoried modules as well as new modules, run
+`node driver/test-support/review-send-site-census.mjs --check` and review the
+changed source and executable/call/import identities. This read-only check never
+refreshes snapshots or grants permission to edit existing registry entries;
+retain the normal exact-head independent review and approval requirements.
+
 ## Source-size ratchet
 
 Required invariant: hand-written source stays at or below 1,000 physical lines
