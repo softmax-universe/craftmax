@@ -210,19 +210,25 @@ export class Connector {
    */
   async connect({ version = VERSION, token = this.token, extensions = ['owner_snapshot_v1'], policyRevision } = {}) {
     await this.open();
-    const params = { version, ...(token === undefined ? {} : { token }), ...(policyRevision === undefined ? {} : { policyRevision }) };
-    let r = await this.request('hello', extensions.length ? { ...params, extensions } : params);
-    if (policyRevision === undefined && extensions.length && r.error?.code === -32602 && r.error.data?.code === 'bad_args') {
-      this.ops.delete(r.id);
-      r = await this.request('hello', params);
+    try {
+      const params = { version, ...(token === undefined ? {} : { token }), ...(policyRevision === undefined ? {} : { policyRevision }) };
+      let r = await this.request('hello', extensions.length ? { ...params, extensions } : params);
+      if (policyRevision === undefined && extensions.length && r.error?.code === -32602 && r.error.data?.code === 'bad_args') {
+        this.ops.delete(r.id);
+        r = await this.request('hello', params);
+      }
+      if (r.error) throw new WireError(`hello refused: ${r.error.message}`);
+      this.hello = r.result;
+      if (this.pace) {
+        if (this.closed || this.closing) throw new WireError('closed during hello');
+        this.pacer = new ActionPacer(r.result.limits);
+      }
+      return r.result;
+    } catch (err) {
+      // This session is unusable and single-use. A teardown fault must not mask why.
+      try { this.close(); } catch {}
+      throw err;
     }
-    if (r.error) throw new WireError(`hello refused: ${r.error.message}`);
-    this.hello = r.result;
-    if (this.pace) {
-      if (this.closed || this.closing) throw new WireError('closed during hello');
-      this.pacer = new ActionPacer(r.result.limits);
-    }
-    return r.result;
   }
 
   #receive(data, ws) {
