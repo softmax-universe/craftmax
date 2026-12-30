@@ -100,7 +100,7 @@ def check_adapter_cache(demo, seed):
         return action, inputs[1]
 
     def commands(job, name):
-        step = re.search(rf'(?m)^      - name: {re.escape(name)}\n(?:        if: .+\n)?'
+        step = re.search(rf'(?m)^      - name: "?{re.escape(name)}"?\n(?:        if: .+\n)?'
                          r'        run: \|\n((?:          .*\n)+)', job)
         if not step:
             raise AssertionError(f'Missing step: {name}')
