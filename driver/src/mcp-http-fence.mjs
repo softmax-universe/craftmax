@@ -74,7 +74,7 @@ export class McpHttpFence {
       holder.records.delete(victim[0]);
     }
     const pin=this.session.mcpFence(body);
-    record={fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,started:false,unknown:false,settled:false,promise:null,stop:null};
+    record={holder,fingerprint,pin,requestIds:new Set([extra.requestId]),cancelled:false,started:false,unknown:false,settled:false,promise:null,stop:null};
     holder.records.set(id,record); holder.highest=id; holder.active.add(record);
     const abort=()=>{ void this.cancel(record).catch(()=>{}); };
     extra.signal.addEventListener('abort',abort,{once:true});
