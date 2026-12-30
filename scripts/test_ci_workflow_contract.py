@@ -87,7 +87,60 @@ def regression_gate_fetch_script(workflow):
     return textwrap.dedent(job.split(checkout, 1)[1].split('      - uses:', 1)[0])
 
 
+def check_adapter_cache(demo, seed):
+    """Fail unless the cache saved on main is the one adapter-unit restores, and its tests run."""
+    def cache_inputs(job):
+        steps = [step for step in re.split(r'(?m)^      - ', job) if step.startswith('uses: actions/cache@')]
+        if len(steps) != 1:
+            raise AssertionError('Expected exactly one adapter cache step')
+        action = steps[0].split('\n', 1)[0]
+        inputs = re.search(r'(?m)^        with:\n((?:          .*\n)+)', steps[0])
+        if not inputs or any(f'          {name}:' not in inputs[1] for name in ('path', 'key', 'restore-keys')):
+            raise AssertionError('Cannot read the adapter cache paths and keys')
+        return action, inputs[1]
+
+    def commands(job, name):
+        step = re.search(rf'(?m)^      - name: {re.escape(name)}\n(?:        if: .+\n)?'
+                         r'        run: \|\n((?:          .*\n)+)', job)
+        if not step:
+            raise AssertionError(f'Missing step: {name}')
+        return step[1]
+
+    unit = demo.split('\n  adapter-unit:\n', 1)[1].split('\n  demo:\n', 1)[0] + '\n'
+    job = seed.split('\n  seed:\n', 1)[1]
+    if cache_inputs(unit) != cache_inputs(job):
+        raise AssertionError('adapter-cache.yml and adapter-unit must use the same cache paths and keys')
+    test = 'Test: Adapter safety, codec and spec examples'
+    # A restored Gradle build cache would otherwise report :test FROM-CACHE and run nothing.
+    if './gradlew --no-daemon test --rerun ' not in commands(unit, test):
+        raise AssertionError('The adapter-unit test step must pass --rerun to the test task')
+    for name in ('Compile adapter and test classes', test):
+        if commands(unit, name) != commands(job, name):
+            raise AssertionError(f'adapter-cache.yml must run the same commands: {name}')
+
+
 class WorkflowContract(unittest.TestCase):
+    def test_adapter_cache_is_seeded_on_main(self):
+        demo = (WORKFLOWS / 'demo.yml').read_text()
+        seed = (WORKFLOWS / 'adapter-cache.yml').read_text()
+        check_adapter_cache(demo, seed)
+        triggers = seed.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertIn('  push:\n    branches: [main]\n', triggers)
+        self.assertIn('  schedule:\n', triggers)
+        self.assertNotRegex(triggers, r'(?m)^  (pull_request|pull_request_target|merge_group):')
+        for name, old, new in [
+            ('path', '            ~/.gradle/wrapper\n', ''),
+            ('key', 'key: craftmax-adapter-', 'key: craftmax-jdk-'),
+            ('restore key', '            craftmax-adapter-${{ runner.os }}-\n', '            craftmax-adapter-\n'),
+            ('command', "--tests '*CodecTest' ", ''),
+        ]:
+            with self.subTest(drift=name):
+                self.assertIn(old, seed)
+                with self.assertRaises(AssertionError):
+                    check_adapter_cache(demo, seed.replace(old, new, 1))
+        with self.subTest(drift='rerun'), self.assertRaises(AssertionError):
+            check_adapter_cache(demo.replace(' test --rerun ', ' test '), seed.replace(' test --rerun ', ' test '))
+
     def test_workflow_contracts_run_automatically(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
         triggers = text.split('\npermissions:', 1)[0]
