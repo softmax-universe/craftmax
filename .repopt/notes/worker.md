@@ -1,5 +1,6 @@
 # CraftMax worker notes
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
+- Slow JSON mode: translated only in companion `product_loop/model_request.rs`; guest ABI and Fast unchanged. Limits and offline proof: `examples/coglet-companion/README.md#slow-planner-json-mode`.
 - Decision JSON retries and SDK trace-sink invariants: [runtime details](runtime-details.md#json-retries-and-optional-trace-sinks) (required reading before either change).
 - Mixed-plan compute: `coglets/minecraft-product/README.md` documents the opt-in real-WAMR `multistory_budget` test (release Wasm required); the default suite runs its checkpoint twin. Receipt parsing/projection stays outside per-fill/per-clear loops; preserve backwards mutation ordering and zero-removal semantics. Offline compute is not live-world proof.
 - Helper belongings: `HelperBelongings` drains hand/PDC slots on death or dismiss, never on mesh crossing. Golem hand-drop chance is zero so Paper retains the hand for the death handler; Allays put theirs in event drops first. Regression: `HelperBelongingsTest` (mock Paper, not live loot physics).

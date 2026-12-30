@@ -5,6 +5,7 @@ pub(crate) mod deliver;
 mod follow;
 mod json_response;
 mod level;
+mod model_request;
 pub(crate) mod model_route;
 mod orbit;
 pub(crate) mod program;
@@ -123,11 +124,19 @@ fn model_once(
         model,
         secret_name: "craftmax-model".into(),
         max_output_tokens: if fast { 512 } else { 4096 },
-        max_prompt_bytes: 131072,
+        max_prompt_bytes: if fast {
+            131072
+        } else {
+            model_request::CHAT_PROMPT_BYTES
+        },
         input_micro_per_token: 1,
         output_micro_per_token: 1,
         timeout: Duration::from_secs(if fast { 10 } else { 60 }),
-        chat: Default::default(),
+        chat: if fast {
+            Default::default()
+        } else {
+            model_request::planner_pricing()
+        },
     };
     let mut provider = HttpProvider::new(config, move |_: &str| {
         let key = if use_openrouter {
@@ -160,13 +169,18 @@ fn model_once(
         )]),
     )?;
     gateway.set_budget(PRODUCT, ceiling)?;
+    // The guest retains its llm.complete prompt ABI; this target host requests
+    // constrained JSON only for Slow. IDs, accounting and cancellation stay on
+    // the original request. Fast and legacy complete calls are not translated.
+    let provider_request = model_request::structured_planner(request)?;
     gateway.enqueue(
         Admission {
             coglet: PRODUCT,
             llm_complete_granted: true,
-            llm_chat_granted: false,
+            llm_chat_granted: request["model"] == "minecraft-planner"
+                && request["capability"] == "llm.complete",
         },
-        request,
+        &provider_request,
     )?;
     let mut text = None;
     gateway.dispatch_next_checked(
