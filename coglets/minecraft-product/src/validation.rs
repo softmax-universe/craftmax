@@ -334,13 +334,17 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         let done = crate::receipts::receipt_done(&row);
         let stalled = crate::receipts::receipt_stalled(&row);
         let superseded = row["superseded"] == true;
+        let ev = &row["outcome"]["result"]["evidence"];
+        let zero_changed = row["confirmed_blocks"].as_array().is_some_and(|b| b.is_empty())
+            || (ev["changed"].as_array().is_some_and(|c| c.is_empty())
+                && ev["completed_cells"].as_u64().or(ev["completed"].as_u64()) == Some(0));
         let mutations: Vec<_> = geometry.as_array().into_iter().flatten().filter_map(|prior| {
             let op = prior["op"].as_str()?;
             let a = &prior["args"];
             Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
                 prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(&row, op, prior)))
         }).collect();
-        Some((mutations, done, stalled, superseded))
+        Some((mutations, done, stalled, superseded, zero_changed))
     }).collect();
     for (i, (op, args)) in primitives.iter().enumerate() {
         if *op != "mc.fill_area" { continue; }
@@ -377,14 +381,17 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         if pending.iter().any(|(op, a, b)| overlaps(op, a, *b)) { continue; }
         // Verbatim replays of this fill that came back `done` yet still left cells unconfirmed.
         let mut unconfirmed_runs = 0;
-        for (mutations, done, stalled, superseded) in receipts.iter().rev() {
+        for (mutations, done, stalled, superseded, zero_changed) in receipts.iter().rev() {
             let mut reopened = false;
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
             for (prior_op, prior_args, b, confirmed, removed_nothing) in mutations.iter().rev() {
                 let matches_fill = prior_op == "mc.fill_area" && same_fill(prior_args, *b) && !superseded;
                 if matches_fill && *confirmed {
-                    return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Build the next missing part (a fresh upper story at a higher y, and traversable stairs reaching it) or finish"));
+                    if *zero_changed {
+                        return Err(format!("fill_already_complete: {op} {args} already ran and changed 0 blocks because those cells already matched that block (which is not new construction evidence). Inspect exact coordinates with query(voxel_projection) or target missing/opening cells instead of repeating this fill"));
+                    }
+                    return Err(format!("fill_already_complete: {op} {args} already completed with a verified receipt; do not replay it. Omit already-built steps and build only the remaining unbuilt parts (openings, features, furnishings, gardens, or a higher story with stairs) or finish"));
                 }
                 // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
                 // fill that still left cells unconfirmed made no progress either: stop replaying so the

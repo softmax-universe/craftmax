@@ -674,3 +674,21 @@ fn repeated_fill_with_unchanged_transient_skips_stops_after_one_retry() {
     plan(&mut h, &corr, &WALL.replace("\"y\":83,\"y2\":84", "\"y\":86,\"y2\":87"));
     assert_eq!(acts(&h), acted + 1, "a fresh higher story is still accepted");
 }
+
+#[test]
+fn zero_change_fill_error_guides_inspection_without_saying_finish() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    start(&mut h, &corr);
+    plan(&mut h, &corr, WALL);
+    receipt(&mut h, &corr, json!({
+        "status": "done",
+        "code": "area_filled",
+        "evidence": {"changed": [], "completed_cells": 0, "skipped": [{"x": 390, "y": 83, "z": 7, "code": "already_placed"}]}
+    }));
+    plan(&mut h, &corr, WALL);
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let errors = prompt["plan_validation_errors"].to_string();
+    assert!(errors.contains("fill_already_complete"), "{errors}");
+    assert!(errors.contains("changed 0 blocks"), "{errors}");
+    assert!(!errors.contains("or finish"), "{errors}");
+}
