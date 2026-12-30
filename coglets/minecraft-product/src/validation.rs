@@ -384,8 +384,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
                 // A transient skip (e.g. `out_of_reach`) earns one verbatim retry. A second identical
                 // fill that still left cells unconfirmed made no progress either: stop replaying so the
                 // planner gets feedback instead of looping until the observation deadline expires.
-                if prior_op == "mc.fill_area" && same_fill(prior_args) && row["superseded"] != true
-                    && crate::receipts::receipt_done(&row) && !confirmed {
+                if matches_fill && *done && !confirmed {
                     unconfirmed_runs += 1;
                     if unconfirmed_runs >= 2 {
                         return Err(format!("fill_no_progress: {op} {args} already ran twice and still left cells unconfirmed, so replaying it again changes nothing. Do not repeat it: build the next story at a strictly higher y on fresh cells, move closer or clear only the blocking cells first, then connect adjacent floors with a continuous stair route"));
