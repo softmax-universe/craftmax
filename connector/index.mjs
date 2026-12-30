@@ -567,7 +567,7 @@ export class Connector extends EventEmitter {
     let diagnostic;
     try {
       diagnostic = redactor([...this.credentials])({ cause, ...(closeCode === undefined ? {} : { closeCode }),
-        receiveAgeMs: Math.max(0, at - (s.lastReceive ?? at)), pending: s.pending.size,
+        receiveAgeMs: Math.max(0, at - s.lastReceive), pending: s.pending.size,
         ...(action ? { pendingAction: { id: entry[0], op: action.op,
           ageMs: Math.max(0, at - action.startedAt), deadlineMs: action.deadlineMs } } : {}) });
     } catch { /* Diagnostics must not prevent fencing or retry. */ }
