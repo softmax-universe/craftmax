@@ -103,7 +103,7 @@ async function fixture(t,{http=true,gate,reply=false}={}) {
   });
   const until=async predicate=>bounded((async()=>{while(!predicate())await new Promise(r=>setTimeout(r,5));})(),'condition');
   return {child,port,frames,phases,adapter,until,get connections(){return connections;},get stdout(){return stdout;},get stderr(){return stderr;},
-    async exited(){const [code,signal]=await bounded(exit,'CLI exit');assert.equal(signal,null);assert.equal(code,0,stderr);await released(port);assert.equal(adapter.clients.size,0);}
+    async exited(expectedCode=0){const [code,signal]=await bounded(exit,'CLI exit');assert.equal(signal,null);assert.equal(code,expectedCode,stderr);await released(port);assert.equal(adapter.clients.size,0);}
   };
 }
 
