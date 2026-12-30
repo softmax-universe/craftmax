@@ -462,7 +462,7 @@ pub(super) async fn dispatch_checked_step(
 mod progress_tests;
 
 #[path = "program_steps.rs"]
-mod steps;
+pub(super) mod steps;
 use steps::run_steps;
 #[path = "program_skips.rs"]
 mod skips;
@@ -706,6 +706,7 @@ pub(crate) async fn run(
     telemetry: &Shared,
     paused: &AtomicBool,
     fabric: Option<&Fabric>,
+    progress: Option<&steps::ProgressSink<'_>>,
 ) -> Value {
     match program_name {
         "undo_last" => {
@@ -834,6 +835,7 @@ pub(crate) async fn run(
                 telemetry,
                 paused,
                 fabric,
+                progress,
             )
             .await;
             bound_actor_outcome(&mut outcome);
@@ -857,6 +859,7 @@ pub(crate) async fn run(
                     telemetry,
                     paused,
                     fabric,
+                    None,
                 )
                 .await
             }

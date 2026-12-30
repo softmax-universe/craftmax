@@ -66,13 +66,16 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     if decision.build_brief.as_deref().is_some_and(|s| !bounded(s, 2048) || s.chars().any(char::is_control)) {
         return Err("Decision.build_brief: nonempty, maximum 2048 bytes, no control characters".into());
     }
+    if decision.replace_existing == Some(true) && decision.preserve_existing != Some(false) {
+        return Err("replace_existing requires preserve_existing:false for an explicit whole-structure replacement directive".into());
+    }
     let call = calls(job, &decision, builds, has_suspended)?;
     completed_fill(job, &call)?;
     floor_targets(job, &decision, &call)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
         return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
     }
-    if job.preserve_existing == Some(true) || decision.preserve_existing == Some(true) {
+    if (job.preserve_existing == Some(true) && decision.replace_existing != Some(true)) || decision.preserve_existing == Some(true) {
         missing_base_clear(job, &call)?;
         uninspected_pitched_roof_overwrite(job, &call)?;
     }

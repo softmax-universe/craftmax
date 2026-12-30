@@ -12,7 +12,7 @@ This is the standing engineering contract for `softmax-universe/craftmax`. Each 
 
 ## Core Rules
 
-- **R1. Refactors preserve externally observable behavior.** Retiring a mechanism does not retire the behavior it supplied. Removing a behavior requires an explicit human decision and a contract update in the same PR.
+- **R1. Refactors preserve externally observable behavior.** Retiring a mechanism does not retire the behavior it supplied. Intentional behavior changes (including removals) must be identified as behavior changes, not hidden in refactors. Reversible changes that serve the repository's purpose and that reverting the PR cleanly undoes are covered by standing approval; update the affected `docs/behavior/*.md` row and automated witness in the same PR. A separate owner decision is required only for the human-only gates and rule protections below.
 - **R2. Required behaviors live in `docs/behavior/*.md` and have automated witnesses.** Each bullet uses `- **area.behavior-name** <observable result>. Witness: <path>` and is backed by a `behavior: area.behavior-name` witness marker in tests (or declares `(witness: none ...)` as an explicit gap). Enforced by `scripts/check_behavior_contracts.py` on every PR.
 - **R3. One owner per decision; transport is not intelligence hosting.** `adapter/` enforces server safety, budgets, and kill switches; `connector/` owns authenticated transport; `driver/` and `minds/` own agent control and cognition; `coglets/` run sandboxed Wasm guests.
 - **R4. Distinct outcomes stay distinct.** Never collapse "rejected/out-of-claim", "skipped", "cancelled", and "failed" into a boolean or `None`. Return explicit typed status/code receipts.
@@ -24,8 +24,22 @@ This is the standing engineering contract for `softmax-universe/craftmax`. Each 
 | Kind | Must carry |
 |---|---|
 | refactor | Zero observable behavior removals; affected conformance/unit suites and `repopt.yml` green |
-| behavior change | Explicit rationale; `docs/behavior/*.md` row and witness updated in the same PR |
-| bug fix | Regression test that fails on `origin/main` and passes on the branch |
+| behavior change | Explicit rationale and clean-revert scope; `docs/behavior/*.md` row and witness updated in the same PR; separate owner decision only where required below |
+| bug fix | Regression test that fails on `origin/main` and passes on the branch; if observable behavior changes, also meet the behavior-change requirements |
+
+## Standing Approval and Separate Owner Decisions
+
+Standing approval covers reversible behavior changes that serve the repository's purpose and whose effects reverting the PR cleanly undoes. Routine reversible bug fixes, behavior improvements and removals need no additional per-PR owner decision. Describe the rationale and reversibility in the PR and update the behavior contract and witness together; do not claim standing approval for effects a revert cannot undo.
+
+A separate owner decision is required only for these five human-only gates, or the rule protections that follow:
+
+1. **Spend:** committing to spend $20 or more.
+2. **Unrecoverable destruction:** deleting or overwriting stored, live or user data, or git history, when it cannot be recovered by reverting the PR.
+3. **External communication:** live external communications or publishing to third parties.
+4. **Authentication and access:** interactive login, 2FA or passkeys, or widening external access or credentials.
+5. **Physical steps:** actions requiring physical hardware steps.
+
+Weakening required CI checks, review gates or the standing decision rules themselves also requires a separate owner decision. Standing approval never authorizes those changes. Existing required checks, exact-head review and protected-path owner-approval merge gates remain in force; opening a PR for review is not approval to merge or to perform a human-only action.
 
 ## Gaps
 

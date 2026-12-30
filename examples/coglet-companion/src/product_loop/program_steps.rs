@@ -2,6 +2,43 @@
 use super::*;
 use std::collections::BTreeSet;
 
+/// Optional, non-retained presentation only. No guest event or execution authority.
+pub(crate) struct ProgressSink<'a> {
+    pub events: &'a tokio::sync::broadcast::Sender<Value>,
+    pub rcon: Option<&'a crate::rcon::RconHud>,
+}
+impl ProgressSink<'_> {
+    fn publish(
+        &self,
+        telemetry: &Shared,
+        paused: &AtomicBool,
+        action: &Value,
+        done: usize,
+        total: usize,
+        cells: u64,
+    ) {
+        // Hold the authority snapshot through the synchronous, nonblocking sinks:
+        // Stop, rebinding and replacement cannot interleave stale HUD publication.
+        let Ok(t) = telemetry.lock() else {
+            return;
+        };
+        let Some(body) = authorized_body_locked(&t, paused, &action["id"], None) else {
+            return;
+        };
+        let mission = t.product["active"]["correlation"].clone();
+        let _ = self.events.send(json!({"type":"build-plan","data":{
+            "source":"actor", "body":body, "action_id":action["id"],
+            "args":{"mission":mission,"progress":{"phase":"building","done":done,
+                "total":total,"unit":"parcels","completed_cells":cells}}
+        }}));
+        if let (Some(rcon), Some(body), Some(mission)) =
+            (self.rcon, body.as_str(), mission.as_str())
+        {
+            rcon.plan_progress(body, mission, done, total);
+        }
+    }
+}
+
 pub(super) async fn run_steps(
     steps: Vec<(String, Value)>,
     plan_ends: &[usize],
@@ -10,6 +47,7 @@ pub(super) async fn run_steps(
     telemetry: &Shared,
     paused: &AtomicBool,
     fabric: Option<&Fabric>,
+    progress: Option<&ProgressSink<'_>>,
 ) -> Value {
     let total = steps.len();
     let Some(fabric) = fabric else {
@@ -29,6 +67,9 @@ pub(super) async fn run_steps(
     let mut fill_skipped = false;
     let mut skipped = SkippedWork::default();
     for (idx, (op, args)) in steps.into_iter().enumerate() {
+        if let Some(sink) = progress {
+            sink.publish(telemetry, paused, action, completed, total, cells_changed);
+        }
         let result = dispatch_checked_step(
             &op,
             &args,
@@ -135,6 +176,9 @@ pub(super) async fn run_steps(
                 return skipped.finish(outcome);
             }
         }
+    }
+    if let Some(sink) = progress {
+        sink.publish(telemetry, paused, action, completed, total, cells_changed);
     }
     skipped.finish(actor_outcome(
         "done",

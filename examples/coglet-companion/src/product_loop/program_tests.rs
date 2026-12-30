@@ -103,7 +103,7 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
             {"op": "mc.dig", "args": {"x": 3, "y": 77, "z": 1}},
             {"op": "mc.dig", "args": {"x": 4, "y": 77, "z": 1}}
         ]}});
-        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric)).await;
+        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric), None).await;
         assert_eq!(outcome["source"], "actor");
         assert_eq!(outcome["result"]["status"], "done");
         assert_eq!(outcome["result"]["evidence"]["completed_steps"], 5);
@@ -125,7 +125,7 @@ fn build_plan_executes_all_steps_via_fabric_with_60s_deadline() {
         assert_eq!(c2["params"]["deadline_s"], 60);
 
         // Unsupported actor program returns structured actor rejection instead of transport uncertain.
-        let rejected = run("unknown_program", &action, &json!({"program":"unknown_program","params":{}}), &telemetry, &paused, Some(&fabric)).await;
+        let rejected = run("unknown_program", &action, &json!({"program":"unknown_program","params":{}}), &telemetry, &paused, Some(&fabric), None).await;
         assert_eq!(rejected["source"], "actor");
         assert_eq!(rejected["result"]["status"], "rejected");
         assert_eq!(rejected["result"]["code"], "unsupported_program");
@@ -186,7 +186,7 @@ fn build_plan_stops_on_step_failure_and_reports_partial_progress() {
             {"op": "mc.fill_area", "args": {"x": 0, "y": 78, "z": 1, "x2": 2, "y2": 78, "z2": 1, "block": "minecraft:oak_planks"}},
             {"op": "mc.place", "args": {"x": 0, "y": 79, "z": 1, "block": "minecraft:oak_planks"}}
         ]}});
-        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric)).await;
+        let outcome = run("build_plan", &action, &program, &telemetry, &paused, Some(&fabric), None).await;
         assert_eq!(outcome["source"], "actor");
         assert_eq!(outcome["result"]["status"], "timed_out");
         assert_eq!(outcome["result"]["code"], "deadline");
@@ -365,7 +365,7 @@ fn build_plan_expands_clear_area_and_oversized_fill_area_parcels() {
             {"op": "mc.clear_area", "args": {"x": 0, "y": 64, "z": 0, "x2": 14, "y2": 65, "z2": 10, "floor_y": 64}},
             {"op": "mc.fill_area", "args": {"x": 0, "y": 65, "z": 0, "x2": 14, "y2": 65, "z2": 10, "block": "minecraft:stone_bricks"}}
         ]}});
-        let outcome = run("build_plan", &json!({"id": "act_1"}), &program, &telemetry, &paused, Some(&fabric)).await;
+        let outcome = run("build_plan", &json!({"id": "act_1"}), &program, &telemetry, &paused, Some(&fabric), None).await;
         assert_eq!(outcome["result"]["status"], "done");
         let mut ops = Vec::new();
         while let Ok(c) = rx_calls.try_recv() { ops.push(c["method"].as_str().unwrap().to_string()); }

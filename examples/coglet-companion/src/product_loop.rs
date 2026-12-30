@@ -510,7 +510,21 @@ pub(crate) async fn pump(
                         Some("survey_site") => {
                             survey::run(&action, &args, &t, &p, f.as_ref()).await
                         }
-                        Some(name) => program::run(name, &action, &args, &t, &p, f.as_ref()).await,
+                        Some(name) => {
+                            program::run(
+                                name,
+                                &action,
+                                &args,
+                                &t,
+                                &p,
+                                f.as_ref(),
+                                Some(&program::steps::ProgressSink {
+                                    events: &api.events,
+                                    rcon: api.rcon.as_ref(),
+                                }),
+                            )
+                            .await
+                        }
                         None => {
                             program::actor_outcome("rejected", Some("missing_program"), json!({}))
                         }
