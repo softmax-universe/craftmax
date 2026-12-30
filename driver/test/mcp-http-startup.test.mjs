@@ -133,6 +133,14 @@ for(const signal of ['SIGINT','SIGTERM'])test(`${signal} during stdio hello exit
   assert.equal(f.child.stdin.writableEnded,false);
   assert.deepEqual(f.frames.map(m=>m.method),['hello']);assert.equal(f.stdout,'');assert.equal(f.stderr,'');
 });
+test('failed stdio negotiation exits with client stdin still open and redacted diagnostic',async t=>{
+  const f=await fixture(t,{http:false});
+  await f.until(()=>f.frames.length===1);
+  for(const ws of f.adapter.clients)ws.terminate();
+  await f.exited(1);assert.equal(f.child.stdin.writableEnded,false);
+  assert.deepEqual(f.frames.map(m=>m.method),['hello']);assert.equal(f.stdout,'');
+  assert.equal(f.stderr,'craftmax-mcp: startup failed; check endpoint, token file, and adapter availability\n');
+});
 test('stdin EOF during stdio hello cancels initialization without MCP output',async t=>{
   const f=await fixture(t,{http:false});
   await f.until(()=>f.frames.length===1);f.child.stdin.end();await f.exited();
