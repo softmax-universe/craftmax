@@ -148,7 +148,7 @@ fn earlier_batch_mutations_invalidate_observed_walls() {
         if !rejected {
             let first = h.actions[actions..].iter().find(|a| a.capability == "minecraft.act")
                 .expect("accepted batch must dispatch the extension");
-            assert_eq!(first.args["op"], "mc.fill_area");
+            assert_eq!(first.args["op"], "mc.fill_area".into());
             let id = first.id.clone();
             let next = h.actions.len();
             h.event(BODY, "body.receipt", json!({"action_id":id,"outcome_json":json!({"source":"adapter",
