@@ -556,6 +556,10 @@ fn memory_builds(product: &Value) -> Value {
 }
 
 #[cfg(test)]
+#[path = "telemetry_departure_tests.rs"]
+mod departure_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
