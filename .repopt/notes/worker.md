@@ -1,5 +1,5 @@
 # CraftMax worker notes
-- Stair bounds: use complete post-mutation observations, none during pending world flights. `replace_existing:true` + `preserve_existing:false` ignores observed shells, not plan shells. Offline freshness/replacement tests: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
+- Stair bounds: post-mutation observations expire on pending flights/earlier batch world calls. `replace_existing:true` + `preserve_existing:false` ignores observed, not plan shells. Offline: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
 - Slow JSON mode: translated only in companion `product_loop/model_request.rs`; guest ABI and Fast unchanged. Limits and offline proof: `examples/coglet-companion/README.md#slow-planner-json-mode`.
 - Decision JSON retries and SDK trace-sink invariants: [runtime details](runtime-details.md#json-retries-and-optional-trace-sinks) (required reading before either change).
