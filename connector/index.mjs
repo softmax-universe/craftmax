@@ -451,8 +451,14 @@ export class Connector extends EventEmitter {
           if (typeof action?.onStarted === 'function' && s.pending.get(taskId) === action && this.routes.get(body) === route) {
             const notify = action.onStarted; action.onStarted = undefined;
             // Observation is proof of this exact task starting, NOT a terminal result.
-            notify({ id: taskId, source: 'observation', status: 'started',
-              body, state: structuredClone(msg.params) });
+            // The host observer is optional: its failure is not a protocol failure.
+            try {
+              notify({ id: taskId, source: 'observation', status: 'started',
+                body, state: structuredClone(msg.params) });
+            } catch {
+              try { this.emit('status', { server: s.id, state: 'follow-start-observer-failed' }); }
+              catch { /* Best-effort diagnostic; never expose observer error text. */ }
+            }
           }
           if (ownsRoute || msg.method === 'server.health') this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
