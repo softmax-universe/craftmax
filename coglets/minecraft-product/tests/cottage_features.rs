@@ -60,6 +60,9 @@ fn cottage_done_claim_without_furnishings_replans_then_settles_after_placing_the
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"
         && a.args["text"].as_text() == Some("The cottage is finished.")),
         "a rejected completion claim must not reach owner chat");
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"
+        && a.args["text"].as_text().is_some_and(|t| t.contains("I cannot confirm completion"))),
+        "a bounced completion claim must stay silent while retrying");
     // Place every requested feature, then the claim settles.
     for block in ["spruce_door", "glass_pane", "red_bed", "crafting_table", "oak_stairs"] {
         decide(&mut h, &corr, act("place", json!({"x":2,"y":71,"z":2,"block":format!("minecraft:{block}")})));

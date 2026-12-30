@@ -3,6 +3,7 @@ use crate::{Result, fabric::Fabric, telemetry::Shared};
 pub(crate) mod approach;
 pub(crate) mod deliver;
 mod follow;
+mod json_response;
 mod level;
 pub(crate) mod model_route;
 mod orbit;
@@ -57,6 +58,20 @@ pub(crate) fn model(
     t: &Shared,
     paused: &AtomicBool,
     planner_model: String,
+) -> Result<String> {
+    json_response::complete(
+        request,
+        || current(t, paused, request, true),
+        |attempt| model_once(root, request, t, paused, planner_model.clone(), attempt),
+    )
+}
+fn model_once(
+    root: &Path,
+    request: &Value,
+    t: &Shared,
+    paused: &AtomicBool,
+    planner_model: String,
+    attempt: u8,
 ) -> Result<String> {
     let fast = request["model"] == "minecraft-concierge";
     let check = || {
@@ -130,8 +145,9 @@ pub(crate) fn model(
     // Per-request gateway retains uncertain claims. Never pump another request
     // from a prior daemon lifetime or automatically retry an ambiguous HTTP send.
     let id = request["id"].as_str().ok_or("model request id absent")?;
+    let suffix = if attempt == 0 { "" } else { "-json-retry" };
     let mut gateway = Gateway::open(
-        root.join(format!("model-{id}.sqlite")),
+        root.join(format!("model-{id}{suffix}.sqlite")),
         BTreeMap::from([(
             request["model"]
                 .as_str()

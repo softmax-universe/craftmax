@@ -149,6 +149,85 @@ fn nested_step(item: &Value) -> Result<Step, ValidationError> {
     } })
 }
 
+fn parse_part_id(id: &Value) -> Result<String, ValidationError> {
+    let pname = id.as_str().ok_or_else(|| field_error("part_id must be a string".into()))?;
+    if pname.trim().is_empty() || pname.len() > 64 || pname.chars().any(char::is_control) {
+        return Err(field_error("part_id must be 1..=64 non-control characters".into()));
+    }
+    Ok(pname.trim().to_owned())
+}
+
+fn validate_build_plan_fields(m: &Map<String, Value>) -> Result<&Vec<Value>, ValidationError> {
+    if let Some(unknown) = m.keys().find(|k| *k != "steps" && *k != "name") {
+        return Err(field_error(format!("unexpected build_plan field `{unknown}`; allowed: name, steps")));
+    }
+    if let Some(n) = m.get("name") {
+        let s = n.as_str().ok_or_else(|| field_error("build_plan name must be a string (1..=32 lowercase [a-z0-9_-])".into()))?;
+        if !spatial::valid_name(s) {
+            return Err(field_error(format!(
+                "invalid build_plan name {:?} ({} chars): must be 1..=32 lowercase [a-z0-9_-] characters",
+                super::clip_chars(s, 48), s.chars().count()
+            )));
+        }
+    }
+    let Some(steps) = m.get("steps").and_then(Value::as_array) else {
+        return Err(field_error("build_plan requires 1..=256 input steps".into()));
+    };
+    if !(1..=256).contains(&steps.len()) {
+        return Err(field_error(format!("build_plan requires 1..=256 input steps (got {})", steps.len())));
+    }
+    Ok(steps)
+}
+
+fn collect_build_steps(
+    steps: &[Value],
+    inherited_part: Option<&str>,
+    depth: u8,
+    builds: &[Value],
+    compiled: &mut Vec<Value>,
+    primitives: &mut Vec<Step>,
+) -> Result<(), ValidationError> {
+    for (i, item) in steps.iter().enumerate() {
+        let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
+        let mut primitive = item.clone();
+        let Some(obj) = primitive.as_object_mut() else {
+            return Err(field_error(format!("steps[{i}] ({label}): expected JSON object")));
+        };
+        let step_part = match obj.remove("part_id") {
+            Some(id) => Some(parse_part_id(&id).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?),
+            None => inherited_part.map(str::to_owned),
+        };
+        let step = nested_step(&primitive).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
+        if step.skill == "build_plan" {
+            if depth >= 2 {
+                return Err(field_error(format!("steps[{i}] (build_plan): nested build_plan depth exceeds limit 2")));
+            }
+            if step.args_json.len() > MAX_ARGS_BYTES {
+                return Err(field_error(format!("steps[{i}] (build_plan): step args_json exceeds {MAX_ARGS_BYTES}-byte limit")));
+            }
+            let inner_args: Value = serde_json::from_str(&step.args_json)
+                .map_err(|err| field_error(format!("steps[{i}] (build_plan): step args_json is not JSON: {err}")))?;
+            let inner_map = inner_args.as_object()
+                .ok_or_else(|| field_error(format!("steps[{i}] (build_plan): step args_json must be a JSON object")))?;
+            let inner_steps = validate_build_plan_fields(inner_map)
+                .map_err(|e| field_error(format!("steps[{i}] (build_plan): {e}")))?;
+            collect_build_steps(inner_steps, step_part.as_deref(), depth + 1, builds, compiled, primitives)?;
+            continue;
+        }
+        let ops = compile_build_step(&step, builds).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
+        if compiled.len() + ops.len() > 512 {
+            return Err(field_error(format!("steps[{i}] ({label}): build_plan exceeds 512 compiled adapter steps")));
+        }
+        primitives.push(step);
+        for (op, step_args) in ops {
+            let mut child = json!({"op": op, "args": step_args});
+            if let Some(pname) = &step_part { child["part_id"] = json!(pname); }
+            compiled.push(child);
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Option<Value>, ValidationError> {
     let name = step.skill.as_str();
     if !matches!(name, "clear_area" | "level_area" | "build_plan" | "follow_owner" | "orbit_owner" | "undo_last") { return Ok(None); }
@@ -204,51 +283,10 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value]) -> Result<Optio
             return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
         "build_plan" => {
-            if let Some(unknown) = m.keys().find(|k| *k != "steps" && *k != "name") {
-                return Err(field_error(format!("unexpected build_plan field `{unknown}`; allowed: name, steps")));
-            }
-            if let Some(n) = m.get("name") {
-                let s = n.as_str().ok_or_else(|| field_error("build_plan name must be a string (1..=32 lowercase [a-z0-9_-])".into()))?;
-                if !spatial::valid_name(s) {
-                    return Err(field_error(format!(
-                        "invalid build_plan name {:?} ({} chars): must be 1..=32 lowercase [a-z0-9_-] characters",
-                        super::clip_chars(s, 48), s.chars().count()
-                    )));
-                }
-            }
-            let Some(steps) = m.get("steps").and_then(Value::as_array) else {
-                return Err(field_error("build_plan requires 1..=256 input steps".into()));
-            };
-            if !(1..=256).contains(&steps.len()) {
-                return Err(field_error(format!("build_plan requires 1..=256 input steps (got {})", steps.len())));
-            }
+            let steps = validate_build_plan_fields(m)?;
             let mut compiled = Vec::new();
             let mut primitives = Vec::new();
-            for (i, item) in steps.iter().enumerate() {
-                let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
-                let mut primitive = item.clone();
-                let Some(obj) = primitive.as_object_mut() else {
-                    return Err(field_error(format!("steps[{i}] ({label}): expected JSON object")));
-                };
-                let part = obj.remove("part_id");
-                let step = nested_step(&primitive).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
-                let ops = compile_build_step(&step, builds).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
-                if compiled.len() + ops.len() > 512 {
-                    return Err(field_error(format!("steps[{i}] ({label}): build_plan exceeds 512 compiled adapter steps")));
-                }
-                if let Some(id) = &part {
-                    let pname = id.as_str().ok_or_else(|| field_error(format!("steps[{i}] ({label}): part_id must be a string")))?;
-                    if pname.trim().is_empty() || pname.len() > 64 || pname.chars().any(char::is_control) {
-                        return Err(field_error(format!("steps[{i}] ({label}): part_id must be 1..=64 non-control characters")));
-                    }
-                }
-                primitives.push(step);
-                for (op, step_args) in ops {
-                    let mut child = json!({"op": op, "args": step_args});
-                    if let Some(id) = &part { child["part_id"] = json!(id.as_str().unwrap().trim()); }
-                    compiled.push(child);
-                }
-            }
+            collect_build_steps(steps, None, 0, builds, &mut compiled, &mut primitives)?;
             spatial::validate_stairs_plan(&primitives, builds)?;
             let mut params = json!({"steps": compiled});
             if let Some(n) = m.get("name") { params["name"] = n.clone(); }

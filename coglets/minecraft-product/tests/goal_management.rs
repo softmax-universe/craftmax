@@ -192,3 +192,24 @@ fn revised_build_plan_completes_but_disjoint_level_area_failure_does_not_mask() 
         assert_eq!(state(&h)["goals"][0]["status"], if build { "completed" } else { "active" });
     }
 }
+
+#[test]
+fn build_plan_unions_fill_bounds_without_overwriting_from_trailing_openings() {
+    let mut goals = Vec::new();
+    open_goal(&mut goals, CORR, "Transform into mansion", None, false);
+    let args = json!({
+        "program": "build_plan",
+        "params": {
+            "name": "grand_mansion",
+            "steps": [
+                {"op": "mc.clear_area", "args": {"x": -10, "y": 99, "z": -2, "x2": 12, "y2": 110, "z2": 18, "floor_y": 98}},
+                {"op": "mc.fill_area", "args": {"x": -8, "y": 99, "z": 0, "x2": 10, "y2": 99, "z2": 14, "block": "minecraft:oak_planks"}},
+                {"op": "mc.fill_area", "args": {"x": -8, "y": 106, "z": 0, "x2": 10, "y2": 106, "z2": 14, "block": "minecraft:spruce_planks"}},
+                {"op": "mc.clear_area", "args": {"x": 10, "y": 101, "z": 8, "x2": 10, "y2": 103, "z2": 10, "floor_y": 100}}
+            ]
+        }
+    }).to_string();
+    record_receipt(&mut goals, CORR, "actor.assign_program", &args, false, true, &json!({"result": {"evidence": {"completed_cells": 500}}}));
+    assert_eq!(goals[0].bounds, Some([-8, 99, 0, 10, 106, 14]));
+    assert_eq!(goals[0].floor_y, Some(98));
+}

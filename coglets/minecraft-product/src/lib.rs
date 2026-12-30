@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 //! Minecraft-only native product policy. Models propose; installed skills and
 //! receipt-bound native checkpoints decide what can be emitted. No prose router.
 mod dispatch;
@@ -158,6 +159,10 @@ struct Job {
     model_errors: u64,
     #[serde(default)]
     validation_errors: Vec<Value>,
+    #[serde(default)]
+    syntax_errors: u8,
+    #[serde(default)]
+    syntax_error: Option<Value>,
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
@@ -360,6 +365,7 @@ fn request<H: Host>(
         "architecture_guidance": architecture::GUIDANCE,
         "round": job.rounds,
         "plan_validation_errors": job.validation_errors,
+        "plan_syntax_error": job.syntax_error,
         "validation_guidance": "Rejected plans sent no actions. Correct the named skill/Decision using the validation reason and catalog, then continue the same request. These local errors are not adapter receipts or completion evidence.",
         "memory_context": job.memory_context,
         "concierge_acked": job.concierge_reply.is_some(),
@@ -577,6 +583,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 placement_progress: placement_progress::Progress::default(),
                 model_errors: 0,
                 validation_errors: vec![],
+                syntax_errors: 0, syntax_error: None,
                 model: None,
                 flight: None,
                 receipts: if continuing { s.goal_receipts.clone() } else { vec![] },
@@ -660,12 +667,23 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 return Ok(());
             }
             job.model_errors = 0;
-            let validated = validation::decision(&job, text(e, "decision_json")?, &s.builds, !s.goal_stack.is_empty());
+            let raw = text(e, "decision_json")?;
+            let syntax_invalid = serde_json::from_str::<Value>(raw).is_err();
+            let validated = validation::decision(&job, raw, &s.builds, !s.goal_stack.is_empty());
             let (decision, call) = match validated {
-                Ok(valid) => { job.validation_errors.clear(); valid },
+                Ok(valid) => { job.validation_errors.clear(); job.syntax_errors = 0; job.syntax_error = None; valid },
                 Err(reason) => {
-                    push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
-                    if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
+                    let error = json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)});
+                    let retry = if syntax_invalid {
+                        job.syntax_errors = job.syntax_errors.saturating_add(1);
+                        job.syntax_error = Some(error);
+                        job.syntax_errors <= 2
+                    } else {
+                        job.syntax_error = None;
+                        push_validation_error(&mut job.validation_errors, error);
+                        job.validation_errors.len() <= 2
+                    };
+                    if retry && job.rounds < MAX_ROUNDS {
                         request(ctx, &mut job, s)?;
                         s.active = Some(job);
                         return Ok(());
@@ -708,6 +726,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             // Settle against the planner's own words, not the substituted refusal line.
             let planner_reply = reply.clone();
             let construction_nudge = call.is_empty() && status::needs_construction_nudge(&job, decision.disposition.as_ref());
+            let feature_nudge = call.is_empty() && !construction_nudge && status::needs_feature_nudge(&job, decision.disposition.as_ref());
+            let bounce_nudge = construction_nudge || feature_nudge;
             if matches!(decision.disposition, Some(Disposition::Done))
                 && (completion_status(&job, &reply, Some(Disposition::Done)) != "answered"
                     || !call.is_empty()) {
@@ -716,8 +736,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 } else { String::new() };
             }
             let factory_call = call.iter().any(|(op, _)| *op == "factory.request");
-            let deferred = !construction_nudge && concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
-            if !construction_nudge && !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            let deferred = !bounce_nudge && concurrent::defer_reply(&mut job, &reply, call.is_empty(), &decision.disposition, factory_call);
+            if !bounce_nudge && !deferred && !factory_call && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -770,7 +790,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     "reason":"No successful placement receipt changed the world yet. A query, Stop or move is not construction; place the requested build now or report a concrete obstruction."}));
                 request(ctx, &mut job, s)?;
                 s.active = Some(job);
-            } else if status::needs_feature_nudge(&job, decision.disposition.as_ref()) {
+            } else if feature_nudge {
                 job.feature_nudges += 1;
                 let missing = requirements::missing(&job).join(", ");
                 push_validation_error(&mut job.validation_errors, json!({"source":"local.validation","code":"building_features_missing",

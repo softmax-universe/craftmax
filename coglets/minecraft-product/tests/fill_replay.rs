@@ -674,3 +674,46 @@ fn repeated_fill_with_unchanged_transient_skips_stops_after_one_retry() {
     plan(&mut h, &corr, &WALL.replace("\"y\":83,\"y2\":84", "\"y\":86,\"y2\":87"));
     assert_eq!(acts(&h), acted + 1, "a fresh higher story is still accepted");
 }
+
+#[test]
+fn zero_change_fill_error_guides_inspection_without_saying_finish() {
+    let (mut h, corr) = (MemoryHost::default(), "1".repeat(32));
+    start(&mut h, &corr);
+    plan(&mut h, &corr, WALL);
+    receipt(&mut h, &corr, json!({
+        "status": "done",
+        "code": "area_filled",
+        "evidence": {"changed": [], "completed_cells": 0, "skipped": [{"x": 390, "y": 83, "z": 7, "code": "already_placed"}]}
+    }));
+    plan(&mut h, &corr, WALL);
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let errors = prompt["plan_validation_errors"].to_string();
+    assert!(errors.contains("fill_already_complete"), "{errors}");
+    assert!(errors.contains("changed 0 blocks"), "{errors}");
+    assert!(!errors.contains("or finish"), "{errors}");
+
+    // Compacted receipt with empty confirmed_blocks but completed_cells > 0 must NOT claim 0 changed blocks.
+    let (mut h2, corr2) = (MemoryHost::default(), "2".repeat(32));
+    start(&mut h2, &corr2);
+    plan(&mut h2, &corr2, WALL);
+    receipt(&mut h2, &corr2, json!({
+        "status": "done",
+        "code": "area_filled",
+        "evidence": {"completed_cells": 16, "skipped": []}
+    }));
+    let row = json!({
+        "op": "mc.fill_area",
+        "args_json": WALL,
+        "verified": true,
+        "confirmed_blocks": [],
+        "outcome": {"source": "adapter", "result": {"status": "done", "evidence": {"completed_cells": 16, "skipped": []}}}
+    }).to_string();
+    let mut state: Value = serde_json::from_slice(&h2.files["/data/minecraft-product.json"]).unwrap();
+    state["active"]["receipts"] = json!([row]);
+    h2.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&state).unwrap());
+    plan(&mut h2, &corr2, WALL);
+    let prompt2: Value = serde_json::from_str(h2.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let errors2 = prompt2["plan_validation_errors"].to_string();
+    assert!(errors2.contains("fill_already_complete"), "{errors2}");
+    assert!(!errors2.contains("changed 0 blocks"), "{errors2}");
+}
