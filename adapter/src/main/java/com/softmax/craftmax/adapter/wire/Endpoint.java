@@ -210,7 +210,12 @@ public final class Endpoint extends WebSocketServer {
 	}
 
 	@Override public void onError(WebSocket ws, Exception e) {
-		log.log(Level.WARNING, "endpoint transport error", e);
+		if (ws == null && !listening) {
+			log.log(Level.SEVERE, "endpoint cannot listen on " + cfg.bind() + ":" + cfg.port()
+					+ "; check bind and port in config.yml (address must be local and port unused)", e);
+		} else {
+			log.log(Level.WARNING, "endpoint transport error", e);
+		}
 	}
 
 	@Override public void onWebsocketPong(WebSocket ws, Framedata f) {
