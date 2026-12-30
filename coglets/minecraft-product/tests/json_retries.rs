@@ -50,6 +50,9 @@ fn syntax_budget_is_bounded_and_does_not_erase_semantic_budget() {
         if semantic_last { semantic(&mut h); } else { send(&mut h, "{bad"); }
         assert_eq!(h.models.len(), 5);
         assert!(refused(&h));
+        let report = h.actions.iter().rev().find(|a| a.capability == "product.report").unwrap();
+        let reason = report.args["reason"].as_text().unwrap();
+        assert!(reason.contains(if semantic_last { "uninstalled" } else { "Decision:" }));
         assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     }
 }
