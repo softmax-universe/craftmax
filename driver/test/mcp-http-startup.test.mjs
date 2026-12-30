@@ -126,6 +126,13 @@ for(const signal of ['SIGINT','SIGTERM'])test(`${signal} during HTTP hello relea
   assert.equal(f.phases.filter(p=>p==='listener-close').length,1);
   assert.equal(f.stdout,'');assert.equal(f.stderr,'');
 });
+for(const signal of ['SIGINT','SIGTERM'])test(`${signal} during stdio hello exits with client stdin still open`,async t=>{
+  const f=await fixture(t,{http:false});
+  await f.until(()=>f.frames.length===1);assert.equal(f.frames[0].method,'hello');
+  f.child.kill(signal);await f.exited();
+  assert.equal(f.child.stdin.writableEnded,false);
+  assert.deepEqual(f.frames.map(m=>m.method),['hello']);assert.equal(f.stdout,'');assert.equal(f.stderr,'');
+});
 test('stdin EOF during stdio hello cancels initialization without MCP output',async t=>{
   const f=await fixture(t,{http:false});
   await f.until(()=>f.frames.length===1);f.child.stdin.end();await f.exited();
