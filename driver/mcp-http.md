@@ -46,7 +46,11 @@ The default cache holds 256 operations, each result limited to 64 KiB, and at mo
 controller custody can be evicted. Saturation returns `operation_capacity`.
 Uncertain, cancelled, replaced-body and oversized-result outcomes fail closed;
 never retry them under a fresh ID as a recovery strategy. Follow acknowledgements
-retain Stop custody until replacement or shutdown. Cancellation notifications
+retain Stop custody until confirmed cancellation, replacement or shutdown. A
+confirmed cancellation releases custody only for a settled, known operation;
+its cancelled-ID tombstone remains until safe eviction, after which the numeric
+high-water fence still refuses replay. Pending/unknown outcomes retain their
+fences even when Stop is confirmed. Cancellation notifications
 route through the current generation across SDK per-POST transports; loss of an
 active response also requests Stop. Cancellation can affect other work on the
 same body because physical Stop is body-scoped.

@@ -4862,9 +4862,9 @@
   },
   "driver/src/mcp-http-fence.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "163037a0fd25d58991776fd1cd56ff37f6c3c96308b6d31df688b7abd0af65ea",
-    "callsSignature": "e3a9a5f218d0e83ae62216b29974f33cdef7ad368ff21d030876a6481f0941e8",
-    "callCount": 82,
+    "executableSignature": "4cbfa5bd13c957eaba5eaffc2c56d04b1c2b321b66ec05ace3f3f17b25f4dd09",
+    "callsSignature": "134f5aaf55b0ee0128419f2ad9b5651effb91f9007347b0fb40553c6c2640092",
+    "callCount": 83,
     "sendSites": [
       {
         "context": "<module>/McpHttpFence/action/result",
