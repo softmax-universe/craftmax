@@ -28,7 +28,7 @@ import {
   readLegacyTokenFile,
   resetLegacyTokenFileWarnings,
 } from '../adapter-transport.mjs';
-import { bodyId, until } from './endpoint.mjs';
+import { bodyId, endpoint, until } from './endpoint.mjs';
 
 const helloResult = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/hello.result.json', import.meta.url))).message.result;
 const appearedTemplate = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message;
