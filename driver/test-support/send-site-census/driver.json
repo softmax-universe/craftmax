@@ -270,9 +270,9 @@
   },
   "driver/bin/craftmax-mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ed0ce63e611aabfcbbd93e1b285c1f2ca051fde9eff0cc0313457bd5cec2a2eb",
-    "callsSignature": "468442bee49ee65be2e9245fd7a2e0b9c770e6183840f56ceaf13349e91a3605",
-    "callCount": 35,
+    "executableSignature": "a06d4bf2e679a602b5d9ef3ca5ede77a3a47228fd38fd8ca44e32caf15d19c1c",
+    "callsSignature": "0f4d256eaaa24e60cfb5a19dba4d84e5dc18a699aa29d35d0229203a18522935",
+    "callCount": 37,
     "sendSites": [],
     "imports": [
       {
