@@ -74,6 +74,10 @@ manifest or retained setup migration is needed.
 JSON mode requests syntactically valid objects from supporting providers; it is
 not semantic Decision validation or a guarantee against truncation, refusal or
 an incompatible custom endpoint/model. Existing guest validation still applies.
+Slow chat sets explicit cache pricing and a 262144-byte serialized envelope
+limit (the guest prompt stays bounded at 124000 bytes). Strict `json_schema` is
+not used: it needs a closed skill-argument schema, and encoding open
+`build_plan` data in strings would not constrain its braces.
 This adds no retry of an uncertain HTTP send and changes no syntax retry budget.
 Offline regression: `cargo +1.100.0 test --locked -p craftmax-coglet-companion
 model_request --quiet` after building the real embedded guests with `build.sh`.
