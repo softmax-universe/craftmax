@@ -65,7 +65,10 @@ fn selected_departure_retires_authority_and_reappearance_needs_fresh_state() {
     assert!(t.ingress_fence().is_err());
     t.wire(&state("h_pip", 19));
     assert_eq!(t.state["data"]["hp"], 19);
-    assert!(!Telemetry::custody_matches(&old, &t.ingress_fence().unwrap()));
+    assert!(!Telemetry::custody_matches(
+        &old,
+        &t.ingress_fence().unwrap()
+    ));
     assert!(t.binding.is_null());
     assert!(!t.action_authorized(&json!("action")));
 }

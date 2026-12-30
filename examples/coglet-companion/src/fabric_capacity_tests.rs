@@ -125,17 +125,26 @@ async fn departure_publishes_undo_for_selected_and_unselected_helpers() {
             json!({"task":"task","part":"part"}),
             &json!([{ "pos":{"x":1,"y":2,"z":3},"block":"minecraft:air"}]),
         );
-        t.undo.record(capture, &json!({"result":{"evidence":{"changed":[
-            {"pos":{"x":1,"y":2,"z":3},"from":"minecraft:air","to":"minecraft:stone"}
-        ]}}}));
+        t.undo.record(
+            capture,
+            &json!({"result":{"evidence":{"changed":[
+                {"pos":{"x":1,"y":2,"z":3},"from":"minecraft:air","to":"minecraft:stone"}
+            ]}}}),
+        );
         t.undo.set_terminal(&json!("task"), true);
         assert_eq!(t.undo_view()["cells"], 1);
     }
     for body in ["h2", "h1"] {
-        server.receipts.send(json!({"jsonrpc":"2.0","method":"body.departed",
-            "params":{"body":body,"seq":1,"at":"2026-12-30T00:00:00Z","data":{"server":"other"}}})).await.unwrap();
+        server
+            .receipts
+            .send(json!({"jsonrpc":"2.0","method":"body.departed",
+            "params":{"body":body,"seq":1,"at":"2026-12-30T00:00:00Z","data":{"server":"other"}}}))
+            .await
+            .unwrap();
         let update = tokio::time::timeout(Duration::from_secs(2), live.recv())
-            .await.unwrap().unwrap();
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(update["type"], "creative.undo");
         if body == "h2" {
             assert_eq!(update["data"]["creative_undo"]["cells"], 1);
@@ -143,7 +152,9 @@ async fn departure_publishes_undo_for_selected_and_unselected_helpers() {
             assert!(update["data"]["creative_undo"].is_null());
         }
         let event = tokio::time::timeout(Duration::from_secs(2), live.recv())
-            .await.unwrap().unwrap();
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(event["type"], "fabric.event");
         assert_eq!(event["data"]["method"], "body.departed");
     }
