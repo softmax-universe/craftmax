@@ -1,7 +1,0 @@
-100644 6471640561ec3041ca87923e077ee879305125f4 1	coglets/minecraft-product/src/lib.rs
-100644 df7240fa9210f1109fea367d17b2386aab32ea55 2	coglets/minecraft-product/src/lib.rs
-100644 5fed47cc15d782259f9b0c65e9d67a3b6cb79f6f 3	coglets/minecraft-product/src/lib.rs
-
-Auto-merging coglets/minecraft-product/src/lib.rs
-CONFLICT (content): Merge conflict in coglets/minecraft-product/src/lib.rs
-Auto-merging coglets/minecraft-product/src/validation.rs
