@@ -1,3 +1,5 @@
+// behavior: creative-undo.bounded-task-retention
+// behavior: creative-undo.eviction-safety
 use super::*;
 
 fn record(ledger: &mut Ledger, scope: &str, task: &str, part: &str, x: i64) {
