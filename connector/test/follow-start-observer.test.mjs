@@ -51,10 +51,10 @@ for (const throwingDiagnostic of [false, true]) {
     assert.deepEqual(starts, [{ id, source: 'observation', status: 'started', body: bodyId(1), state: sent[0].params }]);
     assert.equal(outcomes.length, 0, 'a start observation settles nothing');
 
-    reply(0, done);
-    reply(1, done);
-    assert.deepEqual(await following, { id, source: 'adapter', result: done });
-    assert.deepEqual(await sibling, { id: e.applications[1].id, source: 'adapter', result: done });
+    reply(0, followed);
+    reply(1, stopped);
+    assert.deepEqual(await following, { id, source: 'adapter', result: followed });
+    assert.deepEqual(await sibling, { id: e.applications[1].id, source: 'adapter', result: stopped });
 
     assert.equal(outcomes.length, 2);
     assert.equal(c.health()[0].pending, 0);
