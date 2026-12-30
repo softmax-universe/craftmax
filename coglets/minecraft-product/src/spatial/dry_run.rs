@@ -30,8 +30,8 @@ struct Regions { protected: Vec<Box3>, solid: Vec<Box3> }
 
 fn region(v: &Value) -> Box3 {
     let lo = ["x", "y", "z"].map(|a| v[a].as_i64().expect("compiled coordinate"));
-    let hi = ["x2", "y2", "z2"].map(|a| v[a].as_i64());
-    let hi = std::array::from_fn(|a| hi[a].unwrap_or(lo[a]));
+    let far = ["x2", "y2", "z2"].map(|a| v[a].as_i64());
+    let hi: [i64; 3] = std::array::from_fn(|a| far[a].unwrap_or(lo[a]));
     (std::array::from_fn(|a| lo[a].min(hi[a])), std::array::from_fn(|a| lo[a].max(hi[a])))
 }
 fn intersects((a, b): Box3, (c, d): Box3) -> bool {
