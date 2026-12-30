@@ -506,8 +506,6 @@ export class Connector extends EventEmitter {
     const result = { id, ...outcome };
     if (outcome.source === 'adapter') this.#receiptSequences.set(result, receiptSequence);
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
-    if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
-      server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
     // The reserved stop slot cannot bypass the adapter's own rolling limits.
     // A refused safety stop is not physical quiescence: retire this transport,
     // whose close cancels its tasks, before publishing the refusal. Never replay
