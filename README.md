@@ -218,7 +218,7 @@ and [director contract/tests](minds/village-director/README.md).
 | --- | --- | --- |
 | `/helper claim` | Player | Claims a plot so your helpers know where they are allowed to build/mine |
 | `/helper spawn [name]` | Player | Summons your AI helper (e.g. `Pip`, `Dot`, `Zip`) with a visible `[AI]` tag |
-| `/helper dismiss` | Player | Dismisses your active helper |
+| `/helper dismiss` | Player | Dismisses your active helper, which drops what it carries |
 | `/helper away <on\|off>` | Player | Allows or pauses bounded helper work while you are offline |
 | `/helper status` | Player | Shows your helper's status, claim, and active limits |
 | `/helper open <all\|none\|share N\|list ...>` | Operator | Staged rollout control (percentage cohort or explicit allowlist) |

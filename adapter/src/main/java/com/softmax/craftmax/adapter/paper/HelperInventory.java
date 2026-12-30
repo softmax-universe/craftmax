@@ -15,6 +15,8 @@ final class HelperInventory {
     private final NamespacedKey[] reserves;
     HelperInventory(AdapterPlugin plugin, Mob body) {
         this.body=body;
+        // Vanilla must not drop (and unequip) a golem's held stack by chance: HelperBelongings drops it.
+        if(body instanceof IronGolem && body.getEquipment()!=null) body.getEquipment().setItemInMainHandDropChance(0);
         reserves=new NamespacedKey[stacks(body instanceof IronGolem,plugin.getConfig().getInt("allay-inventory-stacks",1))-1];
         for(int i=0;i<reserves.length;i++) reserves[i]=new NamespacedKey(plugin,"inventory_"+(i+1));
     }
