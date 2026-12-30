@@ -16,9 +16,10 @@ pub(crate) fn bounds(v: &Value) -> Option<Box3> {
 }
 
 /// A flight starting horizontally inside a story it reaches is an interior
-/// connection, even when its first tread is on the adjacent lower floor.
+/// connection, even when its first tread is on the adjacent lower floor. A start
+/// in the floor or roof layer itself is not (it replaces that layer).
 pub(super) fn overlaps_flight((lo, hi): Box3, start: [i64; 3], rise: i64) -> bool {
-    lo[1] <= start[1] + rise + 2 && start[1] <= hi[1]
+    lo[1] <= start[1] + rise + 2 && start[1] != lo[1] && start[1] < hi[1]
         && [0, 2].iter().all(|&a| lo[a] < start[a] && start[a] < hi[a])
 }
 

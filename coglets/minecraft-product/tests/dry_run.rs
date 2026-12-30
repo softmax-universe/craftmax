@@ -1,6 +1,6 @@
 //! Offline build_plan clearance checks, not world completion evidence.
-//! behavior: stairs.contained-across-stories
-//! behavior: build-plan.openings-stay-open
+// behavior: stairs.contained-across-stories
+// behavior: build-plan.openings-stay-open
 mod common;
 use common::MemoryHost;
 use craftmax_minecraft_product::{BODY, PLANNER, Step, USER, skill};
