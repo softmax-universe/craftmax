@@ -1,6 +1,6 @@
 //! Process-local, bounded creative pre-images. Receipts prove writes, never prior air.
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 pub const CAP: usize = 4096;
 type Pos = (i64, i64, i64);
 fn pos(v: &Value) -> Option<Pos> {
@@ -23,11 +23,15 @@ struct Cell {
     written: String,
     attempted: bool,
     terminal: bool,
+    conflict: bool,
 }
 #[derive(Default)]
 pub struct Ledger {
     cells: Vec<Cell>,
-    pub overflow: bool,
+    // Latest write at each scoped coordinate; rebuilt only after task eviction.
+    index: BTreeMap<(String, Pos), usize>,
+    // Oversized tasks must not advertise a partial task baseline as undoable.
+    truncated: BTreeSet<String>,
 }
 pub fn creative(t: &crate::telemetry::Telemetry, body: &Value) -> bool {
     t.connected
@@ -66,7 +70,31 @@ impl Capture {
         Self { scope, key, before }
     }
 }
+fn task_id(scope: &Value, key: &Value) -> String {
+    json!([scope, key["job"], key["task"]]).to_string()
+}
 impl Ledger {
+    fn evict_oldest_task(&mut self) -> String {
+        let oldest = task_id(&self.cells[0].scope, &self.cells[0].key);
+        let mut removed = BTreeSet::new();
+        // Preserve conflicts caused by evicted writes that followed retained
+        // writes. Eviction is never permission to undo another task's work.
+        for cell in self.cells.iter_mut().rev() {
+            let coordinate = (cell.scope.to_string(), cell.pos);
+            if task_id(&cell.scope, &cell.key) == oldest {
+                removed.insert(coordinate);
+            } else if removed.contains(&coordinate) {
+                cell.conflict = true;
+            }
+        }
+        self.cells.retain(|c| task_id(&c.scope, &c.key) != oldest);
+        self.truncated.remove(&oldest);
+        self.index.clear();
+        for (i, c) in self.cells.iter().enumerate() {
+            self.index.insert((c.scope.to_string(), c.pos), i);
+        }
+        oldest
+    }
     pub fn record(&mut self, capture: Capture, receipt: &Value) {
         let inner = receipt
             .pointer("/result/result")
@@ -82,20 +110,23 @@ impl Ledger {
             };
             // Merge consecutive writes to this coordinate only. A different
             // part writing in between must remain visible to conflict checks.
+            let coordinate = (capture.scope.to_string(), p);
             if let Some(cell) = self
-                .cells
-                .iter_mut()
-                .rev()
-                .find(|c| c.scope == capture.scope && c.pos == p)
+                .index
+                .get(&coordinate)
+                .and_then(|&i| self.cells.get_mut(i))
                 .filter(|c| c.key == capture.key && !c.attempted)
             {
                 cell.written = block.into();
                 continue;
             }
             if self.cells.len() == CAP {
-                self.overflow = true;
-                continue;
+                let evicted = self.evict_oldest_task();
+                if evicted == task_id(&capture.scope, &capture.key) {
+                    self.truncated.insert(evicted);
+                }
             }
+            self.index.insert(coordinate, self.cells.len());
             self.cells.push(Cell {
                 scope: capture.scope.clone(),
                 key: capture.key.clone(),
@@ -109,6 +140,7 @@ impl Ledger {
                 written: block.into(),
                 attempted: false,
                 terminal: false,
+                conflict: false,
             });
         }
     }
@@ -174,7 +206,7 @@ impl Ledger {
                 })
             });
         }
-        json!({"scope":"daemon_process","body":scope["body"],"limit":CAP,"cells":self.cells.len(),"overflow":self.overflow,"parts":groups.into_values().collect::<Vec<_>>()})
+        json!({"scope":"daemon_process","body":scope["body"],"limit":CAP,"cells":self.cells.len(),"overflow":!self.truncated.is_empty(),"parts":groups.into_values().collect::<Vec<_>>()})
     }
     // The earliest selected pre-image and latest selected write win per cell.
     // A later unselected write is a conflict, never permission to undo another task.
@@ -193,6 +225,10 @@ impl Ledger {
             let row = cells
                 .entry(c.pos)
                 .or_insert_with(|| json!({"conflict":false,"pos":point(c.pos),"prior_block":c.prior.clone().unwrap_or_else(||"unknown".into())}));
+            if self.truncated.contains(&task_id(&c.scope, &c.key)) {
+                row["prior_block"] = json!("unknown");
+            }
+            row["conflict"] = json!(row["conflict"] == true || c.conflict);
             row["expected_block"] = json!(c.written);
             row["attempted"] = json!(row["attempted"] == true || c.attempted);
         }
@@ -209,6 +245,10 @@ impl Ledger {
         }
     }
 }
+#[cfg(test)]
+#[path = "creative_undo_eviction_tests.rs"]
+mod eviction_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,13 +339,15 @@ mod tests {
                 &receipt(x, "minecraft:dirt"),
             );
         }
-        assert_eq!(l.cells.len(), CAP);
-        assert!(l.overflow);
+        assert_eq!(l.cells.len(), 4);
+        assert_eq!(l.summary(&json!("s"))["overflow"], true);
+        assert!(!l.available(&json!("s"), "j", "t", Some("p")));
         l.record(
             Capture::new(json!("s"), key("p"), &json!([])),
             &receipt(0, "minecraft:stone"),
         );
-        assert_eq!(l.cells.len(), CAP);
+        assert_eq!(l.cells.len(), 5);
+        assert_eq!(l.index.len(), 5);
         let mut l = Ledger::default();
         for p in ["p", "q"] {
             l.record(
