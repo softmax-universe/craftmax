@@ -1,4 +1,4 @@
-# JavaScript SDK Operation Retention
+# JavaScript SDK Lifecycle and Operation Retention
 
 Kind: contract
 
