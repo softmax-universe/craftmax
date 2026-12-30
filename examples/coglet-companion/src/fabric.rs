@@ -329,7 +329,7 @@ async fn run_session<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + S
                             if let Ok(mut t)=telemetry.lock(){
                                 let before = crate::creative_undo::fence(&t);
                                 t.wire(&v);
-                                if before != crate::creative_undo::fence(&t) || matches!(v["method"].as_str(), Some("body.appeared" | "body.gone" | "body.vanished")) {
+                                if before != crate::creative_undo::fence(&t) || matches!(v["method"].as_str(), Some("body.appeared" | "body.gone" | "body.vanished" | "body.departed")) {
                                     t.publish_undo(events);
                                 }
                             }
