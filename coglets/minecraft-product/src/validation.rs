@@ -154,7 +154,7 @@ fn calls(
             }
         } else if clears_cells(op) && result["status"] != "rejected" { occupied.clear(); interrupted.clear(); }
     }
-    let observed = observed_shells(job, decision);
+    let mut observed = observed_shells(job, decision);
     let calls: Vec<_> = expanded
         .iter()
         .copied()
