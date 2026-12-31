@@ -1,4 +1,5 @@
 # CraftMax worker notes
+- SDK ingress distinguishes WS/WSS text MessageEvents from NDJSON/TLS Buffers before decoding; binary WS closes without payload diagnostics or replay. Offline witness: `sdk/js/test/receipt-limit.test.mjs` (WSS/TLS certificate fixture needs `openssl`).
 - Adapter credential deadline: `connector/README.md`.
 - Stair bounds: post-mutation observations expire on pending flights/earlier batch world calls. `replace_existing:true` + `preserve_existing:false` ignores observed, not plan shells. Offline: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
