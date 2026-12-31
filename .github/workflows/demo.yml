@@ -94,7 +94,7 @@ jobs:
           import json, os, re, urllib.request
 
           patterns = {
-              "squid": r"^(driver/flying-squid/|docs/ideas/alternate-test-clients\.md$|\.github/workflows/(demo|flying-squid)\.yml)",
+              "squid": r"^(driver/flying-squid/|docs/ideas/alternate-test-clients\.md$|\.github/actions/bounded-squid-upload/|\.github/workflows/(demo|flying-squid)\.yml)",
               "sdk": r"^(sdk/js/|spec/|driver/bin/gen-types\.mjs$|\.github/workflows/demo\.yml)",
               "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|evals/blockers/|scripts/check\.sh|\.github/workflows/demo\.yml)",
               "adapter": r"^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)",
