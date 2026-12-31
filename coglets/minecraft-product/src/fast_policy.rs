@@ -148,7 +148,20 @@ impl Guard {
         let rule = match op { "actor.assign_program" => parsed_args["program"].as_str(), "skill.run" => parsed_args["id"].as_str(), _ => None }
             .map(|program| format!("{op}:{program}"))
             .unwrap_or_else(|| op.to_string());
-        let prediction = Prediction { kind:op.into(), rule, args:parsed_args.as_object().cloned().ok_or_else(bad)?, expected };
+        // Bound large compiled build_plan payloads inside fast_policy state/CBOR prediction keys
+        // while keeping every distinct step sequence distinct via args_hash.
+        let prediction_args = if op == "actor.assign_program" && args.len() > 512
+            && parsed_args["program"].as_str() == Some("build_plan")
+        {
+            let mut m = Map::new();
+            m.insert("program".into(), json!("build_plan"));
+            m.insert("steps".into(), json!(parsed_args["params"]["steps"].as_array().map_or(0, Vec::len)));
+            m.insert("args_hash".into(), json!(crate::receipts::fnv1a_hex(args)));
+            m
+        } else {
+            parsed_args.as_object().cloned().ok_or_else(bad)?
+        };
+        let prediction = Prediction { kind:op.into(), rule, args:prediction_args, expected };
         // Read-only SDK admission. The actual flight pins the prediction until
         // its matching receipt, including parcel predictions in a composite.
         probe.surface.last_action = None;

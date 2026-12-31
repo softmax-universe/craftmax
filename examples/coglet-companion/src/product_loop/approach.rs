@@ -11,7 +11,7 @@ use progress::Progress as ConfirmedProgress;
 /// self-placed `occupied`), so a receipt-backed `failed/interrupted:out_of_reach` that
 /// made partial progress may be re-issued too. Truncated or non-reach failures never are.
 pub(super) fn is_recoverable_reach_refusal(op: &str, receipt: &Value) -> bool {
-    is_zero_change_reach_refusal(receipt) || is_partial_area_reach_interruption(op, receipt)
+    is_zero_change_reach_refusal_for(op, receipt) || is_partial_area_reach_interruption(op, receipt)
 }
 
 fn reach_code(s: Option<&str>) -> bool {
@@ -44,6 +44,10 @@ fn is_partial_area_reach_interruption(op: &str, receipt: &Value) -> bool {
 }
 
 fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
+    is_zero_change_reach_refusal_for("", receipt)
+}
+
+fn is_zero_change_reach_refusal_for(op: &str, receipt: &Value) -> bool {
     if receipt["truncated"] == true {
         return false;
     }
@@ -74,10 +78,15 @@ fn is_zero_change_reach_refusal(receipt: &Value) -> bool {
     if status == Some("rejected") && reach_code(code) {
         return no_changes && no_completed && no_skips;
     }
+    let zero_failed = if matches!(op, "mc.place" | "mc.dig") {
+        no_changes && no_completed
+    } else {
+        evidence["changed"].as_array().is_some_and(|a| a.is_empty())
+            && evidence["completed"].as_u64() == Some(0)
+    };
     status == Some("failed")
         && (reach_code(code) || (code == Some("interrupted") && reach_code(note)))
-        && evidence["changed"].as_array().is_some_and(|a| a.is_empty())
-        && evidence["completed"].as_u64() == Some(0)
+        && zero_failed
         && no_skips
 }
 
