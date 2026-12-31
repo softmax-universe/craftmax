@@ -541,6 +541,9 @@ class WorkflowContract(unittest.TestCase):
             (root / 'npm').chmod(0o755)
             (root / 'date').write_text('#!/bin/sh\necho 100\n')
             (root / 'date').chmod(0o755)
+            # Timing output is orthogonal; minimal workers lack /usr/bin/time.
+            (root / 'time').write_text('#!/bin/sh\nshift 5\nexec "$@"\n')
+            (root / 'time').chmod(0o755)
             env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'],
                    'CALLS': str(root / 'calls')}
             for step, cap in ((install, 10), (smoke, 40)):
