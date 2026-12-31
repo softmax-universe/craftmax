@@ -84,7 +84,7 @@ pub(super) fn record(parts: &mut Vec<BuiltPart>, steps: &Value) {
             }
             if part.block.is_none() { part.block = block; }
         } else {
-            batch.push(BuiltPart { part_id: id, skill: skill.into(), bounds, block });
+            batch.push(BuiltPart { part_id: id, unnamed_step, skill: skill.into(), bounds, block });
         }
     }
     for part in batch { upsert(parts, part); }
