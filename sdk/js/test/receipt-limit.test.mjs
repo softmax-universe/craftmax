@@ -6,6 +6,7 @@ import {once} from 'node:events';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import https from 'node:https';
+import tls from 'node:tls';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WebSocketServer} from 'ws';
