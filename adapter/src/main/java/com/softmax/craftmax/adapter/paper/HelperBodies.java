@@ -571,7 +571,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
-        Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
             case "preview" -> { return previews.command(player,args); }
             case "delegate" -> { return delegation.command(player,args); }
