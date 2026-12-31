@@ -540,7 +540,7 @@
           "slice_y": {
             "type": "integer",
             "minimum": -2048,
-            "maximum": 2047,
+            "maximum": 2048,
             "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box."
           }
         },
