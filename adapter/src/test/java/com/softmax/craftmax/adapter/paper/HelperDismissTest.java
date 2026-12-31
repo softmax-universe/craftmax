@@ -11,7 +11,11 @@ import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.junit.jupiter.api.Test;
 
 /** Mock Paper command boundaries, not live entity/chunk physics. */
+// behavior: helpers.dismiss-selects-owned-name
 class HelperDismissTest extends HelperBodiesFixture {
+    private YamlConfiguration persisted() {
+        return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
+    }
     private HelperBodies twoHelpers() throws Exception {
         config.set("max-helpers-per-owner", 3);
         var helpers = new HelperBodies(plugin);
