@@ -214,8 +214,7 @@ export async function createUnixAdapterServer({
     await chmod(normalized, 0o600);
     await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: true });
   } catch (error) {
-    upgrades.close();
-    await new Promise(resolve => server.close(() => resolve()));
+    await closeAdapterServer(upgrades, connections, wss, server);
     await unlink(normalized).catch(() => {});
     throw error;
   }
