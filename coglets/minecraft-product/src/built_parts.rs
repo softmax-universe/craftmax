@@ -70,11 +70,14 @@ pub(super) fn record(parts: &mut Vec<BuiltPart>, steps: &Value) {
         let skill = step["skill"].as_str().unwrap_or_else(|| op.strip_prefix("mc.").unwrap_or(op));
         // A macro's preparation/headroom is not the built shell/roof footprint.
         if op == "mc.clear_area" && skill != "clear_area" && skill != "cut_opening" { continue; }
-        let Some(bounds) = box_for(&step["args"]) else { continue; };
-        let id = step["part_id"].as_str().map(str::to_owned).unwrap_or_else(||
-            format!("step-{}", step["part_index"].as_u64().unwrap_or(index as u64 + 1)));
+        let Some(bounds) = box_for(op, &step["args"]) else { continue; };
+        let explicit_id = step["part_id"].as_str();
+        let unnamed_step = explicit_id.is_none().then(||
+            step["part_index"].as_u64().unwrap_or(index as u64 + 1));
+        let id = explicit_id.map(str::to_owned).unwrap_or_else(||
+            format!("step-{}", unnamed_step.unwrap()));
         let block = step["args"]["block"].as_str().map(str::to_owned);
-        if let Some(part) = batch.iter_mut().find(|p| p.part_id == id) {
+        if let Some(part) = batch.iter_mut().find(|p| p.part_id == id && p.unnamed_step == unnamed_step) {
             for i in 0..3 {
                 part.bounds[i] = part.bounds[i].min(bounds[i]);
                 part.bounds[i+3] = part.bounds[i+3].max(bounds[i+3]);
