@@ -492,7 +492,8 @@ async fn on_journal(face: &Face, journal: &Value) {
             .map(|b| b.face_turn_id.clone())
     });
     if let Some(turn) = matched {
-        if stream_actions(h, &turn, &speech).await {
+        let spoken = stream_actions(h, &turn, &speech).await;
+        if spoken {
             if let Ok(mut b) = face.binding.lock() {
                 if let Some(b) = b.as_mut().filter(|b| b.face_turn_id == turn) {
                     b.emitted_any = true;
