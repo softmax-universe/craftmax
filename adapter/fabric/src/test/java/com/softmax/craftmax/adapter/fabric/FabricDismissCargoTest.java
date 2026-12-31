@@ -51,10 +51,8 @@ class FabricDismissCargoTest {
     @Test void failedSaveLeavesCargoAndEntityIntact() throws Exception {
         fill(g.body);var before=g.body.cargo.snapshot();var drops=observeDrops(g.body);
         var runtime=g.f.runtime;runtime.state.helpers.put(g.body.helper.id(),g.body.helper);runtime.bodies.put(g.body.helper.id(),g.body);
-        // A regular file in place of the state directory deterministically rejects persistence.
-        Path blocker=dir.resolve("blocked");Files.writeString(blocker,"not a directory");
-        var stateFile=FabricState.class.getDeclaredField("file");stateFile.setAccessible(true);
-        stateFile.set(runtime.state,blocker.resolve("state.json"));
+        // A directory at the atomic temporary-file path deterministically rejects persistence.
+        Files.createDirectory(dir.resolve("state.json.tmp"));
         assertThrows(java.io.IOException.class,()->runtime.dismiss(g.body.helper));
         assertTrue(g.body.cargo.matches(before));assertTrue(drops.isEmpty());verify(g.body.entity,never()).discard();
         assertSame(g.body,runtime.bodies.get(g.body.helper.id()));assertEquals(g.body.helper,runtime.state.helpers.get(g.body.helper.id()));
