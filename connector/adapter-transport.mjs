@@ -137,8 +137,6 @@ export async function createUnixAdapterServer({
   await prepareUnixSocketDir(dirname(normalized), { expectedUid });
   const existing = await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: false });
   if (existing.exists) await unlink(normalized);
-
-  const upgrades = createUpgradeGuard(authTimeoutMs);
   const wss = new WebSocketServer({ noServer: true, maxPayload, perMessageDeflate: false });
   const server = http.createServer((_req, res) => {
     res.writeHead(426, { 'content-type': 'text/plain', connection: 'close' });
