@@ -30,6 +30,15 @@ pub(super) fn explicit_gaze_cue(text: &str) -> bool {
 }
 use super::*;
 
+/// Shared admission bound for command and steering observations.
+pub(super) fn owner_snapshot(e: &Event) -> Result<Option<Value>, HostError> {
+    e.payload.get("owner_snapshot_json").map(|value| {
+        let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
+        let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+        parsed.is_object().then_some(parsed).ok_or_else(bad)
+    }).transpose()
+}
+
 pub(super) const STEER_ADDITIVE: &str = "\nAlso do this (keep all earlier unfinished work): ";
 pub(super) const STEER_REPLACE: &str =
     "\nOwner adjustment (supersedes conflicting earlier instructions): ";
