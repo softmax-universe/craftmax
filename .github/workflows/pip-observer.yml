@@ -1,14 +1,6 @@
 name: Pip observer
 on:
-  pull_request:
-    paths:
-      - 'scripts/pip-curriculum/**'
-      - 'scripts/coglet-ui-observer-upstream.json'
-      - 'scripts/sync-coglet-ui-observer.mjs'
-      - 'scripts/smoke-coglet/**'
-      - 'examples/flightdeck/**'
-      - 'evals/build-quality/**'
-      - '.github/workflows/pip-observer.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

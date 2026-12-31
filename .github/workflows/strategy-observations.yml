@@ -1,11 +1,6 @@
 name: strategy-observations
 
 on:
-  pull_request:
-    paths:
-      - 'evals/strategy/**'
-      - 'minds/strategy/**'
-      - '.github/workflows/strategy-observations.yml'
   push:
     branches: [main]
     paths:

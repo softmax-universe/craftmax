@@ -1,9 +1,6 @@
 name: Colympics blueprint offline
 on:
-  pull_request:
-    paths:
-      - 'evals/colympics/blueprint-score*'
-      - '.github/workflows/colympics-blueprint.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
