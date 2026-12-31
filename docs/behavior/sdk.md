@@ -2,6 +2,8 @@
 
 Kind: contract
 
+- **sdk.pacing-history-bound** `ActionPacer` lazily discards per-body timestamps once their full negotiated body gap no longer constrains admission, on the next admission check or send/release timestamp update. History scales with recent paced bodies, not lifetime helper churn; idle sessions need no cleanup timer. No live window is evicted for a helper-count cap. FIFO admission, connection spacing, early/late timer rechecks and deferred text release spacing remain intact. Close clears pacing history, and reentrant send completion or late deferred release cannot restore it. Witness: `driver/test/pacing.test.mjs`.
+
 The [decision relayed from the owner-authorized assistant](https://github.com/softmax-universe/craftmax/pull/1376#issuecomment-8176179154)
 authorizes the 1024-settled-ID window and requires this contract and its witnesses.
 It replaces lifetime operation-specific validation of direct Connector responses
