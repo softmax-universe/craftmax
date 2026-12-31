@@ -1,5 +1,4 @@
 # CraftMax worker notes
-- SDK framing/refusal contract and offline witnesses: `docs/behavior/sdk.md`; WSS/TLS fixtures need `openssl`.
 - Adapter credential deadline: `connector/README.md`.
 - Stair bounds: post-mutation observations expire on pending flights/earlier batch world calls. `replace_existing:true` + `preserve_existing:false` ignores observed, not plan shells. Offline: `cargo test --locked -p craftmax-minecraft-product --test dry_run`.
 - Rebuild: `replace_existing` + `preserve_existing:false` = whole-structure replacement; memory only seeds the live query. Plan progress stays non-retained (`docs/behavior/product.md`).
