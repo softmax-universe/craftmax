@@ -302,10 +302,17 @@ export class Connector extends EventEmitter {
     const dialSeq = ++s.dialSeq;
     const forceRefresh = s.authForceRefresh;
     s.dialing = true;
+    // Credential acquisition has its own pre-socket handshakeMs budget.
+    s.credentialTimer = setTimeout(() => {
+      if (!this.running || s.disabled || s.draining || s.dialSeq !== dialSeq) return;
+      s.dialSeq += 1; // Fence late provider settlement before recovery callbacks.
+      this.#handleServerAuthFailure(s, null, 'credential-timeout', 4001);
+    }, this.options.handshakeMs);
     Promise.resolve()
       .then(() => s.credential({ forceRefresh }))
       .then(resolved => {
         if (!this.running || s.disabled || s.draining || s.dialSeq !== dialSeq) return;
+        clearTimeout(s.credentialTimer); s.credentialTimer = null;
         s.dialing = false;
         if (typeof resolved !== 'string' || !resolved || /[\u0000-\u0020\u007f]/.test(resolved) || '[REDACTED]'.includes(resolved)) {
           throw new Error('invalid dynamic server credential');
@@ -548,6 +555,7 @@ export class Connector extends EventEmitter {
   #disconnect(s, retry, expected = s.ws, { cause = 'transport', closeCode, actionId } = {}) {
     if (s.ws !== expected) return;
     s.dialSeq += 1;
+    clearTimeout(s.credentialTimer); s.credentialTimer = null;
     s.dialing = false;
     const lost = s.ready && s.ws ? { server: s.id, generation: s.generation,
       intentional: !this.running || s.draining || s.rotating, disabled: s.disabled } : null;

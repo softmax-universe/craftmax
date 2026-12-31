@@ -28,7 +28,7 @@ import {
   readLegacyTokenFile,
   resetLegacyTokenFileWarnings,
 } from '../adapter-transport.mjs';
-import { bodyId, until } from './endpoint.mjs';
+import { bodyId, endpoint, until } from './endpoint.mjs';
 
 const helloResult = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/hello.result.json', import.meta.url))).message.result;
 const appearedTemplate = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message;
@@ -54,6 +54,120 @@ function attachFixtureAdapterProtocol(ws) {
     }));
   });
 }
+
+// behavior: transport.credential-acquisition-deadline
+const flushAcquisition = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+test('stalled credentials leave dialing on deadline and exhaust bounded auth retries', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const calls = [], statuses = [];
+  const c = new Connector({ servers: [{ id: 'stall', url: 'ws://127.0.0.1:1',
+    maxAuthRetries: 1, credential: ({ forceRefresh }) => {
+      calls.push(forceRefresh); return new Promise(() => {});
+    } }], handshakeMs: 50, random: () => 0 });
+  t.after(() => c.stop());
+  c.on('status', s => statuses.push(s));
+  c.start();
+  await flushAcquisition();
+  const s = c.servers.get('stall');
+  assert.equal(s.dialing, true);
+  t.mock.timers.tick(49);
+  assert.equal(s.dialing, true);
+  t.mock.timers.tick(1);
+  assert.equal(s.dialing, false);
+  assert.equal(s.credentialTimer, null);
+  assert.equal(statuses[0].state, 'backoff');
+  t.mock.timers.tick(statuses[0].delayMs);
+  await flushAcquisition();
+  assert.deepEqual(calls, [false, true]);
+  t.mock.timers.tick(50);
+  assert.equal(s.dialing, false);
+  assert.equal(s.disabled, true);
+  assert.equal(statuses.at(-1).state, 'refused');
+  t.mock.timers.tick(100_000);
+  await flushAcquisition();
+  assert.equal(calls.length, 2);
+  assert.equal(s.ws, null);
+  assert.equal((await c.act('mc.stop', bodyId(1))).result.code, 'disconnected');
+});
+
+test('late credential settlement cannot open a socket or clear a newer acquisition deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const resolves = [], statuses = [];
+  const c = new Connector({ servers: [{ id: 'late', url: 'ws://127.0.0.1:1',
+    maxAuthRetries: 1, credential: () => new Promise(resolve => resolves.push(resolve)) }],
+    handshakeMs: 50, random: () => 0 });
+  t.after(() => c.stop());
+  c.on('status', s => statuses.push(s));
+  c.start();
+  await flushAcquisition();
+  const s = c.servers.get('late'), oldSeq = s.dialSeq;
+  t.mock.timers.tick(50);
+  assert.ok(s.dialSeq > oldSeq);
+  t.mock.timers.tick(statuses[0].delayMs);
+  await flushAcquisition();
+  const timer = s.credentialTimer;
+  resolves[0]('stale-fixture-secret');
+  await flushAcquisition();
+  assert.equal(s.ws, null);
+  assert.equal(s.generation, 0);
+  assert.equal(s.dialing, true);
+  assert.equal(s.credentialTimer, timer);
+  assert.equal(c.credentials.has('stale-fixture-secret'), false);
+  t.mock.timers.tick(50);
+  assert.equal(s.disabled, true);
+  resolves[1]('also-stale-fixture-secret');
+  await flushAcquisition();
+  assert.equal(s.ws, null);
+});
+
+test('stop, removal and replacement cancel credential acquisition without sends', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const operation of ['stop', 'remove', 'replace']) {
+    let resolve;
+    const statuses = [];
+    const config = { id: 'cancel', url: 'ws://127.0.0.1:1',
+      credential: () => new Promise(r => { resolve = r; }) };
+    const c = new Connector({ servers: [config], handshakeMs: 50 });
+    t.after(() => c.stop());
+    c.on('status', s => statuses.push(s));
+    c.start();
+    await flushAcquisition();
+    const old = c.servers.get('cancel');
+    if (operation === 'stop') c.stop();
+    else c.reconcileServers(operation === 'remove' ? [] : [{ ...config,
+      credential: () => new Promise(() => {}) }]);
+    await flushAcquisition();
+    assert.equal(old.credentialTimer, null);
+    assert.equal(old.dialing, false);
+    resolve('cancelled-fixture-secret');
+    await flushAcquisition();
+    assert.equal(old.ws, null);
+    assert.equal(old.generation, 0);
+    assert.equal(c.credentials.has('cancelled-fixture-secret'), false);
+    c.stop();
+    t.mock.timers.tick(100_000);
+    assert.equal(statuses.some(s => s.state === 'backoff' || s.state === 'refused'), false);
+  }
+});
+
+test('normal dynamic acquisition clears deadline and keeps authenticated socket ready', async t => {
+  const ep = await endpoint(t, { token: 'service-jwt-header' });
+  const calls = [];
+  const { token: _token, ...config } = ep.config;
+  const c = new Connector({ servers: [{ ...config, credential: async options => {
+    calls.push(options); return 'normal-fixture-secret';
+  } }], handshakeMs: 100 });
+  t.after(() => c.stop());
+  c.start();
+  await until(() => c.routes.has(bodyId(1)));
+  assert.equal(c.servers.get('a').credentialTimer, null);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(c.health()[0].ready, true);
+  assert.deepEqual(calls, [{ forceRefresh: false }]);
+  assert.equal(ep.connections, 1);
+  assert.equal(ep.applications.length, 0);
+});
 
 function makeSelfSignedCert(dir) {
   const keyPath = path.join(dir, 'server.key');
