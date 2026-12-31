@@ -77,6 +77,10 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
                     if (args.length == 2) options = List.of("add", "remove");
                     else if (args.length == 3) options = players.get();
                 }
+                case "dismiss" -> {
+                    if (args.length == 2 && sender instanceof Player player && executor instanceof HelperBodies helpers)
+                        options = helpers.ownedHelperNames(player.getUniqueId());
+                }
                 case "pair" -> { if (args.length == 3) options = names.get(); }
                 case "away" -> { if (args.length == 2) options = List.of("on", "off"); }
                 case "hud" -> {
