@@ -206,7 +206,8 @@ export class Connector {
       let settled = false;
       /** @type {any} */
       let ws;
-      const finish = (error = undefined) => {
+      /** @param {Error} [error] */
+      const finish = (error) => {
         if (settled) return;
         settled = true;
         this.#cancelOpen = undefined;
@@ -222,13 +223,18 @@ export class Connector {
       // Bound opening separately from teardown: ws aborts the pending Upgrade
       // (including WSS/TLS), clears its deadline on upgrade/cancellation and
       // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
-      const ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
-        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, maxPayload: MAX_RECEIPT_FRAME_BYTES, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
+      try {
+        ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
+          : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, maxPayload: MAX_RECEIPT_FRAME_BYTES, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
+      } catch (error) {
+        finish(error);
+        return;
+      }
       /** @type {any} */
       this.ws = ws;
-      ws.addEventListener('open', () => resolve(this), { once: true });
+      if (!settled) ws.addEventListener('open', onOpen, { once: true });
       // Retain the error sink through teardown, including late transport errors.
-      ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)));
+      ws.addEventListener('error', () => finish(new WireError(`cannot connect to ${this.url}`)));
       // ws MessageEvent exposes text as a string (including reassembled text
       // fragments), binary as Buffer/ArrayBuffer/Blob. NDJSON/TLS deliberately
       // delivers Buffers instead; discriminate at this framing boundary, before
@@ -250,8 +256,10 @@ export class Connector {
         this.pacer?.close(new WireError(`closed (${ev.code}) while queued for action admission`));
         this.#wake();
         // A socket destroyed while connecting closes without an error. No-op once settled.
-        reject(new WireError(`closed (${ev.code}) before open`));
+        finish(new WireError(`closed (${ev.code}) before open`));
       });
+      // An injected constructor may reenter close() before this.ws is assigned.
+      if (this.closing && !this.closed) ws.close(1000);
     });
   }
 
@@ -559,6 +567,8 @@ export class Connector {
   close() {
     closeDiagnostic("client-close-call", {connection:this.diagnosticId});
     this.closing = true;
+    // Cancellation settles opening before close() can synchronously emit open/error.
+    this.#cancelOpen?.();
     this.pacer?.close();
     if (this.ws && !this.closed) this.ws.close(1000);
   }
