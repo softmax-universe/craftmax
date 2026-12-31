@@ -61,8 +61,13 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
   return {address:http.address(),fence,async close(){
     closing=true;
     try { await fence.close(); } finally {
-      await Promise.all([...active].map(server=>server.close()));
-      await new Promise(resolve=>http.close(resolve));
+      try { await Promise.all([...active].map(server=>server.close())); }
+      finally {
+        // Stop accepting before draining peers; do not wait for header timers.
+        const closed=new Promise(resolve=>http.close(resolve));
+        for(const socket of sockets)socket.destroy();
+        await closed;
+      }
     }
   }};
 }
