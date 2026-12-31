@@ -14,6 +14,9 @@ const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_
 // Settled requests (answered, timed out or failed) whose op is still remembered, so that a
 // late or repeated response is checked against it. Pending requests don't count.
 const SETTLED_OPS = 1024;
+// Aggregate unread wire payload, independent of the per-frame transport limit.
+const INBOX_MESSAGES = 1024;
+const INBOX_BYTES = 8 * 1024 * 1024;
 
 const expand = (p) => (p.startsWith('~/') ? homedir() + p.slice(1) : p);
 
