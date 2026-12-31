@@ -51,6 +51,26 @@ changed source and executable/call/import identities. This read-only check never
 refreshes snapshots or grants permission to edit existing registry entries;
 retain the normal exact-head independent review and approval requirements.
 
+### Operational note edits
+
+When editing `.repopt/notes/*.md`, run this existing offline check from the
+repository root before publishing, including after restacking note changes:
+
+```sh
+python3 -m unittest discover -s scripts -p test_check_notes_cap.py
+```
+
+`test_actual_notes_have_headroom` enforces a 3000-token headroom budget per
+operational note, stricter than the manifest's 4000-token ceiling used by
+`python3 scripts/check_notes_cap.py`. Both use the same `ceil(character-count/4)`
+estimator; passing the standalone checker does not guarantee that the
+`repopt-hygiene` headroom test passes. Preserve both existing checks and limits.
+
+On failure, consolidate the added note or move detail into an existing appropriate
+reference with a required-reading link from the note, retaining all requirements.
+Do not merely shave to the boundary, delete requirements, increase limits or
+weaken tests.
+
 ## Source-size ratchet
 
 Required invariant: hand-written source stays at or below 1,000 physical lines
