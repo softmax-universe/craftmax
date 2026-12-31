@@ -132,8 +132,30 @@ function listen(server, ...args) {
   });
 }
 
-async function closeAdapterServer(upgrades, wss, server) {
+// Track from accept, before HTTP headers or authentication exist. HTTPS exposes
+// both the raw connection (including stalled TLS handshakes) and its TLSSocket;
+// own both so destroying the raw socket cannot leave the HTTP wrapper waiting.
+function trackServerConnections(server) {
+  const sockets = new Set();
+  let closing = false;
+  const track = socket => {
+    if (closing) { socket.destroy(); return; }
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  };
+  server.on('connection', track);
+  server.on('secureConnection', track);
+  return {
+    close() {
+      closing = true;
+      for (const socket of sockets) socket.destroy();
+    },
+  };
+}
+
+async function closeAdapterServer(upgrades, connections, wss, server) {
   upgrades.close();
+  connections.close();
   for (const ws of wss.clients) ws.terminate();
   await new Promise(resolve => wss.close(() => resolve()));
   await new Promise(resolve => server.close(() => resolve()));
