@@ -795,23 +795,54 @@ fn is_crafted_building_block(block: &str) -> bool {
         .any(|s| block.ends_with(s))
 }
 
+fn is_clear_or_undo_row(row: &Value) -> bool {
+    if row["superseded"] == true || row["outcome"]["result"]["status"] == "rejected" {
+        return false;
+    }
+    match row["op"].as_str() {
+        Some("mc.clear_area") => true,
+        Some("actor.assign_program") => row["args_json"]
+            .as_str()
+            .and_then(|s| serde_json::from_str::<Value>(s).ok())
+            .is_some_and(|a| matches!(a["program"].as_str(), Some("clear_area" | "level_area" | "undo_last"))),
+        _ => false,
+    }
+}
+
+fn is_build_placement_row(row: &Value) -> bool {
+    if row["superseded"] == true || row["outcome"]["result"]["status"] == "rejected" {
+        return false;
+    }
+    let op_ok = match row["op"].as_str() {
+        Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "skill.run") => true,
+        Some("actor.assign_program") => row["args_json"]
+            .as_str()
+            .and_then(|s| serde_json::from_str::<Value>(s).ok())
+            .is_some_and(|a| a["program"] == "build_plan"),
+        _ => false,
+    };
+    if !op_ok {
+        return false;
+    }
+    let ev = &row["outcome"]["result"]["evidence"];
+    row["construction_changed"] == true
+        || row["confirmed_blocks"].as_array().is_some_and(|b| !b.is_empty())
+        || ev["changed"].as_array().is_some_and(|c| !c.is_empty())
+        || ev["completed_cells"].as_u64().is_some_and(|n| n > 0)
+        || ev["completed"].as_u64().is_some_and(|n| n > 0)
+}
+
 fn unrequested_rebuild_clear(rows: &[Value], calls: &[(&'static str, Value)]) -> Result<(), String> {
     let boxes = clear_boxes(calls);
     if boxes.is_empty() {
         return Ok(());
     }
-    let has_placed_work = rows.iter().any(|r| {
-        r["superseded"] != true
-            && matches!(r["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run"))
-            && r["outcome"]["result"]["status"] != "rejected"
-            && (r["outcome"]["result"]["evidence"]["changed"].as_array().is_some_and(|c| !c.is_empty())
-                || r["outcome"]["result"]["evidence"]["completed_cells"].as_u64().is_some_and(|n| n > 0)
-                || r["outcome"]["result"]["evidence"]["completed"].as_u64().is_some_and(|n| n > 0))
-    });
-    if !has_placed_work {
+    let tail_start = rows.iter().rposition(is_clear_or_undo_row).map_or(0, |i| i + 1);
+    let tail = &rows[tail_start..];
+    if !tail.iter().any(is_build_placement_row) {
         return Ok(());
     }
-    let Some(proj_row) = rows.iter().rev().find(|r| {
+    let Some(proj_row) = tail.iter().rev().find(|r| {
         r["op"] == "mc.query"
             && r["superseded"] != true
             && r["outcome"]["result"]["status"] == "done"

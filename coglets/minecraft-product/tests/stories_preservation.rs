@@ -636,11 +636,28 @@ fn unrequested_clear_after_voxel_projection_refuses_wiping_partial_house() {
     }).to_string()}), &corr).unwrap();
     assert_eq!(world_acts(&h), before);
     assert!(refusal(&h).contains("unrequested_rebuild_clear"), "{}", refusal(&h));
-    // 3. Targeted material filter or explicit replace_existing succeeds.
+    // 3. Targeted material filter succeeds.
     let id = model_id(&h);
     h.event(PLANNER, "model.result", json!({"request_id": id, "decision_json": json!({
         "construction_required": true, "completion_requirements": [],
         "action": {"skill": "clear_area", "args_json": json!({"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96,"blocks":["minecraft:oak_planks"]}).to_string()}
     }).to_string()}), &corr).unwrap();
     assert!(world_acts(&h) > before, "{}", refusal(&h));
+
+    // 4. Demolition flow: actor clear_area -> voxel_projection -> follow-up clear_area must still be allowed.
+    let mut demo = MemoryHost::default();
+    let dcorr = "d".repeat(32);
+    demo.event(USER, "user.request", json!({"intent":"Demolish this house","play_profile":"creative-sandbox","advertised_ops":["mc.query","mc.clear_area","mc.fill_area","mc.place"]}), &dcorr).unwrap();
+    let did = demo.models.last().unwrap().id.clone();
+    demo.event(PLANNER, "model.result", json!({"request_id": did, "decision_json": json!({"construction_required":false,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96}).to_string()}}).to_string()}), &dcorr).unwrap();
+    let cid = demo.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    demo.event(BODY, "body.receipt", json!({"action_id": cid, "outcome_json": json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed":23,"completed_cells":23}}}).to_string()}), &dcorr).unwrap();
+    let did = demo.models.last().unwrap().id.clone();
+    demo.event(PLANNER, "model.result", json!({"request_id": did, "decision_json": json!({"construction_required":false,"completion_requirements":[],"action":{"skill":"query","args_json":json!({"what":"voxel_projection","min":{"x":-66,"y":97,"z":8},"max":{"x":-55,"y":104,"z":20}}).to_string()}}).to_string()}), &dcorr).unwrap();
+    let qid = demo.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    demo.event(BODY, "body.receipt", json!({"action_id": qid, "outcome_json": json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection","legend":{".":"air","G":"minecraft:red_concrete"}}}}).to_string()}), &dcorr).unwrap();
+    let acts_before = world_acts(&demo);
+    let did = demo.models.last().unwrap().id.clone();
+    demo.event(PLANNER, "model.result", json!({"request_id": did, "decision_json": json!({"construction_required":false,"completion_requirements":[],"action":{"skill":"clear_area","args_json":json!({"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96}).to_string()}}).to_string()}), &dcorr).unwrap();
+    assert!(world_acts(&demo) > acts_before, "demolition clear must not be blocked: {}", refusal(&demo));
 }
