@@ -210,6 +210,61 @@ class GolemCargoTest {
                 assertDrops(drops,body.cargo.capacity());
             }
         }
+        // behavior: helpers.no-loot-carried-drop-once
+        @Test void refusedInsertionRetainsOnlyUndeliveredCargoAcrossDismissAndOrphanRetries() throws Exception {
+            for(FabricBody body:List.of(g.f.body,g.body)) for(boolean unloaded:List.of(false,true))
+                for(int prefix:List.of(0,body.cargo.capacity()-1)) for(boolean reentrant:List.of(false,true)) {
+                    var runtime=g.f.runtime;
+                    reset(body.entity); // Restore only native ports used by retirement/cleanup below.
+                    when(body.entity.level()).thenReturn(g.f.level);
+                    when(body.entity.getItemBySlot(EquipmentSlot.MAINHAND)).thenAnswer(i->g.f.hand.get());
+                    doAnswer(i->{g.f.hand.set(i.getArgument(1));return null;}).when(body.entity).setItemSlot(eq(EquipmentSlot.MAINHAND),any());
+                    if(body.cargo.capacity()==9) {
+                        AttachmentTarget target=(AttachmentTarget)body.entity;
+                        when(target.getAttached(FabricCargo.reserveType())).thenAnswer(i->g.reserve.get());
+                        when(target.setAttached(eq(FabricCargo.reserveType()),any())).thenAnswer(i->g.reserve.getAndSet(i.getArgument(1)));
+                    }
+                    when(body.entity.entityTags()).thenReturn(Set.of("craftmax.helper"));
+                    when(body.entity.getUUID()).thenReturn(body.helper.entity());
+                    var removed=new java.util.concurrent.atomic.AtomicBoolean();
+                    when(body.entity.isRemoved()).thenAnswer(i->removed.get());
+                    doAnswer(i->{removed.set(true);return null;}).when(body.entity).discard();
+                    fill(body);var original=body.cargo.snapshot();var drops=new ArrayList<ItemStack>();
+                    var accepting=new java.util.concurrent.atomic.AtomicBoolean(false);
+                    doAnswer(i->{
+                        assertEquals(0,g.total(body.cargo.snapshot()),"drain before every native callback");
+                        // Exercise nested dismissal and end-of-tick cleanup while cargo is in flight.
+                        if(reentrant) {runtime.dismiss(body.helper);runtime.adopt(body.entity);runtime.tick();}
+                        assertFalse(removed.get(),"in-flight cargo must pin its carrier");
+                        if(!accepting.get() && drops.size()>=prefix)return false;
+                        net.minecraft.world.entity.item.ItemEntity item=i.getArgument(0);
+                        drops.add(item.getItem().copy());return true;
+                    }).when(g.f.level).addFreshEntity(any());
+                    runtime.bodies.clear();runtime.state.helpers.put(body.helper.id(),body.helper);
+                    if(!unloaded)runtime.bodies.put(body.helper.id(),body);
+                    runtime.dismiss(body.helper);
+                    if(unloaded) {runtime.adopt(body.entity);runtime.tick();}
+                    assertEquals(prefix,drops.size());assertConserved(original,drops,body.cargo.snapshot());
+                    assertFalse(removed.get());verify(body.entity,never()).discard();
+                    assertTrue(new FabricState(dir).helpers.isEmpty(),"retirement stays durable during recovery");
+                    runtime.dismiss(body.helper);runtime.tick();runtime.adopt(body.entity);runtime.tick();
+                    assertEquals(prefix,drops.size(),"successful prefix is never replayed");
+                    assertConserved(original,drops,body.cargo.snapshot());verify(body.entity,never()).discard();
+                    accepting.set(true);runtime.tick();
+                    assertEquals(body.cargo.capacity(),drops.size());assertConserved(original,drops,body.cargo.snapshot());
+                    assertEquals(0,g.total(body.cargo.snapshot()));verify(body.entity).discard();
+                    runtime.tick();runtime.dismiss(body.helper);runtime.tick();
+                    assertEquals(body.cargo.capacity(),drops.size());verify(body.entity).discard();
+                }
+        }
+        void assertConserved(ItemStack[] original,List<ItemStack> drops,ItemStack[] retained) {
+            for(ItemStack expected:original) {
+                int spawned=drops.stream().filter(s->ItemStack.isSameItemSameComponents(s,expected)).mapToInt(ItemStack::getCount).sum();
+                int carried=Arrays.stream(retained).filter(s->ItemStack.isSameItemSameComponents(s,expected)).mapToInt(ItemStack::getCount).sum();
+                assertEquals(expected.getCount(),spawned+carried,expected.getCustomName().getString());
+            }
+            assertEquals(g.total(original),drops.stream().mapToInt(ItemStack::getCount).sum()+g.total(retained));
+        }
         @Test void emptyCargoCreatesNoItems() throws Exception {
             var drops=observeDrops(g.body);var runtime=g.f.runtime;
             runtime.state.helpers.put(g.body.helper.id(),g.body.helper);runtime.bodies.put(g.body.helper.id(),g.body);
