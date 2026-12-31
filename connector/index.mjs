@@ -597,7 +597,13 @@ export class Connector extends EventEmitter {
     }
     // One event per authenticated generation, including terminal close codes.
     // All lifecycle mutation is complete before this reentrant observer runs.
-    if (lost) this.emit('transport-closed', lost);
+    if (lost) {
+      try { this.emit('transport-closed', lost); }
+      catch {
+        try { this.emit('status', { server: s.id, state: 'transport-close-observer-failed' }); }
+        catch { /* Best-effort diagnostic; never expose observer error text. */ }
+      }
+    }
   }
 
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
