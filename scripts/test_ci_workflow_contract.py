@@ -488,6 +488,42 @@ class WorkflowContract(unittest.TestCase):
         selection = "if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'"
         self.assertEqual(sdk_steps.count(selection), 2)
 
+    def test_consolidated_contracts_retain_every_entry_point(self):
+        demo = (WORKFLOWS / 'demo.yml').read_text()
+        shared = demo.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
+        villager = (WORKFLOWS / 'villager.yml').read_text()
+        for workflow, target, commands in [
+            ('connector-package.yml', shared, ['node scripts/test-pack-connector.mjs']),
+            ('cogent-e2e.yml', shared, ['node --test skills/cogent/tests/*.test.mjs']),
+            ('harbor-haul-filter.yml', shared, ['node --test evals/harbor/haul-filter/verify.test.mjs']),
+            ('strategy-observations.yml', shared, ['node --test evals/strategy/observations.test.mjs minds/strategy/test/principles.test.js']),
+            ('colympics-blueprint.yml', shared, ['node --test evals/colympics/blueprint-score.test.mjs']),
+            ('pip-observer.yml', shared, ['node scripts/sync-coglet-ui-observer.mjs',
+                                         'node --test scripts/pip-curriculum/test/observer.test.mjs',
+                                         'bash examples/flightdeck/test/run.sh examples/flightdeck/test/daemon-flightdeck.test.mjs']),
+            ('pip-curriculum.yml', villager, ['node --test scripts/pip-curriculum/test/*.test.mjs',
+                                            'node scripts/pip-curriculum/run.mjs --dry-run --level L3']),
+        ]:
+            with self.subTest(workflow=workflow):
+                original = (WORKFLOWS / workflow).read_text()
+                self.assertNotIn('  pull_request:', original)
+                for command in commands:
+                    self.assertIn(command, original)
+                    step = next(s for s in re.split(r'(?m)^      - ', target)
+                                if 'run:' in s and command in s)
+                    self.assertNotIn('continue-on-error:', step)
+                    conditions = re.findall(r'^        if: (.+)$', step, re.M)
+                    self.assertIn(conditions, [[], ["github.event_name != 'workflow_dispatch'"]])
+        self.assertIn('node-version: 24', shared)
+        self.assertIn('runs-on: ubuntu-24.04', shared)
+        self.assertNotRegex(villager.split('jobs:', 1)[1], r'(?m)^    (if|continue-on-error):')
+        squid = (WORKFLOWS / 'flying-squid.yml').read_text()
+        for command in ('npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund',
+                        'npm --prefix driver/flying-squid test', 'npm --prefix driver/flying-squid run smoke'):
+            self.assertIn(command, shared)
+            self.assertIn(command, squid)
+        self.assertIn('flying-squid-evidence/', shared)
+
     def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         job = text.split('\n  driver-unit:\n', 1)[1].split('\n  connector-unit:\n', 1)[0]

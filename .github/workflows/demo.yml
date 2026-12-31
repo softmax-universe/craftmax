@@ -191,9 +191,9 @@ jobs:
 
   connector-unit:
     needs: changes
-    # Shared offline contracts are unconditional on PRs; protocol/SDK steps retain selection.
+    # Shared offline contracts are unconditional on PRs; SDK steps retain selection.
     if: github.event_name != 'workflow_dispatch' || inputs.suite == 'connector' || inputs.suite == 'driver'
-    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
