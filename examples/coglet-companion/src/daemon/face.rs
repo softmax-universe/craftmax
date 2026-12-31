@@ -16,6 +16,8 @@ use std::{
 
 #[cfg(unix)]
 mod domain;
+#[cfg(test)]
+mod turn_tests;
 
 const IDLE: Duration = Duration::from_secs(25);
 
@@ -424,7 +426,7 @@ async fn stream_actions(h: &Face, turn: &str, actions: &[&Value]) -> bool {
                     a["args"]["duration_ms"].as_u64(),
                 );
                 if let (Some(name), Some(intensity), Some(duration_ms)) = (n, i, d) {
-                    any |= h
+                    let _ = h
                         .mood(
                             turn,
                             Mood {
@@ -448,7 +450,9 @@ async fn stream_actions(h: &Face, turn: &str, actions: &[&Value]) -> bool {
     any
 }
 
-/// Inspect every committed journal; `25s` post-speech idle closes long-build turns.
+/// A spoken Minecraft response ends the conversational turn, not the build.
+/// Later job updates use the existing proactive path; never hold a voice request
+/// open for the build receipt or the 25-second idle backstop.
 async fn on_journal(face: &Face, journal: &Value) {
     if face.handle.is_none() && !face.hub_mode {
         return;
@@ -488,7 +492,8 @@ async fn on_journal(face: &Face, journal: &Value) {
             .map(|b| b.face_turn_id.clone())
     });
     if let Some(turn) = matched {
-        if stream_actions(h, &turn, &speech).await {
+        let spoken = stream_actions(h, &turn, &speech).await;
+        if spoken {
             if let Ok(mut b) = face.binding.lock() {
                 if let Some(b) = b.as_mut().filter(|b| b.face_turn_id == turn) {
                     b.emitted_any = true;
@@ -496,30 +501,30 @@ async fn on_journal(face: &Face, journal: &Value) {
                 }
             }
         }
-        if terminal {
-            let emitted = face
-                .binding
-                .lock()
-                .ok()
-                .and_then(|mut b| b.take())
-                .is_some_and(|b| b.emitted_any);
-            let _ = if emitted {
-                h.finish_turn(&turn).await
-            } else {
-                h.fail_turn(&turn).await
-            };
+        if terminal || spoken {
+            // Speech delivery may await TTS while a newer input binds. Retire
+            // only this response, never the new turn sharing the build correlation.
+            let retired = face.binding.lock().ok().and_then(|mut b| {
+                if b.as_ref().is_some_and(|b| b.face_turn_id == turn) {
+                    b.take()
+                } else {
+                    None
+                }
+            });
+            if let Some(retired) = retired {
+                let _ = if retired.emitted_any {
+                    h.finish_turn(&turn).await
+                } else {
+                    h.fail_turn(&turn).await
+                };
+            }
         }
     } else if !speech.is_empty() && h.is_face_present() {
         let turn = uuid_v4();
         if !stream_actions(h, &turn, &speech).await {
             return;
         }
-        match c1.filter(|_| !terminal) {
-            Some(c) => bind(face, &c, &turn, true),
-            None => {
-                let _ = h.finish_turn(&turn).await;
-            }
-        }
+        let _ = h.finish_turn(&turn).await;
     }
 }
 fn uuid_v4() -> String {
