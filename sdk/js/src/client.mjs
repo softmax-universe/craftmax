@@ -547,6 +547,11 @@ export class Connector {
       let done = false;
       const look = () => {
         if (done) return;
+        if (this.#inboxFault) {
+          done = true;
+          clearTimeout(timer);
+          return reject(this.#inboxFault);
+        }
         if (this.strict && this.violations.length) {
           done = true;
           clearTimeout(timer);
