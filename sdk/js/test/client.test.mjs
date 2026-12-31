@@ -754,6 +754,87 @@ test('AgentSession requests that time out or are cut off do not accumulate',asyn
   assert.equal(connector.ops.size,1024);
 });
 
+// behavior: sdk.inbox-budget
+for (const strict of [true, false]) {
+  test(`unread valid notifications overflow terminally (strict=${strict})`, async () => {
+    const {connector,socket,opened,receive}=silentConnector({strict});await opened;
+    const idle=timers();
+    const pending=[watch(connector.next(()=>false)),watch(connector.act('mc.stop','h_test'))];
+    const appeared=fixture('event.body.appeared'),state=fixture('event.mc.state');
+    for(let i=0;i<1024;i++)receive(i%2?state:appeared);
+    assert.equal(connector.inbox.length,1024);
+    assert.equal(connector.closing,false);
+    receive(state);
+    await setImmediate();
+    for(const seen of pending)assertWireRejection(seen,/^adapter inbox overflow/);
+    const fault=pending[0][0].error;
+    assert.equal(pending[1][0].error,fault);
+    assert.equal(socket.closes,1,'teardown must start before a close event');
+    assert.equal(connector.closed,null,'fixture deliberately delays close');
+    assert.deepEqual(connector.inbox,[]);
+    assert.equal(connector.waiters.length,0);assert.equal(timers(),idle);
+    for(let i=0;i<3000;i++)receive(state);
+    socket.dispatchEvent(new MessageEvent('message',{data:'{'}));
+    await assert.rejects(connector.next(),error=>error===fault);
+    await assert.rejects(connector.act('mc.stop','h_test'),error=>error===fault);
+    await assert.rejects(connector.request('mc.stop',{body:'h_test'}),error=>error===fault);
+    await assert.rejects(connector.sendRaw({jsonrpc:'2.0',id:'after',method:'mc.stop',params:{body:'h_test'}}),error=>error===fault);
+    await assert.rejects(connector.open(),/single-session/);
+    assert.deepEqual(connector.inbox,[]);assert.deepEqual(connector.violations,[]);
+    assert.equal(socket.sent.length,1,'overflow must neither send nor replay');
+  });
+}
+
+test('aggregate bytes include legal frame whitespace and are released by predicate reads',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const message=fixture('event.mc.state');
+  const json=JSON.stringify(message);
+  const raw=json+' '.repeat(1024*1024-Buffer.byteLength(json));
+  const frame=()=>socket.dispatchEvent(new MessageEvent('message',{data:raw}));
+  for(let i=0;i<8;i++)frame();
+  assert.equal(connector.inbox.length,8);assert.equal(connector.closing,false);
+  await connector.next();frame(); // exactly eight MiB again
+  assert.equal(connector.inbox.length,8);assert.equal(connector.closing,false);
+  frame();
+  await assert.rejects(connector.next(),/adapter inbox overflow/);
+  assert.equal(socket.closes,1);assert.deepEqual(connector.inbox,[]);
+  receive(message);assert.deepEqual(connector.inbox,[]);
+});
+
+test('unmatched and late receipts share the inbox budget, including paced waiters',async t=>{
+  const {connector,socket,opened,receive}=silentConnector({pace:true});await opened;
+  t.mock.timers.enable({apis:['setTimeout']});
+  connector.hello=fixture('hello.result').result;
+  // Negotiate the real pacer through a successful hello on this injected socket.
+  const {ActionPacer}=await import('../src/client.mjs');
+  connector.pacer=new ActionPacer(connector.hello.limits);
+  const lost=watch(connector.request('mc.stop',{body:'h_test'},{id:'late',timeoutMs:1}));
+  t.mock.timers.tick(1);await setImmediate();assertWireRejection(lost,/no matching/);
+  const pending=[watch(connector.act('mc.stop','h_test',{}, {id:'active'})),
+    watch(connector.act('mc.stop','h_test',{}, {id:'queued'}))];
+  const sent=socket.sent.length;
+  const receipt=fixture('result.done.mc.stop');
+  for(let i=0;i<1024;i++)receive({...receipt,id:i%2?'late':`unknown-${i}`});
+  assert.equal(connector.inbox.length,1024);assert.deepEqual(connector.violations,[]);
+  receive({...receipt,id:'active'}); // no successful outcome on an overflowing receipt
+  await setImmediate();
+  for(const seen of pending)assertWireRejection(seen,/adapter inbox overflow/);
+  assert.equal(connector.pacer.queue.length,0);assert.equal(connector.waiters.length,0);
+  t.mock.timers.tick(60_000);await setImmediate();
+  assert.equal(socket.sent.length,sent);assert.deepEqual(connector.inbox,[]);
+});
+
+test('below budget next preserves unmatched messages and first-match ordering',async()=>{
+  const {connector,opened,receive}=silentConnector();await opened;
+  const a=fixture('event.body.appeared'),b=fixture('event.mc.state');
+  receive(a);receive(b);receive(a);
+  assert.deepEqual(await connector.next(m=>m.method===b.method),b);
+  assert.deepEqual(connector.inbox,[a,a]);
+  assert.deepEqual(await connector.next(),a);assert.deepEqual(await connector.next(),a);
+  for(let i=0;i<1100;i++){receive(b);await connector.next();}
+  assert.equal(connector.closing,false);assert.deepEqual(connector.inbox,[]);
+});
+
 // behavior: sdk.open-cancellation
 // Deliberately never emits close from close(): cancellation cannot depend on teardown.
 function delayedOpening(url) {
