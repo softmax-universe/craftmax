@@ -122,6 +122,23 @@ function createUpgradeGuard(authTimeoutMs) {
   };
 }
 
+function listen(server, ...args) {
+  return new Promise((resolve, reject) => {
+    const onError = err => { server.off('listening', onListen); reject(err); };
+    const onListen = () => { server.off('error', onError); resolve(); };
+    server.once('error', onError);
+    server.once('listening', onListen);
+    server.listen(...args);
+  });
+}
+
+async function closeAdapterServer(upgrades, wss, server) {
+  upgrades.close();
+  for (const ws of wss.clients) ws.terminate();
+  await new Promise(resolve => wss.close(() => resolve()));
+  await new Promise(resolve => server.close(() => resolve()));
+}
+
 export async function createUnixAdapterServer({
   socketPath,
   expectedUid = process.getuid?.(),
@@ -168,13 +185,7 @@ export async function createUnixAdapterServer({
       .finally(upgrade.finish);
   });
 
-  await new Promise((resolve, reject) => {
-    const onError = err => { server.off('listening', onListen); reject(err); };
-    const onListen = () => { server.off('error', onError); resolve(); };
-    server.once('error', onError);
-    server.once('listening', onListen);
-    server.listen(normalized);
-  });
+  await listen(server, normalized);
 
   try {
     await chmod(normalized, 0o600);
@@ -192,10 +203,7 @@ export async function createUnixAdapterServer({
     server,
     wss,
     async close() {
-      upgrades.close();
-      for (const ws of wss.clients) ws.terminate();
-      await new Promise(resolve => wss.close(() => resolve()));
-      await new Promise(resolve => server.close(() => resolve()));
+      await closeAdapterServer(upgrades, wss, server);
       try {
         const st = await lstat(normalized);
         if (st.isSocket() && (expectedUid === undefined || st.uid === expectedUid)) {
@@ -305,13 +313,7 @@ export async function createRemoteTlsAdapterServer({
       .finally(upgrade.finish);
   });
 
-  await new Promise((resolve, reject) => {
-    const onError = err => { server.off('listening', onListen); reject(err); };
-    const onListen = () => { server.off('error', onError); resolve(); };
-    server.once('error', onError);
-    server.once('listening', onListen);
-    server.listen(port, host);
-  });
+  await listen(server, port, host);
 
   const addr = server.address();
   const displayHost = host.includes(':') ? `[${host}]` : host;
@@ -321,10 +323,7 @@ export async function createRemoteTlsAdapterServer({
     server,
     wss,
     async close() {
-      upgrades.close();
-      for (const ws of wss.clients) ws.terminate();
-      await new Promise(resolve => wss.close(() => resolve()));
-      await new Promise(resolve => server.close(() => resolve()));
+      await closeAdapterServer(upgrades, wss, server);
     },
   };
 }
