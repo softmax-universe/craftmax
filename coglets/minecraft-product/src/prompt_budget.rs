@@ -152,6 +152,7 @@ mod tests {
         let out = bound_prompt_json(&mut prompt, &[], &[]);
         assert!(out.len() <= PROMPT_HARD_BYTES, "len={}", out.len());
         let parsed: Value = serde_json::from_str(&out).unwrap();
+        assert!(parsed["steering_owner_snapshot"].is_null());
         assert!(parsed["memory_context"].is_null());
         assert!(parsed["goal_ledger"].is_null());
         let obs_raw = parsed["observation_wire_json"].as_str().expect("string wire_json");
