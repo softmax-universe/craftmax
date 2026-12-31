@@ -328,6 +328,17 @@ export class Connector {
     const issue = msg && typeof msg === 'object' ? this.#issuedText.get(msg.id) : undefined;
     if (issue?.ws === ws) this.#receiptIssue.set(msg, issue);
     trace('in', raw, [this.token]);
+    if (this.closing || this.closed || this.ws !== ws) return;
+    // Recount the bounded queue: legacy direct consumers can remove entries
+    // themselves. Weak keys do not retain consumed payloads or lifetime history.
+    const retained = this.inbox.reduce((sum, m) => sum +
+      (m && typeof m === 'object' ? this.#inboxSizes.get(m) ?? Buffer.byteLength(JSON.stringify(m))
+        : Buffer.byteLength(JSON.stringify(m))), 0);
+    if (this.inbox.length >= INBOX_MESSAGES || retained + bytes > INBOX_BYTES) {
+      this.#overflowInbox();
+      return;
+    }
+    if (msg && typeof msg === 'object') this.#inboxSizes.set(msg, bytes);
     const op = msg && typeof msg === 'object' && 'id' in msg && msg.id !== null ? this.ops.get(msg.id) : undefined;
     const v = validateMessage('to_runtime', msg, op === undefined ? {} : { op });
     if (!v.ok) this.violations.push({ msg, errors: v.errors });
