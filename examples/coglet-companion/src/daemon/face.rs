@@ -16,6 +16,8 @@ use std::{
 
 #[cfg(unix)]
 mod domain;
+#[cfg(test)]
+mod turn_tests;
 
 const IDLE: Duration = Duration::from_secs(25);
 
