@@ -95,9 +95,9 @@
   },
   "sdk/js/src/client.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d44623ec1fc8771cfd12fb170469272cd3fea9cdad233f9c25c395f05742787d",
-    "callsSignature": "38494ffd42baa793f2d44841a1ba75545f9758b968605a83a6d5264175d3a4ca",
-    "callCount": 247,
+    "executableSignature": "af32ecc85c0bdb9ac731d3d2b54b23f3759aa4ec69cb8f3f4d74b8df54f2024b",
+    "callsSignature": "ce51aa9c176e5d80b3af46bb1747bcaa19551a29351d5d8639a2c409d0262ef6",
+    "callCount": 253,
     "sendSites": [
       {
         "context": "<module>/ActionPacer/#pump",
