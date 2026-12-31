@@ -382,6 +382,7 @@ fn request<H: Host>(
         "finishing_plan": job.finishing_plan,
         "owner_request": job.intent, "active_request": job.active_request,
         "recent_user_requests": prior_user_requests(&s.recent_turns, job), "steering_text": job.steering_text,
+        "steering_owner_snapshot": job.steering_owner_snapshot,
         "command_owner_snapshot": job.command_owner_snapshot, "goal_ledger": goal_memory::prompt_ledger(goals),
         "helper_start_position": job.start_pos, "in_flight_action": concurrent::in_flight_prompt_context(job),
         "play_profile": job.play_profile, "catalog": catalog,
