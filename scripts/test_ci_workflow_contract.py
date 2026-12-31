@@ -551,6 +551,7 @@ class WorkflowContract(unittest.TestCase):
                 self.assertIn('(( remaining <= ' + str(cap) + ' ))', step)
                 self.assertIn('timeout --signal=TERM --kill-after=2s "${remaining}s"', step)
                 script = textwrap.dedent(step.split('        run: |\n', 1)[1])
+                script = script.replace('/usr/bin/time ', str(root / 'time') + ' ')
                 # Expired budget starts no npm, leaving required result intact.
                 expired = subprocess.run(['bash', '-e', '-c', script], cwd=root,
                                          env={**env, 'SQUID_DEADLINE': '100'}, capture_output=True)
