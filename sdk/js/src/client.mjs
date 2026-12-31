@@ -156,6 +156,8 @@ export class Connector {
   #settledOps = new Set(); // ids in ops with no request waiting, oldest first
   #pendingOps = new Map(); // id -> number of outstanding request instances
   #opened = false;
+  /** @type {(() => void) | undefined} */
+  #cancelOpen;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
   /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
