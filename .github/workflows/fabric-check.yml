@@ -1,0 +1,44 @@
+name: Fabric check
+
+# Cold Loom builds do not fit the PR/merge-queue budget.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'adapter/fabric/**'
+      - 'adapter/core-lib/**'
+      - 'adapter/src/main/java/com/softmax/craftmax/adapter/core/**'
+      - 'adapter/src/main/java/com/softmax/craftmax/adapter/wire/**'
+      - 'adapter/src/test/java/com/softmax/craftmax/adapter/core/**'
+      - 'adapter/gradle.properties'
+      - 'spec/v0.1/**'
+      - 'LICENSE'
+      - 'demo/jdk.sh'
+      - 'scripts/test_fabric_ci_workflow.py'
+      - '.github/workflows/fabric-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fabric-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-fabric-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/fabric/*.gradle', 'adapter/fabric/gradle.properties', 'adapter/fabric/gradle/wrapper/gradle-wrapper.properties', 'adapter/core-lib/*.gradle', 'adapter/gradle.properties') }}
+          restore-keys: craftmax-fabric-${{ runner.os }}-
+      - name: Check workflow contract
+        run: python3 scripts/test_fabric_ci_workflow.py
+      - name: Build and test Fabric on Java 25
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter/fabric
+          ./gradlew --no-daemon check test jar
