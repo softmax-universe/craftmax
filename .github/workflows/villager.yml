@@ -24,3 +24,13 @@ jobs:
           export NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"
           node --test evals/villager/*.test.mjs
           node evals/villager/run.mjs
+
+      # Unconditional offline contracts formerly occupied three PR runners.
+      - name: Pip curriculum offline tests
+        run: timeout 45s node --test scripts/pip-curriculum/test/*.test.mjs
+      - name: Pip curriculum dry run
+        run: timeout 45s node scripts/pip-curriculum/run.mjs --dry-run --level L3
+      - name: Boot, health/stream contract and owned shutdown (under 30s)
+        run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs scripts/move-block-evaluator.test.mjs scripts/build-and-recall-evaluator.test.mjs
+      - name: Leftover server recovery
+        run: timeout --kill-after=1s 15s python3 demo/test_demo_runs.py

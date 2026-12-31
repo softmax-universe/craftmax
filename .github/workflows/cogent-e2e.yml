@@ -1,12 +1,6 @@
 name: cogent-e2e
 on:
-  pull_request:
-    paths:
-      - 'skills/cogent/**'
-      - 'driver/**'
-      - 'connector/**'
-      - 'minds/**'
-      - '.github/workflows/cogent-e2e.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

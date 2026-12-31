@@ -136,23 +136,6 @@ jobs:
                   print(f'{suite}={str(run).lower()}', file=output)
           PY
 
-  sdk-unit:
-    needs: changes
-    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: sdk/js/package-lock.json
-      - name: Install standalone SDK dependencies
-        run: npm --prefix sdk/js ci --no-audit --no-fund
-      - name: "Test: Standalone SDK regression tests and types"
-        run: timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'
-
   driver-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'driver'
     runs-on: ubuntu-24.04
@@ -206,7 +189,8 @@ jobs:
 
   connector-unit:
     needs: changes
-    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false') || inputs.suite == 'connector'
+    # Shared offline contracts are unconditional on PRs; protocol/SDK steps retain selection.
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'connector' || inputs.suite == 'driver'
     runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
@@ -226,8 +210,28 @@ jobs:
           timeout 45s node --test driver/test/{schema,protocol-types}.test.mjs \
             connector/test/{adapter-transport,blocker-grounding,core,world-tape,world-tape-upload}.test.mjs
       - name: "Test: Connector transport tests (fake endpoints, bounded concurrency)"
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
         run: timeout 90s node --test --test-concurrency=6 'connector/test/*.test.mjs' 'connector/voice/test/*.test.mjs'
+
+      - name: Real policy offline tests (no keys or JVM)
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test skills/cogent/tests/*.test.mjs
+      - uses: actions/setup-node@v7
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          node-version: 24
+      - name: Verify isolated installed runtime with lifecycle scripts disabled
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node scripts/test-pack-connector.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install standalone SDK dependencies
+        if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
+        run: npm --prefix sdk/js ci --no-audit --no-fund
+      - name: "Test: Standalone SDK regression tests and types"
+        if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
+        run: timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'
 
   connector-runtime-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
@@ -381,7 +385,6 @@ jobs:
       - changes
       - regression-gate
       - driver-unit
-      - sdk-unit
       - connector-unit
       - connector-runtime-unit
       - minds-unit
@@ -397,7 +400,7 @@ jobs:
         shell: bash
         env:
           CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}
-          CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false' }}
+          CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' }}
           CHECK_ADAPTER: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false' }}
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
@@ -408,14 +411,13 @@ jobs:
             echo "Required offline regression gate did not pass"
             exit 1
           fi
-          if [[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]] ||
+          if [[ "$CHECK_SDK" == true && "${{ needs.connector-unit.result }}" != success ]] ||
              [[ "$CHECK_CONNECTOR" == true && "${{ needs.connector-unit.result }}" != success ]] ||
              [[ "$CHECK_ADAPTER" == true && "${{ needs.adapter-unit.result }}" != success ]]; then
             echo "A selected smoke check did not pass"
             exit 1
           fi
           for res in \
-            "${{ needs.sdk-unit.result }}" \
             "${{ needs.driver-unit.result }}" \
             "${{ needs.connector-unit.result }}" \
             "${{ needs.connector-runtime-unit.result }}" \

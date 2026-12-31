@@ -2,7 +2,6 @@ name: pip-curriculum
 on:
   # The offline prompt guard is unconditional: domain policy can disappear in
   # core pins or adapters outside the curriculum directory.
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
