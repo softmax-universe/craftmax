@@ -203,7 +203,16 @@ export class Connector extends EventEmitter {
     this.#disconnect(s, false);
     this.servers.delete(s.id);
     if (replacement) this.#addServer(replacement, s.generation);
-    this.emit('status', { server: s.id, state: replacement ? 'rotating' : 'drained' });
+    this.#status({ server: s.id, state: replacement ? 'rotating' : 'drained' });
+  }
+
+  #status(status) {
+    // Optional host diagnostics never become transport failures. Snapshot like
+    // EventEmitter, retaining once/remove semantics and isolating each observer.
+    for (const listener of this.rawListeners('status')) {
+      try { listener.call(this, status); }
+      catch { /* No recursive diagnostics or observer error text. */ }
+    }
   }
 
   start() {
@@ -250,7 +259,7 @@ export class Connector extends EventEmitter {
     }
     catch (error) {
       s.disabled = true; this.#disconnect(s, false);
-      if (error.code?.startsWith('world_tape_')) this.emit('status', { server: s.id, state: 'world-tape-refused', reason: error.code });
+      if (error.code?.startsWith('world_tape_')) this.#status({ server: s.id, state: 'world-tape-refused', reason: error.code });
       throw Error('wire log failed');
     }
   }
@@ -284,7 +293,7 @@ export class Connector extends EventEmitter {
     }
     s.disabled = true;
     this.#disconnect(s, false, ws, { cause, closeCode });
-    this.emit('status', { server: s.id, state: 'refused' });
+    this.#status({ server: s.id, state: 'refused' });
   }
 
   #dial(s) {
@@ -374,7 +383,7 @@ export class Connector extends EventEmitter {
       } else if (res?.statusCode === 403) {
         s.disabled = true;
         this.#disconnect(s, false, ws, { cause: 'http-forbidden', closeCode: 4003 });
-        this.emit('status', { server: s.id, state: 'refused' });
+        this.#status({ server: s.id, state: 'refused' });
       } else {
         this.#disconnect(s, true, ws, { cause: 'unexpected-response' });
       }
@@ -409,7 +418,7 @@ export class Connector extends EventEmitter {
             }
             s.disabled = true;
             this.#disconnect(s, false, ws);
-            this.emit('status', { server: s.id, state: 'refused' });
+            this.#status({ server: s.id, state: 'refused' });
             return;
           }
           clearTimeout(s.handshake);
@@ -429,7 +438,7 @@ export class Connector extends EventEmitter {
             if (performance.now() - s.lastReceive >= this.options.silenceMs) this.#disconnect(s, true, ws, { cause: 'silence-timeout' });
             else ws.ping();
           }, this.options.pingMs);
-          this.emit('status', { server: s.id, state: 'ready' });
+          this.#status({ server: s.id, state: 'ready' });
           return;
         }
         if (msg.method) {
@@ -465,7 +474,7 @@ export class Connector extends EventEmitter {
               notify({ id: taskId, source: 'observation', status: 'started',
                 body, state: structuredClone(msg.params) });
             } catch {
-              try { this.emit('status', { server: s.id, state: 'follow-start-observer-failed' }); }
+              try { this.#status({ server: s.id, state: 'follow-start-observer-failed' }); }
               catch { /* Best-effort diagnostic; never expose observer error text. */ }
             }
           }
@@ -483,14 +492,14 @@ export class Connector extends EventEmitter {
             }
           } else {
             // A duplicate completed response is harmless; never deliver a second outcome.
-            this.emit('status', { server: s.id, state: 'unmatched-response' });
+            this.#status({ server: s.id, state: 'unmatched-response' });
           }
         }
       } catch {
         // Fence failed-session routes and sends before publishing any host callback.
         // Cleanup remains bound to this socket, never a replacement from a log hook.
         this.#disconnect(s, true, ws, { cause: 'protocol-failure' });
-        this.emit('status', { server: s.id, state: 'protocol-failure' });
+        this.#status({ server: s.id, state: 'protocol-failure' });
       }
     });
     const control = (data, ping) => {
@@ -548,7 +557,7 @@ export class Connector extends EventEmitter {
         this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
           server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
       } catch {
-        try { this.emit('status', { server: s.id, state: 'landmark-observer-failed' }); }
+        try { this.#status({ server: s.id, state: 'landmark-observer-failed' }); }
         catch { /* Best-effort diagnostic; never expose observer error text. */ }
       }
     }
@@ -593,14 +602,14 @@ export class Connector extends EventEmitter {
       s.retry = timer;
       // Host callbacks may synchronously stop/start. Publish only after the
       // cancellable retry exists; no lifecycle mutation follows the callback.
-      this.emit('status', { server: s.id, state: 'backoff', delayMs, ...diagnostic });
+      this.#status({ server: s.id, state: 'backoff', delayMs, ...diagnostic });
     }
     // One event per authenticated generation, including terminal close codes.
     // All lifecycle mutation is complete before this reentrant observer runs.
     if (lost) {
       try { this.emit('transport-closed', lost); }
       catch {
-        try { this.emit('status', { server: s.id, state: 'transport-close-observer-failed' }); }
+        try { this.#status({ server: s.id, state: 'transport-close-observer-failed' }); }
         catch { /* Best-effort diagnostic; never expose observer error text. */ }
       }
     }
@@ -620,7 +629,7 @@ export class Connector extends EventEmitter {
     try {
       this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
     } catch {
-      try { this.emit('status', { server: scope.server, state: 'action-observer-failed' }); }
+      try { this.#status({ server: scope.server, state: 'action-observer-failed' }); }
       catch { /* Best-effort diagnostic; never expose observer error text. */ }
     }
     return outcome;
