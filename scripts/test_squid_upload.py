@@ -51,6 +51,7 @@ class SquidUpload(unittest.TestCase):
               while :; do sleep 1; done
             fi
             printf '%s\n' 'import fs from "node:fs";' \
+              'for (const [key, value] of Object.entries({INPUT_OVERWRITE:"false", "INPUT_INCLUDE-HIDDEN-FILES":"false", INPUT_ARCHIVE:"true", "INPUT_COMPRESSION-LEVEL":"6"})) { if (process.env[key] !== value) throw Error(key); }' \
               'fs.appendFileSync(process.env.CALLS, "upload\\n");' \
               'if (process.env.MODE === "upload") { process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); }' \
               > "$UPLOAD_BUNDLE"
