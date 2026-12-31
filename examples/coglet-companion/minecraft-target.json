@@ -67,10 +67,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}(/[a-z][a-z0-9_-]{0,63}){1,2}$" },
-          "params": { "type": "object" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}(/[a-z][a-z0-9_-]{0,63}){1,2}$"
+          },
+          "params": {
+            "type": "object"
+          }
         },
-        "required": ["id"]
+        "required": [
+          "id"
+        ]
       }
     },
     "mc.follow": {
@@ -298,31 +305,8 @@
             "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows."
           },
           "seed": {
-            "description": "Optional structure seed; must be a solid loaded claimed block.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos",
+            "description": "Optional structure seed; must be a solid loaded claimed block."
           },
           "floor_y": {
             "type": "integer",
@@ -380,58 +364,12 @@
             "description": "heightmap only: never suggest a pad over crafted blocks."
           },
           "from": {
-            "description": "can_reach only: start; defaults to helper feet.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos",
+            "description": "can_reach only: start; defaults to helper feet."
           },
           "to": {
-            "description": "can_reach only: target (required).",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos",
+            "description": "can_reach only: target (required)."
           },
           "mode": {
             "type": "string",
@@ -450,85 +388,21 @@
             "description": "can_reach only: search depth bound."
           },
           "min": {
-            "description": "voxel_projection box minimum; blocks inclusive minimum, <=512 total cells, within 16 blocks.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos",
+            "description": "voxel_projection box minimum; blocks inclusive minimum, <=512 total cells, within 16 blocks."
           },
           "max": {
-            "description": "Inclusive box maximum.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos",
+            "description": "Inclusive box maximum."
           },
           "near": {
-            "description": "Integer block coordinates.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "x",
-              "y",
-              "z"
-            ],
-            "properties": {
-              "x": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              },
-              "y": {
-                "type": "integer",
-                "minimum": -2048,
-                "maximum": 2047
-              },
-              "z": {
-                "type": "integer",
-                "minimum": -30000000,
-                "maximum": 30000000
-              }
-            }
+            "$ref": "../defs.json#/$defs/pos"
+          },
+          "slice_y": {
+            "type": "integer",
+            "minimum": -2048,
+            "maximum": 2048,
+            "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box."
           }
         },
         "required": [
@@ -553,7 +427,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -575,7 +450,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -604,7 +480,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -621,7 +498,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -640,7 +518,8 @@
               "avoid_crafted": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             },
             "required": [
               "to"
@@ -689,7 +568,8 @@
               "near": false,
               "what": {
                 "const": "blocks"
-              }
+              },
+              "slice_y": false
             },
             "required": [
               "min",
@@ -720,7 +600,8 @@
                 "minimum": 1,
                 "maximum": 6,
                 "default": 3
-              }
+              },
+              "slice_y": false
             },
             "required": [
               "near"

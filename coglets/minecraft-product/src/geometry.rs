@@ -443,7 +443,7 @@ fn query_args(m: &Map<String, Value>) -> Result<(), ValidationError> {
         "structure" => &["what", "seed", "floor_y"],
         "heightmap" => &["what", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted"],
         "can_reach" => &["what", "from", "to", "mode", "max_steps"],
-        "voxel_projection" => &["what", "min", "max"],
+        "voxel_projection" => &["what", "min", "max", "slice_y"],
         _ => &["what"],
     };
     if let Some(key) = m.keys().find(|k| !allowed.contains(&k.as_str())) {
@@ -482,6 +482,9 @@ fn query_args(m: &Map<String, Value>) -> Result<(), ValidationError> {
                     return Err(field_error(format!("{k} span={span} out of range 1..=24 (max.{k}-min.{k}+1)")));
                 }
                 volume = volume.saturating_mul(span);
+            }
+            if m.contains_key("slice_y") {
+                checked_integer(m, "slice_y", lo["y"].as_i64().unwrap(), hi["y"].as_i64().unwrap())?;
             }
             if volume > 8192 { return Err(field_error(format!("volume={volume} out of range 1..=8192"))); }
         }
