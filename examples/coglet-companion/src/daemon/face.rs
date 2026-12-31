@@ -519,12 +519,7 @@ async fn on_journal(face: &Face, journal: &Value) {
         if !stream_actions(h, &turn, &speech).await {
             return;
         }
-        match c1.filter(|_| !terminal) {
-            Some(c) => bind(face, &c, &turn, true),
-            None => {
-                let _ = h.finish_turn(&turn).await;
-            }
-        }
+        let _ = h.finish_turn(&turn).await;
     }
 }
 fn uuid_v4() -> String {
