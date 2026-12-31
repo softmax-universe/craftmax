@@ -121,7 +121,7 @@ fn blueprint_dispatch_uses_actor_build_program() {
     h.plan(&req,json!({"skill":"blueprint","args_json":args.to_string()}));
     let a=h.actions.iter().find(|a|a.capability=="actor.assign_program").unwrap();
     let wire:Value=serde_json::from_str(a.args["args_json"].as_text().unwrap()).unwrap();
-    assert_eq!(wire,json!({"program":"build_plan","params":{"steps":[{"op":"mc.blueprint","args":args,"skill":"blueprint","part_index":1}]}}));
+    assert_eq!(wire,json!({"program":"build_plan","params":{"steps":[{"op":"mc.blueprint","args":args}]}}));
 }
 #[test]
 fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating() {
