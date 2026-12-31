@@ -46,7 +46,10 @@ async function main() {
         --output "$UPLOAD_BUNDLE"
       echo "c0e58b240360573e6d6c82ea1bb22deff4f85883e00211a52bd27822c3a22617  $UPLOAD_BUNDLE" | sha256sum --check
       exec "$UPLOAD_NODE" "$UPLOAD_BUNDLE"
-    `], budget, { env: { ...process.env, UPLOAD_NODE: process.execPath,
+    `], budget, { env: { ...process.env,
+      INPUT_OVERWRITE: 'false', 'INPUT_INCLUDE-HIDDEN-FILES': 'false',
+      INPUT_ARCHIVE: 'true', 'INPUT_COMPRESSION-LEVEL': '6',
+      UPLOAD_NODE: process.execPath,
       UPLOAD_BUNDLE: join(directory, 'upload.mjs') } });
     if (!ok) console.warn('::warning::Advisory artifact upload failed or exhausted its budget');
   } finally {
