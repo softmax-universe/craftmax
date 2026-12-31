@@ -121,8 +121,8 @@ class SpatialQueryTest {
         var args=new HashMap<String,Object>(Map.of("min",Map.of("x",-1,"y",65,"z",-2),
             "max",Map.of("x",1,"y",67,"z",0)));
         var legacy=VoxelViewQuery.observe(FEET,args,box);
-        assertEquals(List.of("AAA","AAA","AAA"),legacy.get("top_view"));
-        assertEquals(Map.of("A","minecraft:spruce_planks","B","minecraft:stone"),legacy.get("legend"));
+        assertEquals(List.of("BBB","BBB","BBB"),legacy.get("top_view"));
+        assertEquals(Map.of("A","minecraft:oak_door","B","minecraft:spruce_planks","C","minecraft:stone"),legacy.get("legend"));
         assertFalse(legacy.containsKey("slice_view"));
         args.put("slice_y",65);
         var r=VoxelViewQuery.observe(FEET,args,box);
