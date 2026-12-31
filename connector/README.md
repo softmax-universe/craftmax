@@ -22,6 +22,19 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## Best-effort status observers
+
+Connector `status` listeners are optional synchronous diagnostics. Each listener
+in the publication snapshot is exception-isolated (including `once` listeners),
+so one failure does not skip later listeners or become a protocol failure.
+Failures emit no recursive diagnostic and expose no observer error text. Keep
+listeners short: isolation contains exceptions, not blocking synchronous work.
+Lifecycle fences and pending settlement precede backoff/loss publication;
+reentrant stop/start may create a fresh session which old callbacks cannot retire.
+Retry/authentication budgets, redaction and no-action-replay remain unchanged.
+Offline loopback witnesses: `node --test connector/test/disconnect-diagnostics.test.mjs`.
+These transport tests are not physical-world, live-model or Paper proof.
+
 ## Dynamic adapter credential deadline
 
 Each `credential({forceRefresh})` acquisition has a connector-owned `handshakeMs`

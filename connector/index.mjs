@@ -474,8 +474,7 @@ export class Connector extends EventEmitter {
               notify({ id: taskId, source: 'observation', status: 'started',
                 body, state: structuredClone(msg.params) });
             } catch {
-              try { this.#status({ server: s.id, state: 'follow-start-observer-failed' }); }
-              catch { /* Best-effort diagnostic; never expose observer error text. */ }
+              this.#status({ server: s.id, state: 'follow-start-observer-failed' });
             }
           }
           if (ownsRoute || msg.method === 'server.health') this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
@@ -557,8 +556,7 @@ export class Connector extends EventEmitter {
         this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
           server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
       } catch {
-        try { this.#status({ server: s.id, state: 'landmark-observer-failed' }); }
-        catch { /* Best-effort diagnostic; never expose observer error text. */ }
+        this.#status({ server: s.id, state: 'landmark-observer-failed' });
       }
     }
   }
@@ -609,8 +607,7 @@ export class Connector extends EventEmitter {
     if (lost) {
       try { this.emit('transport-closed', lost); }
       catch {
-        try { this.#status({ server: s.id, state: 'transport-close-observer-failed' }); }
-        catch { /* Best-effort diagnostic; never expose observer error text. */ }
+        this.#status({ server: s.id, state: 'transport-close-observer-failed' });
       }
     }
   }
@@ -629,8 +626,7 @@ export class Connector extends EventEmitter {
     try {
       this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
     } catch {
-      try { this.#status({ server: scope.server, state: 'action-observer-failed' }); }
-      catch { /* Best-effort diagnostic; never expose observer error text. */ }
+      this.#status({ server: scope.server, state: 'action-observer-failed' });
     }
     return outcome;
   }
