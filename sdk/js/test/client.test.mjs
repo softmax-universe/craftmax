@@ -850,6 +850,17 @@ test('below budget next preserves unmatched messages and first-match ordering',a
   assert.equal(connector.closing,false);assert.deepEqual(connector.inbox,[]);
 });
 
+test('overflow fences synchronous teardown ingress even when close throws',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const message=fixture('event.mc.state');
+  socket.close=()=>{socket.closes++;receive(message);throw Error('teardown fault');};
+  for(let i=0;i<1024;i++)receive(message);
+  const waiting=watch(connector.next(()=>{receive(message);return true;}));
+  await setImmediate();
+  assertWireRejection(waiting,/adapter inbox overflow/);
+  assert.equal(socket.closes,1);assert.deepEqual(connector.inbox,[]);
+});
+
 // behavior: sdk.open-cancellation
 // Deliberately never emits close from close(): cancellation cannot depend on teardown.
 function delayedOpening(url) {
