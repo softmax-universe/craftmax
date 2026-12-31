@@ -214,9 +214,11 @@ export class Connector extends EventEmitter {
 
   stop() {
     this.running = false;
-    for (const s of this.servers.values()) {
-      clearTimeout(s.retry);
-      this.#disconnect(s, false);
+    // A close observer may stop/start synchronously. Retire only the sessions
+    // present at entry, never replacement sockets or credential acquisitions.
+    const sessions = [...this.servers.values()].map(s => ({ s, ws: s.ws, dialSeq: s.dialSeq }));
+    for (const { s, ws, dialSeq } of sessions) {
+      if (s.dialSeq === dialSeq) this.#disconnect(s, false, ws);
     }
   }
 
