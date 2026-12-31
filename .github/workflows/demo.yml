@@ -80,6 +80,7 @@ jobs:
       connector: ${{ steps.filter.outputs.connector }}
       adapter: ${{ steps.filter.outputs.adapter }}
       sdk: ${{ steps.filter.outputs.sdk }}
+      squid: ${{ steps.filter.outputs.squid }}
     steps:
       - name: Select affected protocol, adapter and SDK checks
         id: filter
@@ -93,6 +94,7 @@ jobs:
           import json, os, re, urllib.request
 
           patterns = {
+              "squid": r"^(driver/flying-squid/|docs/ideas/alternate-test-clients\.md$|\.github/actions/bounded-squid-upload/|\.github/workflows/(demo|flying-squid)\.yml)",
               "sdk": r"^(sdk/js/|spec/|driver/bin/gen-types\.mjs$|\.github/workflows/demo\.yml)",
               "connector": r"^(sdk/js/|connector/|driver/|spec/|minds/|docs/demo/wire\.md$|client-adapter/|evals/blockers/|scripts/check\.sh|\.github/workflows/demo\.yml)",
               "adapter": r"^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)",
@@ -135,23 +137,6 @@ jobs:
                   run = not paths or any(re.search(pattern, path) for path in paths)
                   print(f'{suite}={str(run).lower()}', file=output)
           PY
-
-  sdk-unit:
-    needs: changes
-    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: sdk/js/package-lock.json
-      - name: Install standalone SDK dependencies
-        run: npm --prefix sdk/js ci --no-audit --no-fund
-      - name: "Test: Standalone SDK regression tests and types"
-        run: timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'
 
   driver-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'driver'
@@ -206,10 +191,13 @@ jobs:
 
   connector-unit:
     needs: changes
-    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false') || inputs.suite == 'connector'
-    runs-on: ${{ vars.CI_RUNNER_16VCPU || 'ubuntu-24.04' }}
+    # Shared offline contracts are unconditional on PRs; SDK steps retain selection.
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'connector' || inputs.suite == 'driver'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
+      - name: Reserve required-job cleanup time before advisory work
+        run: echo "SQUID_DEADLINE=$(( $(date +%s) + 100 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@v7
         with:
@@ -226,8 +214,91 @@ jobs:
           timeout 45s node --test driver/test/{schema,protocol-types}.test.mjs \
             connector/test/{adapter-transport,blocker-grounding,core,world-tape,world-tape-upload}.test.mjs
       - name: "Test: Connector transport tests (fake endpoints, bounded concurrency)"
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
         run: timeout 90s node --test --test-concurrency=6 'connector/test/*.test.mjs' 'connector/voice/test/*.test.mjs'
+
+      - name: Real policy offline tests (no keys or JVM)
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test skills/cogent/tests/*.test.mjs
+      - uses: actions/setup-node@v7
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          node-version: 24
+      - name: Verify isolated installed runtime with lifecycle scripts disabled
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node scripts/test-pack-connector.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install standalone SDK dependencies
+        if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
+        run: npm --prefix sdk/js ci --no-audit --no-fund
+      - name: "Test: Standalone SDK regression tests and types"
+        if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'
+        run: timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'
+
+      - name: Harbor haul filter offline
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test evals/harbor/haul-filter/verify.test.mjs
+      - name: Trusted fixture bridge and unchanged principle store
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test evals/strategy/observations.test.mjs minds/strategy/test/principles.test.js
+      - name: Colympics blueprint offline
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test evals/colympics/blueprint-score.test.mjs
+      - name: Verify pinned Coglet sources
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node scripts/sync-coglet-ui-observer.mjs
+      - name: Offline evaluator and stream replay
+        if: github.event_name != 'workflow_dispatch'
+        run: timeout 45s node --test scripts/pip-curriculum/test/observer.test.mjs
+      - name: Thin Flightdeck stream projection and voice transport
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          FLIGHTDECK_TEST_TIMEOUT_MS: 15000
+          FLIGHTDECK_FILE_TIMEOUT_S: 30
+        run: bash examples/flightdeck/test/run.sh examples/flightdeck/test/daemon-flightdeck.test.mjs
+      - name: Install isolated Flying Squid dependencies (advisory)
+        id: squid-install
+        if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false'
+        continue-on-error: true
+        shell: bash
+        run: |
+          # Advisory work shares one absolute deadline, not the required job's
+          # remaining lifetime. Evidence uses this deadline too; leave 20s
+          # for runner cleanup, never for unbounded advisory network work.
+          remaining=$(( SQUID_DEADLINE - $(date +%s) - 2 ))
+          (( remaining > 0 )) || exit 124
+          (( remaining <= 10 )) || remaining=10
+          timeout --signal=TERM --kill-after=2s "${remaining}s" \
+            npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
+      - name: Test and smoke with bounded execution and retained timing
+        if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false' && steps.squid-install.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p flying-squid-evidence
+          printf 'evidence=flying-squid-path-only\nhead=%s\n' "$GITHUB_SHA" > flying-squid-evidence/timing.txt
+          # GNU timeout signals the whole process group on a hang. The runner
+          # normally closes the client, reaps its child and checks the port itself.
+          set -o pipefail
+          remaining=$(( SQUID_DEADLINE - $(date +%s) - 2 ))
+          (( remaining > 0 )) || exit 124
+          (( remaining <= 40 )) || remaining=40
+          /usr/bin/time -a -o flying-squid-evidence/timing.txt -f 'tests_and_smoke_seconds=%e exit=%x' \
+            timeout --signal=TERM --kill-after=2s "${remaining}s" bash -eo pipefail -c '
+              npm --prefix driver/flying-squid test 2>&1 | tee flying-squid-evidence/tests.tap
+              npm --prefix driver/flying-squid run smoke 2>&1 | tee flying-squid-evidence/smoke.log
+            '
+      - name: Retain path-only evidence (including failures)
+        if: always() && github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false'
+        continue-on-error: true
+        uses: ./.github/actions/bounded-squid-upload
+        with:
+          name: flying-squid-path-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: flying-squid-evidence/
+          retention-days: 7
+          if-no-files-found: warn
 
   connector-runtime-unit:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'connector'
@@ -381,7 +452,6 @@ jobs:
       - changes
       - regression-gate
       - driver-unit
-      - sdk-unit
       - connector-unit
       - connector-runtime-unit
       - minds-unit
@@ -397,7 +467,7 @@ jobs:
         shell: bash
         env:
           CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}
-          CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.connector != 'false' }}
+          CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' }}
           CHECK_ADAPTER: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.adapter != 'false' }}
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
@@ -408,14 +478,13 @@ jobs:
             echo "Required offline regression gate did not pass"
             exit 1
           fi
-          if [[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]] ||
+          if [[ "$CHECK_SDK" == true && "${{ needs.connector-unit.result }}" != success ]] ||
              [[ "$CHECK_CONNECTOR" == true && "${{ needs.connector-unit.result }}" != success ]] ||
              [[ "$CHECK_ADAPTER" == true && "${{ needs.adapter-unit.result }}" != success ]]; then
             echo "A selected smoke check did not pass"
             exit 1
           fi
           for res in \
-            "${{ needs.sdk-unit.result }}" \
             "${{ needs.driver-unit.result }}" \
             "${{ needs.connector-unit.result }}" \
             "${{ needs.connector-runtime-unit.result }}" \

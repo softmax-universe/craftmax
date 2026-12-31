@@ -1,11 +1,6 @@
 name: Flying Squid path-only (advisory)
 
 on:
-  pull_request:
-    paths:
-      - 'driver/flying-squid/**'
-      - '.github/workflows/flying-squid.yml'
-      - 'docs/ideas/alternate-test-clients.md'
   workflow_dispatch:
 
 permissions:

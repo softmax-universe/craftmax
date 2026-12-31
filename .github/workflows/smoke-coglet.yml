@@ -2,27 +2,6 @@ name: Coglet Flightdeck smoke
 # Real resident Rust/Wasm daemon + thin Flightdeck + headless Chromium.
 # No JS model port, mock planner, provider keys or claim of physical world completion.
 on:
-  pull_request:
-    paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'scripts/coglet_pin.py'
-      - 'scripts/smoke-coglet*/**'
-      - 'scripts/smoke-coglet-demo.mjs'
-      - 'scripts/smoke-coglet-boot.test.mjs'
-      - 'scripts/build-and-recall-evaluator*'
-      - 'scripts/scenarios/**'
-      - 'scripts/demo-coglet*'
-      - 'demo/*demo_runs.py'
-      - 'demo/fabric-server.py'
-      - 'examples/flightdeck/**'
-      - 'examples/coglet-companion/**'
-      - 'coglets/**'
-      - 'connector/**'
-      - 'driver/**'
-      - 'spec/**'
-      - 'minds/**'
-      - '.github/workflows/smoke-coglet.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +24,7 @@ jobs:
         run: timeout --kill-after=1s 25s node --test scripts/demo-coglet.test.mjs scripts/smoke-coglet-boot.test.mjs scripts/move-block-evaluator.test.mjs scripts/build-and-recall-evaluator.test.mjs
       - name: Leftover server recovery
         run: timeout --kill-after=1s 15s python3 demo/test_demo_runs.py
-  # Browser/UI and release builds are opt-in; PRs run only boot-contract above.
+  # Browser/UI and release builds are opt-in; PR boot contracts run in villager.yml.
   # gh workflow run smoke-coglet.yml --ref <branch>
   smoke-deterministic:
     name: Native daemon release gate

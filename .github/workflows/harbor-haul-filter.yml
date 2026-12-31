@@ -1,10 +1,5 @@
 name: harbor-haul-filter
 on:
-  pull_request:
-    paths:
-      - 'evals/harbor/haul-filter/**'
-      - 'evals/jobs/**'
-      - '.github/workflows/harbor-haul-filter.yml'
   push:
     branches: [main]
     paths:

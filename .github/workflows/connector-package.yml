@@ -1,20 +1,6 @@
 name: connector-package
 
 on:
-  pull_request:
-    paths:
-      - 'scripts/*pack-connector.mjs'
-      - 'connector/**'
-      - 'driver/src/**'
-      - 'driver/bin/gen-types.mjs'
-      - 'minds/**'
-      - 'packs/demo-town/**'
-      - 'skills/cogent/**'
-      - 'coglets/minecraft-helper/helper.catalog.v1.*'
-      - 'sdk/js/**'
-      - 'spec/v0.1/**'
-      - 'docs/cogent-guide.md'
-      - '.github/workflows/connector-package.yml'
   workflow_dispatch:
 
 permissions:

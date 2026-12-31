@@ -364,8 +364,11 @@ class WorkflowContract(unittest.TestCase):
 
         smoke = (WORKFLOWS / 'smoke-coglet.yml').read_text()
         triggers = smoke.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
-        self.assertIn('\n  workflow_dispatch:', '\n' + triggers)
+        self.assertEqual(triggers.strip(), 'workflow_dispatch:')
         boot, native = smoke.split('\n  boot-contract:\n', 1)[1].split('\n  smoke-deterministic:\n', 1)
+        automatic = (WORKFLOWS / 'villager.yml').read_text()
+        for command in re.findall(r'^        run: (.+)$', boot, re.M):
+            self.assertIn(command, automatic)
         self.assertIn('runs-on: ubuntu-24.04', boot)
         self.assertIn('timeout-minutes: 1', boot)
         self.assertNotRegex(boot, r'(?i)playwright|chromium|npm .* ci|build\.sh')
@@ -468,23 +471,100 @@ class WorkflowContract(unittest.TestCase):
         for event in ('pull_request', 'merge_group'):
             self.assertIn(f'\n  {event}:\n', triggers)
         self.assertIn('      sdk: ${{ steps.filter.outputs.sdk }}', text)
-        job = re.split(r'\n  [\w-]+:\n', text.split('\n  sdk-unit:\n', 1)[1], 1)[0]
+        job = text.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
         self.assertTrue(job.startswith('    needs: changes\n'))
         summary = text.split('\n  demo:\n', 1)[1]
-        self.assertIn('      - sdk-unit\n', summary)
         self.assertIn("CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}", summary)
-        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]]', summary)
-        self.assertIn('"${{ needs.sdk-unit.result }}" \\', summary)
-        self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
-        self.assertIn('\n    timeout-minutes: 1\n', job)
+        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.connector-unit.result }}" != success ]]', summary)
+        self.assertIn("CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' }}", summary)
+        self.assertNotIn('sdk-unit', text)
+        self.assertIn("    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'connector' || inputs.suite == 'driver'", job)
+        self.assertIn('\n    timeout-minutes: 2\n', job)
         self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
-        self.assertIn('\n    runs-on: ubuntu-24.04\n', job)
-        self.assertIn('node-version: 22', job)
-        self.assertIn('cache-dependency-path: sdk/js/package-lock.json', job)
         install = 'npm --prefix sdk/js ci --no-audit --no-fund'
-        checks = 'timeout 45s bash -euo pipefail -c \'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck\''
+        checks = "timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'"
         self.assertLess(job.index(install), job.index(checks))
-        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n        run: ' + re.escape(checks) + r'\n(?=\Z)')
+        sdk_steps = job.split('      - name: Install standalone SDK dependencies', 1)[1].split('      - name: Harbor', 1)[0]
+        selection = "if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'"
+        self.assertEqual(sdk_steps.count(selection), 2)
+
+    def test_consolidated_contracts_retain_every_entry_point(self):
+        demo = (WORKFLOWS / 'demo.yml').read_text()
+        shared = demo.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
+        villager = (WORKFLOWS / 'villager.yml').read_text()
+        for workflow, target, commands in [
+            ('connector-package.yml', shared, ['node scripts/test-pack-connector.mjs']),
+            ('cogent-e2e.yml', shared, ['node --test skills/cogent/tests/*.test.mjs']),
+            ('harbor-haul-filter.yml', shared, ['node --test evals/harbor/haul-filter/verify.test.mjs']),
+            ('strategy-observations.yml', shared, ['node --test evals/strategy/observations.test.mjs minds/strategy/test/principles.test.js']),
+            ('colympics-blueprint.yml', shared, ['node --test evals/colympics/blueprint-score.test.mjs']),
+            ('pip-observer.yml', shared, ['node scripts/sync-coglet-ui-observer.mjs',
+                                         'node --test scripts/pip-curriculum/test/observer.test.mjs',
+                                         'bash examples/flightdeck/test/run.sh examples/flightdeck/test/daemon-flightdeck.test.mjs']),
+            ('pip-curriculum.yml', villager, ['node --test scripts/pip-curriculum/test/*.test.mjs',
+                                            'node scripts/pip-curriculum/run.mjs --dry-run --level L3']),
+        ]:
+            with self.subTest(workflow=workflow):
+                original = (WORKFLOWS / workflow).read_text()
+                self.assertNotIn('  pull_request:', original)
+                for command in commands:
+                    self.assertIn(command, original)
+                    step = next(s for s in re.split(r'(?m)^      - ', target)
+                                if 'run:' in s and command in s)
+                    self.assertNotIn('continue-on-error:', step)
+                    conditions = re.findall(r'^        if: (.+)$', step, re.M)
+                    self.assertIn(conditions, [[], ["github.event_name != 'workflow_dispatch'"]])
+        self.assertIn('node-version: 24', shared)
+        self.assertIn('runs-on: ubuntu-24.04', shared)
+        self.assertNotRegex(villager.split('jobs:', 1)[1], r'(?m)^    (if|continue-on-error):')
+        squid = (WORKFLOWS / 'flying-squid.yml').read_text()
+        for command in ('npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund',
+                        'npm --prefix driver/flying-squid test', 'npm --prefix driver/flying-squid run smoke'):
+            self.assertIn(command, shared)
+            self.assertIn(command, squid)
+        self.assertIn('flying-squid-evidence/', shared)
+
+    def test_squid_advisory_work_cannot_exhaust_required_job(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        job = text.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
+        self.assertIn('timeout-minutes: 2', job)
+        self.assertIn('SQUID_DEADLINE=$(( $(date +%s) + 100 ))', job)
+        self.assertLess(job.index('SQUID_DEADLINE='), job.index('uses: actions/checkout@'))
+        steps = re.split(r'(?m)^      - ', job)
+        install = next(s for s in steps if s.startswith('name: Install isolated Flying Squid'))
+        smoke = next(s for s in steps if s.startswith('name: Test and smoke with bounded'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Simulate a registry/client which ignores TERM; GNU timeout must
+            # escalate against the whole process group, not just the shell.
+            (root / 'npm').write_text('#!/bin/bash\necho invoked >> "$CALLS"\ntrap "" TERM\nwhile :; do sleep 1; done\n')
+            (root / 'npm').chmod(0o755)
+            (root / 'date').write_text('#!/bin/sh\necho 100\n')
+            (root / 'date').chmod(0o755)
+            # Timing output is orthogonal; minimal workers lack /usr/bin/time.
+            (root / 'time').write_text('#!/bin/sh\nshift 5\nexec "$@"\n')
+            (root / 'time').chmod(0o755)
+            env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'],
+                   'CALLS': str(root / 'calls')}
+            for step, cap in ((install, 10), (smoke, 40)):
+                self.assertIn('continue-on-error: true', step)
+                self.assertIn('(( remaining <= ' + str(cap) + ' ))', step)
+                self.assertIn('timeout --signal=TERM --kill-after=2s "${remaining}s"', step)
+                script = textwrap.dedent(step.split('        run: |\n', 1)[1])
+                script = script.replace('/usr/bin/time ', str(root / 'time') + ' ')
+                # Expired budget starts no npm, leaving required result intact.
+                expired = subprocess.run(['bash', '-e', '-c', script], cwd=root,
+                                         env={**env, 'SQUID_DEADLINE': '100'}, capture_output=True)
+                self.assertEqual(expired.returncode, 124)
+                self.assertFalse((root / 'calls').exists())
+                # Only 3s left: 1s TERM deadline + 2s KILL grace, even though
+                # the per-step ceiling is larger. No registry/network needed.
+                hung = subprocess.run(['bash', '-e', '-c', script], cwd=root,
+                                      env={**env, 'SQUID_DEADLINE': '103'},
+                                      capture_output=True, timeout=6)
+                self.assertIn(hung.returncode, (124, 137, -9), hung.stderr)
+                self.assertTrue((root / 'calls').exists())
+                (root / 'calls').unlink()
 
     def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
@@ -518,7 +598,7 @@ class WorkflowContract(unittest.TestCase):
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
                    GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
-        all_suites = {'connector', 'adapter', 'sdk'}
+        all_suites = {'connector', 'adapter', 'sdk', 'squid'}
         docs = {'filename': 'README.md'}
         rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
         for event, (entry, expected) in itertools.product(('pull_request', 'merge_group'), [
@@ -529,7 +609,7 @@ class WorkflowContract(unittest.TestCase):
             ({'filename': 'sdk/js/test/agent-session.test.mjs'}, {'sdk', 'connector'}),
             ({'filename': 'sdk/js/package-lock.json'}, {'sdk', 'connector'}),
             ({'filename': 'driver/bin/gen-types.mjs'}, {'sdk', 'connector'}),
-            ({'filename': 'spec/v0.1/hello.schema.json'}, all_suites),
+            ({'filename': 'spec/v0.1/hello.schema.json'}, {'connector', 'adapter', 'sdk'}),
             ({'filename': '.github/workflows/demo.yml'}, all_suites),
             ({**rename, 'previous_filename': 'sdk/js/src/old.mjs'}, {'sdk', 'connector'}),
             ({**rename, 'filename': 'sdk/js/src/new.mjs', 'previous_filename': 'docs/old'}, {'sdk', 'connector'}),

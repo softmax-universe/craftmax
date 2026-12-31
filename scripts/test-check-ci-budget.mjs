@@ -156,3 +156,24 @@ jobs:
   }, checkWorkflows);
   assert.ok(bad.some(e => e.includes('bad.yml:a: runs-on')));
 });
+
+// behavior: ci.executed-job-cap
+test('cross-workflow executed-job ceiling reserves the organization policy job', () => {
+  const job = `    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps: [{ run: echo check }]
+`;
+  const workflow = count => `on: [pull_request, merge_group]
+jobs:
+` + Array.from({ length: count }, (_, i) => `  check-${i}:\n${job}`).join('');
+  assert.deepEqual(withWorkflows({ 'one.yml': workflow(4), 'two.yml': workflow(3) }, checkWorkflows), []);
+  const errors = withWorkflows({ 'one.yml': workflow(4), 'two.yml': workflow(4) }, checkWorkflows);
+  for (const event of ['pull_request', 'merge_group']) {
+    assert.ok(errors.some(e => e.startsWith(`${event}: 8 repo jobs exceed 7`)));
+  }
+  const matrix = workflow(1).replace('    runs-on:', '    strategy:\n      matrix:\n        shard: [a, b, c, d, e, f, g, h]\n    runs-on:');
+  assert.ok(withWorkflows({ 'matrix.yml': matrix }, checkWorkflows).some(e => e.includes('8 repo jobs exceed 7')));
+  const dynamic = matrix.replace('[a, b, c, d, e, f, g, h]', "\${{ fromJSON(needs.plan.outputs.shards) }}");
+  assert.ok(withWorkflows({ 'dynamic.yml': dynamic }, checkWorkflows).some(e => e.includes('automatic matrix must')));
+  assert.deepEqual(withWorkflows({ 'manual.yml': matrix.replace('[pull_request, merge_group]', '[workflow_dispatch]') }, checkWorkflows), []);
+});

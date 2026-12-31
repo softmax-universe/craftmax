@@ -107,6 +107,9 @@ export function checkWorkflows(workflowsDir) {
   const errors = [];
   const files = readdirSync(workflowsDir).filter(f => f.endsWith('.yml') || f.endsWith('.yaml')).sort();
 
+  // Reserve the eighth executed job for the organization's require-job-timeouts.
+  // Count across workflows, not per file; path filters can all match one PR.
+  const eventJobs = new Map([...PR_EVENTS].map(event => [event, 0]));
   for (const file of files) {
     const full = join(workflowsDir, file);
     let doc;
@@ -130,6 +133,23 @@ export function checkWorkflows(workflowsDir) {
       const key = `${file}:${jobId}`;
       const isPrReachable = activePrEvents.length > 0 && !isExcludedFromPrEvents(job.if, activePrEvents);
       if (isPrReachable) reachablePrJobs.add(jobId);
+      for (const event of activePrEvents) {
+        if (isExcludedFromPrEvents(job.if, [event])) continue;
+        const matrix = job.strategy?.matrix;
+        // Automatic matrices must be literal, so the cap cannot be hidden in outputs.
+        let size = 1;
+        if (matrix !== undefined) {
+          if (!matrix || typeof matrix !== 'object' || Array.isArray(matrix)
+              || Object.keys(matrix).some(k => ['include', 'exclude'].includes(k))
+              || Object.values(matrix).some(v => !Array.isArray(v) || !v.length)) {
+            errors.push(`${key}: automatic matrix must have nonempty literal axes`);
+            size = Infinity;
+          } else {
+            size = Object.values(matrix).reduce((n, axis) => n * axis.length, 1);
+          }
+        }
+        eventJobs.set(event, eventJobs.get(event) + size);
+      }
 
       if (job.uses !== undefined) {
         if (isPrReachable) {
@@ -175,6 +195,9 @@ export function checkWorkflows(workflowsDir) {
     }
   }
 
+  for (const [event, count] of eventJobs) {
+    if (count > 7) errors.push(`${event}: ${count} repo jobs exceed 7 (reserve one org policy job; total cap 8)`);
+  }
   return errors;
 }
 
