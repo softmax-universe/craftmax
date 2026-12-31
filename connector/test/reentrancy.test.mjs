@@ -85,6 +85,77 @@ for (const mode of ['stop', 'disconnect', 'refused-safety-stop']) {
   });
 }
 
+// behavior: transport.stop-close-observer-isolation
+for (const restart of [false, true]) {
+  test(`stop isolates close observers across adapters, reentrant restart=${restart}`, { timeout: 5000 }, async t => {
+    const endpoints = [
+      await endpoint(t, { hold: true }),
+      await endpoint(t, { id: 'b', bodies: [bodyId(2)], hold: true }),
+    ];
+    const c = new Connector({ servers: endpoints.map(e => e.config), random: () => 0,
+      pingMs: 20, silenceMs: 200, handshakeMs: 200 });
+    t.after(() => c.stop()); c.start();
+    await until(() => c.routes.size === 2);
+    const servers = [...c.servers.values()];
+    const sockets = servers.map(s => s.ws);
+    const timers = servers.flatMap(s => [s.handshake, s.ping]);
+    const settled = [], outcomes = [], closed = [], statuses = [];
+    c.on('action-outcome', event => outcomes.push(event));
+    c.on('status', event => {
+      statuses.push(event);
+      if (event.state === 'transport-close-observer-failed') throw Error('diagnostic-private-detail');
+    });
+    const pending = endpoints.map((e, i) => c.act('mc.stop', bodyId(i + 1)).then(result => {
+      settled.push(result); return result;
+    }));
+    await until(() => endpoints.every(e => e.applications.length === 1));
+    timers.push(...servers.flatMap(s => [...s.pending.values()].map(p => p.timer)));
+    let first = true;
+    c.on('transport-closed', event => {
+      closed.push(event);
+      if (!first) return;
+      first = false;
+      if (restart) { c.stop(); c.start(); }
+      throw Error('observer-private-detail fixture-token');
+    });
+    assert.doesNotThrow(() => c.stop());
+    const receipts = await Promise.all(pending);
+    for (let i = 0; i < receipts.length; i++) assert.deepEqual(receipts[i], {
+      id: endpoints[i].applications[0].id, source: 'local',
+      result: { status: 'cancelled', code: 'disconnected', note: '', evidence: {} },
+    });
+    await until(() => sockets.every(ws => ws.readyState === 3));
+    assert.ok(timers.every(timer => timer._destroyed), 'old handshake, heartbeat and receipt timers cleared');
+    assert.ok(servers.every(s => !s.retry || s.retry._destroyed), 'no old retry remains');
+    assert.equal(settled.length, 2); assert.equal(outcomes.length, 2);
+    assert.deepEqual(closed, ['a', 'b'].map(server => ({ server, generation: 1, intentional: true, disabled: false })));
+    assert.equal(statuses.filter(x => x.state === 'transport-close-observer-failed').length, 1);
+    assert.ok(!JSON.stringify(statuses).includes('private-detail'));
+    assert.ok(!JSON.stringify(statuses).includes('fixture-token'));
+    if (restart) {
+      await until(() => c.routes.size === 2 && c.health().every(s => s.ready && s.generation === 2));
+      assert.ok(servers.every((s, i) => s.ws !== sockets[i]));
+      // Late old-socket callbacks cannot delete replacement routes or receipts.
+      sockets.forEach(ws => ws.emit('close', 4003));
+      endpoints.forEach(e => { e.hold = false; });
+      const fresh = await Promise.all(endpoints.map((e, i) => c.act('mc.stop', bodyId(i + 1))));
+      assert.ok(fresh.every(result => result.source === 'adapter'));
+      assert.ok(c.health().every(s => s.ready && !s.disabled && s.pending === 0));
+      c.stop();
+    }
+    await until(() => endpoints.every(e => e.wss.clients.size === 0));
+    assert.equal(c.running, false); assert.equal(c.routes.size, 0);
+    assert.ok(servers.every(s => s.ws === null && !s.ready && s.pending.size === 0));
+    // Observe beyond minimum retry and heartbeat budgets: no connection/action replay.
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    assert.deepEqual(endpoints.map(e => e.connections), restart ? [2, 2] : [1, 1]);
+    assert.deepEqual(endpoints.map(e => e.applications.length), restart ? [2, 2] : [1, 1]);
+    assert.equal(settled.length, 2);
+    assert.equal(outcomes.length, restart ? 4 : 2);
+    assert.equal(closed.length, restart ? 4 : 2);
+  });
+}
+
 test('logger mutation of caller args cannot bypass validation or diverge from the wire log', async (t) => {
   const e = await endpoint(t, { hold: true });
   const args = { x:1, y:2, z:3 };
