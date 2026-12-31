@@ -532,6 +532,9 @@ export class Connector {
   }
 
   /** Takes the first queued message matching `pred`, waiting up to `timeoutMs`.
+   * Unread ingress is limited to 1024 messages and 8 MiB of UTF-8 wire bytes.
+   * Overflow clears the unusable inbox, closes ingress and rejects reads/actions
+   * with WireError (adapter inbox overflow), even in non-strict mode.
    * Raw inbox is intentionally dynamic; schemas validate before public typed APIs.
    * @param {(message: any) => boolean} pred
    * @returns {Promise<any>}
