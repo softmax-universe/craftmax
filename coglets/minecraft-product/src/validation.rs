@@ -78,9 +78,9 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     } else {
         Vec::new()
     };
+    out_of_reach_repeat(&call, &projections)?;
     completed_fill_with(job, &call, &projections)?;
     floor_targets_with(job, &decision, &call, &projections)?;
-    out_of_reach_repeat(&call, &projections)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
         return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
     }
@@ -615,12 +615,24 @@ fn floor_targets_with<'a>(job: &Job, decision: &Decision, calls: &[(&str, Value)
 }
 
 fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a Value, Cow<'a, Value>)]) -> Result<(), String> {
-    if calls.is_empty() || calls.iter().any(|(op, _)| matches!(*op, "mc.goto" | "mc.come" | "mc.follow" | "mc.query")) {
+    let moves_or_queries = calls.iter().any(|(op, a)| {
+        matches!(*op, "mc.goto" | "mc.come" | "mc.follow" | "mc.query")
+            || (*op == "actor.assign_program"
+                && a["params"]["steps"]
+                    .as_array()
+                    .is_some_and(|steps| steps.first().and_then(|s| s["op"].as_str()) == Some("mc.goto")))
+    });
+    if calls.is_empty() || moves_or_queries {
         return Ok(());
     }
     let mut proposed_boxes: Vec<[(i64, i64); 3]> = Vec::new();
-    for args in clear_boxes(calls).into_iter().chain(fill_boxes(calls).into_iter().cloned()) {
+    for args in clear_boxes(calls) {
         if let Some(b) = mutation_bounds("mc.clear_area", &args) {
+            proposed_boxes.push(b);
+        }
+    }
+    for args in fill_boxes(calls) {
+        if let Some(b) = mutation_bounds("mc.fill_area", args) {
             proposed_boxes.push(b);
         }
     }
@@ -637,10 +649,11 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
         .unwrap_or(0)
         .saturating_add(evidence["removed_cells"].as_u64().unwrap_or(0));
     let changed_nonempty = evidence["changed"].as_array().is_some_and(|a| !a.is_empty());
-    let reach_fail = result["status"] == "failed"
+    let reach_fail = (result["status"] == "failed"
+        || (result["status"] == "needs_help" && result["code"] == "skipped_unreachable"))
         && cells == 0
         && !changed_nonempty
-        && (matches!(result["code"].as_str(), Some("out_of_reach" | "too_far"))
+        && (matches!(result["code"].as_str(), Some("out_of_reach" | "too_far" | "skipped_unreachable"))
             || (result["code"] == "interrupted" && matches!(result["note"].as_str().or(evidence["last_note"].as_str()), Some("out_of_reach" | "too_far")))
             || evidence["skipped_work"].as_array().is_some_and(|sw| sw.iter().any(|w| w["code"] == "out_of_reach")));
     if !reach_fail {
@@ -663,8 +676,33 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
         }
     }
     for w in evidence["skipped_work"].as_array().into_iter().flatten() {
-        if let Some(b) = mutation_bounds("mc.clear_area", &w["bounds"]) {
+        if let Some(b) = mutation_bounds("mc.fill_area", &w["bounds"]) {
             merge(&mut failed_union, b);
+        }
+    }
+    if failed_row["op"] == "actor.assign_program" {
+        if let Some(pa) = failed_row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+            let program = pa["program"].as_str().unwrap_or("");
+            if program == "clear_area" {
+                if let Some(b) = mutation_bounds("mc.clear_area", &pa["params"]) {
+                    merge(&mut failed_union, b);
+                }
+            } else if program == "build_plan" || program.starts_with("learned_") {
+                if let Some(steps) = pa["params"]["steps"].as_array() {
+                    let failed_step = evidence["completed_plan_steps"].as_u64()
+                        .or_else(|| evidence["completed_steps"].as_u64())
+                        .map(|n| n as usize);
+                    let slice = match failed_step {
+                        Some(idx) if idx < steps.len() => &steps[idx..=idx],
+                        _ => steps.as_slice(),
+                    };
+                    for step in slice {
+                        if let Some(b) = mutation_bounds(step["op"].as_str().unwrap_or(""), &step["args"]) {
+                            merge(&mut failed_union, b);
+                        }
+                    }
+                }
+            }
         }
     }
     let Some(fu) = failed_union else { return Ok(()); };

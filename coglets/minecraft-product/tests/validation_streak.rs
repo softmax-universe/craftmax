@@ -326,14 +326,20 @@ fn out_of_reach_zero_progress_build_plan_cannot_repeat_verbatim() {
     h.event(
         BODY,
         "body.receipt",
-        json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"failed","code":"interrupted","note":"out_of_reach","evidence":{"completed_cells":0,"removed_cells":0,"changed":[]}}}).to_string()}),
+        json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"failed","code":"interrupted","note":"out_of_reach","evidence":{
+            "completed_cells":0,
+            "removed_cells":0,
+            "completed_plan_steps":0,
+            "removals":[{"step":0,"op":"mc.clear_area","args":{"x":-4,"y":80,"z":53,"x2":0,"y2":84,"z2":60,"floor_y":79},"removed_cells":0}],
+            "changed":[]
+        }}}).to_string()}),
         &corr,
     ).unwrap();
     let before = h.actions.len();
     decide(&mut h, tunnel_plan);
     assert_eq!(h.actions.len(), before, "repeating zero-progress out_of_reach build_plan must not dispatch");
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
-    assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"));
+    assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"), "got validation_errors={}", prompt["plan_validation_errors"]);
     // Clearing the obstructing boundary closer to the body (z=52..68) is allowed.
     decide(&mut h, json!({
         "construction_required": true,
@@ -342,6 +348,65 @@ fn out_of_reach_zero_progress_build_plan_cannot_repeat_verbatim() {
             "name":"unblock_tunnel",
             "steps":[
                 {"skill":"clear_area","part_id":"unblock","args_json":{"x":-4,"y":80,"z":52,"x2":0,"y2":84,"z2":68,"floor_y":79}}
+            ]
+        }).to_string()}
+    }));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 2);
+}
+
+#[test]
+fn out_of_reach_zero_progress_fill_area_cannot_repeat_verbatim() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent": "Line tunnel wall", "advertised_ops": ["mc.fill_area", "mc.goto"]}),
+        &corr,
+    ).unwrap();
+    let fill_plan = json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"line_tunnel_wall",
+            "steps":[
+                {"skill":"fill_area","args_json":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":60,"block":"minecraft:stone_bricks"}}
+            ]
+        }).to_string()}
+    });
+    decide(&mut h, fill_plan.clone());
+    let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program")
+        .unwrap_or_else(|| {
+            let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+            panic!("no actor.assign_program dispatched; validation_errors={}", p["plan_validation_errors"]);
+        })
+        .id.clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"needs_help","code":"skipped_unreachable","evidence":{
+            "completed_cells":0,
+            "completed_plan_steps":0,
+            "skipped_steps":1,
+            "skipped_work":[{"op":"mc.fill_area","code":"out_of_reach","bounds":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":60}}],
+            "changed":[]
+        }}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before = h.actions.len();
+    decide(&mut h, fill_plan);
+    assert_eq!(h.actions.len(), before, "repeating zero-progress skipped_unreachable fill_area must not dispatch");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"), "got validation_errors={}", prompt["plan_validation_errors"]);
+    // Leading with goto inside build_plan is allowed.
+    decide(&mut h, json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"approach_then_line",
+            "steps":[
+                {"skill":"goto","args_json":{"x":0,"y":80,"z":51}},
+                {"skill":"fill_area","args_json":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":60,"block":"minecraft:stone_bricks"}}
             ]
         }).to_string()}
     }));

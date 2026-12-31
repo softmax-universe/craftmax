@@ -388,7 +388,7 @@ pub(super) async fn dispatch_checked_step(
     // Only explicit, non-truncated reach refusals can be skipped. Missing or
     // timed-out transport receipts still terminate as uncertain; never replay them.
     // A zero-progress mc.clear_area refusal cannot be skipped silently when later
-    // build_plan steps depend on clearing those cells first (callers pass allow_clear_skip).
+    // build_plan steps depend on clearing those cells first (callers pass skip_zero_clear_reach).
     let skip_reach = matches!(op, "mc.place" | "mc.dig" | "mc.fill_area" | "mc.blueprint")
         || (op == "mc.clear_area"
             && (benign_skips.contains(&"skip_zero_clear_reach")
