@@ -524,6 +524,44 @@ class WorkflowContract(unittest.TestCase):
             self.assertIn(command, squid)
         self.assertIn('flying-squid-evidence/', shared)
 
+    def test_squid_advisory_work_cannot_exhaust_required_job(self):
+        text = (WORKFLOWS / 'demo.yml').read_text()
+        job = text.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
+        self.assertIn('timeout-minutes: 2', job)
+        self.assertIn('SQUID_DEADLINE=$(( $(date +%s) + 100 ))', job)
+        self.assertLess(job.index('SQUID_DEADLINE='), job.index('uses: actions/checkout@'))
+        steps = re.split(r'(?m)^      - ', job)
+        install = next(s for s in steps if s.startswith('name: Install isolated Flying Squid'))
+        smoke = next(s for s in steps if s.startswith('name: Test and smoke with bounded'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Simulate a registry/client which ignores TERM; GNU timeout must
+            # escalate against the whole process group, not just the shell.
+            (root / 'npm').write_text('#!/bin/bash\necho invoked >> "$CALLS"\ntrap "" TERM\nwhile :; do sleep 1; done\n')
+            (root / 'npm').chmod(0o755)
+            (root / 'date').write_text('#!/bin/sh\necho 100\n')
+            (root / 'date').chmod(0o755)
+            env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'],
+                   'CALLS': str(root / 'calls')}
+            for step, cap in ((install, 10), (smoke, 40)):
+                self.assertIn('continue-on-error: true', step)
+                self.assertIn('(( remaining <= ' + str(cap) + ' ))', step)
+                self.assertIn('timeout --signal=TERM --kill-after=2s "${remaining}s"', step)
+                script = textwrap.dedent(step.split('        run: |\n', 1)[1])
+                # Expired budget starts no npm, leaving required result intact.
+                expired = subprocess.run(['bash', '-e', '-c', script], cwd=root,
+                                         env={**env, 'SQUID_DEADLINE': '100'}, capture_output=True)
+                self.assertEqual(expired.returncode, 124)
+                self.assertFalse((root / 'calls').exists())
+                # Only 3s left: 1s TERM deadline + 2s KILL grace, even though
+                # the per-step ceiling is larger. No registry/network needed.
+                hung = subprocess.run(['bash', '-e', '-c', script], cwd=root,
+                                      env={**env, 'SQUID_DEADLINE': '103'},
+                                      capture_output=True, timeout=6)
+                self.assertIn(hung.returncode, (124, 137), hung.stderr)
+                self.assertTrue((root / 'calls').exists())
+                (root / 'calls').unlink()
+
     def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
         job = text.split('\n  driver-unit:\n', 1)[1].split('\n  connector-unit:\n', 1)[0]
