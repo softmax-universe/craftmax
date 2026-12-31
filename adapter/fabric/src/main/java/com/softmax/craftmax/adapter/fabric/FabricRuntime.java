@@ -212,7 +212,7 @@ final class FabricRuntime implements ActionHandler {
         if(b!=null) b.cancel("body_gone"); state.helpers.remove(h.id());
         try { state.save(); } catch(IOException e) { state.helpers.put(h.id(),h); throw e; }
         bodies.remove(h.id());
-        if(b!=null) { b.removeRig(); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed")); }
+        if(b!=null) { b.cargo.dropCarried(); b.removeRig(); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed")); }
     }
     void kill(String id,boolean value) throws IOException {
         assertThread();
