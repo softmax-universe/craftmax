@@ -163,6 +163,21 @@ export class Connector {
   #cancelOpen;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
+  #inboxSizes = new WeakMap();
+  /** @type {WireError | null} */
+  #inboxFault = null;
+
+  #overflowInbox() {
+    if (this.#inboxFault) return;
+    const error = this.#inboxFault = new WireError('adapter inbox overflow (1024 messages or 8388608 bytes); connection unusable');
+    // Fence first, even if teardown synchronously delivers more frames or throws.
+    this.closing = true;
+    this.inbox.length = 0;
+    this.#inboxSizes = new WeakMap();
+    this.pacer?.close(error);
+    this.#wake();
+    try { this.close(); } catch {} // transport failure cannot replace the terminal fault
+  }
   /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
    * @param {{url: string, token?: string, tls?: import('node:tls').ConnectionOptions, strict?: boolean, pace?: boolean, WebSocket?: new (...args: any[]) => any, socketFactory?: typeof networkSocket, textSafety?: {root: string, context: (body: string) => any}}} options
    */
