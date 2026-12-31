@@ -182,6 +182,7 @@ export async function createUnixAdapterServer({
     res.end('Upgrade Required');
   });
 
+  const connections = trackServerConnections(server);
   server.on('upgrade', (req, socket, head) => {
     const upgrade = upgrades.begin(socket);
     if (!upgrade) return;
@@ -310,6 +311,7 @@ export async function createRemoteTlsAdapterServer({
     res.end('Upgrade Required');
   });
 
+  const connections = trackServerConnections(server);
   server.on('upgrade', (req, socket, head) => {
     const upgrade = upgrades.begin(socket);
     if (!upgrade) return;
