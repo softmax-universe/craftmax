@@ -313,15 +313,6 @@ export class Connector {
     if (this.closing || this.closed || this.ws !== ws) return;
     const raw = typeof data === 'string' ? data : Buffer.from(data).toString('utf8');
     const bytes = Buffer.byteLength(raw, 'utf8');
-    // Recount the bounded queue: inbox is a legacy public dynamic array, and
-    // direct consumers may remove messages themselves as well as through next().
-    const retained = this.inbox.reduce((sum, m) => sum +
-      (m && typeof m === 'object' ? this.#inboxSizes.get(m) ?? Buffer.byteLength(JSON.stringify(m))
-        : Buffer.byteLength(JSON.stringify(m))), 0);
-    if (this.inbox.length >= INBOX_MESSAGES || retained + bytes > INBOX_BYTES) {
-      this.#overflowInbox();
-      return;
-    }
     let msg;
     try {
       msg = JSON.parse(raw);
