@@ -196,6 +196,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
+      - name: Reserve required-job cleanup time before advisory work
+        run: echo "SQUID_DEADLINE=$(( $(date +%s) + 90 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@v7
         with:
