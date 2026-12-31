@@ -732,24 +732,29 @@ class AreaWorkTest {
         assertEquals(2, w.results.getFirst().evidence().get("completed"));
         assertEquals("out_of_reach", w.results.getFirst().note());
     }
-    @Test void replaceAirEntityOccupiedFillSkipsInsteadOfAbortingWhenApproachBlocked() {
+    @Test void selfOccupiedFillWithBlockedApproachSkipsInsteadOfAborting() {
         AreaWork.Cell blocked = new AreaWork.Cell(0, 1, 0);
         AreaWork.Cell clear = new AreaWork.Cell(1, 1, 0);
-        World w = new World() {
-            @Override public boolean blocked(Vec3 p) { return !p.equals(position()); }
-            @Override public String check(Action a, String old) {
-                return cell(a).equals(blocked) ? "occupied" : super.check(a, old);
-            }
-        };
-        var args = new LinkedHashMap<String, Object>(box(0, 1, 0, 1, 1, 0));
-        args.put("block", "minecraft:stone_bricks");
-        w.submit(action("mc.fill_area", args));
-        w.tick(30);
-        assertEquals(1, w.results.size());
-        Result r = w.results.getFirst();
-        assertEquals("done", r.status());
-        assertEquals(1, r.evidence().get("completed"));
-        assertEquals("minecraft:stone_bricks", w.world.get(clear));
-        assertEquals(List.of(Map.of("pos", blocked.wire(), "code", "occupied")), r.evidence().get("skipped"));
+        for (String mode : List.of("replace_air", "overwrite")) {
+            World w = new World() {
+                @Override public boolean creativeAreaPlace() { return true; }
+                @Override public boolean blocked(Vec3 p) { return !p.equals(position()); }
+                @Override public boolean selfOverlap(Action a) { return cell(a).equals(blocked); }
+                @Override public String check(Action a, String old) {
+                    return cell(a).equals(blocked) ? "occupied" : super.check(a, old);
+                }
+            };
+            var args = new LinkedHashMap<String, Object>(box(0, 1, 0, 1, 1, 0));
+            args.put("block", "minecraft:stone_bricks");
+            args.put("mode", mode);
+            w.submit(action("mc.fill_area", args));
+            w.tick(30);
+            assertEquals(1, w.results.size());
+            Result r = w.results.getFirst();
+            assertEquals("done", r.status());
+            assertEquals(1, r.evidence().get("completed"));
+            assertEquals("minecraft:stone_bricks", w.world.get(clear));
+            assertEquals(List.of(Map.of("pos", blocked.wire(), "code", "occupied")), r.evidence().get("skipped"));
+        }
     }
 }

@@ -345,18 +345,20 @@ fn out_of_reach_zero_progress_build_plan_cannot_repeat_verbatim() {
     let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
     assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"), "got validation_errors={}", prompt["plan_validation_errors"]);
 
-    // Inspecting query(voxel_projection) must not clear the guard against repeating the same unreachable bounds.
-    decide(&mut h, json!({"action":{"skill":"query","args_json":json!({"what":"voxel_projection","min":{"x":-4,"y":79,"z":52},"max":{"x":0,"y":84,"z":60}}).to_string()}}));
-    let qid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
-    h.event(
-        BODY,
-        "body.receipt",
-        json!({"action_id":qid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection"}}}).to_string()}),
-        &corr,
-    ).unwrap();
+    // Inspecting query(voxel_projection) (even >3 FULL_RECEIPTS times) must not clear the guard against repeating the same unreachable bounds.
+    for q in 0..4 {
+        decide(&mut h, json!({"action":{"skill":"query","args_json":json!({"what":"voxel_projection","min":{"x":-4,"y":79,"z":52 + q},"max":{"x":0,"y":84,"z":60 + q}}).to_string()}}));
+        let qid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id":qid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection"}}}).to_string()}),
+            &corr,
+        ).unwrap();
+    }
     let before_after_query = h.actions.len();
     decide(&mut h, tunnel_plan);
-    assert_eq!(h.actions.len(), before_after_query, "intervening query(voxel_projection) must not allow repeating unreachable build_plan");
+    assert_eq!(h.actions.len(), before_after_query, "intervening queries past FULL_RECEIPTS must not allow repeating unreachable build_plan");
 
     // Clearing the obstructing boundary closer to the body (z=52..68) is allowed.
     decide(&mut h, json!({
