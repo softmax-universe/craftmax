@@ -96,6 +96,7 @@ pub(crate) fn bound_prompt_json(
     prompt["observation_wire_json"] = minimal_observation(prompt);
     prompt["recent_user_requests"] = json!([]);
     prompt["steering_text"] = Value::Null;
+    prompt["steering_owner_snapshot"] = Value::Null;
     prompt["command_owner_snapshot"] = Value::Null;
     prompt["recent_world_surprises"] = json!([]);
     out = prompt.to_string();
