@@ -31,7 +31,7 @@ fn start() -> (MemoryHost, Value) {
 fn latest_steering_grounding_survives_checkpoints_without_shifting_anchor() {
     for fast in [false, true] {
         let (mut h, anchor) = start();
-        for (i, text) in ["You're not done", "You are not done"].into_iter().enumerate() {
+        for (i, text) in ["You're not done", "You missed a spot"].into_iter().enumerate() {
             let snapshot = json!({"captured_at":i+2,
                 "looking_at":{"x":i+3,"y":67,"z":4,"block":"minecraft:glass"},
                 "owner_pos":{"x":i+6,"y":65,"z":8}});
