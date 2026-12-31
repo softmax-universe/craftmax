@@ -293,7 +293,7 @@ jobs:
       - name: Retain path-only evidence (including failures)
         if: always() && github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false'
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/bounded-squid-upload
         with:
           name: flying-squid-path-only-${{ github.run_id }}-${{ github.run_attempt }}
           path: flying-squid-evidence/
