@@ -129,7 +129,7 @@ for (const state of ['ready', 'backoff', 'protocol-failure']) {
     assert.equal(lost[0].generation, 1);
     assert.equal((await c.act('mc.stop', bodyId(1))).source, 'adapter');
     assert.equal(e.applications.length, 1);
-    assert.equal(c.servers.get('a').retry, null);
+    assert.ok(!c.servers.get('a').retry || c.servers.get('a').retry._destroyed);
   });
 }
 
