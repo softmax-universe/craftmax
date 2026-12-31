@@ -477,7 +477,17 @@ export class Connector extends EventEmitter {
               this.#status({ server: s.id, state: 'follow-start-observer-failed' });
             }
           }
-          if (ownsRoute || msg.method === 'server.health') this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
+          if (!current()) return; // onStarted (or its diagnostics) may replace the session.
+          if (ownsRoute || msg.method === 'server.health') {
+            const notification = { server: s.id, message: msg, ...(trace ? { trace } : {}) };
+            // Snapshot raw wrappers to retain EventEmitter once/removal semantics.
+            // Optional consumers cannot turn validated events into protocol failures.
+            for (const listener of this.rawListeners('notification')) {
+              if (!current()) return; // Never publish old work into a restarted session.
+              try { listener.call(this, notification); }
+              catch { this.#status({ server: s.id, state: 'notification-observer-failed' }); }
+            }
+          }
         } else {
           const receiptSequence = s.seq; // Capture before reentrant log hooks.
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);
