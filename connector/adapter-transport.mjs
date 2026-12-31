@@ -226,7 +226,7 @@ export async function createUnixAdapterServer({
     server,
     wss,
     async close() {
-      await closeAdapterServer(upgrades, wss, server);
+      await closeAdapterServer(upgrades, connections, wss, server);
       try {
         const st = await lstat(normalized);
         if (st.isSocket() && (expectedUid === undefined || st.uid === expectedUid)) {
@@ -347,7 +347,7 @@ export async function createRemoteTlsAdapterServer({
     server,
     wss,
     async close() {
-      await closeAdapterServer(upgrades, wss, server);
+      await closeAdapterServer(upgrades, connections, wss, server);
     },
   };
 }
