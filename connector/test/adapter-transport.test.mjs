@@ -243,6 +243,7 @@ for (const transport of ['unix', 'tls']) {
         assert.equal(upgrades, 0);
         assert.equal(connections, 0);
         assert.equal(server.wss.clients.size, 0);
+        if (!closed) { await server.close(); closed = true; }
         // node:test also fails on any late unhandled rejection.
       });
     }
