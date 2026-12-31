@@ -4,6 +4,30 @@ pub(super) fn additive_steering(text: &str) -> bool {
     let text = text.to_ascii_lowercase();
     ["as well", "and add", "also", "too"].iter().any(|cue| text.contains(cue))
 }
+
+/// True when the owner explicitly anchors a steering turn to their current gaze/pointer.
+pub(super) fn explicit_gaze_cue(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase().replace('’', "'");
+    [
+        "where i'm pointing",
+        "where i am pointing",
+        "where im pointing",
+        "pointed spot",
+        "pointing at",
+        "where i'm looking",
+        "where i am looking",
+        "where im looking",
+        "at my cursor",
+        "over here",
+        "right here",
+        "over there",
+        "right there",
+        "this spot",
+        "that spot",
+    ]
+    .iter()
+    .any(|cue| lower.contains(cue))
+}
 use super::*;
 
 pub(super) const STEER_ADDITIVE: &str = "\nAlso do this (keep all earlier unfinished work): ";
@@ -186,7 +210,12 @@ pub(super) fn apply<H: Host>(
     }
     if additive { goal_memory::modify_goal_by_uid(&mut s.goals, &job.correlation, &job.active_request, None, job.goal_uid); }
     s.goal = Some(job.active_request.clone());
-    let adopt_gaze = if kind.is_some() && additive { false } else { !nudge || adopt_nudge_gaze(s.goal_snapshot.as_ref(), snapshot.as_ref()) };
+    let has_gaze = snapshot.as_ref().is_some_and(|v| !v["looking_at"].is_null());
+    let adopt_gaze = if kind.is_some() && additive {
+        has_gaze && explicit_gaze_cue(adjustment)
+    } else {
+        !nudge || adopt_nudge_gaze(s.goal_snapshot.as_ref(), snapshot.as_ref())
+    };
     if adopt_gaze { s.goal_snapshot = snapshot.clone(); }
     s.goal_receipts = job.receipts.clone();
     world_memory::merge(&mut job.memory_context, &s.builds, &s.evicted_builds);

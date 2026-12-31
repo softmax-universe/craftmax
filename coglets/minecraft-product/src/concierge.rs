@@ -211,7 +211,7 @@ pub(super) fn request<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, s: &Stat
             "and concierge_reply. Classify meaning using active_request, goal_ledger, recent_turns, recent_user_requests, ",
             "steering_text and adapter_receipts_json, not magic words. Refinements keep unfinished obligations. ",
             "Cancel is terminal and executes no further planner turn or world action: reserve cancel strictly for pure stop/abort directives with no requested world change (such as 'stop', 'cancel that', 'never mind', 'forget it', or 'stop building'). ",
-            "Any command asking to destroy, demolish, tear down, remove, delete, or undo something in the world (such as 'Destroy this.', 'Tear that down.', 'Remove it.', 'Undo that.') MUST be replace, never cancel, so the prior flight stops and the Slow planner executes the demolition/undo. Replace abandons prior work for unrelated work or when the owner relocates/restarts work at a different spot or depth (e.g. 'from inside the hole', 'over here instead') so wrong in-flight work stops immediately. ",
+            "Any command asking to destroy, demolish, tear down, remove, delete, or undo something in the world (such as 'Destroy this.', 'Tear that down.', 'Remove it.', 'Undo that.') MUST be replace, never cancel, so the prior flight stops and the Slow planner executes the demolition/undo. Replace abandons prior work for unrelated work or when the owner relocates/restarts work at a different spot or depth (e.g. 'from inside the hole', 'over here instead', or 'where I'm pointing' when active work is elsewhere) so wrong in-flight work stops immediately. ",
             "When the active goal is follow / follow_owner, a substantive build, clear, level or unrelated task is replace, not refine: supersede and interrupt following rather than keeping it underneath the new task. ",
             "Command, summon, or movement directives mid-mission (such as 'Come here.', 'Come to me.', 'Come beside me.', 'Follow me.') MUST be replace (e.g. 'Coming over.' / 'Following you.'), never question or confirm, so wrong/ongoing work stops and the helper moves immediately. ",
             "Refine is for changes to the same task (for example following distance); question and confirm do not introduce a new task. Reserve steer_kind: \"question\" strictly for actual questions asked BY the owner—NEVER ask a clarifying question back or use question for an imperative command like 'Come here.'. Only cancel/replace interrupt a flight, except that follow refinements restart following with the updated request. ",
@@ -287,6 +287,9 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     // Invalid Fast output is non-destructive. Slow sees the whole transcript and
     // flight context, rather than a keyword classifier silently replacing the goal.
     let mut kind = if valid_reply { kind.unwrap_or(SteerKind::Unclassified) } else { SteerKind::Unclassified };
+    if kind == SteerKind::Confirm && !is_confirmation(&turn.text) && steering::explicit_gaze_cue(&turn.text) {
+        kind = SteerKind::Replace;
+    }
     let owner_question = goal_stack::looks_like_question(&turn.text);
     let mut reply = reply;
     let mut suppressed_reply = false;

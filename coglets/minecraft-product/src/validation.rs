@@ -80,6 +80,7 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     };
     completed_fill_with(job, &call, &projections)?;
     floor_targets_with(job, &decision, &call, &projections)?;
+    out_of_reach_repeat(&call, &projections)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
         return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
     }
@@ -609,6 +610,72 @@ fn floor_targets_with<'a>(job: &Job, decision: &Decision, calls: &[(&str, Value)
                 }
             }
         }
+    }
+    Ok(())
+}
+
+fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a Value, Cow<'a, Value>)]) -> Result<(), String> {
+    if calls.is_empty() || calls.iter().any(|(op, _)| matches!(*op, "mc.goto" | "mc.come" | "mc.follow" | "mc.query")) {
+        return Ok(());
+    }
+    let mut proposed_boxes: Vec<[(i64, i64); 3]> = Vec::new();
+    for args in clear_boxes(calls).into_iter().chain(fill_boxes(calls).into_iter().cloned()) {
+        if let Some(b) = mutation_bounds("mc.clear_area", &args) {
+            proposed_boxes.push(b);
+        }
+    }
+    if proposed_boxes.is_empty() {
+        return Ok(());
+    }
+    let Some((failed_row, geometry)) = projections.iter().rev().find(|(r, _)| r["superseded"] != true) else {
+        return Ok(());
+    };
+    let result = &failed_row["outcome"]["result"];
+    let evidence = &result["evidence"];
+    let cells = evidence["completed_cells"].as_u64()
+        .or_else(|| evidence["completed"].as_u64())
+        .unwrap_or(0)
+        .saturating_add(evidence["removed_cells"].as_u64().unwrap_or(0));
+    let changed_nonempty = evidence["changed"].as_array().is_some_and(|a| !a.is_empty());
+    let reach_fail = result["status"] == "failed"
+        && cells == 0
+        && !changed_nonempty
+        && (matches!(result["code"].as_str(), Some("out_of_reach" | "too_far"))
+            || (result["code"] == "interrupted" && matches!(result["note"].as_str().or(evidence["last_note"].as_str()), Some("out_of_reach" | "too_far")))
+            || evidence["skipped_work"].as_array().is_some_and(|sw| sw.iter().any(|w| w["code"] == "out_of_reach")));
+    if !reach_fail {
+        return Ok(());
+    }
+    let mut failed_union: Option<[(i64, i64); 3]> = None;
+    let merge = |u: &mut Option<[(i64, i64); 3]>, b: [(i64, i64); 3]| {
+        *u = Some(match *u {
+            Some(prev) => [
+                (prev[0].0.min(b[0].0), prev[0].1.max(b[0].1)),
+                (prev[1].0.min(b[1].0), prev[1].1.max(b[1].1)),
+                (prev[2].0.min(b[2].0), prev[2].1.max(b[2].1)),
+            ],
+            None => b,
+        });
+    };
+    for p in geometry.as_array().into_iter().flatten() {
+        if let Some(b) = mutation_bounds(p["op"].as_str().unwrap_or(""), &p["args"]) {
+            merge(&mut failed_union, b);
+        }
+    }
+    for w in evidence["skipped_work"].as_array().into_iter().flatten() {
+        if let Some(b) = mutation_bounds("mc.clear_area", &w["bounds"]) {
+            merge(&mut failed_union, b);
+        }
+    }
+    let Some(fu) = failed_union else { return Ok(()); };
+    let all_within_failed = proposed_boxes.iter().all(|pb| {
+        (0..3).all(|i| pb[i].0 >= fu[i].0 && pb[i].1 <= fu[i].1)
+    });
+    if all_within_failed {
+        return Err(format!(
+            "out_of_reach_no_progress: the previous attempt over [x={}..={}, y={}..={}, z={}..={}] made 0 progress because cells returned out_of_reach. Do not repeat the same unreachable bounds: inspect query(voxel_projection), clear any blocking wall or stone between the helper and those bounds (with include_crafted:true), or move to an open approach with mc.goto first",
+            fu[0].0, fu[0].1, fu[1].0, fu[1].1, fu[2].0, fu[2].1
+        ));
     }
     Ok(())
 }
