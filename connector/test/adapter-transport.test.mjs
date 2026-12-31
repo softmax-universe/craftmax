@@ -204,7 +204,10 @@ for (const transport of ['unix', 'tls']) {
           : await createRemoteTlsAdapterServer({ ...options, tlsOptions: makeSelfSignedCert(dir),
             verifier: { verifyRequest: req => authenticate(req.socket) } });
         let closed = false;
-        t.after(async () => { if (!closed) await server.close(); });
+        t.after(async () => {
+          pendingSocket?.destroy(); // Keep a failed assertion from hanging teardown on the old server.
+          if (!closed) await server.close();
+        });
         const client = transport === 'unix' ? net.connect(server.socketPath)
           : tls.connect({ host: '127.0.0.1', port: server.port, rejectUnauthorized: false });
         t.after(() => client.destroy());
