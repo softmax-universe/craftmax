@@ -316,13 +316,7 @@ export async function createRemoteTlsAdapterServer({
       .finally(upgrade.finish);
   });
 
-  await new Promise((resolve, reject) => {
-    const onError = err => { server.off('listening', onListen); reject(err); };
-    const onListen = () => { server.off('error', onError); resolve(); };
-    server.once('error', onError);
-    server.once('listening', onListen);
-    server.listen(port, host);
-  });
+  await listen(server, port, host);
 
   const addr = server.address();
   const displayHost = host.includes(':') ? `[${host}]` : host;
