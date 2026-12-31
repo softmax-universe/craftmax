@@ -56,6 +56,20 @@ final class FabricCargo {
         if(capacity==9)((AttachmentTarget)entity).setAttached(reserveType(),new Reserve(Arrays.asList(next).subList(1,9)));
         entity.setItemSlot(EquipmentSlot.MAINHAND,next[0].copy());
     }
+    /** Drain native custody before spawning: item tracking callbacks may reenter cleanup. */
+    void dropCarried() {
+        ItemStack[] carried=snapshot();
+        ItemStack[] empty=new ItemStack[capacity];
+        Arrays.fill(empty,ItemStack.EMPTY);
+        write(empty);
+        var level=entity.level();
+        double x=entity.getX(),y=entity.getY(),z=entity.getZ();
+        for(ItemStack stack:carried) if(!stack.isEmpty()) {
+            var item=new net.minecraft.world.entity.item.ItemEntity(level,x,y,z,stack);
+            item.setDefaultPickUpDelay();
+            level.addFreshEntity(item);
+        }
+    }
     static int select(ItemStack[] items,String requested) {
         for(int i=0;i<items.length;i++)if(!items[i].isEmpty() && FabricBody.itemId(items[i]).equals(requested))return i;
         return -1;

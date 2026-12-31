@@ -29,6 +29,11 @@ jobs:
           if [ "$CRAFTMAX_GATE_BASE" = origin/main ]; then
             git update-ref refs/remotes/origin/main FETCH_HEAD
           fi
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt
+      - name: Check companion formatting
+        run: timeout 45s cargo fmt --package craftmax-coglet-companion -- --check
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

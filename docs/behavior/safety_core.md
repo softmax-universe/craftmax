@@ -2,6 +2,8 @@
 
 Kind: contract
 
+- **feedback.token-file-diagnostics** Paper token-file startup rejection names the normalized absolute path and the specific file or token-ring validation failure, including `chmod 600` guidance for unsafe POSIX permissions, without echoing token contents. Existing file, size, permission and ring checks remain fail-closed. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/wire/TokenFileDiagnosticsTest.java`.
+
 The explicit-Stop admission and late-receipt rules below reflect the narrow
 [approval relayed from the owner-authorized assistant](https://github.com/softmax-universe/craftmax/pull/1364#issuecomment-8169021726):
 "Approve confirmed explicit Stop releasing older mutation admission and excluding
@@ -18,6 +20,7 @@ that scheduling change and is not merge approval.
 - **budget.build-roof-pinned** The roof build engineering budget is frozen at 200 blocks / 90000 ms / >= 130 blocks per minute and rejects slower, missing, duplicated, or failed placements. Witness: `driver/test/build-budget.test.mjs`.
 - **feedback.unchanged-placement-note** A `done` `mc.fill_area` or `mc.blueprint` result that changed no block and skipped at least one cell states that no blocks changed, with skip counts by code, in `note`. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/core/AreaWorkTest.java`.
 - **ci.specialist-qualification-opt-in** Browser/UI qualification in `smoke-coglet.yml` runs only on manual dispatch; automatic PRs retain the one-minute Linux boot contract. The heavy native build/probe workflow `macos-ptt.yml` is manual-only, not triggered by PRs or main pushes. Dispatch either workflow with `--ref <branch>` and confirm its exact revision/results before claiming native coverage. Witness: `scripts/test_ci_workflow_contract.py`.
+- **ci.companion-format-before-merge** Pull requests and merge groups run the pinned Rust 1.100.0 companion-only formatting check in the required two-minute hygiene job, with only the rustfmt component and no conditional skip or error suppression; the native main check remains in place. Witness: `scripts/test_ci_workflow_contract.py`.
 - **ci.workflow-concurrency-isolation** PR CI workflows isolate concurrency by pull-request ref and never cancel push-to-main or merge-group runs. Witness: `scripts/test_ci_workflow_contract.py`.
 - **safety.body-stop-confirmed** The Surface 0.2 body adapter drops the game link when a safety `mc.stop` is refused or not confirmed; a refusal because the body is killed, unknown or switched off confirms it. Witness: `connector/runtime/minecraft-body-surface/tests/conformance.rs`.
 - **safety.body-explicit-stop-admission** In the Surface 0.2 body adapter, a `done` response to an explicit `mc.stop` releases only mutation admission older than that Stop, without waiting for the original action's receipt. Failed, refused (including `killed`), malformed and JSON-RPC error responses release nothing; an older Stop response and delayed old receipts never release newer pending mutations. Ordinary spacing, grants and kill fences remain in force. Witness: `connector/runtime/minecraft-body-surface/tests/stop_release.rs`.
@@ -28,5 +31,7 @@ that scheduling change and is not merge approval.
 - **feedback.refusal-reason-trace** A turn the product guest refuses adds one `refusal` row with the guest's reason to the resident `/api/trace`; a restart does not add it again. Witness: `examples/coglet-companion/src/telemetry.rs`.
 - **feedback.creative-sealed-exit** A creative fast-travel helper whose flight to an `mc.goto` or block-work destination has no path moves there through the checked body move; `mc.follow` of a non-owner does not. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/core/TaskRunnerTest.java`.
 - **companion.owner-game-chat** The resident companion admits `mc.heard` from the selected body's owner as typed chat (a new request, or steering of the active one) with the event's own owner snapshot, once per event; other bodies, other speakers and a paused companion admit nothing. Witness: `examples/coglet-companion/src/daemon/heard_tests.rs`.
+
+- **ci.fabric-main-regressions** Changes to Fabric, its shared core/wire build inputs, schemas or JDK selection run the complete Fabric `check test jar` build on pushes to main; manual dispatch is also available. A cached Ubuntu job is bounded to 15 minutes and never runs on pull requests or merge groups. Witness: `scripts/test_fabric_ci_workflow.py`.
 
 - **ci.sdk-pr-regressions** SDK, wire-spec and SDK type-generator changes run the standalone SDK regression tests and typecheck on pull requests and merge groups in a one-minute job; failed or skipped selected SDK checks fail the demo gate. Uncertain path comparisons select the SDK check too. Witness: `scripts/test_ci_workflow_contract.py`.
