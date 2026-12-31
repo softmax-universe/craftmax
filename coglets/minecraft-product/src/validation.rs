@@ -293,15 +293,17 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
     let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
     let op = row["op"].as_str().unwrap_or("");
     let complete = crate::receipts::receipt_complete(row);
-    let evidence = &row["outcome"]["result"]["evidence"];
+    let result = &row["outcome"]["result"];
+    let skipped_unreachable = result["status"] == "needs_help" && result["code"] == "skipped_unreachable";
+    let evidence = &result["evidence"];
     let steps = args["params"]["steps"].as_array();
     let actor = op == "actor.assign_program" && row["outcome"]["source"] == "actor";
     let prefix = evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64());
     let mut primitives = Vec::new();
     if let Some(steps) = steps.filter(|_| actor) {
         for (i, step) in steps.iter().enumerate() {
-            if !complete && prefix.is_some_and(|n| i as u64 > n) { break; }
-            let confirmed = complete || (row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
+            if !complete && !skipped_unreachable && prefix.is_some_and(|n| i as u64 > n) { break; }
+            let confirmed = complete || (!skipped_unreachable && row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
             if let Some(op) = step["op"].as_str() {
                 primitives.push((i, op, &step["args"], confirmed));
             }
@@ -314,13 +316,22 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
     let mut projected = Vec::new();
     for (i, op, a, confirmed) in primitives {
         if mutation_bounds(op, a).is_none() { continue; }
+        let mut geometry = serde_json::Map::new();
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
+            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
+        }
         if actor && matches!(op, "mc.clear_area" | "mc.dig") && row["outcome"]["truncated"] != true {
             // Substitute only the dispatched parcels at this original step's position.
-            // Missing evidence leaves the requested bounds as a possible mutation.
+            // When all dispatched parcels removed 0 cells, retain the un-sliced step bounds
+            // with `removed_cells: 0` so compacted receipts keep both no-op and reach bounds.
             let parcels: Vec<_> = evidence["removals"].as_array().into_iter().flatten()
                 .filter(|p| p["step"] == i && p["op"] == op).collect();
             if !parcels.is_empty() && parcels.iter().all(|p| mutation_bounds(op, &p["args"]).is_some()) {
-                projected.extend(parcels.into_iter().cloned());
+                if parcels.iter().any(|p| p["removed_cells"] != 0) {
+                    projected.extend(parcels.into_iter().cloned());
+                } else {
+                    projected.push(json!({"op":op,"args":geometry,"removed_cells":0,"confirmed":false}));
+                }
                 continue;
             }
             if evidence.get("removals").is_some() {
@@ -328,10 +339,6 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
                 projected.push(json!({"op":op,"args":a,"removed_cells":null}));
                 continue;
             }
-        }
-        let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
-            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
     }
@@ -615,14 +622,14 @@ fn floor_targets_with<'a>(job: &Job, decision: &Decision, calls: &[(&str, Value)
 }
 
 fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a Value, Cow<'a, Value>)]) -> Result<(), String> {
-    let moves_or_queries = calls.iter().any(|(op, a)| {
+    let leads_with_move_or_query = calls.first().is_some_and(|(op, a)| {
         matches!(*op, "mc.goto" | "mc.come" | "mc.follow" | "mc.query")
             || (*op == "actor.assign_program"
                 && a["params"]["steps"]
                     .as_array()
                     .is_some_and(|steps| steps.first().and_then(|s| s["op"].as_str()) == Some("mc.goto")))
     });
-    if calls.is_empty() || moves_or_queries {
+    if calls.is_empty() || leads_with_move_or_query {
         return Ok(());
     }
     let mut proposed_boxes: Vec<[(i64, i64); 3]> = Vec::new();
@@ -639,7 +646,10 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
     if proposed_boxes.is_empty() {
         return Ok(());
     }
-    let Some((failed_row, geometry)) = projections.iter().rev().find(|(r, _)| r["superseded"] != true) else {
+    let Some((failed_row, geometry)) = projections.iter().rev().find(|(r, _)| {
+        r["superseded"] != true
+            && !matches!(r["op"].as_str(), Some("mc.query" | "kb.search" | "kb.read" | "skill.search" | "skill.read" | "local.plan"))
+    }) else {
         return Ok(());
     };
     let result = &failed_row["outcome"]["result"];
@@ -649,8 +659,8 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
         .unwrap_or(0)
         .saturating_add(evidence["removed_cells"].as_u64().unwrap_or(0));
     let changed_nonempty = evidence["changed"].as_array().is_some_and(|a| !a.is_empty());
-    let reach_fail = (result["status"] == "failed"
-        || (result["status"] == "needs_help" && result["code"] == "skipped_unreachable"))
+    let skipped_unreachable = result["status"] == "needs_help" && result["code"] == "skipped_unreachable";
+    let reach_fail = (matches!(result["status"].as_str(), Some("failed" | "rejected")) || skipped_unreachable)
         && cells == 0
         && !changed_nonempty
         && (matches!(result["code"].as_str(), Some("out_of_reach" | "too_far" | "skipped_unreachable"))
@@ -693,7 +703,7 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
                         .or_else(|| evidence["completed_steps"].as_u64())
                         .map(|n| n as usize);
                     let slice = match failed_step {
-                        Some(idx) if idx < steps.len() => &steps[idx..=idx],
+                        Some(idx) if !skipped_unreachable && idx < steps.len() => &steps[idx..=idx],
                         _ => steps.as_slice(),
                     };
                     for step in slice {
@@ -706,10 +716,10 @@ fn out_of_reach_repeat<'a>(calls: &[(&'static str, Value)], projections: &[(&'a 
         }
     }
     let Some(fu) = failed_union else { return Ok(()); };
-    let all_within_failed = proposed_boxes.iter().all(|pb| {
+    let first_within_failed = proposed_boxes.first().is_some_and(|pb| {
         (0..3).all(|i| pb[i].0 >= fu[i].0 && pb[i].1 <= fu[i].1)
     });
-    if all_within_failed {
+    if first_within_failed {
         return Err(format!(
             "out_of_reach_no_progress: the previous attempt over [x={}..={}, y={}..={}, z={}..={}] made 0 progress because cells returned out_of_reach. Do not repeat the same unreachable bounds: inspect query(voxel_projection), clear any blocking wall or stone between the helper and those bounds (with include_crafted:true), or move to an open approach with mc.goto first",
             fu[0].0, fu[0].1, fu[1].0, fu[1].1, fu[2].0, fu[2].1
