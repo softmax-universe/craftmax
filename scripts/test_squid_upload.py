@@ -1,10 +1,10 @@
 """Execute the advisory action with stalled download/upload service fakes."""
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTION = ROOT / '.github/actions/bounded-squid-upload/upload.cjs'
