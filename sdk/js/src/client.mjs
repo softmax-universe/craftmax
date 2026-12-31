@@ -68,6 +68,24 @@ export class ActionPacer {
     });
   }
 
+  #expireBodies(now) {
+    // Updates move to the tail, so monotonic timestamps are oldest first.
+    // Forget a body only when its gap can no longer constrain admission.
+    for (const [body, completed] of this.lastBody) {
+      if (completed + this.bodyGap > now) break;
+      this.lastBody.delete(body);
+    }
+  }
+
+  #record(body, completed) {
+    // send() or a deferred release may reenter close(). Never revive state.
+    if (this.closed) return;
+    this.#expireBodies(completed);
+    this.lastConnection = completed;
+    this.lastBody.delete(body);
+    this.lastBody.set(body, completed);
+  }
+
   #pump() {
     if (this.running || this.holding || this.timer !== null || this.closed) return;
     this.running = true;
