@@ -520,18 +520,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 ),
                 Some(_) => return Err(bad()),
             };
-            let command_owner_snapshot = e
-                .payload
-                .get("owner_snapshot_json")
-                .map(|value| {
-                    let raw = value
-                        .as_text()
-                        .filter(|s| bounded(s, 4096))
-                        .ok_or_else(bad)?;
-                    let snapshot: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-                    snapshot.is_object().then_some(snapshot).ok_or_else(bad)
-                })
-                .transpose()?;
+            let command_owner_snapshot = steering::owner_snapshot(e)?;
             s.fast_policy.fresh_turn();
             let settled = s.settled.take();
             s.requests.push(e.correlation_id.clone());
