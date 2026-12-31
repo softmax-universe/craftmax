@@ -80,6 +80,10 @@ pub(super) fn apply<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
+    // Keep the current turn's grounding even when Fast answers without replanning.
+    // Missing snapshots clear stale edit targets; build-anchor adoption stays below.
+    job.steering_owner_snapshot = snapshot.clone();
+    job.steering_text = Some(adjustment.to_owned());
     if kind.is_none() {
         push_turn(&mut s.recent_turns, "user", adjustment, snapshot.as_ref());
     }
