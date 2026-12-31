@@ -14,6 +14,9 @@ const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_
 // Settled requests (answered, timed out or failed) whose op is still remembered, so that a
 // late or repeated response is checked against it. Pending requests don't count.
 const SETTLED_OPS = 1024;
+// Aggregate unread wire payload, independent of the per-frame transport limit.
+const INBOX_MESSAGES = 1024;
+const INBOX_BYTES = 8 * 1024 * 1024;
 
 const expand = (p) => (p.startsWith('~/') ? homedir() + p.slice(1) : p);
 
@@ -160,6 +163,21 @@ export class Connector {
   #cancelOpen;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
+  #inboxSizes = new WeakMap();
+  /** @type {WireError | null} */
+  #inboxFault = null;
+
+  #overflowInbox() {
+    if (this.#inboxFault) return;
+    const error = this.#inboxFault = new WireError('adapter inbox overflow (1024 messages or 8388608 bytes); connection unusable');
+    // Fence first, even if teardown synchronously delivers more frames or throws.
+    this.closing = true;
+    this.inbox.length = 0;
+    this.#inboxSizes = new WeakMap();
+    this.pacer?.close(error);
+    this.#wake();
+    try { this.close(); } catch {} // transport failure cannot replace the terminal fault
+  }
   /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
    * @param {{url: string, token?: string, tls?: import('node:tls').ConnectionOptions, strict?: boolean, pace?: boolean, WebSocket?: new (...args: any[]) => any, socketFactory?: typeof networkSocket, textSafety?: {root: string, context: (body: string) => any}}} options
    */
@@ -292,8 +310,9 @@ export class Connector {
   }
 
   #receive(data, ws) {
-    if (this.ws !== ws) return;
+    if (this.closing || this.closed || this.ws !== ws) return;
     const raw = typeof data === 'string' ? data : Buffer.from(data).toString('utf8');
+    const bytes = Buffer.byteLength(raw, 'utf8');
     let msg;
     try {
       msg = JSON.parse(raw);
@@ -309,6 +328,17 @@ export class Connector {
     const issue = msg && typeof msg === 'object' ? this.#issuedText.get(msg.id) : undefined;
     if (issue?.ws === ws) this.#receiptIssue.set(msg, issue);
     trace('in', raw, [this.token]);
+    if (this.closing || this.closed || this.ws !== ws) return;
+    // Recount the bounded queue: legacy direct consumers can remove entries
+    // themselves. Weak keys do not retain consumed payloads or lifetime history.
+    const retained = this.inbox.reduce((sum, m) => sum +
+      (m && typeof m === 'object' ? this.#inboxSizes.get(m) ?? Buffer.byteLength(JSON.stringify(m))
+        : Buffer.byteLength(JSON.stringify(m))), 0);
+    if (this.inbox.length >= INBOX_MESSAGES || retained + bytes > INBOX_BYTES) {
+      this.#overflowInbox();
+      return;
+    }
+    if (msg && typeof msg === 'object') this.#inboxSizes.set(msg, bytes);
     const op = msg && typeof msg === 'object' && 'id' in msg && msg.id !== null ? this.ops.get(msg.id) : undefined;
     const v = validateMessage('to_runtime', msg, op === undefined ? {} : { op });
     if (!v.ok) this.violations.push({ msg, errors: v.errors });
@@ -353,6 +383,7 @@ export class Connector {
   }
 
   #write(msg, verify = () => true, pending = false) {
+    if (this.#inboxFault) throw this.#inboxFault;
     const ws = this.ws;
     const ticket = this.#admission;
     const raw = JSON.stringify(msg);
@@ -442,6 +473,7 @@ export class Connector {
   }
 
   #route(msg, timeoutMs, paced, response, admit = () => true) {
+    if (this.#inboxFault) return Promise.reject(this.#inboxFault);
     if (textOps.has(msg.method)) {
       const send = release => this.#text(msg, timeoutMs, release, admit);
       if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));
@@ -500,6 +532,9 @@ export class Connector {
   }
 
   /** Takes the first queued message matching `pred`, waiting up to `timeoutMs`.
+   * Unread ingress is limited to 1024 messages and 8 MiB of UTF-8 wire bytes.
+   * Overflow clears the unusable inbox, closes ingress and rejects reads/actions
+   * with WireError (adapter inbox overflow), even in non-strict mode.
    * Raw inbox is intentionally dynamic; schemas validate before public typed APIs.
    * @param {(message: any) => boolean} pred
    * @returns {Promise<any>}
@@ -515,6 +550,11 @@ export class Connector {
       let done = false;
       const look = () => {
         if (done) return;
+        if (this.#inboxFault) {
+          done = true;
+          clearTimeout(timer);
+          return reject(this.#inboxFault);
+        }
         if (this.strict && this.violations.length) {
           done = true;
           clearTimeout(timer);
@@ -528,6 +568,12 @@ export class Connector {
           done = true;
           clearTimeout(timer);
           return reject(err);
+        }
+        // Predicates are caller code and may synchronously trigger ingress.
+        if (this.#inboxFault) {
+          done = true;
+          clearTimeout(timer);
+          return reject(this.#inboxFault);
         }
         if (i >= 0) {
           done = true;

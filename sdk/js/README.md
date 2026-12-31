@@ -58,6 +58,27 @@ still cancels the connection. Success and cancellation clear the opening deadlin
 `endpointConfig` accepts the same
 host/port/token-file/TLS environment configuration as the reference driver.
 
+### Unread connector inbox
+
+A direct `Connector` must drain notifications with `next()` (or use
+`AgentSession`, which pumps them). The unread inbox has a fixed aggregate budget:
+**1,024 messages and 8,388,608 UTF-8 wire bytes**, including JSON whitespace.
+Both ceilings apply to notifications and unmatched, duplicate or late receipts;
+consuming a message releases its budget. This is separate from the one-MiB
+per-frame transport limit, the settled-operation lookup window and session event
+history. It bounds retained wire payload, not an exact JavaScript heap size.
+
+The first frame that would exceed either ceiling triggers a terminal `WireError`
+whose message begins `adapter inbox overflow`, in strict and non-strict mode.
+Ingress is fenced before transport close is initiated. The unusable inbox is
+cleared, and pending reads, actions and paced admissions reject promptly, without
+waiting for a close event. Later frames are ignored and later reads/actions fail;
+no receipt is silently dropped while continuing the session, no successful result
+is manufactured, and no uncertain action is reconnected or replayed. Reconcile
+uncertain actions against fresh state before issuing new work in a new session.
+Below the limit, `next()` still removes only the first predicate match, preserving
+other messages in order; `AgentSession` cursors and `truncated` are unchanged.
+
 ## Text and trusted hosts
 
 The thin package intentionally has no owner policy, durable text ledger, mind
