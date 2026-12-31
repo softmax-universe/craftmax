@@ -93,6 +93,7 @@ export class ActionPacer {
       while (this.queue.length && !this.closed) {
         const item = this.queue[0];
         const now = this.now();
+        this.#expireBodies(now);
         const delay = Math.max(this.lastConnection + this.connectionGap,
           (this.lastBody.get(item.body) ?? -Infinity) + this.bodyGap) - now;
         if (delay > 0) {
@@ -103,8 +104,7 @@ export class ActionPacer {
           return;
         }
         this.queue.shift();
-        this.lastConnection = now;
-        this.lastBody.set(item.body, now);
+        this.#record(item.body, now);
         if (item.deferred) {
           // Hold admission only until the gated socket effect, NOT its receipt.
           // OwnerTextGate starts in a microtask; do not admit another queued
@@ -115,8 +115,7 @@ export class ActionPacer {
             if (released) return;
             released = true;
             const completed = this.now();
-            this.lastConnection = completed;
-            this.lastBody.set(item.body, completed);
+            this.#record(item.body, completed);
             this.holding = false;
             queueMicrotask(() => this.#pump());
           };
@@ -129,8 +128,7 @@ export class ActionPacer {
           // Serialization/send can stall. Anchor the next admission after that
           // synchronous work, not before it, so actual sends cannot bunch up.
           const completed = this.now();
-          this.lastConnection = completed;
-          this.lastBody.set(item.body, completed);
+          this.#record(item.body, completed);
         }
       }
     } finally {
@@ -141,6 +139,9 @@ export class ActionPacer {
   close(error = new WireError('closed while queued for action admission')) {
     if (this.closed) return;
     this.closed = error;
+    this.lastBody.clear();
+    this.lastConnection = -Infinity;
+    this.holding = false;
     if (this.timer !== null) this.clearTimer(this.timer);
     this.timer = null;
     for (const item of this.queue.splice(0)) item.reject(error);

@@ -126,7 +126,7 @@ test('close cancels queued work, and send failure does not cause retries or bloc
 });
 
 // behavior: sdk.pacing-history-bound
- test('departed body churn retains only unexpired windows and never evicts a live same-body window', async () => {
+test('departed body churn retains only unexpired windows and never evicts a live same-body window', async () => {
   const clock = new Clock();
   const pacer = new ActionPacer(limits, clock);
   const sent = [];
