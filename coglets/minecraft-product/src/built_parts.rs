@@ -38,7 +38,7 @@ fn upsert(parts: &mut Vec<BuiltPart>, part: BuiltPart) {
     if part.part_id.is_empty() || part.part_id.len() > 64 || part.skill.len() > 64
         || part.block.as_ref().is_some_and(|b| b.len() > 256)
         || (0..3).any(|i| part.bounds[i] > part.bounds[i+3]) { return; }
-    parts.retain(|p| p.part_id != part.part_id);
+    parts.retain(|p| p.part_id != part.part_id || p.unnamed_step != part.unnamed_step);
     parts.push(part);
     trim(parts);
 }
