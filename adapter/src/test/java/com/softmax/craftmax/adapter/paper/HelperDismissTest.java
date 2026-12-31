@@ -3,11 +3,9 @@ package com.softmax.craftmax.adapter.paper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.Chunk;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.junit.jupiter.api.Test;
