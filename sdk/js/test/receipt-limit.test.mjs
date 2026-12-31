@@ -63,8 +63,8 @@ for(const scheme of ['ws','wss'])for(const phase of ['hello','query']){
         requests.push(request.method);
         const hello=request.method==='hello';
         const reply={...fixture(hello?'hello.result':'result.done.mc.query.inventory'),id:request.id};
-        // Schema-valid JSON, with a credential-like payload that must not leak.
-        const bytes=Buffer.from(JSON.stringify(reply)+' \tfixture-private-payload'.replace('fixture-private-payload',''));
+        // Schema-valid JSON must still be rejected solely for its framing.
+        const bytes=Buffer.from(JSON.stringify(reply));
         const binary=(phase==='hello')===hello;
         ws.send(bytes,{binary});
         // A subsequent valid text response must not revive the refused session.
