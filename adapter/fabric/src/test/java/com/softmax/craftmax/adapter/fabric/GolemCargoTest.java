@@ -168,7 +168,7 @@ class GolemCargoTest {
             assertTrue(Arrays.stream(body.cargo.snapshot()).allMatch(ItemStack::isEmpty),"drain all slots before any native spawn callback");
             assertEquals(2.5,item.getX());assertEquals(64.0,item.getY());assertEquals(-3.5,item.getZ());
             drops.add(item.getItem().copy());return true;
-        });
+        }).when(g.f.level).addFreshEntity(any());
         return drops;
     }
     void fill(FabricBody body) {
