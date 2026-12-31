@@ -88,6 +88,8 @@ fn explicit_ids_resembling_generated_ids_do_not_merge() {
     let mut g = goals();
     apply(&mut g, &args, true, false);
     assert_eq!(g[0].parts.len(), 2);
+    assert_eq!(g[0].parts[0].unnamed_step, None);
+    assert_eq!(g[0].parts[1].unnamed_step, Some(2));
     assert_eq!(g[0].parts[0].bounds, [0,89,-13,0,89,-13]);
     assert_eq!(g[0].parts[1].bounds, [100,89,-13,100,89,-13]);
     let saved = serde_json::to_string(&g).unwrap();
