@@ -130,8 +130,7 @@ class SpatialQueryTest {
         assertEquals(Map.of("min",args.get("min"),"max",args.get("max")),r.get("bounds"));
         assertEquals(List.of("DBD","D.D","DDA"),r.get("slice_view"));
         assertEquals(Map.of("A","minecraft:glass_pane","B","minecraft:oak_door",
-            "C","minecraft:spruce_planks","D","minecraft:stone",".","air").values().size(),
-            ((Map<?,?>)r.get("legend")).size());
+            "C","minecraft:spruce_planks","D","minecraft:stone",".","air"),r.get("legend"));
         // Decode by the shared legend, not an independent floor-plan palette.
         var legend=(Map<?,?>)r.get("legend");
         var rows=(List<?>)r.get("slice_view");

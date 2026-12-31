@@ -55,7 +55,7 @@ pub(crate) fn validate_skill_with_context(step: &Step, builds: &[Value], observe
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
-        "query" => ("mc.query", &["what", "seed", "floor_y", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted", "from", "to", "mode", "max_steps", "min", "max"]),
+        "query" => ("mc.query", &["what", "seed", "floor_y", "center", "radius", "pad_width", "pad_depth", "prefer", "avoid_crafted", "from", "to", "mode", "max_steps", "min", "max", "slice_y"]),
         "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
         "place" => ("mc.place", &["x", "y", "z", "block", "face", "state", "orient"]),
         "fill_area" => (

@@ -8010,6 +8010,21 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "slept": {
           "const": true
         },
+        "slice_view": {
+          "description": "Exact horizontal slice: row Z=bounds.min.z+row, column X=bounds.min.x+column, at slice_y. Empty if clamped out.",
+          "items": {
+            "maxLength": 24,
+            "type": "string"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "slice_y": {
+          "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box.",
+          "maximum": 2048,
+          "minimum": -2048,
+          "type": "integer"
+        },
         "slots": {
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
         },
