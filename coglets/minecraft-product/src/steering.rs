@@ -54,18 +54,7 @@ pub(super) fn apply<H: Host>(
     if !bounded(adjustment, 4096) {
         return Err(bad());
     }
-    let snapshot = e
-        .payload
-        .get("owner_snapshot_json")
-        .map(|value| {
-            let raw = value
-                .as_text()
-                .filter(|s| bounded(s, 4096))
-                .ok_or_else(bad)?;
-            let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            parsed.is_object().then_some(parsed).ok_or_else(bad)
-        })
-        .transpose()?;
+    let snapshot = owner_snapshot(e)?;
     if s.active
         .as_ref()
         .or(s.settled.as_ref())
