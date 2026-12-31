@@ -262,7 +262,15 @@ jobs:
         id: squid-install
         if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false'
         continue-on-error: true
-        run: npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
+        shell: bash
+        run: |
+          # Advisory work shares one absolute deadline, not the required job's
+          # remaining lifetime. Leave 20s for evidence and runner cleanup.
+          remaining=$(( SQUID_DEADLINE - $(date +%s) - 2 ))
+          (( remaining > 0 )) || exit 124
+          (( remaining <= 10 )) || remaining=10
+          timeout --signal=TERM --kill-after=2s "${remaining}s" \
+            npm --prefix driver/flying-squid ci --ignore-scripts --no-audit --no-fund
       - name: Test and smoke with bounded execution and retained timing
         if: github.event_name != 'workflow_dispatch' && needs.changes.outputs.squid != 'false' && steps.squid-install.outcome == 'success'
         continue-on-error: true
