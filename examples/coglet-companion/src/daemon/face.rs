@@ -426,7 +426,7 @@ async fn stream_actions(h: &Face, turn: &str, actions: &[&Value]) -> bool {
                     a["args"]["duration_ms"].as_u64(),
                 );
                 if let (Some(name), Some(intensity), Some(duration_ms)) = (n, i, d) {
-                    any |= h
+                    let _ = h
                         .mood(
                             turn,
                             Mood {
