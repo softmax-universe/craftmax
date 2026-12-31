@@ -185,13 +185,7 @@ export async function createUnixAdapterServer({
       .finally(upgrade.finish);
   });
 
-  await new Promise((resolve, reject) => {
-    const onError = err => { server.off('listening', onListen); reject(err); };
-    const onListen = () => { server.off('error', onError); resolve(); };
-    server.once('error', onError);
-    server.once('listening', onListen);
-    server.listen(normalized);
-  });
+  await listen(server, normalized);
 
   try {
     await chmod(normalized, 0o600);
