@@ -502,17 +502,22 @@ async fn on_journal(face: &Face, journal: &Value) {
             }
         }
         if terminal || spoken {
-            let emitted = face
-                .binding
-                .lock()
-                .ok()
-                .and_then(|mut b| b.take())
-                .is_some_and(|b| b.emitted_any);
-            let _ = if emitted {
-                h.finish_turn(&turn).await
-            } else {
-                h.fail_turn(&turn).await
-            };
+            // Speech delivery may await TTS while a newer input binds. Retire
+            // only this response, never the new turn sharing the build correlation.
+            let retired = face.binding.lock().ok().and_then(|mut b| {
+                if b.as_ref().is_some_and(|b| b.face_turn_id == turn) {
+                    b.take()
+                } else {
+                    None
+                }
+            });
+            if let Some(retired) = retired {
+                let _ = if retired.emitted_any {
+                    h.finish_turn(&turn).await
+                } else {
+                    h.fail_turn(&turn).await
+                };
+            }
         }
     } else if !speech.is_empty() && h.is_face_present() {
         let turn = uuid_v4();
