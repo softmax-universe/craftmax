@@ -103,6 +103,25 @@ fn explicit_ids_resembling_generated_ids_do_not_merge() {
 }
 
 #[test]
+fn unnamed_macro_children_union_only_with_their_source_step() {
+    let args = compiled(json!([
+        {"skill":"hollow_box","args_json":{"x":0,"y":65,"z":0,
+            "width":5,"depth":5,"height":3,"wall":"minecraft:stone"}},
+        {"skill":"place","args_json":{"x":100,"y":65,"z":0,"block":"minecraft:glass"}}
+    ]));
+    let mut g = goals();
+    apply(&mut g, &args, true, false);
+    assert_eq!(g[0].parts.len(), 2);
+    assert_eq!(g[0].parts[0].unnamed_step, Some(1));
+    assert_eq!(g[0].parts[0].bounds, [0,65,0,4,67,4]);
+    assert_eq!(g[0].parts[1].unnamed_step, Some(2));
+    assert_eq!(g[0].parts[1].bounds, [100,65,0,100,65,0]);
+    // A repeated source-step identity replaces rather than accumulating geometry.
+    apply(&mut g, &args, true, false);
+    assert_eq!(g[0].parts.len(), 2);
+}
+
+#[test]
 fn bounded_manifest_legacy_default_and_reload_normalization() {
     let mut g = goals();
     let mut legacy = serde_json::to_value(&g[0]).unwrap();
