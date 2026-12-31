@@ -66,6 +66,41 @@ fn updates_replace_old_geometry_but_union_children_of_same_plan() {
 }
 
 #[test]
+fn blueprint_geometry_is_recorded_after_compilation() {
+    let args = compiled(json!([{"skill":"blueprint","part_id":"wall","args_json":{
+        "x":0,"y":65,"z":0,"shape":"wall","block":"minecraft:stone",
+        "size":{"x":5,"y":3,"z":1}}}]));
+    assert_eq!(args["params"]["steps"][0]["op"], "mc.blueprint");
+    let mut g = goals();
+    apply(&mut g, &args, true, false);
+    assert_eq!(g[0].parts.len(), 1);
+    assert_eq!(g[0].parts[0].part_id, "wall");
+    assert_eq!(g[0].parts[0].skill, "blueprint");
+    assert_eq!(g[0].parts[0].block.as_deref(), Some("minecraft:stone"));
+    assert_eq!(g[0].parts[0].bounds, [0,65,0,4,67,0]);
+}
+
+#[test]
+fn explicit_ids_resembling_generated_ids_do_not_merge() {
+    let mut unnamed = place("unused", 100);
+    unnamed.as_object_mut().unwrap().remove("part_id");
+    let args = compiled(json!([place("step-2", 0), unnamed]));
+    let mut g = goals();
+    apply(&mut g, &args, true, false);
+    assert_eq!(g[0].parts.len(), 2);
+    assert_eq!(g[0].parts[0].bounds, [0,89,-13,0,89,-13]);
+    assert_eq!(g[0].parts[1].bounds, [100,89,-13,100,89,-13]);
+    let saved = serde_json::to_string(&g).unwrap();
+    let restored: Vec<GoalRecord> = serde_json::from_str(&saved).unwrap();
+    assert_eq!(restored[0].parts, g[0].parts);
+    // A later explicit edit must replace only the explicit identity.
+    apply(&mut g, &compiled(json!([place("step-2", 1)])), true, false);
+    assert_eq!(g[0].parts.len(), 2);
+    assert_eq!(g[0].parts[0].bounds, [100,89,-13,100,89,-13]);
+    assert_eq!(g[0].parts[1].bounds, [1,89,-13,1,89,-13]);
+}
+
+#[test]
 fn bounded_manifest_legacy_default_and_reload_normalization() {
     let mut g = goals();
     let mut legacy = serde_json::to_value(&g[0]).unwrap();
