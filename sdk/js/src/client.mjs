@@ -383,6 +383,7 @@ export class Connector {
   }
 
   #write(msg, verify = () => true, pending = false) {
+    if (this.#inboxFault) throw this.#inboxFault;
     const ws = this.ws;
     const ticket = this.#admission;
     const raw = JSON.stringify(msg);
