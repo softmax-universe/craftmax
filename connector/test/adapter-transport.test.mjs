@@ -230,7 +230,7 @@ for (const transport of ['unix', 'tls']) {
           pendingSocket.destroy(); // Exercise the pending socket's close cleanup directly.
         }
         await Promise.all([clientClosed, serverClosed]);
-        if (!closed) { await server.close(); closed = true; }
+        // Settle before close in expiry/disconnect cases to test those fences independently.
         // Any attempted upgrade after cancellation is a failure, even without onConnection.
         let upgrades = 0;
         server.wss.handleUpgrade = () => { upgrades++; };
