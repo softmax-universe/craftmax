@@ -132,6 +132,7 @@ export async function createUnixAdapterServer({
   authTimeoutMs = 10_000,
 }) {
   if (typeof onConnection !== 'function') throw new Error('onConnection callback required');
+  const upgrades = createUpgradeGuard(authTimeoutMs);
   const normalized = parseUnixSocketTarget(socketPath);
   await prepareUnixSocketDir(dirname(normalized), { expectedUid });
   const existing = await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: false });
