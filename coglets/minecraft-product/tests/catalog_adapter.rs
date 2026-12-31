@@ -84,3 +84,21 @@ fn spatial_queries_are_bounded_and_strict() {
         assert!(invoke("query", bad.clone()).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn horizontal_slice_is_forwarded_and_bounded_to_requested_box() {
+    let base = json!({"what":"voxel_projection","min":{"x":-1,"y":65,"z":-2},"max":{"x":1,"y":67,"z":0}});
+    for y in [65, 66, 67] {
+        let mut args = base.clone();
+        args["slice_y"] = json!(y);
+        assert_eq!(invoke("query", args.clone()).unwrap(), ("mc.query", args));
+    }
+    for y in [json!(64), json!(68), json!(65.5), json!("65"), json!(null)] {
+        let mut args = base.clone();
+        args["slice_y"] = y;
+        assert!(invoke("query", args).is_err());
+    }
+    assert!(invoke("query", json!({"what":"inventory","slice_y":65})).is_err());
+    assert!(CATALOG.contains("slice_y"));
+    assert!(CATALOG.contains("slice_view"));
+}

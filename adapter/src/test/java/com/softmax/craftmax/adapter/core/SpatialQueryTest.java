@@ -107,6 +107,68 @@ class SpatialQueryTest {
         assertEquals(true, r.get("truncated"));
         assertEquals(5, ((List<?>) r.get("top_view")).get(0).toString().length());
     }
+    // behavior: observation.voxel-horizontal-slice
+    @Test void roofedBoxSliceExposesExactWallsWindowsDoorAndInterior() {
+        VoxelViewQuery.Port box = new VoxelViewQuery.Port() {
+            public boolean available(int x,int y,int z) { return true; }
+            public String block(int x,int y,int z) {
+                if(y==67) return "minecraft:spruce_planks";
+                if(x==0 && z==-2) return "minecraft:oak_door";
+                if(x==1 && z==0) return "minecraft:glass_pane";
+                return x==-1 || x==1 || z==-2 || z==0 ? "minecraft:stone" : null;
+            }
+        };
+        var args=new HashMap<String,Object>(Map.of("min",Map.of("x",-1,"y",65,"z",-2),
+            "max",Map.of("x",1,"y",67,"z",0)));
+        var legacy=VoxelViewQuery.observe(FEET,args,box);
+        assertEquals(List.of("AAA","AAA","AAA"),legacy.get("top_view"));
+        assertEquals(Map.of("A","minecraft:spruce_planks","B","minecraft:stone"),legacy.get("legend"));
+        assertFalse(legacy.containsKey("slice_view"));
+        args.put("slice_y",65);
+        var r=VoxelViewQuery.observe(FEET,args,box);
+        assertEquals(65,r.get("slice_y"));
+        assertEquals(Map.of("min",args.get("min"),"max",args.get("max")),r.get("bounds"));
+        assertEquals(List.of("DBD","D.D","DDA"),r.get("slice_view"));
+        assertEquals(Map.of("A","minecraft:glass_pane","B","minecraft:oak_door",
+            "C","minecraft:spruce_planks","D","minecraft:stone",".","air").values().size(),
+            ((Map<?,?>)r.get("legend")).size());
+        // Decode by the shared legend, not an independent floor-plan palette.
+        var legend=(Map<?,?>)r.get("legend");
+        var rows=(List<?>)r.get("slice_view");
+        assertEquals("minecraft:oak_door",legend.get(rows.get(0).toString().substring(1,2)));
+        assertEquals("air",legend.get(rows.get(1).toString().substring(1,2)));
+        assertEquals("minecraft:glass_pane",legend.get(rows.get(2).toString().substring(2,3)));
+        assertEquals(false,r.get("truncated"));
+    }
+    @Test void slicesValidateBeforeReadsAndRespectClampAndAvailability() {
+        int[] reads={0};
+        VoxelViewQuery.Port guarded=new VoxelViewQuery.Port() {
+            public boolean available(int x,int y,int z) { return x!=64; }
+            public String block(int x,int y,int z) {
+                assertNotEquals(64,x); reads[0]++; return null;
+            }
+        };
+        var args=new HashMap<String,Object>(Map.of("min",Map.of("x",60,"y",126,"z",0),
+            "max",Map.of("x",70,"y",132,"z",0)));
+        for(Object bad:Arrays.asList(125,133,126.5,"126",null,Double.NaN)) {
+            args.put("slice_y",bad);
+            assertThrows(IllegalArgumentException.class,()->VoxelViewQuery.observe(FEET,args,guarded));
+        }
+        assertEquals(0,reads[0]);
+        args.put("slice_y",127);
+        var r=VoxelViewQuery.observe(FEET,args,guarded);
+        assertEquals(List.of("....?"),r.get("slice_view"));
+        assertEquals(Map.of("min",Map.of("x",60,"y",126,"z",0),
+            "max",Map.of("x",64,"y",128,"z",0)),r.get("bounds"));
+        assertEquals(true,r.get("truncated"));
+        assertEquals(12,reads[0]); // No additional world reads for the slice.
+        args.put("slice_y",132);
+        assertEquals(List.of(),VoxelViewQuery.observe(FEET,args,guarded).get("slice_view"));
+        assertEquals(24,reads[0]);
+        args.put("min",Map.of("x",70,"y",126,"z",0));
+        assertNull(VoxelViewQuery.observe(FEET,args,guarded).get("bounds"));
+        assertEquals(24,reads[0]);
+    }
     @Test void groundRouteFindStillDelegates() {
         var start = new GroundRoute.Cell(0, 0, 0);
         var out = GroundRoute.search(start, new Vec3(.5, 0, .5), .1, 10, 5, c -> true, (a, b) -> true);

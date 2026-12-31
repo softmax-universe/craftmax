@@ -3233,6 +3233,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3272,6 +3274,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3311,6 +3315,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3350,6 +3356,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3389,6 +3397,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": {},
                 "seabed_y": {},
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3428,6 +3438,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3510,6 +3522,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3554,6 +3568,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": {},
                 "surfaces": {},
@@ -3597,6 +3613,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": {},
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3612,10 +3630,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               ]
             },
             {
+              "oneOf": [
+                {
+                  "required": [
+                    "slice_y",
+                    "slice_view"
+                  ]
+                },
+                {
+                  "properties": {
+                    "slice_view": false,
+                    "slice_y": false
+                  }
+                }
+              ],
               "properties": {
                 "block_count": false,
                 "blocks": false,
-                "bounds": false,
+                "bounds": {},
                 "cells": false,
                 "clear": false,
                 "dims": false,
@@ -3636,6 +3668,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": {},
+                "slice_view": {},
+                "slice_y": {},
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3675,6 +3709,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3714,6 +3750,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "sea_level": false,
                 "seabed_y": false,
                 "side_view": false,
+                "slice_view": false,
+                "slice_y": false,
                 "steps": false,
                 "suggested_pad": false,
                 "surfaces": false,
@@ -3995,6 +4033,21 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "maxItems": 24,
               "type": "array"
             },
+            "slice_view": {
+              "description": "Exact horizontal slice: row Z=bounds.min.z+row, column X=bounds.min.x+column, at slice_y. Empty if clamped out.",
+              "items": {
+                "maxLength": 24,
+                "type": "string"
+              },
+              "maxItems": 24,
+              "type": "array"
+            },
+            "slice_y": {
+              "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box.",
+              "maximum": 2048,
+              "minimum": -2048,
+              "type": "integer"
+            },
             "steps": {
               "description": "Present only when reachable; 0 means already at the target.",
               "maximum": 512,
@@ -4113,6 +4166,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "pad_width": false,
             "prefer": false,
             "radius": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "const": "structure"
@@ -4135,6 +4189,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "prefer": false,
             "radius": false,
             "seed": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "const": "nearest_blocks"
@@ -4158,6 +4213,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "prefer": false,
             "radius": false,
             "seed": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "enum": [
@@ -4181,6 +4237,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "mode": false,
             "near": false,
             "seed": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "const": "heightmap"
@@ -4201,6 +4258,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "prefer": false,
             "radius": false,
             "seed": false,
+            "slice_y": false,
             "what": {
               "const": "can_reach"
             }
@@ -4249,6 +4307,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "prefer": false,
             "radius": false,
             "seed": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "const": "blocks"
@@ -4280,6 +4339,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "type": "integer"
             },
             "seed": false,
+            "slice_y": false,
             "to": false,
             "what": {
               "const": "nearest_open"
@@ -4384,6 +4444,12 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
         "seed": {
           "$ref": "../defs.json#/$defs/pos",
           "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
+        "slice_y": {
+          "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box.",
+          "maximum": 2048,
+          "minimum": -2048,
+          "type": "integer"
         },
         "to": {
           "$ref": "../defs.json#/$defs/pos",

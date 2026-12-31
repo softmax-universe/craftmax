@@ -13,6 +13,7 @@ test('spatial query args accept bounded forms and reject cross-query fields', ()
     {what: 'can_reach', to: pos},
     {what: 'can_reach', from: pos, to: pos, mode: 'walk', max_steps: 512},
     {what: 'voxel_projection', min: pos, max: pos},
+    {what: 'voxel_projection', min: pos, max: pos, slice_y: 64},
   ]) assert.equal(params(ok), true, JSON.stringify(ok));
   for (const bad of [
     {what: 'heightmap', radius: 0}, {what: 'heightmap', radius: 13}, {what: 'heightmap', pad_width: 17},
@@ -22,6 +23,8 @@ test('spatial query args accept bounded forms and reject cross-query fields', ()
     {what: 'voxel_projection', min: pos, max: pos, mode: 'walk'},
     {what: 'structure', radius: 3}, {what: 'structure', to: pos}, {what: 'inventory', min: pos},
     {what: 'nearest_blocks', max_steps: 20},
+    {what: 'voxel_projection', min: pos, max: pos, slice_y: 64.5},
+    {what: 'inventory', slice_y: 64},
   ]) assert.equal(params(bad), false, JSON.stringify(bad));
 });
 
@@ -38,6 +41,14 @@ test('spatial query evidence is exclusive per what', () => {
   assert.equal(result({what: 'can_reach', steps: 3}), false);
   const vp = {what: 'voxel_projection', truncated: false, legend: {'#': 'minecraft:stone'}, top_view: ['#'], side_view: ['#']};
   assert.equal(result(vp), true);
+  const slice = {...vp, bounds: {min: pos, max: pos}, slice_y: 64, slice_view: ['#']};
+  assert.equal(result(slice), true);
+  assert.equal(result({...slice, slice_y: undefined}), false);
+  assert.equal(result({...slice, slice_view: undefined}), false);
+  assert.equal(result({...vp, bounds: null}), true);
+  assert.equal(result({...slice, slice_view: ['x'.repeat(25)]}), false);
+  assert.equal(result({...slice, slice_view: Array(25).fill('#')}), false);
+  assert.equal(result({what: 'clear_path', clear: true, slice_y: 64}), false);
   assert.equal(result({...vp, legend: undefined}), false);
   assert.equal(result({...vp, steps: 1}), false);
   assert.equal(result({what: 'clear_path', clear: true, top_view: []}), false);
