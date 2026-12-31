@@ -1201,14 +1201,20 @@
                 "top_view",
                 "side_view"
               ],
-              "dependentRequired": {
-                "slice_y": [
-                  "slice_view"
-                ],
-                "slice_view": [
-                  "slice_y"
-                ]
-              }
+              "oneOf": [
+                {
+                  "required": [
+                    "slice_y",
+                    "slice_view"
+                  ]
+                },
+                {
+                  "properties": {
+                    "slice_y": false,
+                    "slice_view": false
+                  }
+                }
+              ]
             },
             {
               "properties": {
