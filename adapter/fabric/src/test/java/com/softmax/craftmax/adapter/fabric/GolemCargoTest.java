@@ -213,7 +213,7 @@ class GolemCargoTest {
         // behavior: helpers.no-loot-carried-drop-once
         @Test void refusedInsertionRetainsOnlyUndeliveredCargoAcrossDismissAndOrphanRetries() throws Exception {
             for(FabricBody body:List.of(g.f.body,g.body)) for(boolean unloaded:List.of(false,true))
-                for(int prefix:List.of(0,body.cargo.capacity()-1)) {
+                for(int prefix:List.of(0,body.cargo.capacity()-1)) for(boolean reentrant:List.of(false,true)) {
                     var runtime=g.f.runtime;
                     reset(body.entity); // Restore only native ports used by retirement/cleanup below.
                     when(body.entity.level()).thenReturn(g.f.level);
