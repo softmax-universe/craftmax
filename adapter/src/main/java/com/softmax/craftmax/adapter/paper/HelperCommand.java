@@ -43,7 +43,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("Helper commands:");
             sender.sendMessage("/helper claim - claim a plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
-            sender.sendMessage("/helper dismiss - remove your helper");
+            sender.sendMessage("/helper dismiss [name] - remove your helper; name required if you have several");
             sender.sendMessage("/helper preview <id> confirm|cancel|move dx dy dz|rotate turns|scale 1..4 - exact ghost revision");
             sender.sendMessage("/helper delegate add|remove <player> - host-gated trusted friend control");
             sender.sendMessage("/helper away <on|off> - allow work while away");
@@ -76,6 +76,10 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
                 case "delegate" -> {
                     if (args.length == 2) options = List.of("add", "remove");
                     else if (args.length == 3) options = players.get();
+                }
+                case "dismiss" -> {
+                    if (args.length == 2 && sender instanceof Player player && executor instanceof HelperBodies helpers)
+                        options = helpers.ownedHelperNames(player.getUniqueId());
                 }
                 case "pair" -> { if (args.length == 3) options = names.get(); }
                 case "away" -> { if (args.length == 2) options = List.of("on", "off"); }
@@ -169,6 +173,39 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
     static Mob spawnMob(Location at, String kind, Consumer<Mob> configure) {
         if (kind.equals("golem")) return at.getWorld().spawn(at, IronGolem.class, configure::accept);
         return at.getWorld().spawn(at, Allay.class, configure::accept);
+    }
+
+    /** Merge durable and loaded records by ID; names are never global identifiers. */
+    static java.util.Map<String, String> ownedHelpers(ConfigurationSection known, UUID owner,
+            java.util.Map<String, HelperBodies.Body> live) {
+        var owned = new java.util.LinkedHashMap<String, String>();
+        if (known != null) for (String id : known.getKeys(false))
+            if (owner.toString().equals(known.getString(id + ".owner")))
+                owned.put(id, known.getString(id + ".name", ""));
+        live.values().stream().filter(b -> b.owner.equals(owner)).forEach(b -> owned.put(b.id, b.name));
+        return owned;
+    }
+
+    static HelperBodies.Body dismissTarget(Player player, String[] args, ConfigurationSection known,
+            java.util.Map<String, HelperBodies.Body> live) {
+        if (args.length > 2) { player.sendMessage("helper: use /helper dismiss [name]"); return null; }
+        var owned = ownedHelpers(known, player.getUniqueId(), live);
+        var matches = owned.entrySet().stream()
+            .filter(e -> args.length == 1 || e.getValue().equalsIgnoreCase(args[1])).toList();
+        if (matches.size() > 1) {
+            player.sendMessage(args.length == 1 ? "helper: use /helper dismiss <name>; you have several helpers"
+                : "helper: ambiguous helper name; nothing dismissed");
+            return null;
+        }
+        if (matches.isEmpty()) {
+            player.sendMessage(args.length == 1 ? "helper: you have no helper to dismiss"
+                : "helper: no owned helper named " + args[1]);
+            return null;
+        }
+        String id = matches.getFirst().getKey();
+        HelperBodies.Body body = live.get(id);
+        if (body == null) HelperBelongings.notLoaded(player, known, id);
+        return body;
     }
 
     static int ownedCount(ConfigurationSection known, UUID owner, List<String> live) {

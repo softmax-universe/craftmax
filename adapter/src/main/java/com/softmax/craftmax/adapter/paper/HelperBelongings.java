@@ -46,16 +46,10 @@ final class HelperBelongings {
         return carried;
     }
 
-    static void nothingToDismiss(Player player, ConfigurationSection known) {
-        UUID owner = player.getUniqueId();
-        if (known != null) for (String id : known.getKeys(false)) {
-            if (!owner.toString().equals(known.getString(id + ".owner"))) continue;
-            World world = Bukkit.getWorld(UUID.fromString(known.getString(id + ".world")));
-            player.sendMessage("helper: " + known.getString(id + ".name") + " is not loaded, so it cannot be dismissed; go near x "
-                + (known.getInt(id + ".cx") * 16 + 8) + ", z " + (known.getInt(id + ".cz") * 16 + 8)
-                + (world == null ? "" : " in " + world.getName()) + " and try again");
-            return;
-        }
-        player.sendMessage("helper: you have no helper to dismiss");
+    static void notLoaded(Player player, ConfigurationSection known, String id) {
+        World world = Bukkit.getWorld(UUID.fromString(known.getString(id + ".world")));
+        player.sendMessage("helper: " + known.getString(id + ".name") + " is not loaded, so it cannot be dismissed; go near x "
+            + (known.getInt(id + ".cx") * 16 + 8) + ", z " + (known.getInt(id + ".cz") * 16 + 8)
+            + (world == null ? "" : " in " + world.getName()) + " and try again");
     }
 }

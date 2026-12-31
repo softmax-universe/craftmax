@@ -552,6 +552,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.closeVisual(); b.untrack(); }
         save(); // Never remove persistent helper entities on shutdown.
     }
+    List<String> ownedHelperNames(UUID owner) { return List.copyOf(HelperCommand.ownedHelpers(index.getConfigurationSection("helpers"), owner, bodies).values()); }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
         if (args[0].equals("spawn-for")) return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
@@ -571,7 +572,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
-        Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
             case "preview" -> { return previews.command(player,args); }
             case "delegate" -> { return delegation.command(player,args); }
@@ -611,7 +611,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             case "spawn", "spawn-team" -> spawnHelper(player, args.length > 3 ? "" : args.length > 2 ? args[2] : "allay",
                 args.length > 1 ? args[1] : null, player, () -> true);
             case "dismiss" -> {
-                if (existing == null) { HelperBelongings.nothingToDismiss(player, index.getConfigurationSection("helpers")); break; }
+                Body existing = HelperCommand.dismissTarget(player, args, index.getConfigurationSection("helpers"), bodies);
+                if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
                 existing.closeVisual(); HelperBelongings.drop(plugin, existing.entity); existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
                 index.set("helpers." + existing.id, null); if (mesh != null) mesh.remove(existing.id, serverName); save(); player.sendMessage("helper: dismissed");

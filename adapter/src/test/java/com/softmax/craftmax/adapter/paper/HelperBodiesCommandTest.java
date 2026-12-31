@@ -484,20 +484,20 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         verify(other).sendMessage("helper: spawned Dot");
     }
 
-    @Test void dismissFreesExactlyOneSlot() throws Exception {
-        config.set("max-helpers-per-owner", 3);
+    // behavior: helpers.dismiss-selects-owned-name
+    @Test void dismissSelectsNamedHelperAndFreesExactlyOneSlot() throws Exception {
+        config.set("max-helpers-per-owner", 2);
         HelperBodies helpers = new HelperBodies(plugin);
         command(helpers, owner, "spawn", "Pip", "allay");
         command(helpers, owner, "spawn", "Dot", "allay");
-        command(helpers, owner, "spawn", "Zip", "allay");
-        command(helpers, owner, "dismiss");
-        verify(spawned.getFirst()).remove();
-        command(helpers, owner, "spawn", "Pip", "golem");
-        assertEquals(4, spawned.size());
-        assertEquals(3, persisted().getConfigurationSection("helpers").getKeys(false).size());
+        command(helpers, owner, "dismiss", "dOt");
+        verify(spawned.getFirst(), never()).remove();
+        verify(spawned.get(1)).remove();
+        assertEquals(1, persisted().getConfigurationSection("helpers").getKeys(false).size());
         command(helpers, owner, "spawn", "Dot", "golem");
-        assertEquals(4, spawned.size());
-        verify(owner).sendMessage("helper: already has a helper (limit 3)");
+        command(helpers, owner, "spawn", "Zip", "golem");
+        assertEquals(3, spawned.size());
+        verify(owner).sendMessage("helper: already has a helper (limit 2)");
     }
 
     @Test void defaultDisplayLifecycleNeverLeavesPartsBehind() throws Exception {
