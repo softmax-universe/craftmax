@@ -34,19 +34,44 @@ public final class TokenFile implements Predicate<String> {
     }
     public static List<String> read(Path path) throws java.io.IOException {
         warnDeprecatedOnce();
-        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || Files.size(path) > 8192)
-            throw new java.io.IOException("invalid token file");
-        if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
-            var perms = Files.getPosixFilePermissions(path);
-            if (perms.stream().anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_")))
-                throw new java.io.IOException("unsafe token file permissions");
+        Path resolved = path.toAbsolutePath().normalize();
+        List<String> tokens;
+        try {
+            var attrs = Files.readAttributes(resolved, java.nio.file.attribute.BasicFileAttributes.class,
+                LinkOption.NOFOLLOW_LINKS);
+            if (attrs.isSymbolicLink()) throw invalid(resolved, "symbolic links are not allowed");
+            if (!attrs.isRegularFile()) throw invalid(resolved, "not a regular file");
+            if (attrs.size() > 8192) throw invalid(resolved, "file exceeds 8192 bytes");
+            if (Files.getFileStore(resolved).supportsFileAttributeView("posix")) {
+                var perms = Files.getPosixFilePermissions(resolved);
+                if (perms.stream().anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_")))
+                    throw invalid(resolved, "unsafe permissions (group or others have access); run chmod 600 on this file");
+            }
+            tokens = Files.readAllLines(resolved, StandardCharsets.UTF_8);
+        } catch (java.nio.file.NoSuchFileException e) {
+            throw invalid(resolved, "file does not exist");
+        } catch (java.nio.file.AccessDeniedException e) {
+            throw invalid(resolved, "access denied; check file and parent directory permissions");
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw invalid(resolved, "file is not valid UTF-8");
+        } catch (java.nio.file.FileSystemException e) {
+            // Filesystem reason strings are provider-controlled; do not log their contents.
+            throw invalid(resolved, "filesystem could not read the file");
         }
-        var tokens = Files.readAllLines(path, StandardCharsets.UTF_8);
-        if (tokens.isEmpty() || tokens.size() > 2 || tokens.stream().anyMatch(t ->
-                t.isBlank() || t.length() > 4096 || t.chars().anyMatch(Character::isWhitespace)) ||
-                tokens.stream().distinct().count() != tokens.size())
-            throw new java.io.IOException("invalid token ring");
+        if (tokens.isEmpty()) throw invalid(resolved, "token ring is empty");
+        if (tokens.size() > 2) throw invalid(resolved, "token ring has more than two lines");
+        for (String token : tokens) {
+            if (token.isBlank()) throw invalid(resolved, "token ring contains a blank line");
+            if (token.length() > 4096) throw invalid(resolved, "token exceeds 4096 characters");
+            if (token.chars().anyMatch(Character::isWhitespace))
+                throw invalid(resolved, "token contains whitespace");
+        }
+        if (tokens.stream().distinct().count() != tokens.size())
+            throw invalid(resolved, "token ring contains duplicate tokens");
         return tokens;
+    }
+    private static java.io.IOException invalid(Path path, String reason) {
+        return new java.io.IOException("token file '" + path + "': " + reason);
     }
     @Override public boolean test(String candidate) {
         try {
