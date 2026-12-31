@@ -125,6 +125,83 @@ test('close cancels queued work, and send failure does not cause retries or bloc
   assert.equal(calls, 2);
 });
 
+// behavior: sdk.pacing-history-bound
+ test('departed body churn retains only unexpired windows and never evicts a live same-body window', async () => {
+  const clock = new Clock();
+  const pacer = new ActionPacer(limits, clock);
+  const sent = [];
+  for (let i = 0; i < 2000; i++) {
+    const body = `departed_${i}`;
+    const pending = pacer.enqueue(body, () => sent.push({ at: clock.time, body }));
+    while (clock.tick(i % 137 === 0 ? 1600 : 0)) {}
+    await pending;
+    assert.ok(pacer.lastBody.size <= 6, `history at ${i}: ${pacer.lastBody.size}`);
+  }
+  clock.time += 5000; // idle expiry is collected on the next admission, no idle timer
+  await pacer.enqueue('live', () => sent.push({ at: clock.time, body: 'live' }));
+  assert.deepEqual([...pacer.lastBody.keys()], ['live']);
+  const start = clock.time;
+  for (let i = 0; i < 4; i++) {
+    const body = `unused_${i}`;
+    const pending = pacer.enqueue(body, () => sent.push({ at: clock.time, body }));
+    while (clock.tick()) {}
+    await pending;
+  }
+  assert.equal(pacer.lastBody.get('live'), start);
+  const again = pacer.enqueue('live', () => sent.push({ at: clock.time, body: 'live' }));
+  const [id, early] = [...clock.timers][0];
+  clock.timers.delete(id);
+  early.fn();
+  assert.equal(sent.at(-1).body, 'unused_3');
+  while (clock.tick()) {}
+  await again;
+  assert.equal(sent.at(-1).at - start, pacer.bodyGap);
+  checkWindows(sent, limits);
+  pacer.close();
+  assert.equal(pacer.lastBody.size, 0);
+});
+
+// behavior: sdk.pacing-history-bound
+test('deferred release prunes old history and anchors the live body at actual release', async () => {
+  const clock = new Clock();
+  const pacer = new ActionPacer(limits, clock);
+  const sent = [];
+  await pacer.enqueue('departed', () => sent.push({ at: clock.time, body: 'departed' }));
+  let release;
+  const text = pacer.enqueue('text', done => { release = done; }, { deferred: true });
+  while (clock.tick()) {}
+  await text;
+  const next = pacer.enqueue('text', () => sent.push({ at: clock.time, body: 'text' }));
+  clock.time += 5000;
+  sent.push({ at: clock.time, body: 'text' });
+  release();
+  release(); // duplicate release must not shift the window
+  assert.deepEqual([...pacer.lastBody], [['text', clock.time]]);
+  await Promise.resolve();
+  while (clock.tick()) {}
+  await next;
+  assert.equal(sent.at(-1).at - sent.at(-2).at, pacer.bodyGap);
+  checkWindows(sent, limits);
+  pacer.close();
+  assert.equal(pacer.lastBody.size, 0);
+});
+
+// behavior: sdk.pacing-history-bound
+test('reentrant close and late deferred release cannot repopulate pacing history', async () => {
+  for (const deferred of [false, true]) {
+    const clock = new Clock();
+    const pacer = new ActionPacer(limits, clock);
+    let release;
+    await pacer.enqueue('closed', done => { release = done; pacer.close(); }, { deferred });
+    assert.equal(pacer.lastBody.size, 0);
+    release?.();
+    await Promise.resolve();
+    assert.equal(pacer.lastBody.size, 0);
+    assert.equal(clock.timers.size, 0);
+    await assert.rejects(pacer.enqueue('later', () => assert.fail('sent after close')), /closed/);
+  }
+});
+
 function mockSocket(t, { advertised = limits, respond = true } = {}) {
   const hello = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/hello.result.json', import.meta.url))).message.result;
   class Socket extends EventTarget {
