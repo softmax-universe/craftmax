@@ -51,6 +51,8 @@ fn latest_steering_grounding_survives_checkpoints_without_shifting_anchor() {
                 assert!(instruction.contains(rule), "missing: {rule}");
             }
         }
+        // Retire the active mission through the real stop path before a new request.
+        h.event(USER, "user.steer", json!({"text":"stop"}), CORR).unwrap();
         // A new top-level mission has its own anchor and no stale edit observation.
         let next = json!({"looking_at":{"x":40,"y":70,"z":40}});
         h.event(USER, "user.request", json!({"intent":"Build a tower",
