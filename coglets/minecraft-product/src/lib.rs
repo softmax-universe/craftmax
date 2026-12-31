@@ -142,6 +142,9 @@ struct Job {
     steering_turn: Option<concierge::SteeringTurn>,
     #[serde(default)]
     steering_text: Option<String>,
+    /// Latest steering observation, separate from the retained build anchor.
+    #[serde(default)]
+    steering_owner_snapshot: Option<Value>,
     /// Classification of the owner turn before recovery restores the standing goal.
     #[serde(default)]
     concierge_follow_up: bool,
