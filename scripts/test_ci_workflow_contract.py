@@ -159,6 +159,40 @@ class WorkflowContract(unittest.TestCase):
                              r'        run: timeout 45s python3 -m unittest discover '
                              r'-s scripts -p test_ci_workflow_contract\.py\n(?=      - |\Z)')
 
+    # behavior: ci.companion-format-before-merge
+    def test_companion_formatting_runs_on_prs_and_merge_groups(self):
+        workflow = (WORKFLOWS / 'repopt.yml').read_text()
+
+        def check(text):
+            triggers = text.split('\npermissions:', 1)[0]
+            for event in ('pull_request', 'merge_group'):
+                self.assertIn(f'\n  {event}:\n', triggers)
+            job = re.split(r'\n  [\w-]+:\n', text.split('\n  repopt-hygiene:\n', 1)[1], 1)[0]
+            self.assertNotRegex(job, r'(?m)^    (if|continue-on-error|strategy):')
+            self.assertIn('\n    timeout-minutes: 2\n', job)
+            # Only rustfmt: no Wasm target, clippy, compilation or workspace-wide fmt.
+            self.assertRegex(job, r'(?m)^      - uses: dtolnay/rust-toolchain@1\.100\.0\n'
+                                 r'        with:\n          components: rustfmt\n'
+                                 r'      - name: Check companion formatting\n'
+                                 r'        run: timeout 45s cargo fmt --package '
+                                 r'craftmax-coglet-companion -- --check\n(?=      - |\Z)')
+
+        check(workflow)
+        for old, new in (
+            ('@1.100.0', '@stable'),
+            ('components: rustfmt', 'components: rustfmt, clippy'),
+            ('components: rustfmt', 'components: rustfmt\n          targets: wasm32-wasip1'),
+            ('--package craftmax-coglet-companion', '--all'),
+            ('-- --check', '-- --check || true'),
+            ('        run: timeout 45s cargo fmt', '        if: false\n        run: timeout 45s cargo fmt'),
+            ('        run: timeout 45s cargo fmt', '        continue-on-error: true\n        run: timeout 45s cargo fmt'),
+            ('  merge_group:\n', ''),
+        ):
+            with self.subTest(drift=new):
+                self.assertIn(old, workflow)
+                with self.assertRaises(AssertionError):
+                    check(workflow.replace(old, new, 1))
+
     def test_hygiene_fetches_only_the_exact_baseline(self):
         text = (WORKFLOWS / 'repopt.yml').read_text()
         self.assertIn('fetch-depth: 1\n', text)
