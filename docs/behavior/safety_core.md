@@ -2,6 +2,8 @@
 
 Kind: contract
 
+- **feedback.token-file-diagnostics** Paper token-file startup rejection names the normalized absolute path and the specific file or token-ring validation failure, including `chmod 600` guidance for unsafe POSIX permissions, without echoing token contents. Existing file, size, permission and ring checks remain fail-closed. Witness: `adapter/src/test/java/com/softmax/craftmax/adapter/wire/TokenFileDiagnosticsTest.java`.
+
 The explicit-Stop admission and late-receipt rules below reflect the narrow
 [approval relayed from the owner-authorized assistant](https://github.com/softmax-universe/craftmax/pull/1364#issuecomment-8169021726):
 "Approve confirmed explicit Stop releasing older mutation admission and excluding
