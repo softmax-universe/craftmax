@@ -501,7 +501,7 @@ async fn on_journal(face: &Face, journal: &Value) {
                 }
             }
         }
-        if terminal {
+        if terminal || spoken {
             let emitted = face
                 .binding
                 .lock()
