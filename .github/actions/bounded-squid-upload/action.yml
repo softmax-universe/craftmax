@@ -1,0 +1,18 @@
+name: Bounded Flying Squid evidence upload
+description: Retain advisory evidence without exhausting the required connector job
+inputs:
+  name:
+    required: true
+    description: Artifact name
+  path:
+    required: true
+    description: Evidence directory
+  retention-days:
+    default: '7'
+    description: Artifact retention
+  if-no-files-found:
+    default: warn
+    description: Missing evidence handling
+runs:
+  using: node24
+  main: upload.cjs
