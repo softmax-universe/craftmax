@@ -380,11 +380,17 @@ mod tests {
             serde_json::to_value(&store.skills).unwrap(),
             serde_json::to_value(&disk.skills).unwrap()
         );
-        let ops: BTreeSet<_> = disk.skills.values()
-            .flat_map(|skill| skill.required_ops.iter().cloned()).collect();
+        let ops: BTreeSet<_> = disk
+            .skills
+            .values()
+            .flat_map(|skill| skill.required_ops.iter().cloned())
+            .collect();
         let ops = serde_json::to_value(ops).unwrap();
         for id in disk.skills.keys() {
-            assert_eq!(store.code(id, &ops).unwrap().1, disk.code(id, &ops).unwrap().1);
+            assert_eq!(
+                store.code(id, &ops).unwrap().1,
+                disk.code(id, &ops).unwrap().1
+            );
         }
     }
     #[test]

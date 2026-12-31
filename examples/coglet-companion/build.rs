@@ -12,7 +12,12 @@ fn collect(root: &Path, dir: &Path, assets: &mut Vec<String>) {
                 || (relative.parent() == Some(Path::new("packs"))
                     && path.extension().is_some_and(|ext| ext == "json"))
             {
-                assets.push(relative.to_str().expect("UTF-8 skill path").replace('\\', "/"));
+                assets.push(
+                    relative
+                        .to_str()
+                        .expect("UTF-8 skill path")
+                        .replace('\\', "/"),
+                );
             }
         }
     }
