@@ -200,8 +200,25 @@ export class Connector {
     // Claim before construction/await: concurrent or reentrant opens must not
     // replace the socket beneath hello, queued admissions or receipt handlers.
     if (this.#opened) return Promise.reject(new WireError('Connector is single-session; create a new Connector to reconnect'));
+    if (this.closing || this.closed) return Promise.reject(new WireError('closed (1000) before open'));
     this.#opened = true;
     return new Promise((resolve, reject) => {
+      let settled = false;
+      /** @type {any} */
+      let ws;
+      const finish = (error = undefined) => {
+        if (settled) return;
+        settled = true;
+        this.#cancelOpen = undefined;
+        ws?.removeEventListener?.('open', onOpen);
+        if (error) reject(error);
+        else resolve(this);
+      };
+      const onOpen = () => {
+        if (this.closing || this.closed) finish(new WireError('closed (1000) before open'));
+        else finish();
+      };
+      this.#cancelOpen = () => finish(new WireError('closed (1000) before open'));
       // Bound opening separately from teardown: ws aborts the pending Upgrade
       // (including WSS/TLS), clears its deadline on upgrade/cancellation and
       // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
