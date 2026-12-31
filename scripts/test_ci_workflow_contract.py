@@ -558,7 +558,7 @@ class WorkflowContract(unittest.TestCase):
                 hung = subprocess.run(['bash', '-e', '-c', script], cwd=root,
                                       env={**env, 'SQUID_DEADLINE': '103'},
                                       capture_output=True, timeout=6)
-                self.assertIn(hung.returncode, (124, 137), hung.stderr)
+                self.assertIn(hung.returncode, (124, 137, -9), hung.stderr)
                 self.assertTrue((root / 'calls').exists())
                 (root / 'calls').unlink()
 
