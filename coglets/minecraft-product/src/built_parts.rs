@@ -43,9 +43,18 @@ fn upsert(parts: &mut Vec<BuiltPart>, part: BuiltPart) {
     trim(parts);
 }
 
-fn box_for(args: &Value) -> Option<[i64; 6]> {
+fn box_for(op: &str, args: &Value) -> Option<[i64; 6]> {
     let a = [args["x"].as_i64()?, args["y"].as_i64()?, args["z"].as_i64()?];
-    let b: [i64; 3] = std::array::from_fn(|i| args[["x2", "y2", "z2"][i]].as_i64().unwrap_or(a[i]));
+    let mut b = a;
+    for (i, axis) in ["x", "y", "z"].iter().enumerate() {
+        b[i] = if op == "mc.blueprint" {
+            let extent = args["size"][*axis].as_i64()?;
+            if extent < 1 { return None; }
+            a[i].checked_add(extent - 1)?
+        } else {
+            args[["x2", "y2", "z2"][i]].as_i64().unwrap_or(a[i])
+        };
+    }
     Some([a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2]),
         a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])])
 }
