@@ -37,17 +37,19 @@ public final class TokenFile implements Predicate<String> {
         Path resolved = path.toAbsolutePath().normalize();
         List<String> tokens;
         try {
-            var attrs = Files.readAttributes(resolved, java.nio.file.attribute.BasicFileAttributes.class,
+            // Normalize only the diagnostic display: resolving symlink/.. components
+            // must remain the filesystem's job, or we could read a different ring.
+            var attrs = Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes.class,
                 LinkOption.NOFOLLOW_LINKS);
             if (attrs.isSymbolicLink()) throw invalid(resolved, "symbolic links are not allowed");
             if (!attrs.isRegularFile()) throw invalid(resolved, "not a regular file");
             if (attrs.size() > 8192) throw invalid(resolved, "file exceeds 8192 bytes");
-            if (Files.getFileStore(resolved).supportsFileAttributeView("posix")) {
-                var perms = Files.getPosixFilePermissions(resolved);
+            if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
+                var perms = Files.getPosixFilePermissions(path);
                 if (perms.stream().anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_")))
                     throw invalid(resolved, "unsafe permissions (group or others have access); run chmod 600 on this file");
             }
-            tokens = Files.readAllLines(resolved, StandardCharsets.UTF_8);
+            tokens = Files.readAllLines(path, StandardCharsets.UTF_8);
         } catch (java.nio.file.NoSuchFileException e) {
             throw invalid(resolved, "file does not exist");
         } catch (java.nio.file.AccessDeniedException e) {
