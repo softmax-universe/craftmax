@@ -214,9 +214,11 @@ export class Connector extends EventEmitter {
 
   stop() {
     this.running = false;
-    for (const s of this.servers.values()) {
-      clearTimeout(s.retry);
-      this.#disconnect(s, false);
+    // A close observer may stop/start synchronously. Retire only the sessions
+    // present at entry, never replacement sockets or credential acquisitions.
+    const sessions = [...this.servers.values()].map(s => ({ s, ws: s.ws, dialSeq: s.dialSeq }));
+    for (const { s, ws, dialSeq } of sessions) {
+      if (s.dialSeq === dialSeq) this.#disconnect(s, false, ws);
     }
   }
 
@@ -595,7 +597,13 @@ export class Connector extends EventEmitter {
     }
     // One event per authenticated generation, including terminal close codes.
     // All lifecycle mutation is complete before this reentrant observer runs.
-    if (lost) this.emit('transport-closed', lost);
+    if (lost) {
+      try { this.emit('transport-closed', lost); }
+      catch {
+        try { this.emit('status', { server: s.id, state: 'transport-close-observer-failed' }); }
+        catch { /* Best-effort diagnostic; never expose observer error text. */ }
+      }
+    }
   }
 
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
