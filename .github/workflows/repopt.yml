@@ -41,6 +41,8 @@ jobs:
         run: timeout 45s python3 -m unittest discover -s scripts -p test_qualification_vulnerability_budget.py
       - name: Offline CI workflow contracts
         run: timeout 45s python3 -m unittest discover -s scripts -p test_ci_workflow_contract.py
+      - name: Advisory evidence upload watchdog regressions
+        run: timeout 45s python3 -m unittest discover -s scripts -p test_squid_upload.py
       - uses: actions/setup-node@v7
         with:
           node-version: 22
