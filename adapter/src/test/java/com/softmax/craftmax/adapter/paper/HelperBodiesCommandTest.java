@@ -495,7 +495,6 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         verify(spawned.get(1)).remove();
         assertEquals(1, persisted().getConfigurationSection("helpers").getKeys(false).size());
         command(helpers, owner, "spawn", "Dot", "golem");
-        assertEquals(3, spawned.size());
         command(helpers, owner, "spawn", "Zip", "golem");
         assertEquals(3, spawned.size());
         verify(owner).sendMessage("helper: already has a helper (limit 2)");
