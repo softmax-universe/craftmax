@@ -57,6 +57,17 @@ async fn rapid_wall_edit_gets_own_response_and_later_build_update_is_proactive()
 }
 
 #[tokio::test]
+async fn stale_terminal_journal_cannot_close_a_newer_build_response() {
+    let (face, mut rx) = hub();
+    bind_request(&face, "new-turn").await;
+    face.binding.lock().unwrap().as_mut().unwrap().correlation_id = "new-build".into();
+    on_journal(&face, &journal(None, "failed")).await;
+    assert!(rx.try_recv().is_err());
+    assert_eq!(face.domain_request.lock().unwrap().as_ref().unwrap().0, "new-turn");
+    assert_eq!(face.binding.lock().unwrap().as_ref().unwrap().correlation_id, "new-build");
+}
+
+#[tokio::test]
 async fn mood_or_planning_alone_does_not_complete_an_unanswered_response() {
     let (face, mut rx) = hub();
     bind_request(&face, "house").await;
