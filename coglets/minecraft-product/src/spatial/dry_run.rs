@@ -24,8 +24,8 @@ pub(super) fn overlaps_flight((lo, hi): Box3, start: [i64; 3], rise: i64) -> boo
 }
 
 /// Per primitive step: cells it opens, and cells a later structural fill covers.
-/// An opening or fill flagged true is a `cut_opening` or a fitting respectively:
-/// doors and glazing belong in an opening but still obstruct a flight.
+/// Openings distinguish `cut_opening` from stair clearance. Only authored
+/// `fill_area` fittings or explicit overwrite repairs may cover a cut.
 #[derive(Default)]
 struct Regions { opened: Vec<(Box3, bool)>, solid: Vec<(Box3, bool)> }
 
