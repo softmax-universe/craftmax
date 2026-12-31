@@ -106,7 +106,8 @@ fn explicit_ids_resembling_generated_ids_do_not_merge() {
 fn unnamed_macro_children_union_only_with_their_source_step() {
     let args = compiled(json!([
         {"skill":"hollow_box","args_json":{"x":0,"y":65,"z":0,
-            "width":5,"depth":5,"height":3,"wall":"minecraft:stone"}},
+            "width":5,"depth":5,"height":3,"wall":"minecraft:stone",
+            "floor":"minecraft:stone","roof":"minecraft:stone"}},
         {"skill":"place","args_json":{"x":100,"y":65,"z":0,"block":"minecraft:glass"}}
     ]));
     let mut g = goals();
