@@ -132,8 +132,30 @@ function listen(server, ...args) {
   });
 }
 
-async function closeAdapterServer(upgrades, wss, server) {
+// Track from accept, before HTTP headers or authentication exist. HTTPS exposes
+// both the raw connection (including stalled TLS handshakes) and its TLSSocket;
+// own both so destroying the raw socket cannot leave the HTTP wrapper waiting.
+function trackServerConnections(server) {
+  const sockets = new Set();
+  let closing = false;
+  const track = socket => {
+    if (closing) { socket.destroy(); return; }
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  };
+  server.on('connection', track);
+  server.on('secureConnection', track);
+  return {
+    close() {
+      closing = true;
+      for (const socket of sockets) socket.destroy();
+    },
+  };
+}
+
+async function closeAdapterServer(upgrades, connections, wss, server) {
   upgrades.close();
+  connections.close();
   for (const ws of wss.clients) ws.terminate();
   await new Promise(resolve => wss.close(() => resolve()));
   await new Promise(resolve => server.close(() => resolve()));
@@ -160,6 +182,7 @@ export async function createUnixAdapterServer({
     res.end('Upgrade Required');
   });
 
+  const connections = trackServerConnections(server);
   server.on('upgrade', (req, socket, head) => {
     const upgrade = upgrades.begin(socket);
     if (!upgrade) return;
@@ -191,8 +214,7 @@ export async function createUnixAdapterServer({
     await chmod(normalized, 0o600);
     await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: true });
   } catch (error) {
-    upgrades.close();
-    await new Promise(resolve => server.close(() => resolve()));
+    await closeAdapterServer(upgrades, connections, wss, server);
     await unlink(normalized).catch(() => {});
     throw error;
   }
@@ -203,7 +225,7 @@ export async function createUnixAdapterServer({
     server,
     wss,
     async close() {
-      await closeAdapterServer(upgrades, wss, server);
+      await closeAdapterServer(upgrades, connections, wss, server);
       try {
         const st = await lstat(normalized);
         if (st.isSocket() && (expectedUid === undefined || st.uid === expectedUid)) {
@@ -288,6 +310,7 @@ export async function createRemoteTlsAdapterServer({
     res.end('Upgrade Required');
   });
 
+  const connections = trackServerConnections(server);
   server.on('upgrade', (req, socket, head) => {
     const upgrade = upgrades.begin(socket);
     if (!upgrade) return;
@@ -323,7 +346,7 @@ export async function createRemoteTlsAdapterServer({
     server,
     wss,
     async close() {
-      await closeAdapterServer(upgrades, wss, server);
+      await closeAdapterServer(upgrades, connections, wss, server);
     },
   };
 }
