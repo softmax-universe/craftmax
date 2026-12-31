@@ -32,7 +32,13 @@ fn rapid_house_wall_edits_fence_old_drafts_without_superseding_the_build() {
     let before = state(&h);
     result(&mut h, &old_draft, json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:oak_planks\"}"}}));
     result(&mut h, &first_fast, json!({"steer_kind":"replace","concierge_reply":"Stale reply."}));
-    assert_eq!(state(&h), before, "stale drafts/classifications cannot mutate current work");
+    let mut after_stale = state(&h);
+    let mut before_stale = before.clone();
+    // Delivery high-water advances even for ignored stale messages.
+    assert!(after_stale["seen"][PLANNER].as_u64().unwrap() > before_stale["seen"][PLANNER].as_u64().unwrap());
+    after_stale.as_object_mut().unwrap().remove("seen");
+    before_stale.as_object_mut().unwrap().remove("seen");
+    assert_eq!(after_stale, before_stale, "stale drafts/classifications cannot mutate current work");
     assert_eq!(state(&h)["active"]["model"], current_fast);
     latest(&mut h, json!({"steer_kind":"refine","concierge_reply":"Updating the walls."}));
     assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
