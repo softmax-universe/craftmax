@@ -66,7 +66,7 @@ pub(super) fn record(parts: &mut Vec<BuiltPart>, steps: &Value) {
     let mut batch: Vec<BuiltPart> = Vec::new();
     for (index, step) in steps.as_array().into_iter().flatten().enumerate() {
         let op = step["op"].as_str().unwrap_or("");
-        if !matches!(op, "mc.fill_area" | "mc.place" | "mc.clear_area" | "mc.dig") { continue; }
+        if !matches!(op, "mc.fill_area" | "mc.place" | "mc.clear_area" | "mc.dig" | "mc.blueprint") { continue; }
         let skill = step["skill"].as_str().unwrap_or_else(|| op.strip_prefix("mc.").unwrap_or(op));
         // A macro's preparation/headroom is not the built shell/roof footprint.
         if op == "mc.clear_area" && skill != "clear_area" && skill != "cut_opening" { continue; }
