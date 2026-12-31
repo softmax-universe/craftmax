@@ -566,6 +566,12 @@ export class Connector {
           clearTimeout(timer);
           return reject(err);
         }
+        // Predicates are caller code and may synchronously trigger ingress.
+        if (this.#inboxFault) {
+          done = true;
+          clearTimeout(timer);
+          return reject(this.#inboxFault);
+        }
         if (i >= 0) {
           done = true;
           clearTimeout(timer);
