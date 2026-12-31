@@ -66,6 +66,28 @@ class TokenFileDiagnosticsTest {
         rejected(file, "file is not valid UTF-8");
     }
 
+    @Test void parentSymlinkAndDotDotKeepConfiguredFileSemantics() throws Exception {
+        Path target = Files.createDirectories(dir.resolve("data/subdir"));
+        Path link = Files.createSymbolicLink(dir.resolve("link"), target);
+        Path configured = link.resolve("../ring");
+        Path actual = target.getParent().resolve("ring");
+        Path normalized = configured.toAbsolutePath().normalize();
+        Files.writeString(actual, SECRET);
+        Files.writeString(normalized, "fixture-other-ring");
+        for (Path file : List.of(actual, normalized))
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+
+        assertEquals(List.of(SECRET), TokenFile.read(configured));
+        assertTrue(new TokenFile(configured).test(SECRET));
+        assertFalse(new TokenFile(configured).test("fixture-other-ring"));
+        Files.delete(normalized);
+        assertEquals(List.of(SECRET), TokenFile.read(configured));
+        Files.writeString(actual, SECRET + " with-space");
+        rejected(configured, "token contains whitespace", "with-space");
+        Files.delete(actual);
+        rejected(configured, "file does not exist");
+    }
+
     @Test void validBoundaryRingsRemainAccepted() throws Exception {
         String token = "a".repeat(4096);
         assertEquals(List.of(token, "b".repeat(4095)), TokenFile.read(put(token + "\n" + "b".repeat(4095))));
