@@ -1,8 +1,8 @@
 """Offline contract for the main-only Fabric build (stdlib only)."""
 # behavior: ci.fabric-main-regressions
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,10 +13,10 @@ class FabricWorkflowTest(unittest.TestCase):
 
     def test_triggers_cover_build_inputs_without_pr_runs(self):
         triggers = self.text.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
-        self.assertEqual(re.findall(r'^  (\w+):', triggers, re.M),
+        self.assertEqual(re.findall(r'^  (\w+):', triggers, re.MULTILINE),
                          ['push', 'workflow_dispatch'])
         self.assertIn('    branches: [main]\n', triggers)
-        paths = set(re.findall(r"^      - '([^']+)'$", triggers, re.M))
+        paths = set(re.findall(r"^      - '([^']+)'$", triggers, re.MULTILINE))
         self.assertEqual(paths, {
             'adapter/fabric/**', 'adapter/core-lib/**',
             'adapter/src/main/java/com/softmax/craftmax/adapter/core/**',
@@ -30,9 +30,9 @@ class FabricWorkflowTest(unittest.TestCase):
     def test_bounded_ubuntu_job_with_read_only_permissions(self):
         self.assertIn('\npermissions:\n  contents: read\n', self.text)
         jobs = self.text.split('\njobs:\n', 1)[1]
-        self.assertEqual(re.findall(r'^  ([\w-]+):', jobs, re.M), ['fabric-check'])
+        self.assertEqual(re.findall(r'^  ([\w-]+):', jobs, re.MULTILINE), ['fabric-check'])
         self.assertIn('    runs-on: ubuntu-24.04\n', jobs)
-        timeout = re.search(r'^    timeout-minutes: (\d+)$', jobs, re.M)
+        timeout = re.search(r'^    timeout-minutes: (\d+)$', jobs, re.MULTILINE)
         self.assertIsNotNone(timeout)
         self.assertTrue(1 <= int(timeout[1]) <= 15)
 
