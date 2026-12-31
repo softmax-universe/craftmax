@@ -163,7 +163,7 @@ class GolemCargoTest {
     List<ItemStack> observeDrops(FabricBody body) {
         var drops=new ArrayList<ItemStack>();
         when(body.entity.getX()).thenReturn(2.5);when(body.entity.getY()).thenReturn(64.0);when(body.entity.getZ()).thenReturn(-3.5);
-        when(g.f.level.addFreshEntity(any())).thenAnswer(i->{
+        doAnswer(i->{
             net.minecraft.world.entity.item.ItemEntity item=i.getArgument(0);
             assertTrue(Arrays.stream(body.cargo.snapshot()).allMatch(ItemStack::isEmpty),"drain all slots before any native spawn callback");
             assertEquals(2.5,item.getX());assertEquals(64.0,item.getY());assertEquals(-3.5,item.getZ());
