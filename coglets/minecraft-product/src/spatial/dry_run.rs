@@ -91,3 +91,63 @@ impl DryRun {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{Step, skill};
+    use serde_json::{Value, json};
+
+    fn step(name: &str, args: Value) -> Value {
+        json!({"skill":name,"args_json":args})
+    }
+    fn compiles(steps: Vec<Value>) -> bool {
+        skill(&Step { skill:"build_plan".into(), args_json:json!({"steps":steps}).to_string() }).is_ok()
+    }
+    fn opening(x: i64) -> Value {
+        step("cut_opening", json!({"x":x,"y":65,"z":0,"x2":x,"y2":66,"z2":0}))
+    }
+    fn fill(x: i64, mode: Option<&str>, hollow: bool) -> Value {
+        let mut args = json!({"x":x,"y":65,"z":0,"x2":x,"y2":66,"z2":0,
+            "block":"minecraft:oak_planks","hollow":hollow});
+        if let Some(mode) = mode { args["mode"] = json!(mode); }
+        step("fill_area", args)
+    }
+
+    // behavior: build-plan.openings-stay-open
+    #[test]
+    fn window_relocation_allows_explicit_overwrite_patch() {
+        let glazing = step("fill_area", json!({"x":4,"y":65,"z":0,"x2":4,"y2":66,"z2":0,
+            "block":"minecraft:glass_pane"}));
+        assert!(compiles(vec![opening(1), fill(1, Some("overwrite"), false), opening(4), glazing]));
+        // An existing fixture can also be replaced directly, without a preliminary cut.
+        assert!(compiles(vec![fill(1, Some("overwrite"), false)]));
+    }
+
+    #[test]
+    fn only_explicit_overwrite_can_patch_a_cut() {
+        for hollow in [false, true] {
+            for mode in [None, Some("replace_air"), Some("replace_natural"), Some("overwrite")] {
+                assert_eq!(compiles(vec![opening(1), fill(1, mode, hollow)]), mode == Some("overwrite"),
+                    "mode={mode:?}, hollow={hollow}");
+            }
+        }
+    }
+
+    #[test]
+    fn shells_and_all_fill_modes_still_preserve_clearance() {
+        for wall in ["minecraft:oak_planks", "minecraft:glass_pane"] {
+            let shell = step("hollow_box", json!({"x":0,"y":64,"z":0,"width":9,"depth":9,"height":5,
+                "wall":wall}));
+            assert!(!compiles(vec![opening(1), shell]));
+        }
+        let stairs = step("stairs", json!({"x":2,"y":65,"z":0,"facing":"east","rise":4,
+            "block":"minecraft:oak_stairs","clear_headroom":true}));
+        for mode in [None, Some("replace_air"), Some("replace_natural"), Some("overwrite")] {
+            for block in ["minecraft:oak_planks", "minecraft:glass_pane"] {
+                let mut patch = fill(2, mode, false);
+                patch["args_json"]["block"] = json!(block);
+                assert!(!compiles(vec![stairs.clone(), patch]), "mode={mode:?}, block={block}");
+            }
+        }
+    }
+}
