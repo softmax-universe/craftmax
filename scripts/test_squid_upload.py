@@ -63,7 +63,7 @@ class SquidUpload(unittest.TestCase):
             for mode, budget in [('expired', -1), ('download', .5), ('upload', .5), ('success', 5)]:
                 with self.subTest(mode=mode):
                     start = time.monotonic()
-                    result = subprocess.run(['node', str(ACTION)], env={**env, 'MODE': mode,
+                    result = subprocess.run(['node', str(ACTION)], check=False, env={**env, 'MODE': mode,
                         'SQUID_DEADLINE': str(time.time() + budget)}, capture_output=True,
                         text=True, timeout=3)
                     self.assertEqual(result.returncode, 0, result.stderr)
