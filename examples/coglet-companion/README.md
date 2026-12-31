@@ -190,6 +190,22 @@ after `build.sh --release`. Tests exercise real embedded guests, restart, SSE,
 controls, direct WebSocket RPC, disconnect and absence of per-turn children.
 Existing JSONL and Flightdeck launches remain unchanged.
 
+## Minecraft voice response lifecycle
+
+A committed `face.say` response ends the current conversational turn as soon as
+speech is sent. It does not wait for the build's terminal receipt or the old
+25-second post-speech idle window. The guest build, goal identity, progress and
+Stop fences remain independent; subsequent speech travels as a proactive update.
+A mood or planning report alone is not a spoken response. Rapid follow-ups still
+enter Fast steering; Slow composes the edited build from the request transcript.
+This removes the fixed post-acknowledgement delay, not provider/TTS latency, and
+an acknowledgement is never evidence of placed blocks or world completion.
+
+Offline regressions: `cargo test --locked -p craftmax-coglet-companion --bin
+craftmax-coglet-companion daemon::face::turn_tests` (after the real guest build)
+and `cargo test --locked -p craftmax-minecraft-product --test rapid_build_edits`.
+These use authored decisions/Hub framing, not live models or acoustic acceptance.
+
 ## In-game chat
 
 When the selected body's owner addresses it in Minecraft chat (`mc.heard`), the
