@@ -753,3 +753,96 @@ test('AgentSession requests that time out or are cut off do not accumulate',asyn
   for(const seen of cut) assertWireRejection(seen,/closed \(1006\) while waiting/);
   assert.equal(connector.ops.size,1024);
 });
+
+// behavior: sdk.open-cancellation
+// Deliberately never emits close from close(): cancellation cannot depend on teardown.
+function delayedOpening(url) {
+  const socket=Object.assign(new EventTarget(),{sent:[],closes:0,
+    send(raw){this.sent.push(JSON.parse(raw));},close(){this.closes++;}});
+  let constructions=0;
+  const options=url.startsWith('tls:')
+    ? {socketFactory:()=>{constructions++;return socket;}}
+    : {WebSocket:function(){constructions++;return socket;}};
+  const connector=new Connector({url,...options});
+  const emit=name=>socket.dispatchEvent(name==='close'
+    ? Object.assign(new Event(name),{code:1000,reason:''}) : new Event(name));
+  return {connector,socket,emit,count:()=>constructions};
+}
+
+for(const url of ['ws://fixture.invalid','wss://fixture.invalid','tls://fixture.invalid']) {
+  for(const method of ['open','connect']) {
+    test(`${url} pre-closed Connector rejects ${method} without constructing a socket`,async()=>{
+      const {connector,count}=delayedOpening(url);
+      const idle=timers();
+      connector.close();
+      const pending=watch(connector[method]());
+      await setImmediate();
+      assertWireRejection(pending,/closed .* before open/);
+      await assert.rejects(connector.open(),/closed|single-session/);
+      assert.throws(()=>connector.act('mc.stop','h_test'),WireError);
+      assert.equal(count(),0);
+      assert.equal(connector.n,1,'only the explicitly attempted action allocates an ID');
+      assert.equal(connector.waiters.length,0);
+      assert.equal(timers(),idle);
+    });
+    test(`${url} cancellation promptly rejects ${method} before delayed close and ignores late open`,async()=>{
+      const {connector,socket,emit,count}=delayedOpening(url);
+      const idle=timers();
+      // Track the temporary listener, and retain its callback to simulate delivery
+      // that was already queued when removeEventListener ran.
+      const add=socket.addEventListener.bind(socket),remove=socket.removeEventListener.bind(socket);
+      const opens=new Set();let lateOpen;
+      socket.addEventListener=(name,fn,options)=>{if(name==='open'){opens.add(fn);lateOpen=fn;}add(name,fn,options);};
+      socket.removeEventListener=(name,fn)=>{if(name==='open')opens.delete(fn);remove(name,fn);};
+      const pending=watch(connector[method]());
+      assert.equal(count(),1);assert.equal(opens.size,1);
+      connector.close();
+      await setImmediate();
+      assertWireRejection(pending,/closed \(1000\) before open/);
+      assert.equal(connector.closed,null,'test must not yet deliver close');
+      assert.equal(opens.size,0,'opening listener survived cancellation');
+      const original=pending[0].error;
+      lateOpen();emit('open');emit('error');
+      await setImmediate();
+      assert.deepEqual(pending,[{error:original}]);
+      assert.equal(connector.n,0,'late open issued hello');
+      assert.throws(()=>connector.act('mc.stop','h_test'),WireError);
+      await assert.rejects(connector.connect(),/single-session/);
+      emit('close');emit('open');emit('error');
+      await setImmediate();
+      assert.deepEqual(pending,[{error:original}]);
+      assert.equal(socket.sent.length,0,'cancelled session sent hello or an action');
+      assert.equal(socket.closes,1);assert.equal(count(),1);
+      assert.equal(connector.waiters.length,0);assert.equal(timers(),idle);
+    });
+  }
+  test(`${url} ordinary injectable opening still fulfills once and permits writes`,async()=>{
+    const {connector,socket,emit,count}=delayedOpening(url);
+    const idle=timers(),pending=watch(connector.open());
+    emit('open');await setImmediate();
+    assert.deepEqual(pending,[{value:connector}]);
+    connector.sendRaw({jsonrpc:'2.0',id:'stop-control',method:'mc.stop',params:{body:'h_test'}});
+    assert.equal(socket.sent.length,1);assert.equal(count(),1);
+    connector.close();emit('error');emit('close');emit('open');await setImmediate();
+    assert.deepEqual(pending,[{value:connector}]);assert.equal(timers(),idle);
+  });
+}
+
+test('opening failure keeps its first rejection when cancellation and late open follow',async()=>{
+  const {connector,socket,emit}=delayedOpening('ws://fixture.invalid');
+  const idle=timers(),pending=watch(connector.connect());
+  emit('error');connector.close();emit('open');emit('close');
+  await setImmediate();
+  assertWireRejection(pending,/^cannot connect to ws:\/\/fixture.invalid$/);
+  assert.equal(socket.sent.length,0);assert.equal(connector.n,0);
+  assert.equal(connector.waiters.length,0);assert.equal(timers(),idle);
+});
+
+test('a socket constructor failure remains the original error and cannot be retried',async()=>{
+  const original=new Error('constructor failed');let constructions=0;
+  const connector=new Connector({url:'ws://fixture.invalid',WebSocket:function(){constructions++;throw original;}});
+  await assert.rejects(connector.open(),error=>error===original);
+  connector.close();
+  await assert.rejects(connector.open(),/single-session/);
+  assert.equal(constructions,1);
+});

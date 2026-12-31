@@ -156,6 +156,8 @@ export class Connector {
   #settledOps = new Set(); // ids in ops with no request waiting, oldest first
   #pendingOps = new Map(); // id -> number of outstanding request instances
   #opened = false;
+  /** @type {(() => void) | undefined} */
+  #cancelOpen;
   #issuedText = new Map();
   #receiptIssue = new WeakMap();
   /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
@@ -198,18 +200,41 @@ export class Connector {
     // Claim before construction/await: concurrent or reentrant opens must not
     // replace the socket beneath hello, queued admissions or receipt handlers.
     if (this.#opened) return Promise.reject(new WireError('Connector is single-session; create a new Connector to reconnect'));
+    if (this.closing || this.closed) return Promise.reject(new WireError('closed (1000) before open'));
     this.#opened = true;
     return new Promise((resolve, reject) => {
+      let settled = false;
+      /** @type {any} */
+      let ws;
+      /** @param {Error} [error] */
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        this.#cancelOpen = undefined;
+        ws?.removeEventListener?.('open', onOpen);
+        if (error) reject(error);
+        else resolve(this);
+      };
+      const onOpen = () => {
+        if (this.closing || this.closed) finish(new WireError('closed (1000) before open'));
+        else finish();
+      };
+      this.#cancelOpen = () => finish(new WireError('closed (1000) before open'));
       // Bound opening separately from teardown: ws aborts the pending Upgrade
       // (including WSS/TLS), clears its deadline on upgrade/cancellation and
       // emits error/close. NDJSON/TLS owns its connect deadline in networkSocket.
-      const ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
-        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, maxPayload: MAX_RECEIPT_FRAME_BYTES, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
+      try {
+        ws = this.url.startsWith('tls:') ? this.socketFactory(this.url, this.tls)
+          : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, maxPayload: MAX_RECEIPT_FRAME_BYTES, rejectUnauthorized: true, handshakeTimeout: 10_000, closeTimeout: 1000 }));
+      } catch (error) {
+        finish(error);
+        return;
+      }
       /** @type {any} */
       this.ws = ws;
-      ws.addEventListener('open', () => resolve(this), { once: true });
+      if (!settled) ws.addEventListener('open', onOpen, { once: true });
       // Retain the error sink through teardown, including late transport errors.
-      ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)));
+      ws.addEventListener('error', () => finish(new WireError(`cannot connect to ${this.url}`)));
       // ws MessageEvent exposes text as a string (including reassembled text
       // fragments), binary as Buffer/ArrayBuffer/Blob. NDJSON/TLS deliberately
       // delivers Buffers instead; discriminate at this framing boundary, before
@@ -231,8 +256,10 @@ export class Connector {
         this.pacer?.close(new WireError(`closed (${ev.code}) while queued for action admission`));
         this.#wake();
         // A socket destroyed while connecting closes without an error. No-op once settled.
-        reject(new WireError(`closed (${ev.code}) before open`));
+        finish(new WireError(`closed (${ev.code}) before open`));
       });
+      // An injected constructor may reenter close() before this.ws is assigned.
+      if (this.closing && !this.closed) ws.close(1000);
     });
   }
 
@@ -540,6 +567,8 @@ export class Connector {
   close() {
     closeDiagnostic("client-close-call", {connection:this.diagnosticId});
     this.closing = true;
+    // Cancellation settles opening before close() can synchronously emit open/error.
+    this.#cancelOpen?.();
     this.pacer?.close();
     if (this.ws && !this.closed) this.ws.close(1000);
   }
