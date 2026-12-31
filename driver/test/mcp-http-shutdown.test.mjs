@@ -40,7 +40,7 @@ async function fixture(t,stop=async()=>({body:'h_unit'})) {
   async function peer(bytes='') {
     const acceptance=new Promise(resolve=>accepted.push(resolve));
     const socket=connect({host:'127.0.0.1',port});
-    t.after(()=>socket.destroy());
+    peers.push(socket);
     const errors=[];socket.on('error',error=>errors.push(error.code));
     let eof=false;socket.on('end',()=>{eof=true;});socket.resume();
     const closed=new Promise(resolve=>socket.once('close',resolve));
