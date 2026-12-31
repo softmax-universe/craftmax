@@ -10,6 +10,10 @@ pub const MAX_PARTS_BYTES: usize = 1536;
 #[serde(deny_unknown_fields)]
 pub struct BuiltPart {
     pub part_id: String,
+    /// Separate identity namespace for unnamed source steps, even if an explicit
+    /// part_id is literally "step-N". Absent on explicit and legacy entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unnamed_step: Option<u64>,
     pub skill: String,
     pub bounds: [i64; 6],
     #[serde(skip_serializing_if = "Option::is_none")]
