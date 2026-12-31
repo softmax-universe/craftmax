@@ -79,7 +79,8 @@ impl DryRun {
     }
 
     /// O(S^2) interval comparisons. Earlier walls and floors may be cut; later
-    /// fills may not cover an opening, even if a still later step would recut it.
+    /// shells and ordinary fills may not seal cuts, even if later recut. Explicit
+    /// overwrite fills may repair cuts; no structural fill may seal a flight.
     pub(crate) fn validate(&self) -> Result<(), ValidationError> {
         for (i, earlier) in self.steps.iter().enumerate().filter(|(_, s)| !s.opened.is_empty()) {
             for (j, later) in self.steps.iter().enumerate().skip(i + 1) {
