@@ -459,3 +459,24 @@ fn consecutive_distinct_query_only_rounds_are_bounded() {
     plan(&mut h, json!({"action":probe(7)}));
     assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 8);
 }
+
+#[test]
+fn pointing_steer_replaces_stale_confirm_and_adopts_new_gaze() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({
+        "intent": "Dino 5 x 5 tunnel",
+        "advertised_ops": ["mc.place"],
+        "owner_snapshot_json": json!({"looking_at":{"x":10,"y":90,"z":10,"face":"west"}}).to_string()
+    }), CORR).unwrap();
+    plan(&mut h, json!({"action":{"skill":"place","args_json":"{\"x\":10,\"y\":91,\"z\":10,\"block\":\"minecraft:stone_bricks\"}"}}));
+    h.event(USER, "user.steer", json!({
+        "text": "The tunnel where I'm pointing",
+        "fast_concierge": true,
+        "owner_snapshot_json": json!({"looking_at":{"x":-4,"y":83,"z":23,"face":"west"}}).to_string()
+    }), CORR).unwrap();
+    plan(&mut h, json!({"steer_kind":"confirm","concierge_reply":"Got it—5×5 tunnel at your pointed spot."}));
+    receipt(&mut h, "done");
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    assert_eq!(prompt(&h)["command_owner_snapshot"]["looking_at"]["y"], 83);
+    assert_eq!(prompt(&h)["active_request"], "The tunnel where I'm pointing");
+}

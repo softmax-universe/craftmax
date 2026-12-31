@@ -216,3 +216,65 @@ async fn progress_arrives_while_first_step_is_blocked_and_does_not_evict_plan_hi
     assert!(live.try_recv().is_err(), "no progress after Stop");
     server.abort();
 }
+
+#[tokio::test]
+async fn zero_progress_clear_out_of_reach_stops_before_dependent_fill() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let (tx, mut methods) = tokio::sync::mpsc::unbounded_channel();
+    let srv = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        ws.next().await.unwrap().unwrap();
+        ws.send(tokio_tungstenite::tungstenite::Message::Text(
+            json!({"jsonrpc":"2.0","id":"hello","result":{"session":"s","bodies":[{"body":"h"}]}})
+                .to_string()
+                .into(),
+        ))
+        .await
+        .unwrap();
+        while let Some(Ok(tokio_tungstenite::tungstenite::Message::Text(text))) = ws.next().await {
+            let req: Value = serde_json::from_str(&text).unwrap();
+            let _ = tx.send(req["method"].as_str().unwrap_or("").to_owned());
+            let result = json!({"status":"failed","code":"interrupted","note":"out_of_reach","evidence":{"changed":[],"skipped":[],"completed":0}});
+            ws.send(tokio_tungstenite::tungstenite::Message::Text(
+                json!({"jsonrpc":"2.0","id":req["id"],"result":result})
+                    .to_string()
+                    .into(),
+            ))
+            .await
+            .unwrap();
+        }
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let t = Telemetry::open(dir.path()).unwrap();
+    let p = Arc::new(AtomicBool::new(false));
+    let (events, _) = tokio::sync::broadcast::channel(16);
+    let fabric = Fabric::connect(&url, "secret".into(), events, t.clone(), p.clone())
+        .await
+        .unwrap();
+    {
+        let mut lock = t.lock().unwrap();
+        lock.connected = true;
+        lock.session = json!("s");
+        lock.bodies = json!([{"body":"h","data":{"capabilities":{"auto_approach_block":true}}}]);
+        let owner = json!({"online":true,"player":"p","stop_epoch":1,"presence_epoch":1,"delegation_epoch":"d"});
+        lock.state = json!({"body":"h","data":{"owner":owner}});
+        lock.binding = json!({"turn":"c","body":"h","session":"s","owner":owner});
+        lock.product = json!({"active":{"correlation":"c","intent":"build","flight":{"id":"a","superseded":false}}});
+    }
+    let action = json!({"id":"a"});
+    let plan = json!({"program":"build_plan","params":{"steps":[
+        {"op":"mc.clear_area","args":{"x":0,"y":80,"z":53,"x2":4,"y2":84,"z2":60,"floor_y":79}},
+        {"op":"mc.fill_area","args":{"x":0,"y":80,"z":53,"x2":4,"y2":80,"z2":60,"block":"minecraft:stone_bricks"}}
+    ]}});
+    let outcome = run("build_plan", &action, &plan, &t, &p, Some(&fabric), None).await;
+    assert_eq!(outcome["result"]["status"], "failed");
+    assert_eq!(outcome["result"]["evidence"]["last_op"], "mc.clear_area");
+    assert_eq!(methods.recv().await.as_deref(), Some("mc.clear_area"));
+    assert!(
+        methods.try_recv().is_err(),
+        "dependent fill_area must not run after zero-progress clear_area out_of_reach"
+    );
+    srv.abort();
+}

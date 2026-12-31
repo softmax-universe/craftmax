@@ -438,7 +438,8 @@ public final class AreaWork {
                 if (retry != null) return retry;
                 fastSkips++; continue;
             }
-            if (replacing() && ("protected".equals(gate) || "occupied".equals(gate) && !selfOverlaps(cell))) {
+            if ((!dig && "occupied".equals(gate) && selfOverlaps(cell))
+                || (replacing() && ("protected".equals(gate) || "occupied".equals(gate)))) {
                 Result r = skip(cell, gate, active);
                 if (r != null) return r;
                 fastSkips++; continue;

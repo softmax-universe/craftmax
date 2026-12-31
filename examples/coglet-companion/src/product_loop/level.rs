@@ -251,7 +251,7 @@ pub(super) async fn run(
                 completed,
                 total_steps,
                 cells_changed,
-                &["already_air", "filtered"],
+                &["already_air", "filtered", "skip_zero_clear_reach"],
                 &BTreeSet::new(),
                 action,
                 telemetry,

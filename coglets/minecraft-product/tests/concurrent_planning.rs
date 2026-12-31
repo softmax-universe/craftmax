@@ -154,3 +154,23 @@ fn lookahead_reply_is_deferred_until_live_flight_retires_then_settles() {
         assert!(says(&h) >= spoken, "deferred reply is released at retirement");
     }
 }
+
+#[test]
+fn lookahead_needs_help_reply_is_discarded_when_live_flight_finishes_done() {
+    let mut h = MemoryHost::default();
+    observe(&mut h, json!({}));
+    request(&mut h, "Excavator 10 x 10 cube in the ground", json!({"x":3,"y":64,"z":3}));
+    plan(&mut h, json!({"reply":null,"construction_required":true,"action":{"skill":"clear_area","args_json":"{\"x\":0,\"y\":55,\"z\":0,\"x2\":3,\"y2\":64,\"z2\":3,\"floor_y\":54}"}}));
+    let flight = h.actions.iter().rfind(|a| a.capability == "actor.assign_program").unwrap().id.clone();
+    let lookahead_id = h.models.last().unwrap().id.clone();
+    let spoken = says(&h);
+    h.event(PLANNER, "model.result", json!({"request_id":lookahead_id,"decision_json":json!({
+        "reply":"Paused — excavation still running.","action":null,"disposition":"needs_help","construction_required":true
+    }).to_string()}), CORR).unwrap();
+    assert_eq!(says(&h), spoken);
+    let models_before = h.models.len();
+    h.event(BODY, "body.receipt", json!({"action_id":flight,"outcome_json":json!({"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed_cells":160,"removed_cells":160}}}).to_string()}), CORR).unwrap();
+    assert_eq!(says(&h), spoken, "stale mid-flight pause must not be spoken after done");
+    assert_eq!(h.models.len(), models_before + 1, "planner must wake with the completion receipt");
+    assert_ne!(last_report(&h), "needs_help");
+}

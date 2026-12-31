@@ -387,11 +387,15 @@ pub(super) async fn dispatch_checked_step(
     let next_cells = cells_changed;
     // Only explicit, non-truncated reach refusals can be skipped. Missing or
     // timed-out transport receipts still terminate as uncertain; never replay them.
-    if matches!(
-        op,
-        "mc.place" | "mc.dig" | "mc.fill_area" | "mc.clear_area" | "mc.blueprint"
-    ) && super::approach::is_recoverable_reach_refusal(op, &receipt)
-    {
+    // A zero-progress mc.clear_area refusal cannot be skipped silently when later
+    // build_plan steps depend on clearing those cells first (callers pass skip_zero_clear_reach).
+    let skip_reach = matches!(op, "mc.place" | "mc.dig" | "mc.fill_area" | "mc.blueprint")
+        || (op == "mc.clear_area"
+            && (benign_skips.contains(&"skip_zero_clear_reach")
+                || inner["evidence"]["completed"]
+                    .as_u64()
+                    .is_some_and(|c| c > 0)));
+    if skip_reach && super::approach::is_recoverable_reach_refusal(op, &receipt) {
         if !inner["evidence"].is_object() {
             inner["evidence"] = json!({});
         }

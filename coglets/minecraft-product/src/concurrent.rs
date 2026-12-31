@@ -120,15 +120,20 @@ pub(crate) fn cascade<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job:
         return Ok(None);
     }
     if let Some((reply, disposition)) = job.pending_reply.take() {
-        if !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
-            say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
-            job.last_reply = Some(reply.clone());
+        // Ignore stale `needs_help` replies captured while an in-flight action was still
+        // running (for example lookahead "Paused — excavation still running.") once that
+        // flight retires `done`, so the planner wakes with the fresh completion receipt.
+        if !matches!(disposition, Some(Disposition::NeedsHelp)) {
+            if !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+                say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
+                job.last_reply = Some(reply.clone());
+            }
+            let status = completion_status(&job, &reply, disposition);
+            if status == "answered" { goal_memory::mark_completed(&mut s.goals, &job.correlation); }
+            report(ctx, &job, status)?;
+            s.settled = Some(job);
+            return Ok(None);
         }
-        let status = completion_status(&job, &reply, disposition);
-        if status == "answered" { goal_memory::mark_completed(&mut s.goals, &job.correlation); }
-        report(ctx, &job, status)?;
-        s.settled = Some(job);
-        return Ok(None);
     }
     if let Some((status, speech)) = job.pending_terminal.take() {
         say(ctx, &mut s.recent_turns, &speech, &job.correlation)?;

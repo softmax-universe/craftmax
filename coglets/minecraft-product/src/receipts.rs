@@ -203,12 +203,20 @@ pub(crate) fn compact_evidence(receipts: &mut [String]) {
         let summary = summarize_receipt(raw);
         let outcome = &v["outcome"];
         let mut result = serde_json::json!({"status":outcome["result"]["status"]});
-        // Terminal refusal codes (for example `occupied`) are retry identity, not prose.
+        // Terminal refusal codes (for example `occupied`) and reach-loop markers are retry identity, not prose.
         if let Some(code) = outcome["result"]["code"].as_str() { result["code"] = code.into(); }
-        if outcome["result"]["note"].as_str() == Some("target_changed") { result["note"] = "target_changed".into(); }
+        if matches!(outcome["result"]["note"].as_str(), Some("target_changed" | "out_of_reach" | "too_far")) {
+            result["note"] = outcome["result"]["note"].clone();
+        }
         if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
             result["evidence"] = serde_json::json!({"skipped":skipped.iter()
                 .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
+        }
+        if matches!(outcome["result"]["evidence"]["last_note"].as_str(), Some("out_of_reach" | "too_far")) {
+            result["evidence"]["last_note"] = outcome["result"]["evidence"]["last_note"].clone();
+        }
+        if let Some(sw) = outcome["result"]["evidence"]["skipped_work"].as_array().filter(|sw| sw.iter().any(|w| w["code"] == "out_of_reach")) {
+            result["evidence"]["skipped_work"] = Value::Array(sw.clone());
         }
         for key in ["completed_cells", "completed", "completed_steps", "completed_plan_steps", "removed_cells"] {
             if let Some(n) = outcome["result"]["evidence"].get(key).filter(|n| n.is_u64()) {

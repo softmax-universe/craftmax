@@ -294,3 +294,142 @@ fn large_build_plan_surprise_and_steer_stay_under_prompt_byte_limit() {
     assert_eq!(kept_obs["params"]["data"]["kind"], "allay");
     assert_eq!(kept_obs["params"]["data"]["state"]["pos"]["y"], 70);
 }
+
+#[test]
+fn out_of_reach_zero_progress_build_plan_cannot_repeat_verbatim() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent": "Continue straight 5x5 tunnel", "advertised_ops": ["mc.clear_area", "mc.fill_area", "mc.goto", "mc.query"]}),
+        &corr,
+    ).unwrap();
+    // >512 bytes compiled args_json so compact_evidence summarizes args_json immediately.
+    let tunnel_plan = json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"straight_tunnel_continue",
+            "steps":[
+                {"skill":"clear_area","part_id":"excavate","args_json":{"x":-4,"y":80,"z":53,"x2":0,"y2":84,"z2":68,"floor_y":79}},
+                {"skill":"fill_area","part_id":"floor","args_json":{"x":-4,"y":79,"z":53,"x2":0,"y2":79,"z2":68,"block":"minecraft:stone_bricks"}},
+                {"skill":"fill_area","part_id":"left","args_json":{"x":-4,"y":80,"z":53,"x2":-4,"y2":83,"z2":68,"block":"minecraft:stone_bricks"}},
+                {"skill":"fill_area","part_id":"right","args_json":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":68,"block":"minecraft:stone_bricks"}},
+                {"skill":"fill_area","part_id":"roof","args_json":{"x":-4,"y":84,"z":53,"x2":0,"y2":84,"z2":68,"block":"minecraft:stone_bricks"}}
+            ]
+        }).to_string()}
+    });
+    decide(&mut h, tunnel_plan.clone());
+    let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program")
+        .unwrap_or_else(|| {
+            let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+            panic!("no actor.assign_program dispatched; validation_errors={}", p["plan_validation_errors"]);
+        })
+        .id.clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"failed","code":"interrupted","note":"out_of_reach","evidence":{
+            "completed_cells":0,
+            "removed_cells":0,
+            "completed_plan_steps":0,
+            "removals":[{"step":0,"op":"mc.clear_area","args":{"x":-4,"y":80,"z":53,"x2":0,"y2":84,"z2":60,"floor_y":79},"removed_cells":0}],
+            "changed":[]
+        }}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before = h.actions.len();
+    decide(&mut h, tunnel_plan.clone());
+    assert_eq!(h.actions.len(), before, "repeating compacted >512B zero-progress out_of_reach build_plan must not dispatch");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"), "got validation_errors={}", prompt["plan_validation_errors"]);
+
+    // Inspecting query(voxel_projection) (even >3 FULL_RECEIPTS times) must not clear the guard against repeating the same unreachable bounds.
+    for q in 0..4 {
+        decide(&mut h, json!({"action":{"skill":"query","args_json":json!({"what":"voxel_projection","min":{"x":-4,"y":79,"z":52 + q},"max":{"x":0,"y":84,"z":60 + q}}).to_string()}}));
+        let qid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id":qid,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection"}}}).to_string()}),
+            &corr,
+        ).unwrap();
+    }
+    let before_after_query = h.actions.len();
+    decide(&mut h, tunnel_plan);
+    assert_eq!(h.actions.len(), before_after_query, "intervening queries past FULL_RECEIPTS must not allow repeating unreachable build_plan");
+
+    // Clearing the obstructing boundary closer to the body (z=52..68) is allowed.
+    decide(&mut h, json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"unblock_tunnel",
+            "steps":[
+                {"skill":"clear_area","part_id":"unblock","args_json":{"x":-4,"y":80,"z":52,"x2":0,"y2":84,"z2":68,"floor_y":79}}
+            ]
+        }).to_string()}
+    }));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 2);
+}
+
+#[test]
+fn out_of_reach_zero_progress_fill_area_cannot_repeat_verbatim() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(
+        craftmax_minecraft_product::USER,
+        "user.request",
+        json!({"intent": "Line tunnel wall", "advertised_ops": ["mc.fill_area", "mc.goto"]}),
+        &corr,
+    ).unwrap();
+    let fill_plan = json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"line_tunnel_wall",
+            "steps":[
+                {"skill":"fill_area","args_json":{"x":-4,"y":79,"z":53,"x2":0,"y2":79,"z2":68,"block":"minecraft:stone_bricks"}},
+                {"skill":"fill_area","args_json":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":68,"block":"minecraft:stone_bricks"}}
+            ]
+        }).to_string()}
+    });
+    decide(&mut h, fill_plan.clone());
+    let aid = h.actions.iter().rfind(|a| a.capability == "actor.assign_program")
+        .unwrap_or_else(|| {
+            let p: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+            panic!("no actor.assign_program dispatched; validation_errors={}", p["plan_validation_errors"]);
+        })
+        .id.clone();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":aid,"outcome_json":json!({"source":"actor","result":{"status":"needs_help","code":"skipped_unreachable","evidence":{
+            "completed_cells":0,
+            "completed_plan_steps":0,
+            "skipped_steps":2,
+            "skipped_work":[{"op":"mc.fill_area","code":"out_of_reach","bounds":{"x":-4,"y":79,"z":53,"x2":0,"y2":79,"z2":60}}],
+            "changed":[]
+        }}}).to_string()}),
+        &corr,
+    ).unwrap();
+    let before = h.actions.len();
+    decide(&mut h, fill_plan);
+    assert_eq!(h.actions.len(), before, "repeating multi-step zero-progress skipped_unreachable fill_area must not dispatch");
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt["plan_validation_errors"].to_string().contains("out_of_reach_no_progress"), "got validation_errors={}", prompt["plan_validation_errors"]);
+    // Leading with goto inside build_plan is allowed.
+    decide(&mut h, json!({
+        "construction_required": true,
+        "completion_requirements": [],
+        "action":{"skill":"build_plan","args_json":json!({
+            "name":"approach_then_line",
+            "steps":[
+                {"skill":"goto","args_json":{"x":0,"y":80,"z":51}},
+                {"skill":"fill_area","args_json":{"x":0,"y":80,"z":53,"x2":0,"y2":83,"z2":60,"block":"minecraft:stone_bricks"}}
+            ]
+        }).to_string()}
+    }));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "actor.assign_program").count(), 2);
+}

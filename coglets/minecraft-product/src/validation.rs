@@ -1,6 +1,8 @@
 //! Pre-dispatch validation and bounded, actionable planner feedback.
 use super::*;
 use std::borrow::Cow;
+#[path = "validation_reach.rs"]
+mod reach;
 
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else if skill == "skill_run" { 4352 } else { MAX_ARGS_BYTES }
@@ -78,6 +80,7 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
     } else {
         Vec::new()
     };
+    reach::out_of_reach_repeat(&call, &projections)?;
     completed_fill_with(job, &call, &projections)?;
     floor_targets_with(job, &decision, &call, &projections)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
@@ -292,15 +295,17 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
     let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
     let op = row["op"].as_str().unwrap_or("");
     let complete = crate::receipts::receipt_complete(row);
-    let evidence = &row["outcome"]["result"]["evidence"];
+    let result = &row["outcome"]["result"];
+    let skipped_unreachable = result["status"] == "needs_help" && result["code"] == "skipped_unreachable";
+    let evidence = &result["evidence"];
     let steps = args["params"]["steps"].as_array();
     let actor = op == "actor.assign_program" && row["outcome"]["source"] == "actor";
     let prefix = evidence["completed_plan_steps"].as_u64().or(evidence["completed_steps"].as_u64());
     let mut primitives = Vec::new();
     if let Some(steps) = steps.filter(|_| actor) {
         for (i, step) in steps.iter().enumerate() {
-            if !complete && prefix.is_some_and(|n| i as u64 > n) { break; }
-            let confirmed = complete || (row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
+            if !complete && !skipped_unreachable && prefix.is_some_and(|n| i as u64 > n) { break; }
+            let confirmed = complete || (!skipped_unreachable && row["verified"] != false && prefix.is_some_and(|n| (i as u64) < n));
             if let Some(op) = step["op"].as_str() {
                 primitives.push((i, op, &step["args"], confirmed));
             }
@@ -313,13 +318,22 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
     let mut projected = Vec::new();
     for (i, op, a, confirmed) in primitives {
         if mutation_bounds(op, a).is_none() { continue; }
+        let mut geometry = serde_json::Map::new();
+        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
+            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
+        }
         if actor && matches!(op, "mc.clear_area" | "mc.dig") && row["outcome"]["truncated"] != true {
             // Substitute only the dispatched parcels at this original step's position.
-            // Missing evidence leaves the requested bounds as a possible mutation.
+            // When all dispatched parcels removed 0 cells, retain the un-sliced step bounds
+            // with `removed_cells: 0` so compacted receipts keep both no-op and reach bounds.
             let parcels: Vec<_> = evidence["removals"].as_array().into_iter().flatten()
                 .filter(|p| p["step"] == i && p["op"] == op).collect();
             if !parcels.is_empty() && parcels.iter().all(|p| mutation_bounds(op, &p["args"]).is_some()) {
-                projected.extend(parcels.into_iter().cloned());
+                if parcels.iter().any(|p| p["removed_cells"] != 0) {
+                    projected.extend(parcels.into_iter().cloned());
+                } else {
+                    projected.push(json!({"op":op,"args":geometry,"removed_cells":0,"confirmed":false}));
+                }
                 continue;
             }
             if evidence.get("removals").is_some() {
@@ -327,10 +341,6 @@ pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
                 projected.push(json!({"op":op,"args":a,"removed_cells":null}));
                 continue;
             }
-        }
-        let mut geometry = serde_json::Map::new();
-        for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size", "block", "blocks", "hollow", "shape", "mode"] {
-            if let Some(v) = a.get(key) { geometry.insert(key.into(), v.clone()); }
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
     }
