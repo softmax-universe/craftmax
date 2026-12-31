@@ -364,8 +364,11 @@ class WorkflowContract(unittest.TestCase):
 
         smoke = (WORKFLOWS / 'smoke-coglet.yml').read_text()
         triggers = smoke.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
-        self.assertIn('\n  workflow_dispatch:', '\n' + triggers)
+        self.assertEqual(triggers.strip(), 'workflow_dispatch:')
         boot, native = smoke.split('\n  boot-contract:\n', 1)[1].split('\n  smoke-deterministic:\n', 1)
+        automatic = (WORKFLOWS / 'villager.yml').read_text()
+        for command in re.findall(r'^        run: (.+)$', boot, re.M):
+            self.assertIn(command, automatic)
         self.assertIn('runs-on: ubuntu-24.04', boot)
         self.assertIn('timeout-minutes: 1', boot)
         self.assertNotRegex(boot, r'(?i)playwright|chromium|npm .* ci|build\.sh')
@@ -468,23 +471,22 @@ class WorkflowContract(unittest.TestCase):
         for event in ('pull_request', 'merge_group'):
             self.assertIn(f'\n  {event}:\n', triggers)
         self.assertIn('      sdk: ${{ steps.filter.outputs.sdk }}', text)
-        job = re.split(r'\n  [\w-]+:\n', text.split('\n  sdk-unit:\n', 1)[1], 1)[0]
+        job = text.split('\n  connector-unit:\n', 1)[1].split('\n  connector-runtime-unit:\n', 1)[0]
         self.assertTrue(job.startswith('    needs: changes\n'))
         summary = text.split('\n  demo:\n', 1)[1]
-        self.assertIn('      - sdk-unit\n', summary)
         self.assertIn("CHECK_SDK: ${{ github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false' }}", summary)
-        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.sdk-unit.result }}" != success ]]', summary)
-        self.assertIn('"${{ needs.sdk-unit.result }}" \\', summary)
-        self.assertIn("\n    if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'\n", job)
-        self.assertIn('\n    timeout-minutes: 1\n', job)
+        self.assertIn('[[ "$CHECK_SDK" == true && "${{ needs.connector-unit.result }}" != success ]]', summary)
+        self.assertIn("CHECK_CONNECTOR: ${{ github.event_name != 'workflow_dispatch' }}", summary)
+        self.assertNotIn('sdk-unit', text)
+        self.assertIn("    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'connector' || inputs.suite == 'driver'", job)
+        self.assertIn('\n    timeout-minutes: 2\n', job)
         self.assertNotRegex(job, r'(?m)^    (continue-on-error|strategy):')
-        self.assertIn('\n    runs-on: ubuntu-24.04\n', job)
-        self.assertIn('node-version: 22', job)
-        self.assertIn('cache-dependency-path: sdk/js/package-lock.json', job)
         install = 'npm --prefix sdk/js ci --no-audit --no-fund'
-        checks = 'timeout 45s bash -euo pipefail -c \'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck\''
+        checks = "timeout 45s bash -euo pipefail -c 'npm --prefix sdk/js test && npm --prefix sdk/js run typecheck'"
         self.assertLess(job.index(install), job.index(checks))
-        self.assertRegex(job, r'(?m)^      - name: [^\n]+\n        run: ' + re.escape(checks) + r'\n(?=\Z)')
+        sdk_steps = job.split('      - name: Install standalone SDK dependencies', 1)[1].split('      - name: Harbor', 1)[0]
+        selection = "if: (github.event_name != 'workflow_dispatch' && needs.changes.outputs.sdk != 'false') || inputs.suite == 'driver'"
+        self.assertEqual(sdk_steps.count(selection), 2)
 
     def test_manual_driver_shards_preserve_ops_without_expanding_jobs(self):
         text = (WORKFLOWS / 'demo.yml').read_text()
@@ -518,7 +520,7 @@ class WorkflowContract(unittest.TestCase):
         script = textwrap.dedent(text.split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         env = dict(EVENT_NAME='merge_group', BASE_SHA='base', HEAD_SHA='head',
                    GITHUB_REPOSITORY='org/repo', GH_TOKEN='test')
-        all_suites = {'connector', 'adapter', 'sdk'}
+        all_suites = {'connector', 'adapter', 'sdk', 'squid'}
         docs = {'filename': 'README.md'}
         rename = {'status': 'renamed', 'filename': 'docs/new', 'previous_filename': 'connector/old'}
         for event, (entry, expected) in itertools.product(('pull_request', 'merge_group'), [
@@ -529,7 +531,7 @@ class WorkflowContract(unittest.TestCase):
             ({'filename': 'sdk/js/test/agent-session.test.mjs'}, {'sdk', 'connector'}),
             ({'filename': 'sdk/js/package-lock.json'}, {'sdk', 'connector'}),
             ({'filename': 'driver/bin/gen-types.mjs'}, {'sdk', 'connector'}),
-            ({'filename': 'spec/v0.1/hello.schema.json'}, all_suites),
+            ({'filename': 'spec/v0.1/hello.schema.json'}, {'connector', 'adapter', 'sdk'}),
             ({'filename': '.github/workflows/demo.yml'}, all_suites),
             ({**rename, 'previous_filename': 'sdk/js/src/old.mjs'}, {'sdk', 'connector'}),
             ({**rename, 'filename': 'sdk/js/src/new.mjs', 'previous_filename': 'docs/old'}, {'sdk', 'connector'}),
