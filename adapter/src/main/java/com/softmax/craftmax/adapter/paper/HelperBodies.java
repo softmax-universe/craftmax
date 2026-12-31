@@ -552,6 +552,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.closeVisual(); b.untrack(); }
         save(); // Never remove persistent helper entities on shutdown.
     }
+    List<String> ownedHelperNames(UUID owner) { return List.copyOf(HelperCommand.ownedHelpers(index.getConfigurationSection("helpers"), owner, bodies).values()); }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
         if (args[0].equals("spawn-for")) return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
