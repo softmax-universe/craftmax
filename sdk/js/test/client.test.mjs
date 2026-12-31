@@ -824,6 +824,18 @@ test('unmatched and late receipts share the inbox budget, including paced waiter
   assert.equal(socket.sent.length,sent);assert.deepEqual(connector.inbox,[]);
 });
 
+test('large individually legal UTF-8 payloads hit the byte budget before the count budget',async()=>{
+  const {connector,socket,opened,receive}=silentConnector();await opened;
+  const message=fixture('error.bad_args');
+  message.error.message='界'.repeat(250_000);
+  assert.ok(Buffer.byteLength(JSON.stringify(message))<1024*1024);
+  for(let i=0;i<11;i++)receive({...message,id:`large-${i}`});
+  assert.equal(connector.inbox.length,11);assert.deepEqual(connector.violations,[]);
+  receive({...message,id:'over'});
+  await assert.rejects(connector.next(),/adapter inbox overflow/);
+  assert.equal(socket.closes,1);assert.deepEqual(connector.inbox,[]);
+});
+
 test('below budget next preserves unmatched messages and first-match ordering',async()=>{
   const {connector,opened,receive}=silentConnector();await opened;
   const a=fixture('event.body.appeared'),b=fixture('event.mc.state');
