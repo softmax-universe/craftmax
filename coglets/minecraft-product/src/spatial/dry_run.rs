@@ -70,8 +70,9 @@ impl DryRun {
             if matches!(name, "fill_area" | "hollow_box") && *op == "mc.fill_area"
                 && !ends_with_any(block, &["torch", "_carpet"]) {
                 let fitting = ends_with_any(block, &["_door", "_trapdoor", "_fence_gate", "_pane", ":ladder", ":iron_bars"]);
-                if args["hollow"] == true { regions.solid.extend(faces(cells).map(|face| (face, fitting))); }
-                else { regions.solid.push((cells, fitting)); }
+                let may_cover_cut = name == "fill_area" && (fitting || args["mode"] == "overwrite");
+                if args["hollow"] == true { regions.solid.extend(faces(cells).map(|face| (face, may_cover_cut))); }
+                else { regions.solid.push((cells, may_cover_cut)); }
             }
         }
         self.steps.push(regions);
