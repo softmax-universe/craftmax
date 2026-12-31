@@ -212,7 +212,20 @@ final class FabricRuntime implements ActionHandler {
         if(b!=null) b.cancel("body_gone"); state.helpers.remove(h.id());
         try { state.save(); } catch(IOException e) { state.helpers.put(h.id(),h); throw e; }
         bodies.remove(h.id());
-        if(b!=null) { b.cargo.dropCarried(); b.removeRig(); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed")); }
+        if(b!=null) {
+            // Retire work custody first, but keep the native carrier until delivery completes.
+            if(dropCargo(b.entity)) b.entity.discard();
+            else orphanCandidates.add(b.entity);
+            b.removeRig(); emit("body.gone",b,Map.of("reason","removed"));
+        }
+    }
+    private final Set<Entity> drainingCargo=Collections.newSetFromMap(new IdentityHashMap<>());
+    private boolean dropCargo(net.minecraft.world.entity.Mob mob) {
+        // Native insertion callbacks can synchronously dismiss or run orphan cleanup.
+        // An empty in-flight carrier is not an empty, disposable carrier.
+        if(!drainingCargo.add(mob)) return false;
+        try { return new FabricCargo(mob,mob instanceof net.minecraft.world.entity.animal.golem.IronGolem).dropCarried(); }
+        finally { drainingCargo.remove(mob); }
     }
     void kill(String id,boolean value) throws IOException {
         assertThread();
