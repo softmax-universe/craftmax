@@ -85,7 +85,7 @@ impl DryRun {
         for (i, earlier) in self.steps.iter().enumerate().filter(|(_, s)| !s.opened.is_empty()) {
             for (j, later) in self.steps.iter().enumerate().skip(i + 1) {
                 if earlier.opened.iter().any(|&(a, opening)| later.solid.iter()
-                    .any(|&(b, fitting)| !(opening && fitting) && intersects(a, b))) {
+                    .any(|&(b, may_cover_cut)| !(opening && may_cover_cut) && intersects(a, b))) {
                     return Err(field_error(format!("steps[{j}]: later fill_area/hollow_box seals the opening or stair clearance of steps[{i}]; build shells and fills before cut_opening and stairs")));
                 }
             }
