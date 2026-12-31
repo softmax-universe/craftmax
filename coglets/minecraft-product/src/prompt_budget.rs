@@ -141,6 +141,7 @@ mod tests {
             }).to_string(),
             "recent_user_requests": ["r".repeat(10_000)],
             "steering_text": "s".repeat(4_000),
+            "steering_owner_snapshot": {"pad": "s".repeat(4_000)},
             "command_owner_snapshot": {"pad": "c".repeat(4_000)},
             "recent_world_surprises": ["w".repeat(1_000)],
             "adapter_receipts_json": [],
