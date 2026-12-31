@@ -191,7 +191,21 @@ export class Connector {
       ws.addEventListener('open', () => resolve(this), { once: true });
       // Retain the error sink through teardown, including late transport errors.
       ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)));
-      ws.addEventListener('message', (ev) => this.#receive(ev.data, ws));
+      // ws MessageEvent exposes text as a string (including reassembled text
+      // fragments), binary as Buffer/ArrayBuffer/Blob. NDJSON/TLS deliberately
+      // delivers Buffers instead; discriminate at this framing boundary, before
+      // parsing, tracing or assigning receipt eligibility.
+      const ndjson = this.url.startsWith('tls:');
+      ws.addEventListener('message', (ev) => {
+        if (this.closing || this.ws !== ws) return;
+        if (!ndjson && typeof ev.data !== 'string') {
+          this.violations.push({ msg: null, errors: ['/ binary WebSocket message forbidden'] });
+          this.close(); // single-use session; never replay or accept later frames
+          this.#wake(); // strict pending reads fail now, not after close/timeout
+          return;
+        }
+        this.#receive(ev.data, ws);
+      });
       ws.addEventListener('close', (ev) => {
         closeDiagnostic("client-closed", {connection:this.diagnosticId, code:ev.code});
         this.closed = { code: ev.code, reason: ev.reason };
