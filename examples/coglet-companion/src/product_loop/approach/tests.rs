@@ -624,6 +624,17 @@ fn approach_target_respects_ceiling_and_world_border() {
             "evidence": {"changed": [], "completed": 0, "skipped": []}
         }
     })));
+    let single_block_reach = json!({
+        "result": {
+            "status": "failed",
+            "code": "interrupted",
+            "note": "out_of_reach",
+            "evidence": {"pos": {"x": -65, "y": 103, "z": 17}}
+        }
+    });
+    assert!(is_recoverable_reach_refusal("mc.place", &single_block_reach));
+    assert!(is_recoverable_reach_refusal("mc.dig", &single_block_reach));
+    assert!(!is_recoverable_reach_refusal("mc.fill_area", &single_block_reach));
 }
 
 fn run_op_responder(

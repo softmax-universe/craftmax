@@ -167,7 +167,7 @@ struct Job {
     flight: Option<Flight>,
     receipts: Vec<String>,
     #[serde(skip)]
-    parsed: receipts::ParsedReceipts,
+    parsed: receipts::ParsedReceipts, #[serde(skip)] freshly_validated: bool,
     /// Last movement action the adapter confirmed `done`, and the last spoken reply.
     /// Used to stop a model that keeps repeating a satisfied request.
     #[serde(default)]
@@ -561,7 +561,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 guard_blocked: false,
                 guard_blocked_rounds: 0,
                 guard_blocked_op: None,
-                steer_pending: false, cancel_requested: false,
+                steer_pending: false, cancel_requested: false, freshly_validated: false,
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 concierge_reply: external_concierge_reply,
@@ -778,7 +778,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
                 return Ok(());
             }
-            concurrent::pre_dispatch(ctx, &mut s.recent_turns, &mut job)?;
+            concurrent::pre_dispatch(ctx, &mut s.recent_turns, &mut job)?; job.freshly_validated = true;
             if dispatch_next(ctx, &mut job, &s.fast_policy)? {
                 job.guard_blocked_rounds = 0;
                 concurrent::lookahead(ctx, s, &mut job)?;

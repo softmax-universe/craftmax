@@ -42,16 +42,63 @@ mod normalize;
 #[test]
 #[ignore = "build the release wasm32-wasip1 product first; set CRAFTMAX_PRODUCT_WASM"]
 fn multistory_model_result_stays_within_wamr_compute_budget() {
-    model_result_within_budget(multistory::workload());
+    let saved = model_result_within_budget(multistory::workload());
+    assert!(!saved["active"]["queue"].as_array().unwrap().is_empty());
 }
 
 #[test]
 #[ignore = "build the release wasm32-wasip1 product first; set CRAFTMAX_PRODUCT_WASM"]
 fn long_history_model_result_stays_within_wamr_compute_budget() {
-    model_result_within_budget(multistory::scaled(5, 8, 50));
+    let saved = model_result_within_budget(multistory::scaled(5, 8, 50));
+    assert!(!saved["active"]["queue"].as_array().unwrap().is_empty());
 }
 
-fn model_result_within_budget((host, event): (common::MemoryHost, Value)) {
+#[test]
+#[ignore = "build the release wasm32-wasip1 product first; set CRAFTMAX_PRODUCT_WASM"]
+fn df7fdf05_rebuild_stays_within_wamr_compute_budget() {
+    use craftmax_minecraft_product::{PLANNER, USER};
+    let mut h = common::MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Build me a house\nAlso do this (keep all earlier unfinished work): make the walls red\nAlso do this (keep all earlier unfinished work): I said to make the walls red",
+        "advertised_ops":["mc.fill_area","mc.clear_area","mc.place"]}), &corr).unwrap();
+    let mut saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    let fake_steps = |n: usize| -> Vec<Value> {
+        (0..n).map(|i| if i < 10 {
+            json!({"op":"mc.fill_area","args":{"x":-64,"x2":-56,"y":97,"y2":100,"z":9,"z2":19,"block":"minecraft:red_concrete","mode":"overwrite"}})
+        } else {
+            json!({"op":"mc.place","args":{"x":-65,"y":101,"z":8 + (i % 13) as i64,"block":"minecraft:oak_stairs"}})
+        }).collect()
+    };
+    let receipts = vec![
+        json!({"op":"mc.query","args_json":"{\"what\":\"heightmap\"}","verified":true,"outcome":{"source":"adapter","result":{"status":"done"}}}).to_string(),
+        json!({"op":"actor.assign_program","args_json":json!({"program":"clear_area","params":{"x":-64,"y":97,"z":9,"x2":-56,"y2":104,"z2":19,"floor_y":96}}).to_string(),"verified":true,"outcome":{"source":"actor","result":{"status":"done","code":"area_cleared","evidence":{"completed":23}}}}).to_string(),
+        json!({"op":"actor.assign_program","args_json":json!({"program":"build_plan","steps":187,"summarized":true}).to_string(),"fill_geometry":fake_steps(187),"verified":false,"outcome":{"source":"actor","result":{"status":"failed","code":"interrupted"}}}).to_string(),
+        json!({"op":"actor.assign_program","args_json":json!({"program":"build_plan","steps":160,"summarized":true}).to_string(),"fill_geometry":fake_steps(160),"verified":false,"outcome":{"source":"actor","result":{"status":"failed","code":"interrupted"}}}).to_string(),
+        json!({"op":"mc.query","args_json":"{\"what\":\"voxel_projection\"}","verified":true,"outcome":{"source":"adapter","result":{"status":"done"}}}).to_string(),
+        json!({"op":"actor.assign_program","args_json":json!({"program":"build_plan","steps":218,"summarized":true}).to_string(),"fill_geometry":fake_steps(218),"verified":false,"outcome":{"source":"actor","result":{"status":"failed","code":"interrupted"}}}).to_string(),
+    ];
+    saved["active"]["receipts"] = json!(receipts);
+    h.files.insert("/data/minecraft-product.json".into(), serde_json::to_vec(&saved).unwrap());
+    let decision = json!({
+        "completion_requirements":[],
+        "action":{"skill":"build_plan","args_json":{"name":"red_house_finish","steps":[
+            {"skill":"clear_area","args_json":{"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96}},
+            {"skill":"hollow_box","args_json":{"x":-64,"y":97,"z":9,"width":9,"depth":11,"height":5,"wall":"minecraft:red_concrete","floor":"minecraft:oak_planks","roof":"minecraft:oak_planks"}},
+            {"skill":"cut_opening","args_json":{"x":-60,"y":98,"z":9,"x2":-60,"y2":99,"z2":9}},
+            {"skill":"place","args_json":{"x":-60,"y":98,"z":9,"block":"minecraft:spruce_door","state":"[facing=south,half=lower]"}},
+            {"skill":"cut_opening","args_json":{"x":-62,"y":98,"z":9,"x2":-61,"y2":98,"z2":9}},
+            {"skill":"place","args_json":{"x":-62,"y":98,"z":9,"block":"minecraft:glass_pane"}},
+            {"skill":"place","args_json":{"x":-61,"y":98,"z":9,"block":"minecraft:glass_pane"}},
+            {"skill":"pitched_roof","args_json":{"x":-65,"y":101,"z":8,"width":11,"depth":13,"ridge_axis":"z","stair_block":"minecraft:oak_stairs","gable_block":"minecraft:oak_planks","overhang":1}}
+        ]}}
+    });
+    let event = json!({"source":PLANNER,"kind":"model.result","seq":2,"logical_time":2,
+        "correlation_id":corr,"payload":{"request_id":h.models.last().unwrap().id,"decision_json":decision.to_string()}});
+    let saved = model_result_within_budget((h, event));
+    assert!(saved["active"]["flight"].is_object(), "{saved}");
+}
+
+fn model_result_within_budget((host, event): (common::MemoryHost, Value)) -> Value {
     use coglet_runtime::{NativeEngine, Runtime, cbor, digest};
     let wasm = std::fs::read(std::env::var("CRAFTMAX_PRODUCT_WASM").expect("CRAFTMAX_PRODUCT_WASM required")).unwrap();
     let code = normalize::canonicalize(&wasm).unwrap();
@@ -82,5 +129,5 @@ fn model_result_within_budget((host, event): (common::MemoryHost, Value)) {
     assert!(compute > 0 && compute < 75_000_000, "retain at least 25% compute headroom: {compute}");
     let saved: Value = serde_json::from_slice(&hex::decode(journal["output_files"]["/data/minecraft-product.json"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(saved["active"]["validation_errors"], json!([]));
-    assert!(!saved["active"]["queue"].as_array().unwrap().is_empty());
+    saved
 }

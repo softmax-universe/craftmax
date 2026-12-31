@@ -1,5 +1,6 @@
 //! Pre-dispatch validation and bounded, actionable planner feedback.
 use super::*;
+use std::borrow::Cow;
 
 pub(crate) fn max_args_bytes(skill: &str) -> usize {
     if skill == "build_plan" { 8192 } else if skill == "skill_run" { 4352 } else { MAX_ARGS_BYTES }
@@ -70,14 +71,23 @@ pub(super) fn decision(job: &Job, raw: &str, builds: &[Value], has_suspended: bo
         return Err("replace_existing requires preserve_existing:false for an explicit whole-structure replacement directive".into());
     }
     let call = calls(job, &decision, builds, has_suspended)?;
-    completed_fill(job, &call)?;
-    floor_targets(job, &decision, &call)?;
+    let rows = job.parsed_receipts();
+    let need_proj = call.iter().any(|(op, _)| matches!(*op, "mc.fill_area" | "mc.clear_area" | "actor.assign_program"));
+    let projections: Vec<(&Value, Cow<'_, Value>)> = if need_proj {
+        rows.iter().map(|row| (row, fill_projection_ref(row))).collect()
+    } else {
+        Vec::new()
+    };
+    completed_fill_with(job, &call, &projections)?;
+    floor_targets_with(job, &decision, &call, &projections)?;
     if query_only(&call) && job.query_rounds >= MAX_QUERY_ROUNDS {
         return Err(format!("query_loop: {MAX_QUERY_ROUNDS} consecutive rounds only inspected the world; act on the receipts already gathered (place, clear or move), or reply explaining what evidence is missing"));
     }
     if (job.preserve_existing == Some(true) && decision.replace_existing != Some(true)) || decision.preserve_existing == Some(true) {
         missing_base_clear(job, &call)?;
         uninspected_pitched_roof_overwrite(job, &call)?;
+    } else if decision.replace_existing != Some(true) {
+        unrequested_rebuild_clear(&rows, &call)?;
     }
     if call.is_empty() && decision.disposition.is_none()
         && decision.reply.as_deref().is_none_or(|reply| reply.trim().is_empty()) {
@@ -274,7 +284,11 @@ fn primitive_calls<'a>(op: &'a str, args: &'a Value, out: &mut Vec<(&'a str, &'a
 
 /// Preserve only mutation geometry through receipt compaction, not verbose Actor args.
 pub(crate) fn fill_projection(row: &Value) -> Value {
-    if let Some(saved) = row.get("fill_geometry") { return saved.clone(); }
+    fill_projection_ref(row).into_owned()
+}
+
+pub(crate) fn fill_projection_ref<'a>(row: &'a Value) -> Cow<'a, Value> {
+    if let Some(saved) = row.get("fill_geometry") { return Cow::Borrowed(saved); }
     let args = row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).unwrap_or(Value::Null);
     let op = row["op"].as_str().unwrap_or("");
     let complete = crate::receipts::receipt_complete(row);
@@ -320,7 +334,7 @@ pub(crate) fn fill_projection(row: &Value) -> Value {
         }
         projected.push(serde_json::json!({"op":op,"args":geometry,"confirmed":confirmed}));
     }
-    Value::Array(projected)
+    Cow::Owned(Value::Array(projected))
 }
 
 /// True when this receipt proves the projected removal step removed no cells.
@@ -347,6 +361,12 @@ pub(crate) fn removed_nothing(row: &Value, prior_op: &str, prior: &Value) -> boo
 /// inspect compiled build-plan steps in execution order. Only an overlapping mutation
 /// after a completed receipt (or earlier in this batch) reopens its cells.
 pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), String> {
+    let rows = job.parsed_receipts();
+    let projections: Vec<(&Value, Cow<'_, Value>)> = rows.iter().map(|row| (row, fill_projection_ref(row))).collect();
+    completed_fill_with(job, calls, &projections)
+}
+
+fn completed_fill_with<'a>(job: &Job, calls: &[(&str, Value)], projections: &[(&'a Value, Cow<'a, Value>)]) -> Result<(), String> {
     let mut primitives = Vec::new();
     for (op, args) in calls { primitive_calls(op, args, &mut primitives); }
     // Cache geometry and receipt predicates once per validation, not once per target fill.
@@ -365,8 +385,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
     }
     let pending: Vec<_> = pending.into_iter().filter(|(op, _)| !matches!(*op, "mc.fill_area" | "mc.blueprint"))
         .map(|(op, a)| (op, a, mutation_bounds(op, a))).collect();
-    let receipts: Vec<_> = job.parsed_receipts().iter().map(|row| {
-        let geometry = fill_projection(row);
+    let receipts: Vec<_> = projections.iter().map(|(row, geometry)| {
         let complete = crate::receipts::receipt_complete(row);
         let done = crate::receipts::receipt_done(row);
         let stalled = crate::receipts::receipt_stalled(row);
@@ -379,7 +398,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
         let mutations: Vec<_> = geometry.as_array().into_iter().flatten().filter_map(|prior| {
             let op = prior["op"].as_str()?;
             let a = &prior["args"];
-            Some((op.to_owned(), a.clone(), mutation_bounds(op, a),
+            Some((op, a, mutation_bounds(op, a),
                 prior["confirmed"].as_bool().unwrap_or(complete), removed_nothing(row, op, prior)))
         }).collect();
         (mutations, done, stalled, superseded, zero_changed)
@@ -424,7 +443,7 @@ pub(super) fn completed_fill(job: &Job, calls: &[(&str, Value)]) -> Result<(), S
             // A completed program confirms its primitives; inspect backwards so a
             // trailing clear reopens a fill, but clear-then-fill still confirms it.
             for (prior_op, prior_args, b, confirmed, removed_nothing) in mutations.iter().rev() {
-                let matches_fill = prior_op == "mc.fill_area" && same_fill(prior_args, *b) && !superseded;
+                let matches_fill = *prior_op == "mc.fill_area" && same_fill(prior_args, *b) && !superseded;
                 if matches_fill && *confirmed {
                     if *zero_changed {
                         return Err(format!("fill_already_complete: {op} {args} already ran and changed 0 blocks because those cells already matched that block (which is not new construction evidence). Inspect exact coordinates with query(voxel_projection) or target missing/opening cells instead of repeating this fill"));
@@ -494,7 +513,7 @@ fn check_clear_floor_target(job: &Job, building_plan: bool, args: &Value) -> Res
     }
     Ok(())
 }
-fn check_clear_no_progress(receipts: &[(&Value, Value)], args: &Value) -> Result<(), String> {
+fn check_clear_no_progress<'a>(receipts: &[(&'a Value, Cow<'a, Value>)], args: &Value) -> Result<(), String> {
     let Some(target) = mutation_bounds("mc.clear_area", args) else { return Ok(()); };
     let target_floor = args["floor_y"].as_i64();
     let target_blocks = args.get("blocks").filter(|v| !v.is_null());
@@ -547,13 +566,9 @@ fn check_clear_no_progress(receipts: &[(&Value, Value)], args: &Value) -> Result
     Ok(())
 }
 
-fn floor_targets(job: &Job, decision: &Decision, calls: &[(&str, Value)]) -> Result<(), String> {
-    // Stair/opening macros can emit many clears too. Share their receipt projections
-    // rather than reintroducing per-primitive JSON parsing in the floor guard.
-    let rows = job.parsed_receipts();
-    let clear_receipts: Vec<_> = if clear_boxes(calls).is_empty() { Vec::new() } else {
-        rows.iter().map(|row| (row, fill_projection(row))).collect()
-    };
+fn floor_targets_with<'a>(job: &Job, decision: &Decision, calls: &[(&str, Value)], clear_receipts: &[(&'a Value, Cow<'a, Value>)]) -> Result<(), String> {
+    let empty: Vec<(&Value, Cow<'_, Value>)> = Vec::new();
+    let clear_receipts = if clear_boxes(calls).is_empty() { &empty } else { clear_receipts };
     let building_plan = job.construction_required == Some(true)
         || decision.construction_required == Some(true)
         || decision.build_brief.is_some()
@@ -769,6 +784,65 @@ fn uninspected_pitched_roof_overwrite(job: &Job, calls: &[(&'static str, Value)]
             return Err(format!(
                 "roof_shape_uninspected: structure reports pitched/sloped *_stairs ({stair_count} blocks) up to roof_y={roof_y} and no query(voxel_projection) has inspected the roof slope yet; do not place a {width}x{depth} flat fill_area cap across y={lo_y}..={hi_y}. Run query(voxel_projection) over the roof bounds first, then preserve the pitched slope (clear old roof materials and rebuild with pitched_roof using a matching stair block such as minecraft:red_nether_brick_stairs, minecraft:brick_stairs, or minecraft:crimson_stairs, or matching sloped tiers)"
             ));
+        }
+    }
+    Ok(())
+}
+
+fn is_crafted_building_block(block: &str) -> bool {
+    ["_concrete", "_planks", "_stairs", "_slab", "_door", "_pane", "bricks", "_terracotta", "_wool"]
+        .iter()
+        .any(|s| block.ends_with(s))
+}
+
+fn unrequested_rebuild_clear(rows: &[Value], calls: &[(&'static str, Value)]) -> Result<(), String> {
+    let boxes = clear_boxes(calls);
+    if boxes.is_empty() {
+        return Ok(());
+    }
+    let has_placed_work = rows.iter().any(|r| {
+        r["superseded"] != true
+            && matches!(r["op"].as_str(), Some("mc.place" | "mc.fill_area" | "mc.blueprint" | "actor.assign_program" | "skill.run"))
+            && r["outcome"]["result"]["status"] != "rejected"
+            && (r["outcome"]["result"]["evidence"]["changed"].as_array().is_some_and(|c| !c.is_empty())
+                || r["outcome"]["result"]["evidence"]["completed_cells"].as_u64().is_some_and(|n| n > 0)
+                || r["outcome"]["result"]["evidence"]["completed"].as_u64().is_some_and(|n| n > 0))
+    });
+    if !has_placed_work {
+        return Ok(());
+    }
+    let Some(proj_row) = rows.iter().rev().find(|r| {
+        r["op"] == "mc.query"
+            && r["superseded"] != true
+            && r["outcome"]["result"]["status"] == "done"
+            && r["outcome"]["result"]["evidence"]["what"] == "voxel_projection"
+            && r["outcome"]["result"]["evidence"]["legend"].as_object().is_some_and(|m| {
+                m.values().filter_map(Value::as_str).any(is_crafted_building_block)
+            })
+    }) else {
+        return Ok(());
+    };
+    let ev = &proj_row["outcome"]["result"]["evidence"];
+    let bounds_val = if ev["bounds"]["min"].is_object() {
+        Cow::Borrowed(&ev["bounds"])
+    } else if let Some(args) = proj_row["args_json"].as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()) {
+        Cow::Owned(json!({"min": args["min"], "max": args["max"]}))
+    } else {
+        return Ok(());
+    };
+    let Some((obs_lo, obs_hi)) = spatial::dry_run::bounds(&bounds_val) else { return Ok(()); };
+    let obs_area = (obs_hi[0] - obs_lo[0] + 1).max(1) * (obs_hi[2] - obs_lo[2] + 1).max(1);
+    for args in boxes {
+        if args["blocks"].as_array().is_some_and(|b| !b.is_empty()) {
+            continue;
+        }
+        let Some([(x1, x2), (lo_y, hi_y), (z1, z2)]) = mutation_bounds("mc.clear_area", &args) else {
+            continue;
+        };
+        let ix = (x2.min(obs_hi[0]) - x1.max(obs_lo[0]) + 1).max(0);
+        let iz = (z2.min(obs_hi[2]) - z1.max(obs_lo[2]) + 1).max(0);
+        if ix * iz * 2 >= obs_area && hi_y >= obs_lo[1] && lo_y <= obs_lo[1].saturating_add(2) {
+            return Err("unrequested_rebuild_clear: a partially built structure already exists from earlier steps and is visible in voxel_projection; do not clear_area over already-built walls/floor without replace_existing:true and preserve_existing:false. Keep the existing walls/floor and add or repair only the missing roof, door, windows, or targeted cells".into());
         }
     }
     Ok(())

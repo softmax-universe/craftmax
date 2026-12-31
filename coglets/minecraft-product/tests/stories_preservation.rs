@@ -600,3 +600,47 @@ fn rebuild_guidance_uses_memory_only_as_live_query_seed() {
     assert_eq!(world_acts(&h), acts, "replacement must explicitly opt out of preservation");
     assert!(refusal(&h).contains("requires preserve_existing:false"));
 }
+
+#[test]
+fn unrequested_clear_after_voxel_projection_refuses_wiping_partial_house() {
+    let mut h = MemoryHost::default();
+    let corr = "c".repeat(32);
+    h.event(
+        USER,
+        "user.request",
+        json!({"intent": "Build me a house", "play_profile": "creative-sandbox", "advertised_ops": ["mc.query", "mc.clear_area", "mc.fill_area", "mc.place"]}),
+        &corr,
+    ).unwrap();
+    let model_id = |h: &MemoryHost| h.models.last().unwrap().id.clone();
+    // 1. Place red walls and observe voxel_projection showing crafted blocks.
+    let id = model_id(&h);
+    h.event(PLANNER, "model.result", json!({"request_id": id, "decision_json": json!({
+        "construction_required": true, "completion_requirements": [],
+        "action": {"skill": "fill_area", "args_json": json!({"x":-64,"y":97,"z":9,"x2":-60,"y2":98,"z2":12,"block":"minecraft:red_concrete"}).to_string()}
+    }).to_string()}), &corr).unwrap();
+    let aid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id": aid, "outcome_json": json!({"source":"adapter","result":{"status":"done","code":"area_filled","evidence":{"completed":80}}}).to_string()}), &corr).unwrap();
+    let id = model_id(&h);
+    h.event(PLANNER, "model.result", json!({"request_id": id, "decision_json": json!({
+        "construction_required": true, "completion_requirements": [],
+        "action": {"skill": "query", "args_json": json!({"what":"voxel_projection","min":{"x":-66,"y":97,"z":8},"max":{"x":-55,"y":104,"z":20}}).to_string()}
+    }).to_string()}), &corr).unwrap();
+    let qid = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id": qid, "outcome_json": json!({"source":"adapter","result":{"status":"done","code":"queried","evidence":{"what":"voxel_projection","legend":{".":"air","G":"minecraft:red_concrete","E":"minecraft:oak_planks"}}}}).to_string()}), &corr).unwrap();
+    // 2. Unfiltered clear_area over the partially built footprint must be rejected.
+    let before = world_acts(&h);
+    let id = model_id(&h);
+    h.event(PLANNER, "model.result", json!({"request_id": id, "decision_json": json!({
+        "construction_required": true, "completion_requirements": [],
+        "action": {"skill": "build_plan", "args_json": json!({"steps":[{"skill":"clear_area","args_json":{"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96}}]}).to_string()}
+    }).to_string()}), &corr).unwrap();
+    assert_eq!(world_acts(&h), before);
+    assert!(refusal(&h).contains("unrequested_rebuild_clear"), "{}", refusal(&h));
+    // 3. Targeted material filter or explicit replace_existing succeeds.
+    let id = model_id(&h);
+    h.event(PLANNER, "model.result", json!({"request_id": id, "decision_json": json!({
+        "construction_required": true, "completion_requirements": [],
+        "action": {"skill": "clear_area", "args_json": json!({"x":-66,"y":97,"z":8,"x2":-55,"y2":104,"z2":20,"floor_y":96,"blocks":["minecraft:oak_planks"]}).to_string()}
+    }).to_string()}), &corr).unwrap();
+    assert!(world_acts(&h) > before, "{}", refusal(&h));
+}

@@ -32,16 +32,19 @@ fn parcel_prefix(first: &Queued, queue: &mut Vec<Queued>) -> Vec<Value> {
 // Move, query, hollow and overlapping calls retain their sequential receipt barriers.
 pub(super) fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job, guard: &fast_policy::Guard) -> Result<bool, HostError> {
     job.guard_blocked = false;
+    let mut skip_fresh_check = std::mem::take(&mut job.freshly_validated);
     while !job.queue.is_empty() {
         let mut next = job.queue.remove(0);
         // Lookahead was validated before the live receipt arrived. Recheck at
         // the execution boundary: a clear-then-fill program may have completed
         // the very fill that a staged plan was allowed to propose.
-        let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
-        if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), primitive)]) {
-            job.queue.clear();
-            crate::push_validation_error(&mut job.validation_errors, json!({"source":"validation","message":message}));
-            return Ok(false);
+        if !std::mem::take(&mut skip_fresh_check) {
+            let primitive: Value = serde_json::from_str(&next.args_json).map_err(|_| bad())?;
+            if let Err(message) = validation::completed_fill(job, &[(next.op.as_str(), primitive)]) {
+                job.queue.clear();
+                crate::push_validation_error(&mut job.validation_errors, json!({"source":"validation","message":message}));
+                return Ok(false);
+            }
         }
         if matches!(next.op.as_str(), "mc.place" | "mc.fill_area" | "mc.blueprint")
             || (next.op == "actor.assign_program" && serde_json::from_str::<Value>(&next.args_json)
