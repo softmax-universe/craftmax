@@ -13,6 +13,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import net from 'node:net';
+import tls from 'node:tls';
+import { once } from 'node:events';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { localIdentityConfiguration } from '@softmax-universe/identity';
 import { validateMessage } from '../../driver/src/schema.mjs';
@@ -179,6 +182,75 @@ function makeSelfSignedCert(dir) {
     '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
   ], { stdio: 'ignore' });
   return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
+}
+
+// behavior: transport.server-auth-deadline
+// Real offline upgrade sockets, with only the authentication clock advanced manually.
+for (const transport of ['unix', 'tls']) {
+  for (const end of ['expiration', 'shutdown', 'disconnect']) {
+    for (const settlement of ['resolve', 'reject']) {
+      test(`${transport} pending authentication: ${end} fences late ${settlement}`, { timeout: 5000 }, async t => {
+        const dir = mkdtempSync(path.join(tmpdir(), 'cm-auth-'));
+        t.after(() => rmSync(dir, { recursive: true, force: true }));
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        let resolveAuth, rejectAuth, entered, pendingSocket, connections = 0;
+        const started = new Promise(resolve => { entered = resolve; });
+        const held = new Promise((resolve, reject) => { resolveAuth = resolve; rejectAuth = reject; });
+        const authenticate = socket => { pendingSocket = socket; entered(); return held; };
+        const options = { authTimeoutMs: 50, onConnection: () => { connections++; } };
+        const server = transport === 'unix'
+          ? await createUnixAdapterServer({ ...options, socketPath: path.join(dir, 'run/a.sock'),
+            getPeerCredentials: authenticate })
+          : await createRemoteTlsAdapterServer({ ...options, tlsOptions: makeSelfSignedCert(dir),
+            verifier: { verifyRequest: req => authenticate(req.socket) } });
+        let closed = false;
+        t.after(async () => {
+          pendingSocket?.destroy(); // Keep a failed assertion from hanging teardown on the old server.
+          if (!closed) await server.close();
+        });
+        const client = transport === 'unix' ? net.connect(server.socketPath)
+          : tls.connect({ host: '127.0.0.1', port: server.port, rejectUnauthorized: false });
+        t.after(() => client.destroy());
+        client.on('error', () => {});
+        client.resume();
+        const clientClosed = once(client, 'close');
+        await once(client, transport === 'unix' ? 'connect' : 'secureConnect');
+        client.write('GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n');
+        await started;
+        const serverClosed = once(pendingSocket, 'close');
+        assert.equal(pendingSocket.destroyed, false);
+        if (end === 'expiration') {
+          t.mock.timers.tick(49);
+          assert.equal(pendingSocket.destroyed, false);
+          t.mock.timers.tick(1);
+          assert.equal(pendingSocket.destroyed, true);
+        } else if (end === 'shutdown') {
+          const closing = server.close();
+          assert.equal(pendingSocket.destroyed, true);
+          await closing; // Must not depend on authentication settlement.
+          closed = true;
+        } else {
+          pendingSocket.destroy(); // Exercise the pending socket's close cleanup directly.
+        }
+        await Promise.all([clientClosed, serverClosed]);
+        // Settle before close in expiry/disconnect cases to test those fences independently.
+        // Any attempted upgrade after cancellation is a failure, even without onConnection.
+        let upgrades = 0;
+        server.wss.handleUpgrade = () => { upgrades++; };
+        if (settlement === 'resolve') resolveAuth(transport === 'unix'
+          ? { uid: process.getuid(), pid: process.pid } : { subject_type: 'service' });
+        else rejectAuth(new Error('private verifier failure must not escape'));
+        await flushAcquisition();
+        await new Promise(resolve => setImmediate(resolve));
+        t.mock.timers.tick(100_000);
+        assert.equal(upgrades, 0);
+        assert.equal(connections, 0);
+        assert.equal(server.wss.clients.size, 0);
+        if (!closed) { await server.close(); closed = true; }
+        // node:test also fails on any late unhandled rejection.
+      });
+    }
+  }
 }
 
 test('Co-located Unix domain socket enforces 0700/0600, peer UID check, and completes full Connector round-trip', async t => {

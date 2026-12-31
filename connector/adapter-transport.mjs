@@ -86,6 +86,42 @@ export async function verifyUnixPeer(socket, {
   return Object.freeze({ uid: expectedUid, verifiedBy: 'kernel-dac-0700-0600' });
 }
 
+// Own sockets that WebSocketServer.clients cannot see until authentication finishes.
+function createUpgradeGuard(authTimeoutMs) {
+  if (!Number.isSafeInteger(authTimeoutMs) || authTimeoutMs < 1 || authTimeoutMs > 2_147_483_647) {
+    throw new Error('authTimeoutMs must be a positive timer-safe integer');
+  }
+  const pending = new Map();
+  let closing = false;
+  return {
+    begin(socket) {
+      if (closing || socket.destroyed) {
+        socket.destroy();
+        return null;
+      }
+      let active = true;
+      const finish = () => {
+        active = false;
+        clearTimeout(timer);
+        pending.delete(socket);
+        socket.off('close', finish);
+        socket.off('error', destroy);
+      };
+      const destroy = () => { finish(); socket.destroy(); };
+      const timer = setTimeout(destroy, authTimeoutMs);
+      timer.unref?.();
+      pending.set(socket, destroy);
+      socket.once('close', finish);
+      socket.once('error', destroy);
+      return { active: () => active && !closing && !socket.destroyed, finish };
+    },
+    close() {
+      closing = true;
+      for (const destroy of pending.values()) destroy();
+    },
+  };
+}
+
 export async function createUnixAdapterServer({
   socketPath,
   expectedUid = process.getuid?.(),
@@ -93,13 +129,14 @@ export async function createUnixAdapterServer({
   getPeerCredentials,
   onConnection,
   maxPayload = 65_536,
+  authTimeoutMs = 10_000,
 }) {
   if (typeof onConnection !== 'function') throw new Error('onConnection callback required');
+  const upgrades = createUpgradeGuard(authTimeoutMs);
   const normalized = parseUnixSocketTarget(socketPath);
   await prepareUnixSocketDir(dirname(normalized), { expectedUid });
   const existing = await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: false });
   if (existing.exists) await unlink(normalized);
-
   const wss = new WebSocketServer({ noServer: true, maxPayload, perMessageDeflate: false });
   const server = http.createServer((_req, res) => {
     res.writeHead(426, { 'content-type': 'text/plain', connection: 'close' });
@@ -107,6 +144,8 @@ export async function createUnixAdapterServer({
   });
 
   server.on('upgrade', (req, socket, head) => {
+    const upgrade = upgrades.begin(socket);
+    if (!upgrade) return;
     Promise.resolve()
       .then(() => verifyUnixPeer(socket, {
         socketPath: normalized,
@@ -115,17 +154,18 @@ export async function createUnixAdapterServer({
         getPeerCredentials,
       }))
       .then(peer => {
-        if (socket.destroyed) return;
+        if (!upgrade.active()) return;
         wss.handleUpgrade(req, socket, head, ws => {
           onConnection(ws, { transport: 'unix', peer, req });
         });
       })
       .catch(() => {
-        if (!socket.destroyed) {
+        if (upgrade.active()) {
           socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
           socket.destroy();
         }
-      });
+      })
+      .finally(upgrade.finish);
   });
 
   await new Promise((resolve, reject) => {
@@ -140,6 +180,7 @@ export async function createUnixAdapterServer({
     await chmod(normalized, 0o600);
     await assertSafeUnixSocketPath(normalized, { expectedUid, mustExist: true });
   } catch (error) {
+    upgrades.close();
     await new Promise(resolve => server.close(() => resolve()));
     await unlink(normalized).catch(() => {});
     throw error;
@@ -151,6 +192,7 @@ export async function createUnixAdapterServer({
     server,
     wss,
     async close() {
+      upgrades.close();
       for (const ws of wss.clients) ws.terminate();
       await new Promise(resolve => wss.close(() => resolve()));
       await new Promise(resolve => server.close(() => resolve()));
@@ -221,6 +263,7 @@ export async function createRemoteTlsAdapterServer({
   port = 0,
   onConnection,
   maxPayload = 65_536,
+  authTimeoutMs = 10_000,
 }) {
   if (!tlsOptions || !tlsOptions.key || !tlsOptions.cert) {
     throw new Error('remote adapter server requires TLS key and cert');
@@ -230,6 +273,7 @@ export async function createRemoteTlsAdapterServer({
   }
   if (typeof onConnection !== 'function') throw new Error('onConnection callback required');
 
+  const upgrades = createUpgradeGuard(authTimeoutMs);
   const wss = new WebSocketServer({ noServer: true, maxPayload, perMessageDeflate: false });
   const server = https.createServer(tlsOptions, (_req, res) => {
     res.writeHead(426, { 'content-type': 'text/plain', connection: 'close' });
@@ -237,10 +281,12 @@ export async function createRemoteTlsAdapterServer({
   });
 
   server.on('upgrade', (req, socket, head) => {
+    const upgrade = upgrades.begin(socket);
+    if (!upgrade) return;
     Promise.resolve()
       .then(() => verifier.verifyRequest(req))
       .then(principal => {
-        if (socket.destroyed) return;
+        if (!upgrade.active()) return;
         if (!principal) {
           socket.write('HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Bearer error="invalid_token"\r\nConnection: close\r\n\r\n');
           socket.destroy();
@@ -251,11 +297,12 @@ export async function createRemoteTlsAdapterServer({
         });
       })
       .catch(() => {
-        if (!socket.destroyed) {
+        if (upgrade.active()) {
           socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
           socket.destroy();
         }
-      });
+      })
+      .finally(upgrade.finish);
   });
 
   await new Promise((resolve, reject) => {
@@ -274,6 +321,7 @@ export async function createRemoteTlsAdapterServer({
     server,
     wss,
     async close() {
+      upgrades.close();
       for (const ws of wss.clients) ws.terminate();
       await new Promise(resolve => wss.close(() => resolve()));
       await new Promise(resolve => server.close(() => resolve()));
