@@ -122,6 +122,23 @@ function createUpgradeGuard(authTimeoutMs) {
   };
 }
 
+function listen(server, ...args) {
+  return new Promise((resolve, reject) => {
+    const onError = err => { server.off('listening', onListen); reject(err); };
+    const onListen = () => { server.off('error', onError); resolve(); };
+    server.once('error', onError);
+    server.once('listening', onListen);
+    server.listen(...args);
+  });
+}
+
+async function closeAdapterServer(upgrades, wss, server) {
+  upgrades.close();
+  for (const ws of wss.clients) ws.terminate();
+  await new Promise(resolve => wss.close(() => resolve()));
+  await new Promise(resolve => server.close(() => resolve()));
+}
+
 export async function createUnixAdapterServer({
   socketPath,
   expectedUid = process.getuid?.(),
