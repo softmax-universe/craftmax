@@ -473,6 +473,7 @@ export class Connector {
   }
 
   #route(msg, timeoutMs, paced, response, admit = () => true) {
+    if (this.#inboxFault) return Promise.reject(this.#inboxFault);
     if (textOps.has(msg.method)) {
       const send = release => this.#text(msg, timeoutMs, release, admit);
       if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));
