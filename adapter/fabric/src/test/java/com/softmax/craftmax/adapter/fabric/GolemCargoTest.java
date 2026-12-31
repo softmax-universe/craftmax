@@ -234,7 +234,7 @@ class GolemCargoTest {
                     doAnswer(i->{
                         assertEquals(0,g.total(body.cargo.snapshot()),"drain before every native callback");
                         // Exercise nested dismissal and end-of-tick cleanup while cargo is in flight.
-                        runtime.dismiss(body.helper);runtime.adopt(body.entity);runtime.tick();
+                        if(reentrant) {runtime.dismiss(body.helper);runtime.adopt(body.entity);runtime.tick();}
                         assertFalse(removed.get(),"in-flight cargo must pin its carrier");
                         if(!accepting.get() && drops.size()>=prefix)return false;
                         net.minecraft.world.entity.item.ItemEntity item=i.getArgument(0);
