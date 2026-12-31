@@ -227,7 +227,7 @@ for (const transport of ['unix', 'tls']) {
           await closing; // Must not depend on authentication settlement.
           closed = true;
         } else {
-          client.destroy();
+          pendingSocket.destroy(); // Exercise the pending socket's close cleanup directly.
         }
         await Promise.all([clientClosed, serverClosed]);
         if (!closed) { await server.close(); closed = true; }
