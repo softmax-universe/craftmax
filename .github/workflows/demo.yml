@@ -281,8 +281,11 @@ jobs:
           # GNU timeout signals the whole process group on a hang. The runner
           # normally closes the client, reaps its child and checks the port itself.
           set -o pipefail
+          remaining=$(( SQUID_DEADLINE - $(date +%s) - 2 ))
+          (( remaining > 0 )) || exit 124
+          (( remaining <= 40 )) || remaining=40
           /usr/bin/time -a -o flying-squid-evidence/timing.txt -f 'tests_and_smoke_seconds=%e exit=%x' \
-            timeout --signal=TERM --kill-after=10s 40s bash -eo pipefail -c '
+            timeout --signal=TERM --kill-after=2s "${remaining}s" bash -eo pipefail -c '
               npm --prefix driver/flying-squid test 2>&1 | tee flying-squid-evidence/tests.tap
               npm --prefix driver/flying-squid run smoke 2>&1 | tee flying-squid-evidence/smoke.log
             '
