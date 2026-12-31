@@ -384,6 +384,15 @@ bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
 acceptance. The original Factory DB/WAL composition is unchanged.
 ### Factory skill admission
 
+Bundled skill pack catalogs and JavaScript bodies are embedded at compile time;
+the installed companion does not need its build checkout to load them. Set
+`CRAFTMAX_BUNDLED_SKILLS_DIR` to a runtime directory containing `packs/*.json`
+and the catalog-ID-relative JavaScript files to explicitly replace the bundled
+source. An invalid override fails startup rather than silently falling back.
+`CRAFTMAX_SKILLS_DIR` independently selects the writable skill blob/outcome store
+(default: `$HOME/.local/share/craftmax/skills`). Digest and schema checks still
+apply to embedded and overridden skills.
+
 Factory skill candidates (`js-sandbox-v1` packages under `skills/`) are
 validated via `examples/coglet-companion/factory-runtime` (`trialSkill`) and
 persisted through the `"skills"` (`memory.wasm`) guest rather than native
