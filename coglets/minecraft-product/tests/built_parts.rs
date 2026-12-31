@@ -27,7 +27,7 @@ fn macro_geometry_survives_receipt_summarization_checkpoint_and_followup() {
             "roof":"minecraft:stone","clear_margin":2}},
         {"skill":"cut_opening","part_id":"door","args_json":{"x":-49,"y":89,"z":-13,"x2":-49,"y2":90,"z2":-13}},
         {"skill":"pitched_roof","part_id":"roof","args_json":{"x":-53,"y":93,"z":-13,
-            "width":9,"depth":7,"axis":"x","overhang":1,"block":"minecraft:oak_stairs"}}
+            "width":9,"depth":7,"ridge_axis":"x","overhang":1,"stair_block":"minecraft:oak_stairs","gable_block":"minecraft:oak_planks"}}
     ]));
     let mut g = goals();
     apply(&mut g, &args, true, false);
