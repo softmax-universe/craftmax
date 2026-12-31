@@ -827,3 +827,22 @@ for(const url of ['ws://fixture.invalid','wss://fixture.invalid','tls://fixture.
     assert.deepEqual(pending,[{value:connector}]);assert.equal(timers(),idle);
   });
 }
+
+test('opening failure keeps its first rejection when cancellation and late open follow',async()=>{
+  const {connector,socket,emit}=delayedOpening('ws://fixture.invalid');
+  const idle=timers(),pending=watch(connector.connect());
+  emit('error');connector.close();emit('open');emit('close');
+  await setImmediate();
+  assertWireRejection(pending,/^cannot connect to ws:\/\/fixture.invalid$/);
+  assert.equal(socket.sent.length,0);assert.equal(connector.n,0);
+  assert.equal(connector.waiters.length,0);assert.equal(timers(),idle);
+});
+
+test('a socket constructor failure remains the original error and cannot be retried',async()=>{
+  const original=new Error('constructor failed');let constructions=0;
+  const connector=new Connector({url:'ws://fixture.invalid',WebSocket:function(){constructions++;throw original;}});
+  await assert.rejects(connector.open(),error=>error===original);
+  connector.close();
+  await assert.rejects(connector.open(),/single-session/);
+  assert.equal(constructions,1);
+});
