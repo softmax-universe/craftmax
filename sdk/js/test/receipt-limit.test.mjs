@@ -53,6 +53,90 @@ async function listen(t,scheme,onConnection){
   return {url:`${scheme}://127.0.0.1:${port}`,tls:credentials?{ca:credentials.cert}:{}};
 }
 
+// behavior: sdk.websocket-text-only
+for(const scheme of ['ws','wss'])for(const phase of ['hello','query']){
+  test(`${scheme}: binary ${phase} response fails strict reads before receipt delivery`,{timeout:5000},async t=>{
+    const requests=[];
+    const endpoint=await listen(t,scheme,ws=>{
+      ws.on('message',data=>{
+        const request=JSON.parse(data.toString());
+        requests.push(request.method);
+        const hello=request.method==='hello';
+        const reply={...fixture(hello?'hello.result':'result.done.mc.query.inventory'),id:request.id};
+        // Schema-valid JSON, with a credential-like payload that must not leak.
+        const bytes=Buffer.from(JSON.stringify(reply)+' \tfixture-private-payload'.replace('fixture-private-payload',''));
+        const binary=(phase==='hello')===hello;
+        ws.send(bytes,{binary});
+        // A subsequent valid text response must not revive the refused session.
+        if(binary)ws.send(JSON.stringify(reply));
+      });
+    });
+    const connector=new Connector({...endpoint,token:'fixture-private-credential'});
+    t.after(()=>connector.close());
+    if(phase==='query')await connector.connect();
+    const read=connector.next(()=>false,{timeoutMs:3000});
+    const started=performance.now();
+    const pending=phase==='hello'?connector.connect():connector.act('mc.query','h_test',{what:'inventory'},{timeoutMs:3000});
+    const expected='adapter sent an off-spec message: / binary WebSocket message forbidden\nnull';
+    await Promise.all([assert.rejects(pending,{name:'Error',message:expected}),assert.rejects(read,{name:'Error',message:expected})]);
+    assert.ok(performance.now()-started<1500,'refusal must not wait for request timeout');
+    assert.deepEqual(connector.inbox,[]);
+    assert.deepEqual(connector.violations,[{msg:null,errors:['/ binary WebSocket message forbidden']}]);
+    assert.equal(connector.waiters.length,0);
+    await connector.whenClosed({timeoutMs:1500});
+    assert.deepEqual(requests,phase==='hello'?['hello']:['hello','mc.query']);
+  });
+}
+
+for(const scheme of ['ws','wss'])for(const fragments of [false,true]){
+  test(`${scheme}: ${fragments?'fragmented':'single'} text hello and query remain valid`,{timeout:5000},async t=>{
+    const endpoint=await listen(t,scheme,ws=>ws.on('message',data=>{
+      const request=JSON.parse(data.toString());
+      const reply={...fixture(request.method==='hello'?'hello.result':'result.done.mc.query.inventory'),id:request.id};
+      sendText(ws,Buffer.from(JSON.stringify(reply)),fragments);
+    }));
+    const connector=new Connector({...endpoint,token:'fixture'});
+    t.after(()=>connector.close());
+    await connector.connect();
+    assert.equal((await connector.act('mc.query','h_test',{what:'inventory'})).result.status,'done');
+    assert.deepEqual(connector.violations,[]);
+  });
+}
+
+test('NDJSON/TLS Buffer hello and query remain valid',{timeout:5000},async t=>{
+  const credentials=certificate(),sockets=new Set(),requests=[];
+  const server=tls.createServer(credentials,socket=>{
+    sockets.add(socket);
+    socket.on('close',()=>sockets.delete(socket));
+    let pending='';
+    socket.on('data',data=>{
+      pending+=data.toString();
+      let end;
+      while((end=pending.indexOf('\n'))>=0){
+        const request=JSON.parse(pending.slice(0,end));
+        pending=pending.slice(end+1);
+        requests.push(request.method);
+        const reply={...fixture(request.method==='hello'?'hello.result':'result.done.mc.query.inventory'),id:request.id};
+        const bytes=Buffer.from(JSON.stringify(reply)+'\n');
+        socket.write(bytes.subarray(0,8));
+        socket.write(bytes.subarray(8));
+      }
+    });
+  });
+  t.after(async()=>{
+    for(const socket of sockets)socket.destroy();
+    await new Promise(resolve=>server.close(resolve));
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const connector=new Connector({url:`tls://127.0.0.1:${server.address().port}`,tls:{ca:credentials.cert},token:'fixture'});
+  t.after(()=>connector.close());
+  await connector.connect();
+  assert.equal((await connector.act('mc.query','h_test',{what:'inventory'})).result.status,'done');
+  assert.deepEqual(connector.violations,[]);
+  assert.deepEqual(requests,['hello','mc.query']);
+});
+
 const cases=[
   {name:'a message exactly at the limit',bytes:LIMIT,fragments:false,accepted:true},
   {name:'fragments that total the limit',bytes:LIMIT,fragments:true,accepted:true},
