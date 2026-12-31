@@ -89,6 +89,8 @@ fn terms(text: &str) -> Vec<String> {
         .map(|s| s.to_ascii_lowercase())
         .collect()
 }
+const BUNDLED_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/bundled_skills.rs"));
+
 impl Store {
     pub fn open() -> Result<Self> {
         let root = std::env::var_os("CRAFTMAX_SKILLS_DIR")
@@ -97,24 +99,52 @@ impl Store {
                 PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
                     .join(".local/share/craftmax/skills")
             });
-        Self::at(
-            root,
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills"),
-        )
+        let source = std::env::var_os("CRAFTMAX_BUNDLED_SKILLS_DIR").map(PathBuf::from);
+        Self::with_source(root, source.as_deref())
+    }
+    fn with_source(root: PathBuf, source: Option<&Path>) -> Result<Self> {
+        match source {
+            Some(source) => Self::at(root, source),
+            None => Self::load(
+                root,
+                BUNDLED_ASSETS.iter().filter_map(|(name, bytes)| {
+                    (name.starts_with("packs/") && name.ends_with(".json"))
+                        .then(|| Ok(bytes.to_vec()))
+                }),
+                |id| {
+                    let name = format!("{id}.js");
+                    BUNDLED_ASSETS
+                        .iter()
+                        .find(|(path, _)| *path == name)
+                        .map(|(_, bytes)| bytes.to_vec())
+                        .ok_or_else(|| format!("bundled skill code absent: {id}"))
+                },
+            ),
+        }
     }
     pub(crate) fn at(root: PathBuf, source: &Path) -> Result<Self> {
-        let mut bundled = BTreeMap::new();
         let mut packs = fs::read_dir(source.join("packs"))
             .map_err(io)?
             .collect::<std::io::Result<Vec<_>>>()
             .map_err(io)?;
         packs.sort_by_key(|entry| entry.path());
+        Self::load(
+            root,
+            packs.into_iter().filter_map(|pack| {
+                (pack.path().extension().is_some_and(|ext| ext == "json"))
+                    .then(|| fs::read(pack.path()).map_err(io))
+            }),
+            |id| fs::read(source.join(format!("{id}.js"))).map_err(io),
+        )
+    }
+    fn load(
+        root: PathBuf,
+        packs: impl IntoIterator<Item = Result<Vec<u8>>>,
+        code: impl Fn(&str) -> Result<Vec<u8>>,
+    ) -> Result<Self> {
+        let mut bundled = BTreeMap::new();
         for pack in packs {
-            if pack.path().extension().is_none_or(|ext| ext != "json") {
-                continue;
-            }
-            let pack: Value =
-                serde_json::from_slice(&fs::read(pack.path()).map_err(io)?).map_err(io)?;
+            let pack: Value = serde_json::from_slice(&pack?).map_err(io)?;
             for row in pack["skills"].as_array().ok_or("skills pack rows absent")? {
                 let skill: Skill = serde_json::from_value(
                     json!({"recipe":row["recipe"],"required_ops":row["required_ops"]}),
@@ -129,8 +159,7 @@ impl Store {
                 }) {
                     return Err("invalid bundled skill id".into());
                 }
-                let code = fs::read(source.join(format!("{id}.js"))).map_err(io)?;
-                Self::blobs(&root, &skill, &code)?;
+                Self::blobs(&root, &skill, &code(id)?)?;
                 bundled.insert(id.to_owned(), skill);
             }
         }
@@ -334,6 +363,30 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // behavior: companion.bundled-skills-portable
+    #[test]
+    fn embedded_bundles_load_without_source_tree() {
+        let dir = tempfile::tempdir().unwrap();
+        // An absent source cannot be opened by the filesystem-only test API.
+        let absent = dir.path().join("deleted-worktree/skills");
+        assert!(!absent.exists());
+        assert!(Store::with_source(dir.path().join("override"), Some(&absent)).is_err());
+        let store = Store::with_source(dir.path().join("embedded"), None).unwrap();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills");
+        let disk = Store::at(dir.path().join("disk"), &source).unwrap();
+        // Enumerate the actual pack registry, not a fixed sample or count.
+        assert!(!disk.skills.is_empty());
+        assert_eq!(
+            serde_json::to_value(&store.skills).unwrap(),
+            serde_json::to_value(&disk.skills).unwrap()
+        );
+        let ops: BTreeSet<_> = disk.skills.values()
+            .flat_map(|skill| skill.required_ops.iter().cloned()).collect();
+        let ops = serde_json::to_value(ops).unwrap();
+        for id in disk.skills.keys() {
+            assert_eq!(store.code(id, &ops).unwrap().1, disk.code(id, &ops).unwrap().1);
+        }
+    }
     #[test]
     fn bundled_search_is_or_prefix_weighted_and_outcomes_survive_restart() {
         let dir = tempfile::tempdir().unwrap();
