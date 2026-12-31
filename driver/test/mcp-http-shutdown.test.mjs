@@ -26,7 +26,8 @@ async function fixture(t,stop=async()=>({body:'h_unit'})) {
     async stop(){calls.push('mc.stop');return stop();}
   };}};
   const http=await startMcpHttp(session,{port:0,tokenFile});
-  t.after(()=>http.close().catch(()=>{}));
+  const peers=[];
+  t.after(async()=>{for(const socket of peers)socket.destroy();await http.close().catch(()=>{});});
   const port=http.address.port;
   // Observe actual server acceptance, not merely the client's connect event.
   const accepted=[];
