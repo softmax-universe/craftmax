@@ -450,7 +450,9 @@ async fn stream_actions(h: &Face, turn: &str, actions: &[&Value]) -> bool {
     any
 }
 
-/// Inspect every committed journal; `25s` post-speech idle closes long-build turns.
+/// A spoken Minecraft response ends the conversational turn, not the build.
+/// Later job updates use the existing proactive path; never hold a voice request
+/// open for the build receipt or the 25-second idle backstop.
 async fn on_journal(face: &Face, journal: &Value) {
     if face.handle.is_none() && !face.hub_mode {
         return;
