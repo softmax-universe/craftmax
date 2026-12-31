@@ -571,6 +571,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 concierge_pending: false,
                 steering_turn: None,
                 steering_text: None,
+                steering_owner_snapshot: None,
                 concierge_follow_up: continuing || nudge,
                 memory_context: e.payload.get("memory_context_json").map(|value| {
                     let raw = value.as_text().filter(|s| s.len() <= 16384).ok_or_else(bad)?;
