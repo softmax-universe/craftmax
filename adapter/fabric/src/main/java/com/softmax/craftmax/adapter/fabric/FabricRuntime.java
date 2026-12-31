@@ -346,7 +346,11 @@ final class FabricRuntime implements ActionHandler {
         for(Entity orphan:candidates) {
             if(!orphan.isRemoved() && (orphan.entityTags().contains("craftmax.rig") && bodies.values().stream().noneMatch(b->b.rig!=null && b.rig.owns(orphan))
                 || orphan.entityTags().contains("craftmax.bubble") && bodies.values().stream().noneMatch(b->b.hud.owns(orphan))
-                || orphan.entityTags().contains("craftmax.helper") && state.helpers.values().stream().noneMatch(h->h.entity().equals(orphan.getUUID())))) orphan.discard();
+                || orphan.entityTags().contains("craftmax.helper") && state.helpers.values().stream().noneMatch(h->h.entity().equals(orphan.getUUID())))) {
+                if(orphan.entityTags().contains("craftmax.helper") && orphan instanceof net.minecraft.world.entity.Mob mob)
+                    new FabricCargo(mob,mob instanceof net.minecraft.world.entity.animal.golem.IronGolem).dropCarried();
+                orphan.discard();
+            }
         }
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
