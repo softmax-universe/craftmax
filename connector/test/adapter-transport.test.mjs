@@ -184,6 +184,67 @@ function makeSelfSignedCert(dir) {
   return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
 }
 
+// behavior: transport.server-pre-upgrade-shutdown
+for (const stage of ['unix-idle', 'unix-headers', 'tls-headers', 'tls-handshake']) {
+  test(`${stage}: owned shutdown closes pre-upgrade peers promptly`, { timeout: 5000 }, async t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'cm-pre-upgrade-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const unix = stage.startsWith('unix');
+    let authentications = 0, connections = 0;
+    const authenticate = () => { authentications++; return new Promise(() => {}); };
+    const options = { authTimeoutMs: 60_000, onConnection: () => { connections++; } };
+    const adapter = unix
+      ? await createUnixAdapterServer({ ...options, socketPath: path.join(dir, 'run/a.sock'),
+        getPeerCredentials: authenticate })
+      : await createRemoteTlsAdapterServer({ ...options, tlsOptions: makeSelfSignedCert(dir),
+        verifier: { verifyRequest: authenticate } });
+    adapter.server.headersTimeout = 60_000;
+    const sockets = new Set();
+    const track = socket => { sockets.add(socket); socket.once('close', () => sockets.delete(socket)); };
+    adapter.server.on('connection', track);
+    adapter.server.on('secureConnection', track);
+    let closing;
+    t.after(async () => {
+      for (const socket of sockets) socket.destroy(); // Also clean up when run against the buggy base.
+      await (closing ?? adapter.close());
+    });
+    const accepted = once(adapter.server, 'connection');
+    const secure = stage === 'tls-headers' ? once(adapter.server, 'secureConnection') : null;
+    const client = unix ? net.connect(adapter.socketPath)
+      : stage === 'tls-handshake' ? net.connect(adapter.port, '127.0.0.1')
+        : tls.connect({ host: '127.0.0.1', port: adapter.port, rejectUnauthorized: false });
+    t.after(() => client.destroy());
+    client.on('error', () => {});
+    client.resume();
+    const peerClosed = new Promise(resolve => client.once('close', resolve));
+    await once(client, stage === 'tls-headers' ? 'secureConnect' : 'connect');
+    const [rawSocket] = await accepted;
+    const socket = secure ? (await secure)[0] : rawSocket;
+    if (stage.endsWith('headers')) {
+      const received = once(socket, 'data');
+      client.write('GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n');
+      await received; // The incomplete request is held by HTTP, not authentication.
+    }
+    assert.equal(authentications, 0);
+    assert.equal(adapter.wss.clients.size, 0);
+    let timer;
+    try {
+      closing = adapter.close();
+      await Promise.race([
+        Promise.all([closing, peerClosed]),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('shutdown waited for a pre-upgrade deadline')), 1000); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+    assert.equal(client.destroyed, true);
+    assert.equal(authentications, 0);
+    assert.equal(connections, 0);
+    assert.equal(adapter.server.listening, false);
+    if (unix) assert.throws(() => statSync(adapter.socketPath), { code: 'ENOENT' });
+  });
+}
+
 // behavior: transport.server-auth-deadline
 // Real offline upgrade sockets, with only the authentication clock advanced manually.
 for (const transport of ['unix', 'tls']) {
