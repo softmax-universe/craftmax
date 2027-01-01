@@ -134,8 +134,8 @@ fn build_plan_admits_clear_area_and_large_fill_area_with_advertised_ops_gating()
     let (op, wire) = skill(&Step{skill:"build_plan".into(),args_json:json!({"steps":steps}).to_string()}).unwrap();
     assert_eq!(op, "actor.assign_program");
     assert_eq!(wire, json!({"program":"build_plan","params":{"steps":[
-        {"op":"mc.clear_area","args":clear},
-        {"op":"mc.fill_area","args":slab}
+        {"op":"mc.clear_area","args":clear,"skill":"clear_area","part_index":1},
+        {"op":"mc.fill_area","args":slab,"skill":"fill_area","part_index":2}
     ]}}));
 
     let mut h = MemoryHost::default(); let corr = "1".repeat(32);

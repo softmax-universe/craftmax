@@ -229,7 +229,7 @@ fn collect_build_steps(
         }
         plan.index += 1;
         for (op, step_args) in ops {
-            let mut child = json!({"op": op, "args": step_args});
+            let mut child = json!({"op": op, "args": step_args, "skill": step.skill, "part_index": plan.index});
             if let Some(pname) = &step_part { child["part_id"] = json!(pname); }
             compiled.push(child);
         }

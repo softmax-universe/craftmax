@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 pub const MAX_GOALS: usize = 12;
+#[path = "built_parts.rs"]
+mod built_parts;
+pub use built_parts::{BuiltPart, MAX_PARTS, MAX_PARTS_BYTES};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GoalStatus { Active, Completed, Stalled, Superseded, Modified, Cancelled, Suspended }
@@ -19,6 +22,8 @@ pub struct GoalRecord {
     pub target_pos: Option<[i64; 3]>,
     pub floor_y: Option<i64>,
     pub bounds: Option<[i64; 6]>,
+    #[serde(default, deserialize_with = "built_parts::deserialize")]
+    pub parts: Vec<BuiltPart>,
     pub stall_reason: Option<String>,
     pub superseded_by: Option<String>,
     pub modified_from: Option<String>,
@@ -47,6 +52,7 @@ pub fn open_goal_with_uid(goals: &mut Vec<GoalRecord>, id: &str, intent: &str, s
         attempts: 0, failed_attempts: 0, placed_cells: prior.as_ref().map_or(0, |g| g.placed_cells),
         target_pos: target(snapshot).or_else(|| prior.as_ref().and_then(|g| g.target_pos)),
         floor_y: prior.as_ref().and_then(|g| g.floor_y), bounds: prior.as_ref().and_then(|g| g.bounds),
+        parts: prior.as_ref().map_or_else(Vec::new, |g| g.parts.clone()),
         stall_reason: None, superseded_by: None, modified_from: None });
 }
 /// Rehydrate pre-ledger checkpoints before their next receipt or steering event.
@@ -113,6 +119,7 @@ pub fn record_receipt_by_uid(goals: &mut [GoalRecord], id: &str, op: &str, args_
         match args["program"].as_str() {
             Some("level_area" | "clear_area") => geometry(g, &args["params"]),
             Some("build_plan") => {
+                if receipt_ok { built_parts::record(&mut g.parts, &args["params"]["steps"]); }
                 let mut fill_union: Option<[i64; 6]> = None;
                 let mut clear_union: Option<[i64; 6]> = None;
                 for step in args["params"]["steps"].as_array().into_iter().flatten() {
