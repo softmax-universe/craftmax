@@ -11,6 +11,39 @@ pub(super) fn bounds_of(name: &str, builds: &[Value]) -> Result<Box3, HostError>
     if !valid_name(name) { return Err(bad()); }
     builds.iter().rev().find(|b| b["name"].as_str() == Some(name)).and_then(world_memory::bounds).ok_or_else(bad)
 }
+fn tuple_box(v: &Value) -> Option<Box3> {
+    Some(([v[0].as_i64()?, v[1].as_i64()?, v[2].as_i64()?], [v[3].as_i64()?, v[4].as_i64()?, v[5].as_i64()?]))
+}
+pub(super) fn shell_or_bounds(name: &str, part: Option<&str>, prefer_top: bool, builds: &[Value]) -> Result<Box3, HostError> {
+    if !valid_name(name) { return Err(bad()); }
+    let build = builds.iter().rev().find(|b| b["name"].as_str() == Some(name)).ok_or_else(bad)?;
+    if let Some(pid) = part {
+        if let Some(b) = build["shells"].as_array().into_iter().flatten()
+            .find(|s| s["id"].as_str() == Some(pid))
+            .and_then(|s| tuple_box(&s["bounds"]))
+        {
+            return Ok(b);
+        }
+        if let Some(b) = build["parts"].as_array().into_iter().flatten()
+            .find(|p| p["id"].as_str() == Some(pid))
+            .and_then(|p| tuple_box(&p["b"]))
+        {
+            return Ok(b);
+        }
+        return Err(bad());
+    }
+    if let Some(shells) = build["shells"].as_array().filter(|s| !s.is_empty()) {
+        let boxes: Vec<Box3> = shells.iter().filter_map(|s| tuple_box(&s["bounds"])).collect();
+        if let Some(&picked) = if prefer_top {
+            boxes.iter().max_by_key(|(_, hi)| hi[1])
+        } else {
+            boxes.iter().min_by_key(|(lo, _)| lo[1])
+        } {
+            return Ok(picked);
+        }
+    }
+    world_memory::bounds(build).ok_or_else(bad)
+}
 pub(super) fn coords(v: &Value) -> Result<[i64; 3], HostError> {
     let o = v.as_object().filter(|o| o.len() == 3).ok_or_else(bad)?;
     let mut p = [0; 3];
@@ -26,7 +59,14 @@ pub(super) fn bounds_arg(m: &Map<String, Value>, key: &str, builds: &[Value]) ->
             if (0..3).any(|i| lo[i] > hi[i]) { return Err(bad()); }
             Ok((lo, hi))
         }
-        (None, Some(r)) => bounds_of(r.as_str().ok_or_else(bad)?, builds),
+        (None, Some(r)) => {
+            let name = r.as_str().ok_or_else(bad)?;
+            if key == "room_bounds" {
+                shell_or_bounds(name, None, false, builds)
+            } else {
+                bounds_of(name, builds)
+            }
+        }
         _ => Err(bad()),
     }
 }
@@ -39,10 +79,19 @@ pub(super) fn bounds_arg(m: &Map<String, Value>, key: &str, builds: &[Value]) ->
 const MIN_CORNER: [&str; 3] = ["hollow_box", "pitched_roof", "perimeter_pattern"];
 fn resolve(a: &Value, builds: &[Value], skill: &str, m: &Map<String, Value>) -> Result<[i64; 3], HostError> {
     let o = a.as_object().ok_or_else(bad)?;
-    if o.keys().any(|k| !["ref", "face", "align", "dx", "dy", "dz"].contains(&k.as_str())) { return Err(bad()); }
-    let (lo, hi) = bounds_of(o.get("ref").and_then(Value::as_str).ok_or_else(bad)?, builds)?;
-    let c: [i64; 3] = std::array::from_fn(|i| lo[i] + (hi[i] - lo[i]) / 2);
+    if o.keys().any(|k| !["ref", "part", "face", "align", "dx", "dy", "dz"].contains(&k.as_str())) { return Err(bad()); }
+    let ref_name = o.get("ref").and_then(Value::as_str).ok_or_else(bad)?;
+    let part = match o.get("part") {
+        None => None,
+        Some(v) => Some(v.as_str().filter(|s| !s.is_empty() && s.len() <= 64).ok_or_else(bad)?),
+    };
     let face = o.get("face").and_then(Value::as_str).ok_or_else(bad)?;
+    let (lo, hi) = if part.is_some() || matches!(face, "north" | "south" | "east" | "west" | "bottom" | "top") {
+        shell_or_bounds(ref_name, part, face == "top", builds)?
+    } else {
+        bounds_of(ref_name, builds)?
+    };
+    let c: [i64; 3] = std::array::from_fn(|i| lo[i] + (hi[i] - lo[i]) / 2);
     let stacked = matches!(face, "top" | "bottom");
     let align = match o.get("align") {
         None => if stacked && MIN_CORNER.contains(&skill) { "min_corner" } else { "default" },

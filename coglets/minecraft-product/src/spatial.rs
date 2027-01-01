@@ -3,6 +3,7 @@ use super::{HostError, Map, Value, bad, integer, json};
 use super::geometry::{AXES, placeable};
 
 pub(crate) mod dry_run;
+pub(crate) mod edit;
 mod anchor; mod form; mod interior; mod terrain; mod stairs;
 pub(crate) use stairs::PlanGeometry;
 pub(crate) use anchor::valid_name;

@@ -168,6 +168,7 @@ pub(super) async fn run_steps(
                 outcome["result"]["evidence"]["removals"] = json!(removals);
                 outcome["result"]["evidence"]["removed_cells"] = json!(removed_cells);
                 outcome["result"]["evidence"]["changed"] = json!(changed);
+                outcome["result"]["evidence"]["fill_skipped"] = json!(fill_skipped);
                 if !plan_ends.is_empty() {
                     outcome["result"]["evidence"]["completed_plan_steps"] =
                         json!(plan_ends.partition_point(|end| *end <= prefix));
