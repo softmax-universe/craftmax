@@ -63,14 +63,14 @@ impl DryRun {
         let mut regions = Regions::default();
         for (op, args) in ops {
             let Some(cells) = region(args) else { continue };
-            if matches!(name, "cut_opening" | "stairs") && *op == "mc.clear_area" {
-                regions.opened.push((cells, name == "cut_opening"));
+            if matches!(name, "cut_opening" | "wall_opening" | "stairs") && *op == "mc.clear_area" {
+                regions.opened.push((cells, matches!(name, "cut_opening" | "wall_opening")));
             }
             let block = args["block"].as_str().unwrap_or_default();
-            if matches!(name, "fill_area" | "hollow_box") && *op == "mc.fill_area"
+            if matches!(name, "fill_area" | "hollow_box" | "wall_opening") && *op == "mc.fill_area"
                 && !ends_with_any(block, &["torch", "_carpet"]) {
                 let fitting = ends_with_any(block, &["_door", "_trapdoor", "_fence_gate", "_pane", ":ladder", ":iron_bars"]);
-                let may_cover_cut = name == "fill_area" && (fitting || args["mode"] == "overwrite");
+                let may_cover_cut = (name == "fill_area" && (fitting || args["mode"] == "overwrite")) || name == "wall_opening";
                 if args["hollow"] == true { regions.solid.extend(faces(cells).map(|face| (face, may_cover_cut))); }
                 else { regions.solid.push((cells, may_cover_cut)); }
             }

@@ -89,7 +89,13 @@ fn validate_fill_area_in_plan(m: &Map<String, Value>) -> Result<(), ValidationEr
     Ok(())
 }
 
-fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Option<&str>) -> Result<Vec<(&'static str, Value)>, ValidationError> {
+struct CompiledStep {
+    ops: Vec<(&'static str, Value)>,
+    shell: Option<Value>,
+    wall_edit: Option<(String, [i64; 6], Option<String>)>,
+}
+
+fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Option<&str>) -> Result<CompiledStep, ValidationError> {
     if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(field_error(format!("step args_json ({} bytes) exceeds {MAX_ARGS_BYTES}-byte limit", step.args_json.len())));
     }
@@ -105,6 +111,8 @@ fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Optio
         );
         (&resolved.0, &Step { skill: step.skill.clone(), args_json: Value::Object(resolved.0.clone()).to_string() })
     } else { (m, step) };
+    let mut shell_meta = None;
+    let mut wall_edit = None;
     let ops = match step.skill.as_str() {
         "clear_area" => {
             validate_clear_area(m)?;
@@ -118,21 +126,26 @@ fn compile_build_step(step: &Step, plan: &mut spatial::PlanGeometry, part: Optio
             ValidationError::Host(_) => field_error("invalid arguments for stairs; check bounds, dimensions, anchor, and block IDs".into()),
             e => e,
         }),
+        "wall_opening" => {
+            let (ops, ref_name, target_box, target_block) = spatial::edit::compile(m, &plan.builds)?;
+            wall_edit = Some((ref_name, target_box, target_block));
+            Ok(ops)
+        }
         "hollow_box" | "cut_opening" | "path" | "span" | "pitched_roof" | "cylinder" | "repeat_line"
         | "perimeter_pattern" | "furnish_wall" | "step_back" => {
             let ops = spatial::compile(&step.skill, m, &plan.builds)
                 .map_err(|_| field_error(format!("invalid arguments for {}; check bounds, dimensions, anchor, and block IDs", step.skill)))?;
-            if step.skill == "hollow_box" { plan.record_shell(m, part)?; }
+            if step.skill == "hollow_box" { shell_meta = Some(plan.record_shell(m, part)?); }
             Ok(ops)
         }
         "place" | "blueprint" | "goto" | "dig" => geometry::validate_skill_with_memory(step, &[]).map(|op| vec![op]),
         _ => Err(field_error(format!(
-            "unsupported step {}; supported steps: hollow_box, cut_opening, stairs, path, span, pitched_roof, cylinder, repeat_line, perimeter_pattern, furnish_wall, step_back, clear_area, dig, place, fill_area, blueprint, goto",
+            "unsupported step {}; supported steps: hollow_box, cut_opening, wall_opening, stairs, path, span, pitched_roof, cylinder, repeat_line, perimeter_pattern, furnish_wall, step_back, clear_area, dig, place, fill_area, blueprint, goto",
             step.skill
         ))),
     }?;
     plan.dry_run.record(&step.skill, &ops);
-    Ok(ops)
+    Ok(CompiledStep { ops, shell: shell_meta, wall_edit })
 }
 
 #[derive(Deserialize)]
@@ -167,9 +180,10 @@ fn parse_part_id(id: &Value) -> Result<String, ValidationError> {
     Ok(pname.trim().to_owned())
 }
 
-fn validate_build_plan_fields(m: &Map<String, Value>) -> Result<&Vec<Value>, ValidationError> {
-    if let Some(unknown) = m.keys().find(|k| *k != "steps" && *k != "name") {
-        return Err(field_error(format!("unexpected build_plan field `{unknown}`; allowed: name, steps")));
+fn validate_build_plan_fields<'a>(m: &'a Map<String, Value>, allow_edit_ref: bool, builds: &[Value]) -> Result<&'a Vec<Value>, ValidationError> {
+    if let Some(unknown) = m.keys().find(|k| *k != "steps" && *k != "name" && !(allow_edit_ref && *k == "edit_ref")) {
+        let allowed = if allow_edit_ref { "name, edit_ref, steps" } else { "name, steps" };
+        return Err(field_error(format!("unexpected build_plan field `{unknown}`; allowed: {allowed}")));
     }
     if let Some(n) = m.get("name") {
         let s = n.as_str().ok_or_else(|| field_error("build_plan name must be a string (1..=32 lowercase [a-z0-9_-])".into()))?;
@@ -178,6 +192,20 @@ fn validate_build_plan_fields(m: &Map<String, Value>) -> Result<&Vec<Value>, Val
                 "invalid build_plan name {:?} ({} chars): must be 1..=32 lowercase [a-z0-9_-] characters",
                 super::clip_chars(s, 48), s.chars().count()
             )));
+        }
+    }
+    if let Some(er) = m.get("edit_ref") {
+        let s = er.as_str().ok_or_else(|| field_error("build_plan edit_ref must be a string (1..=32 lowercase [a-z0-9_-])".into()))?;
+        if !spatial::valid_name(s) {
+            return Err(field_error(format!("invalid build_plan edit_ref {:?}: must be 1..=32 lowercase [a-z0-9_-]", super::clip_chars(s, 48))));
+        }
+        if !builds.iter().any(|b| b["name"].as_str() == Some(s)) {
+            return Err(field_error(format!("build_plan edit_ref `{s}` does not match any remembered named build")));
+        }
+        if let Some(n) = m.get("name").and_then(Value::as_str) {
+            if n != s {
+                return Err(field_error(format!("build_plan name `{n}` conflicts with edit_ref `{s}`")));
+            }
         }
     }
     let Some(steps) = m.get("steps").and_then(Value::as_array) else {
@@ -189,12 +217,27 @@ fn validate_build_plan_fields(m: &Map<String, Value>) -> Result<&Vec<Value>, Val
     Ok(steps)
 }
 
+fn disambiguate_id(existing: &[Value], base: &str) -> String {
+    if !existing.iter().any(|e| e["id"].as_str() == Some(base)) {
+        return base.to_owned();
+    }
+    for n in 2..=64 {
+        let cand = format!("{base}_{n}");
+        if !existing.iter().any(|e| e["id"].as_str() == Some(cand.as_str())) {
+            return cand;
+        }
+    }
+    format!("{base}_{}", existing.len() + 1)
+}
+
 fn collect_build_steps(
     steps: &[Value],
     inherited_part: Option<&str>,
     depth: u8,
     plan: &mut spatial::PlanGeometry,
     compiled: &mut Vec<Value>,
+    shells_meta: &mut Vec<Value>,
+    external_edit_refs: &mut Vec<String>,
 ) -> Result<(), ValidationError> {
     for (i, item) in steps.iter().enumerate() {
         let label = item["skill"].as_str().or_else(|| item["op"].as_str()).unwrap_or("?");
@@ -218,20 +261,34 @@ fn collect_build_steps(
                 .map_err(|err| field_error(format!("steps[{i}] (build_plan): step args_json is not JSON: {err}")))?;
             let inner_map = inner_args.as_object()
                 .ok_or_else(|| field_error(format!("steps[{i}] (build_plan): step args_json must be a JSON object")))?;
-            let inner_steps = validate_build_plan_fields(inner_map)
+            let inner_steps = validate_build_plan_fields(inner_map, false, &plan.builds)
                 .map_err(|e| field_error(format!("steps[{i}] (build_plan): {e}")))?;
-            collect_build_steps(inner_steps, step_part.as_deref(), depth + 1, plan, compiled)?;
+            collect_build_steps(inner_steps, step_part.as_deref(), depth + 1, plan, compiled, shells_meta, external_edit_refs)?;
             continue;
         }
-        let ops = compile_build_step(&step, plan, step_part.as_deref()).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
+        let CompiledStep { ops, shell: shell_meta, wall_edit } =
+            compile_build_step(&step, plan, step_part.as_deref()).map_err(|e| field_error(format!("steps[{i}] ({label}): {e}")))?;
         if compiled.len() + ops.len() > 512 {
             return Err(field_error(format!("steps[{i}] ({label}): build_plan exceeds 512 compiled adapter steps")));
+        }
+        if let Some((ref ref_name, _, _)) = wall_edit {
+            if plan.is_external_ref(ref_name) && !external_edit_refs.iter().any(|r| r == ref_name) {
+                external_edit_refs.push(ref_name.clone());
+            }
         }
         plan.index += 1;
         for (op, step_args) in ops {
             let mut child = json!({"op": op, "args": step_args, "skill": step.skill, "part_index": plan.index});
             if let Some(pname) = &step_part { child["part_id"] = json!(pname); }
             compiled.push(child);
+        }
+        let step_end = compiled.len();
+        if let Some(mut sh) = shell_meta {
+            let base = step_part.as_deref().unwrap_or("shell");
+            let id = disambiguate_id(shells_meta, base);
+            sh["id"] = json!(id);
+            sh["step_end"] = json!(step_end);
+            if shells_meta.len() < 6 { shells_meta.push(sh); }
         }
     }
     Ok(())
@@ -292,14 +349,25 @@ pub(super) fn skill(step: &Step, args: &Value, builds: &[Value], observed: &[spa
             return Ok(Some(json!({"program":name,"params":{"radius":radius,"height_offset":height,"laps":laps}})));
         }
         "build_plan" => {
-            let steps = validate_build_plan_fields(m)?;
+            let steps = validate_build_plan_fields(m, true, builds)?;
             let mut compiled = Vec::new();
+            let mut shells_meta = Vec::new();
+            let mut external_edit_refs = Vec::new();
             let mut plan = spatial::PlanGeometry::new(builds);
             plan.observe_shells(observed);
-            collect_build_steps(steps, None, 0, &mut plan, &mut compiled)?;
+            collect_build_steps(steps, None, 0, &mut plan, &mut compiled, &mut shells_meta, &mut external_edit_refs)?;
             plan.validate()?;
             let mut params = json!({"steps": compiled});
             if let Some(n) = m.get("name") { params["name"] = n.clone(); }
+            if let Some(er) = m.get("edit_ref") {
+                params["edit_ref"] = er.clone();
+            } else if external_edit_refs.len() == 1 {
+                let er = &external_edit_refs[0];
+                if m.get("name").and_then(Value::as_str).is_none_or(|n| n == er.as_str()) {
+                    params["edit_ref"] = json!(er);
+                }
+            }
+            if !shells_meta.is_empty() { params["shells"] = json!(shells_meta); }
             return Ok(Some(json!({"program": name, "params": params})));
         }
         _ => unreachable!(),

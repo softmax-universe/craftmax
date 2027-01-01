@@ -13,6 +13,8 @@ type Dir = (i64, i64);
 pub(crate) struct PlanGeometry {
     /// Remembered builds, then this plan's `hollow_box` steps named by `part_id`.
     pub(crate) builds: Vec<Value>,
+    /// Number of remembered external builds at the start of this plan.
+    external_build_count: usize,
     /// This plan's `hollow_box` shells (outer bounds).
     shells: Vec<Box3>,
     flights: Vec<(usize, Flight)>,
@@ -23,7 +25,14 @@ pub(crate) struct PlanGeometry {
 
 impl PlanGeometry {
     pub(crate) fn new(builds: &[Value]) -> Self {
-        Self { builds: builds.to_vec(), ..Self::default() }
+        Self { builds: builds.to_vec(), external_build_count: builds.len(), ..Self::default() }
+    }
+
+    /// True iff `name` resolves (via reverse lookup matching `anchor.rs`) to an external remembered build.
+    #[allow(dead_code)]
+    pub(crate) fn is_external_ref(&self, name: &str) -> bool {
+        self.builds.iter().rposition(|b| b["name"].as_str() == Some(name))
+            .is_some_and(|i| i < self.external_build_count)
     }
 
     pub(crate) fn observe_shells(&mut self, shells: &[Box3]) {
@@ -31,17 +40,30 @@ impl PlanGeometry {
     }
 
     /// Record an already compiled `hollow_box`; a repeated `part_id` means the latest box.
-    pub(crate) fn record_shell(&mut self, m: &Map<String, Value>, part: Option<&str>) -> Result<(), ValidationError> {
+    /// Returns compact shell metadata `{bounds, wall, interior_y}`.
+    pub(crate) fn record_shell(&mut self, m: &Map<String, Value>, part: Option<&str>) -> Result<Value, ValidationError> {
         let lo = origin(m)?;
         let hi = [lo[0] + integer(m, "width", 3, 32)? - 1,
             lo[1] + integer(m, "height", 3, 12)? - 1,
             lo[2] + integer(m, "depth", 3, 32)? - 1];
+        let wall = m.get("wall").and_then(Value::as_str).unwrap_or("");
+        // hollow_box always builds exterior walls strictly in [y0+1, y1-1], even when floor/roof are skipped.
+        let shell = json!({
+            "bounds": [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]],
+            "wall": wall,
+            "interior_y": [lo[1] + 1, hi[1] - 1],
+        });
         self.shells.push((lo, hi));
         if let Some(name) = part {
-            self.builds.push(json!({"name": name, "bounds": {
-                "min": {"x":lo[0],"y":lo[1],"z":lo[2]}, "max": {"x":hi[0],"y":hi[1],"z":hi[2]}}}));
+            let mut shell_entry = shell.clone();
+            shell_entry["id"] = json!(name);
+            self.builds.push(json!({
+                "name": name,
+                "bounds": {"min": {"x":lo[0],"y":lo[1],"z":lo[2]}, "max": {"x":hi[0],"y":hi[1],"z":hi[2]}},
+                "shells": [shell_entry],
+            }));
         }
-        Ok(())
+        Ok(shell)
     }
 
     pub(crate) fn stairs(&mut self, m: &Map<String, Value>) -> Result<Ops, ValidationError> {

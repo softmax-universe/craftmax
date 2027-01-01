@@ -20,7 +20,78 @@ fn matches_key(a: &Value, b: &Value) -> bool {
     (!a["correlation"].is_null() && a["correlation"] == b["correlation"])
         || (!a["bounds"].is_null() && a["bounds"] == b["bounds"])
 }
+fn disambiguate_item(existing: &[Value], base: &str) -> String {
+    if !existing.iter().any(|e| e["id"].as_str() == Some(base)) { return base.to_owned(); }
+    for n in 2..=64 {
+        let cand = format!("{base}_{n}");
+        if !existing.iter().any(|e| e["id"].as_str() == Some(cand.as_str())) { return cand; }
+    }
+    format!("{base}_{}", existing.len() + 1)
+}
+fn merge_scene_lists(old: &Value, new_shells: Option<&[Value]>, new_parts: Option<&[Value]>, pruned: &[(Value, String)]) -> (Vec<Value>, Vec<Value>) {
+    let mut shells = old["shells"].as_array().cloned().unwrap_or_default();
+    for sh in new_shells.into_iter().flatten() {
+        let id = sh["id"].as_str().unwrap_or("shell");
+        if let Some(pos) = shells.iter().position(|e| e["id"].as_str() == Some(id) && e["bounds"] == sh["bounds"]) {
+            shells[pos] = sh.clone();
+        } else if shells.len() < 6 {
+            let mut s = sh.clone();
+            s["id"] = json!(disambiguate_item(&shells, id));
+            shells.push(s);
+        }
+    }
+    let wall_blocks: Vec<&str> = shells.iter().filter_map(|s| s["wall"].as_str()).collect();
+    let mut parts = old["parts"].as_array().cloned().unwrap_or_default();
+    if !pruned.is_empty() && !wall_blocks.is_empty() {
+        parts.retain(|p| {
+            let opening_like = matches!(p["k"].as_str(), Some("opening" | "glazing" | "door"));
+            !(opening_like && pruned.iter().any(|(b, blk)| &p["b"] == b && wall_blocks.contains(&blk.as_str())))
+        });
+    }
+    for pt in new_parts.into_iter().flatten() {
+        let id = pt["id"].as_str().unwrap_or("part");
+        if let Some(pos) = parts.iter().position(|e| e["b"] == pt["b"]) {
+            let mut p = pt.clone();
+            p["id"] = parts[pos]["id"].clone();
+            parts[pos] = p;
+        } else if parts.len() < 12 {
+            let mut p = pt.clone();
+            p["id"] = json!(disambiguate_item(&parts, id));
+            parts.push(p);
+        }
+    }
+    (shells, parts)
+}
 fn upsert(builds: &mut Vec<Value>, mut entry: Value) {
+    let edit_ref = entry.as_object_mut().and_then(|o| o.remove("edit_ref")).and_then(|v| v.as_str().map(str::to_owned));
+    let pruned: Vec<(Value, String)> = entry.as_object_mut()
+        .and_then(|o| o.remove("_pruned_overwrites"))
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|item| Some((item.get("b")?.clone(), item.get("m")?.as_str()?.to_owned())))
+        .collect();
+    if let Some(ref target) = edit_ref {
+        if let Some(old) = builds.iter_mut().rev().find(|b| b["name"].as_str() == Some(target.as_str())) {
+            if let (Some(a), Some(b)) = (bounds(old), bounds(&entry)) { old["bounds"] = box_value(union(a, b)); }
+            let mut mats = Vec::new();
+            for v in [&old["materials"], &entry["materials"]] {
+                for m in v.as_array().into_iter().flatten() { push_material(&mut mats, m.as_str()); }
+            }
+            old["materials"] = json!(mats);
+            let (shells, parts) = merge_scene_lists(
+                old,
+                entry["shells"].as_array().map(Vec::as_slice),
+                entry["parts"].as_array().map(Vec::as_slice),
+                &pruned,
+            );
+            if !shells.is_empty() { old["shells"] = json!(shells); }
+            if !parts.is_empty() { old["parts"] = json!(parts); } else if old.get("parts").is_some() { old["parts"] = json!([]); }
+            if let Some(b) = bounds(old) { old["floor_y"] = json!(b.0[1] - 1); }
+            return;
+        }
+        if bounds(&entry).is_none() { return; }
+    }
     // A name identifies one build: reassigning it moves it, never duplicates it.
     if let Some(n) = entry["name"].as_str().map(str::to_owned) {
         for b in builds.iter_mut().filter(|b| b["name"].as_str() == Some(n.as_str()) && !matches_key(b, &entry)) {
@@ -33,9 +104,18 @@ fn upsert(builds: &mut Vec<Value>, mut entry: Value) {
         for v in [ &old["materials"], &entry["materials"] ] { for m in v.as_array().into_iter().flatten() { push_material(&mut mats,m.as_str()); } }
         entry["materials"] = json!(mats);
         if entry["name"].is_null() && !old["name"].is_null() { entry["name"] = old["name"].clone(); }
+        let (shells, parts) = merge_scene_lists(
+            old,
+            entry["shells"].as_array().map(Vec::as_slice),
+            entry["parts"].as_array().map(Vec::as_slice),
+            &pruned,
+        );
+        if !shells.is_empty() { entry["shells"] = json!(shells); }
+        if !parts.is_empty() { entry["parts"] = json!(parts); }
         if let Some(b) = bounds(&entry) { entry["floor_y"] = json!(b.0[1]-1); }
         *old = entry;
     } else {
+        if bounds(&entry).is_none() { return; }
         if builds.len() >= 12 { builds.remove(0); }
         builds.push(entry);
     }
@@ -75,13 +155,122 @@ fn collect_build_step(op: &str, args: &Value, bounds: &mut Option<([i64; 3], [i6
 }
 
 
-fn record(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, b: Box3, mats: Vec<String>, sampled: bool, name: Option<&str>) {
+fn record(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, b: Box3, mats: Vec<String>, sampled: bool, name: Option<&str>, edit_ref: Option<&str>) {
     evicted.retain(|e| tomb_box(e).is_none_or(|e| !overlaps(e,b)));
     let mut entry = json!({"correlation":correlation,"goal":goal.chars().take(120).collect::<String>(),
         "historical":true,"source":"confirmed_block_changes","sampled":sampled,
         "bounds":box_value(b),"floor_y":b.0[1]-1,"materials":mats});
     if let Some(n) = name { entry["name"] = json!(n); }
+    if let Some(er) = edit_ref { entry["edit_ref"] = json!(er); }
     upsert(builds, entry);
+}
+fn derive_parts_from_steps(steps: &[&Value]) -> Vec<Value> {
+    let mut parts: Vec<Value> = Vec::new();
+    let mut idx = 0;
+    while idx < steps.len() {
+        let step = steps[idx];
+        let pindex = step["part_index"].as_u64();
+        let start = idx;
+        idx += 1;
+        if let Some(pi) = pindex {
+            while idx < steps.len() && steps[idx]["part_index"].as_u64() == Some(pi) {
+                idx += 1;
+            }
+        }
+        let group = &steps[start..idx];
+        let skill = step["skill"].as_str().unwrap_or("");
+        if matches!(skill, "clear_area" | "goto" | "dig") { continue; }
+        let step_part = step["part_id"].as_str();
+        let mut b: Option<[i64; 6]> = None;
+        let mut primary: Option<String> = None;
+        if skill == "wall_opening" {
+            // For wall_opening, the target opening is the mc.clear_area box (not any preceding replace_part wall patch).
+            for s in group {
+                let sop = s["op"].as_str().unwrap_or("");
+                let a = &s["args"];
+                if sop == "mc.clear_area" {
+                    if let (Some(x), Some(y), Some(z), Some(x2), Some(y2), Some(z2)) = (
+                        a["x"].as_i64(), a["y"].as_i64(), a["z"].as_i64(),
+                        a["x2"].as_i64(), a["y2"].as_i64(), a["z2"].as_i64(),
+                    ) {
+                        b = Some([x.min(x2), y.min(y2), z.min(z2), x.max(x2), y.max(y2), z.max(z2)]);
+                    }
+                } else if sop == "mc.fill_area" && b.is_some() {
+                    primary = a["block"].as_str().filter(|m| !air(m)).map(str::to_owned);
+                }
+            }
+        } else {
+            let mut merge_box = |lo: [i64; 3], hi: [i64; 3]| {
+                b = Some(match b {
+                    Some(c) => [c[0].min(lo[0]), c[1].min(lo[1]), c[2].min(lo[2]), c[3].max(hi[0]), c[4].max(hi[1]), c[5].max(hi[2])],
+                    None => [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]],
+                });
+            };
+            for s in group {
+                let sop = s["op"].as_str().unwrap_or("");
+                let a = &s["args"];
+                let (Some(x), Some(y), Some(z)) = (a["x"].as_i64(), a["y"].as_i64(), a["z"].as_i64()) else { continue; };
+                match sop {
+                    "mc.place" => {
+                        merge_box([x, y, z], [x, y, z]);
+                        if primary.is_none() { primary = a["block"].as_str().filter(|m| !air(m)).map(str::to_owned); }
+                    }
+                    "mc.fill_area" | "mc.clear_area" => {
+                        if let (Some(x2), Some(y2), Some(z2)) = (a["x2"].as_i64(), a["y2"].as_i64(), a["z2"].as_i64()) {
+                            merge_box([x.min(x2), y.min(y2), z.min(z2)], [x.max(x2), y.max(y2), z.max(z2)]);
+                        }
+                        if sop == "mc.fill_area" && primary.is_none() {
+                            primary = a["block"].as_str().filter(|m| !air(m)).map(str::to_owned);
+                        }
+                    }
+                    "mc.blueprint" => {
+                        if let (Some(sx), Some(sy), Some(sz)) = (a["size"]["x"].as_i64(), a["size"]["y"].as_i64(), a["size"]["z"].as_i64()) {
+                            merge_box([x, y, z], [x + sx - 1, y + sy - 1, z + sz - 1]);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let Some(bx) = b else { continue; };
+        let blk = primary.as_deref().unwrap_or("");
+        let kind = match skill {
+            "hollow_box" => "shell",
+            "pitched_roof" => "roof",
+            "cut_opening" => "opening",
+            "wall_opening" if blk.is_empty() => "opening",
+            _ if blk.ends_with("_door") => "door",
+            _ if blk.ends_with("_pane") || blk.contains("glass") => "glazing",
+            _ => "fill",
+        };
+        let fallback = match kind {
+            "shell" => "shell", "roof" => "roof", "door" => "door",
+            "opening" => "opening", "glazing" => "window", _ => "part",
+        };
+        let base = step_part.unwrap_or(fallback);
+        let b_val = json!(bx);
+        let mut entry = json!({"id": base, "k": kind, "b": b_val});
+        if let Some(m) = &primary { entry["m"] = json!(m); }
+        if let Some(existing) = parts.iter_mut().find(|e| e["b"] == b_val && (step_part.is_none() || e["id"].as_str() == Some(base))) {
+            entry["id"] = existing["id"].clone();
+            *existing = entry;
+        } else if parts.len() < 12 {
+            entry["id"] = json!(disambiguate_item(&parts, base));
+            parts.push(entry);
+        }
+    }
+    parts
+}
+fn filter_confirmed_meta(list: Option<&Vec<Value>>, prefix_len: usize, cap: usize) -> Vec<Value> {
+    list.into_iter().flatten()
+        .filter(|e| e["step_end"].as_u64().is_none_or(|end| (end as usize) <= prefix_len))
+        .take(cap)
+        .map(|e| {
+            let mut v = e.clone();
+            if let Some(o) = v.as_object_mut() { o.remove("step_end"); }
+            v
+        })
+        .collect()
 }
 /// Only confirmed work is admitted; failed partial receipts use changed cells, not requested geometry.
 pub(crate) fn remember(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation: &str, goal: &str, op: &str, args_json: &str, receipt: &Value) {
@@ -93,21 +282,85 @@ fn remember_named(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation
     let skipped = evidence["skipped"].as_array().is_some_and(|rows| rows.iter()
         .any(|row| matches!(row["code"].as_str(), Some("protected" | "occupied"))));
     let mut sampled = receipt["result"]["status"] != "done" || (op == "mc.fill_area" && skipped);
+    let mut edit_ref: Option<&str> = None;
     if op == "actor.assign_program" {
         let program = args["program"].as_str().unwrap_or("");
         let name = if program == "build_plan" { args["params"]["name"].as_str().filter(|n| crate::spatial::valid_name(n)) } else { name };
         if program == "build_plan" {
-            // Older actor receipts collapse per-step skips into a bounded change sample.
-            let steps = args["params"]["steps"].as_array().into_iter().flatten();
-            let replacing = steps.clone().any(|step| step["op"] == "mc.fill_area"
+            edit_ref = args["params"]["edit_ref"].as_str().filter(|n| crate::spatial::valid_name(n));
+            let steps: Vec<&Value> = args["params"]["steps"].as_array().into_iter().flatten().collect();
+            let replacing = steps.iter().any(|step| step["op"] == "mc.fill_area"
                 && matches!(step["args"]["mode"].as_str(), Some("replace_natural" | "overwrite")));
             sampled |= skipped || evidence["fill_skipped"].as_bool().unwrap_or(replacing);
-            if !sampled {
-                for step in steps {
-                    remember_named(builds, evicted, correlation, goal, step["op"].as_str().unwrap_or(""), &step["args"].to_string(), receipt, name);
+            let confirmed_prefix = if !sampled {
+                Some(steps.len())
+            } else if receipt["result"]["status"] != "done"
+                && evidence["fill_skipped"].as_bool() == Some(false)
+                && !skipped
+            {
+                evidence["completed_plan_steps"].as_u64()
+                    .filter(|&n| n > 0)
+                    .map(|n| (n as usize).min(steps.len()))
+            } else {
+                None
+            };
+            if let Some(prefix_len) = confirmed_prefix {
+                let (mut b, mut mats) = (None, Vec::new());
+                let mut pruned_overwrites = Vec::new();
+                for step in &steps[..prefix_len] {
+                    let sop = step["op"].as_str().unwrap_or("");
+                    let sargs = &step["args"];
+                    if edit_ref.is_none() && matches!(sop, "mc.clear_area" | "mc.dig") {
+                        evict_cleared(builds, evicted, sop, sargs, receipt);
+                    }
+                    collect_build_step(sop, sargs, &mut b, &mut mats);
+                    if sop == "mc.fill_area" && sargs["mode"].as_str() == Some("overwrite") {
+                        if let (Some(x), Some(y), Some(z), Some(x2), Some(y2), Some(z2), Some(blk)) = (
+                            sargs["x"].as_i64(), sargs["y"].as_i64(), sargs["z"].as_i64(),
+                            sargs["x2"].as_i64(), sargs["y2"].as_i64(), sargs["z2"].as_i64(),
+                            sargs["block"].as_str(),
+                        ) {
+                            pruned_overwrites.push(json!({"b": [x.min(x2), y.min(y2), z.min(z2), x.max(x2), y.max(y2), z.max(z2)], "m": blk}));
+                        }
+                    }
+                }
+                let shells = filter_confirmed_meta(args["params"]["shells"].as_array(), prefix_len, 6);
+                let parts = if args["params"]["parts_meta"].is_array() {
+                    filter_confirmed_meta(args["params"]["parts_meta"].as_array(), prefix_len, 12)
+                } else {
+                    derive_parts_from_steps(&steps[..prefix_len])
+                };
+                if b.is_some() || (edit_ref.is_some() && (!parts.is_empty() || !pruned_overwrites.is_empty())) {
+                    if let Some(bx) = b {
+                        evicted.retain(|e| tomb_box(e).is_none_or(|e| !overlaps(e, bx)));
+                    }
+                    let mut entry = json!({"correlation": correlation, "goal": goal.chars().take(120).collect::<String>(),
+                        "historical": true, "source": "confirmed_block_changes", "sampled": false, "materials": mats});
+                    if let Some(bx) = b {
+                        entry["bounds"] = box_value(bx);
+                        entry["floor_y"] = json!(bx.0[1] - 1);
+                    }
+                    if let Some(n) = name { entry["name"] = json!(n); }
+                    if let Some(er) = edit_ref { entry["edit_ref"] = json!(er); }
+                    if !shells.is_empty() { entry["shells"] = json!(shells); }
+                    if !parts.is_empty() { entry["parts"] = json!(parts); }
+                    if !pruned_overwrites.is_empty() { entry["_pruned_overwrites"] = json!(pruned_overwrites); }
+                    upsert(builds, entry);
                 }
                 return;
             }
+            // Fall through to evidence["changed"] fallback below, preserving `name` and `edit_ref`.
+            let (mut b, mut mats) = (None, Vec::new());
+            for cell in receipt["result"]["evidence"]["changed"].as_array().into_iter().flatten() {
+                let material = cell["to"].as_str().unwrap_or("");
+                if !material.starts_with("minecraft:") || air(material) { continue; }
+                let p = &cell["pos"];
+                if let (Some(x),Some(y),Some(z)) = (p["x"].as_i64(),p["y"].as_i64(),p["z"].as_i64()) {
+                    let point = ([x,y,z],[x,y,z]); b = Some(b.map_or(point, |b| union(b,point))); push_material(&mut mats,Some(material));
+                }
+            }
+            if let Some(b) = b { record(builds, evicted, correlation, goal, b, mats, sampled, name, edit_ref); }
+            return;
         } else if program == "undo_last" {
             if receipt["result"]["status"] == "done"
                 || receipt["result"]["evidence"]["evict_bounds"].is_object()
@@ -136,7 +389,7 @@ fn remember_named(builds: &mut Vec<Value>, evicted: &mut Vec<Value>, correlation
             }
         }
     }
-    if let Some(b) = b { record(builds, evicted, correlation, goal, b, mats, sampled, name); }
+    if let Some(b) = b { record(builds, evicted, correlation, goal, b, mats, sampled, name, edit_ref); }
 }
 fn natural(b: &str) -> bool {
     ["_log","_wood","_stem","_hyphae","_leaves","_sapling"].iter().any(|s| b.ends_with(s))
@@ -301,6 +554,102 @@ mod undo_tests {
         }
         assert_eq!(evicted.len(), 12);
     }
+
+    #[test]
+    fn scene_graph_preserves_shells_parts_edit_ref_and_partial_prefix() {
+        let mut builds = vec![];
+        let mut evicted = vec![];
+        let plan = json!({
+            "program": "build_plan",
+            "params": {
+                "name": "cottage",
+                "steps": [
+                    {"op": "mc.fill_area", "args": {"x": -53, "y": 88, "z": -13, "x2": -45, "y2": 92, "z2": -7, "block": "minecraft:oak_planks"}},
+                    {"op": "mc.fill_area", "args": {"x": -54, "y": 93, "z": -14, "x2": -44, "y2": 98, "z2": -6, "block": "minecraft:spruce_stairs"}}
+                ],
+                "shells": [
+                    {"id": "shell", "bounds": [-53, 88, -13, -45, 92, -7], "wall": "minecraft:oak_planks", "interior_y": [89, 91], "step_end": 1}
+                ],
+                "parts_meta": [
+                    {"id": "shell", "k": "shell", "b": [-53, 88, -13, -45, 92, -7], "m": "minecraft:oak_planks", "step_end": 1},
+                    {"id": "win_n", "k": "glazing", "b": [-50, 90, -13, -48, 90, -13], "m": "minecraft:glass_pane", "step_end": 2}
+                ]
+            }
+        });
+        let done_receipt = json!({"result": {"status": "done", "evidence": {"fill_skipped": false}}});
+        remember(&mut builds, &mut evicted, "c1", "build cottage", "actor.assign_program", &plan.to_string(), &done_receipt);
+        assert_eq!(builds.len(), 1);
+        assert_eq!(builds[0]["name"], "cottage");
+        assert_eq!(builds[0]["shells"][0]["bounds"], json!([-53, 88, -13, -45, 92, -7]));
+        assert_eq!(builds[0]["shells"][0]["interior_y"], json!([89, 91]));
+        assert!(builds[0]["shells"][0].get("step_end").is_none());
+        // Outer bounds include overhanging roof, while shell stays on actual walls.
+        assert_eq!(bounds(&builds[0]), Some(([-54, 88, -14], [-44, 98, -6])));
+
+        // Cross-turn edit_ref merges in-place without stealing name or wiping shells, and prunes overwritten window.
+        let edit = json!({
+            "program": "build_plan",
+            "params": {
+                "edit_ref": "cottage",
+                "steps": [
+                    {"op": "mc.fill_area", "args": {"x": -50, "y": 90, "z": -13, "x2": -48, "y2": 90, "z2": -13, "block": "minecraft:oak_planks", "mode": "overwrite"}},
+                    {"op": "mc.clear_area", "args": {"x": -45, "y": 89, "z": -11, "x2": -45, "y2": 91, "z2": -9, "floor_y": 88, "include_crafted": true}}
+                ],
+                "parts_meta": [
+                    {"id": "doorway_e", "k": "opening", "b": [-45, 89, -11, -45, 91, -9], "step_end": 2}
+                ]
+            }
+        });
+        remember(&mut builds, &mut evicted, "c2", "move opening", "actor.assign_program", &edit.to_string(), &done_receipt);
+        assert_eq!(builds.len(), 1);
+        assert_eq!(builds[0]["name"], "cottage");
+        assert_eq!(builds[0]["shells"].as_array().unwrap().len(), 1);
+        let parts = builds[0]["parts"].as_array().unwrap();
+        assert!(!parts.iter().any(|p| p["id"] == "win_n"), "overwritten window should be pruned");
+        assert!(parts.iter().any(|p| p["id"] == "doorway_e"));
+
+        // Opening-only edit_ref with unknown target must NOT insert a boundless ghost entry.
+        let ghost = json!({
+            "program": "build_plan",
+            "params": {
+                "edit_ref": "missing_house",
+                "steps": [{"op": "mc.clear_area", "args": {"x": 0, "y": 2, "z": 0, "x2": 0, "y2": 3, "z2": 0, "floor_y": 1, "include_crafted": true}}],
+                "parts_meta": [{"id": "op1", "k": "opening", "b": [0, 2, 0, 0, 3, 0], "step_end": 1}]
+            }
+        });
+        remember(&mut builds, &mut evicted, "c3", "ghost", "actor.assign_program", &ghost.to_string(), &done_receipt);
+        assert_eq!(builds.len(), 1);
+
+        // Partial receipt with completed_plan_steps=1 and fill_skipped=false only records step_end<=1.
+        let partial_receipt = json!({"result": {"status": "stopped", "evidence": {"fill_skipped": false, "completed_plan_steps": 1}}});
+        let mut pbuilds = vec![];
+        remember(&mut pbuilds, &mut evicted, "c4", "partial", "actor.assign_program", &plan.to_string(), &partial_receipt);
+        assert_eq!(pbuilds.len(), 1);
+        assert_eq!(pbuilds[0]["shells"].as_array().unwrap().len(), 1);
+        assert_eq!(pbuilds[0]["parts"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn merge_retains_scene_graph_only_on_four_newest_builds() {
+        let mut builds = vec![];
+        for i in 0..6 {
+            builds.push(json!({
+                "correlation": format!("c{i}"),
+                "bounds": box_value(([i * 20, 1, 0], [i * 20 + 4, 5, 4])),
+                "shells": [{"id": "shell", "bounds": [i * 20, 1, 0, i * 20 + 4, 5, 4], "wall": "minecraft:oak_planks", "interior_y": [2, 4]}],
+                "parts": [{"id": "shell", "k": "shell", "b": [i * 20, 1, 0, i * 20 + 4, 5, 4]}]
+            }));
+        }
+        let mut memory = None;
+        merge(&mut memory, &builds, &[]);
+        let merged = memory.unwrap()["world"]["builds"].as_array().unwrap().clone();
+        assert_eq!(merged.len(), 6);
+        assert!(merged[0].get("shells").is_none() && merged[0].get("parts").is_none());
+        assert!(merged[1].get("shells").is_none() && merged[1].get("parts").is_none());
+        for b in &merged[2..] {
+            assert!(b.get("shells").is_some() && b.get("parts").is_some());
+        }
+    }
 }
 pub(crate) fn merge(memory: &mut Option<Value>, builds: &[Value], evicted: &[Value]) {
     if builds.is_empty() && memory.is_none() { return; }
@@ -314,5 +663,12 @@ pub(crate) fn merge(memory: &mut Option<Value>, builds: &[Value], evicted: &[Val
         else if !combined.contains(build) { combined.push(build.clone()); }
     }
     if combined.len()>24 { combined.drain(..combined.len()-24); }
+    let keep_from = combined.len().saturating_sub(4);
+    for b in &mut combined[..keep_from] {
+        if let Some(o) = b.as_object_mut() {
+            o.remove("shells");
+            o.remove("parts");
+        }
+    }
     memory["world"]["builds"]=json!(combined);
 }
