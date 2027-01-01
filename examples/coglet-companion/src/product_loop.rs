@@ -372,9 +372,17 @@ pub(crate) async fn pump(
             tokio::spawn(async move {
                 let req = request.clone();
                 let planner_model = api.settings.active().planner_model;
+                let started = std::time::Instant::now();
                 let result =
                     tokio::task::spawn_blocking(move || model(&r, &req, &t, &p, planner_model))
                         .await;
+                let error = (!matches!(result, Ok(Ok(_)))).then_some("model_unavailable");
+                api.face.step(
+                    &request["correlation_id"],
+                    "plan",
+                    error,
+                    Some(started.elapsed()),
+                );
                 let payload = match result {
                     Ok(Ok(text)) => json!({"request_id":request["id"],"decision_json":text}),
                     _ => {
@@ -440,6 +448,7 @@ pub(crate) async fn pump(
                 if current(&t, &p, &action, false).is_err() {
                     return;
                 }
+                let started = std::time::Instant::now();
                 let op = action["args"]["op"].as_str().unwrap_or_default();
                 let args: Value = action["args"]["args_json"]
                     .as_str()
@@ -454,8 +463,7 @@ pub(crate) async fn pump(
                     let outcome =
                         crate::skill_factory::run(&api, &action, &args, &t, &p, &factory_root)
                             .await;
-                    deliver::event(&api, BODY, "body.receipt", action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    deliver::receipt(&api, &action, outcome, started).await;
                     return;
                 }
                 if matches!(op, "skill.search" | "skill.read") {
@@ -491,28 +499,21 @@ pub(crate) async fn pump(
                         })
                     };
                     let outcome = result.unwrap_or_else(|error| json!({"source":"memory/skills","result":{"status":"failed","reason":error}}));
-                    deliver::event(&api, BODY, "body.receipt", action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    deliver::receipt(&api, &action, outcome, started).await;
                     return;
                 }
                 if let Some(mut outcome) = preflight_action_rejection(op, &args, &body) {
                     if op == "mc.clear_area" {
                         outcome["progress"] = json!({"completed_cells": 0});
                     }
-                    deliver::event(&api, BODY,
-                            "body.receipt",
-                            action["correlation_id"].clone(),
-                            json!({"action_id": action["id"], "outcome_json": compact_receipt(outcome).to_string()}),
-                        )
-                        .await;
+                    deliver::receipt(&api, &action, outcome, started).await;
                     return;
                 }
                 if op == "skill.run" {
                     let outcome =
                         crate::skill_runner::run(&api, &action, &args, &t, &p, f.as_ref()).await;
                     await_post_result_state(&t, &outcome).await;
-                    deliver::event(&api, BODY,"body.receipt",action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()})).await;
+                    deliver::receipt(&api, &action, outcome, started).await;
                     return;
                 }
                 if op == "actor.assign_program" {
@@ -544,12 +545,7 @@ pub(crate) async fn pump(
                         }
                     };
                     await_post_result_state(&t, &outcome).await;
-                    deliver::event(&api, BODY,
-                            "body.receipt",
-                            action["correlation_id"].clone(),
-                            json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),
-                        )
-                        .await;
+                    deliver::receipt(&api, &action, outcome, started).await;
                     return;
                 }
                 let (result, completed_cells) = if let Some(f) = f {
@@ -569,12 +565,7 @@ pub(crate) async fn pump(
                     outcome["progress"] = json!({"completed_cells": completed_cells});
                 }
                 await_post_result_state(&t, &outcome).await;
-                deliver::event(&api, BODY,
-                        "body.receipt",
-                        action["correlation_id"].clone(),
-                        json!({"action_id":action["id"],"outcome_json":compact_receipt(outcome).to_string()}),
-                    )
-                    .await;
+                deliver::receipt(&api, &action, outcome, started).await;
             });
         }
     }

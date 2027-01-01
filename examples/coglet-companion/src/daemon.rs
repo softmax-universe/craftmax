@@ -134,7 +134,7 @@ pub(crate) struct Api {
     authority: String,
     pub(super) paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
     control: std::sync::Arc<tokio::sync::Mutex<()>>,
-    face: face::Face,
+    pub(crate) face: face::Face,
 }
 impl Api {
     pub(super) async fn submit(&self, command: Command) -> Result<Value> {

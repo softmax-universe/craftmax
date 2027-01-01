@@ -17,7 +17,12 @@ use std::{
 #[cfg(unix)]
 mod domain;
 #[cfg(test)]
+mod step_tests;
+mod steps;
+#[cfg(test)]
 mod turn_tests;
+
+pub(crate) use steps::is_code;
 
 const IDLE: Duration = Duration::from_secs(25);
 
@@ -26,6 +31,8 @@ struct ActiveFaceTurn {
     face_turn_id: String,
     emitted_any: bool,
     last_speech_at: Option<Instant>,
+    /// `step` frames sent for this turn.
+    steps: u8,
 }
 #[derive(Clone, Default)]
 pub(crate) struct Face {
@@ -33,6 +40,8 @@ pub(crate) struct Face {
     domain: Arc<Mutex<Option<mpsc::Sender<Value>>>>,
     domain_overflow: Arc<tokio::sync::Notify>,
     hub_mode: bool,
+    /// Only a Hub that knows `step` frames may get them: older ones fail the turn.
+    hub_steps: bool,
     hub_present: Arc<std::sync::atomic::AtomicBool>,
     domain_request: Arc<Mutex<Option<(String, String)>>>,
     binding: Arc<Mutex<Option<ActiveFaceTurn>>>,
@@ -225,6 +234,7 @@ pub(super) async fn start(
         return Ok((
             Face {
                 hub_mode: true,
+                hub_steps: steps::enabled(),
                 ..Face::default()
             },
             None,
@@ -309,6 +319,7 @@ pub(super) async fn start(
             domain: Default::default(),
             domain_overflow: Default::default(),
             hub_mode: false,
+            hub_steps: false,
             hub_present: Default::default(),
             domain_request: Default::default(),
         },
@@ -329,6 +340,7 @@ fn bind(face: &Face, correlation_id: &str, turn: &str, emitted: bool) {
             face_turn_id: turn.into(),
             emitted_any: emitted,
             last_speech_at: emitted.then(Instant::now),
+            steps: 0,
         });
     }
 }
@@ -457,6 +469,7 @@ async fn on_journal(face: &Face, journal: &Value) {
     if face.handle.is_none() && !face.hub_mode {
         return;
     }
+    face.plan_check(journal);
     let h = face;
     let actions: Vec<&Value> = journal["actions"]
         .as_array()

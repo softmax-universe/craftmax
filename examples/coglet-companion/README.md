@@ -3,8 +3,18 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`3940f38a60bfdc97cc212c9643cfaf6e5af9333f`. It does not launch `cogletd`, widen its
+`07ac94f5b919dd612309089e67e3b69ee0921106`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
+
+## Hub turn steps
+
+`CRAFTMAX_HUB_STEPS=1` makes the daemon report, while a Hub conversation turn is
+open, each planner call (`plan`), rejected plan (`plan.check` with
+`invalid_plan`) and finished operation as a `step` frame: a short operation
+code, an optional error code and a duration, with no arguments or text. Set it
+only when the Hub has Coglet `07ac94f5` (coglet#2201) or later. An older Hub
+fails a turn that sends a step, and a Hub does not say which frames it knows, so
+this is off by default. Softmax.app `rc46` predates it.
 
 ## Build and package
 
