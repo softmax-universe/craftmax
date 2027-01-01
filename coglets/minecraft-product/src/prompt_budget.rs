@@ -96,6 +96,7 @@ pub(crate) fn bound_prompt_json(
     prompt["observation_wire_json"] = minimal_observation(prompt);
     prompt["recent_user_requests"] = json!([]);
     prompt["steering_text"] = Value::Null;
+    prompt["steering_owner_snapshot"] = Value::Null;
     prompt["command_owner_snapshot"] = Value::Null;
     prompt["recent_world_surprises"] = json!([]);
     out = prompt.to_string();
@@ -140,6 +141,7 @@ mod tests {
             }).to_string(),
             "recent_user_requests": ["r".repeat(10_000)],
             "steering_text": "s".repeat(4_000),
+            "steering_owner_snapshot": {"pad": "s".repeat(4_000)},
             "command_owner_snapshot": {"pad": "c".repeat(4_000)},
             "recent_world_surprises": ["w".repeat(1_000)],
             "adapter_receipts_json": [],
@@ -150,6 +152,7 @@ mod tests {
         let out = bound_prompt_json(&mut prompt, &[], &[]);
         assert!(out.len() <= PROMPT_HARD_BYTES, "len={}", out.len());
         let parsed: Value = serde_json::from_str(&out).unwrap();
+        assert!(parsed["steering_owner_snapshot"].is_null());
         assert!(parsed["memory_context"].is_null());
         assert!(parsed["goal_ledger"].is_null());
         let obs_raw = parsed["observation_wire_json"].as_str().expect("string wire_json");

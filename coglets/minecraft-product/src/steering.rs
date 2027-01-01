@@ -30,6 +30,15 @@ pub(super) fn explicit_gaze_cue(text: &str) -> bool {
 }
 use super::*;
 
+/// Shared admission bound for command and steering observations.
+pub(super) fn owner_snapshot(e: &Event) -> Result<Option<Value>, HostError> {
+    e.payload.get("owner_snapshot_json").map(|value| {
+        let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
+        let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+        parsed.is_object().then_some(parsed).ok_or_else(bad)
+    }).transpose()
+}
+
 pub(super) const STEER_ADDITIVE: &str = "\nAlso do this (keep all earlier unfinished work): ";
 pub(super) const STEER_REPLACE: &str =
     "\nOwner adjustment (supersedes conflicting earlier instructions): ";
@@ -54,18 +63,7 @@ pub(super) fn apply<H: Host>(
     if !bounded(adjustment, 4096) {
         return Err(bad());
     }
-    let snapshot = e
-        .payload
-        .get("owner_snapshot_json")
-        .map(|value| {
-            let raw = value
-                .as_text()
-                .filter(|s| bounded(s, 4096))
-                .ok_or_else(bad)?;
-            let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
-            parsed.is_object().then_some(parsed).ok_or_else(bad)
-        })
-        .transpose()?;
+    let snapshot = owner_snapshot(e)?;
     if s.active
         .as_ref()
         .or(s.settled.as_ref())
@@ -80,6 +78,10 @@ pub(super) fn apply<H: Host>(
         s.active = Some(job);
         return Ok(());
     }
+    // Keep the current turn's grounding even when Fast answers without replanning.
+    // Missing snapshots clear stale edit targets; build-anchor adoption stays below.
+    job.steering_owner_snapshot = snapshot.clone();
+    job.steering_text = Some(adjustment.to_owned());
     if kind.is_none() {
         push_turn(&mut s.recent_turns, "user", adjustment, snapshot.as_ref());
     }

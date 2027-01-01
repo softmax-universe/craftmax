@@ -2,6 +2,8 @@
 
 Kind: normative
 
+- **product.steering-edit-grounding** The planner receives the latest bounded steering owner snapshot alongside steering text, independently of build-anchor gaze adoption; a new top-level mission clears that steering observation. Planner guidance uses the latest gaze/position for deictic edits and the command snapshot for initial placement, without claiming live-model grounding proof. Witness: coglets/minecraft-product/tests/steering_snapshot.rs
+
 - **product.voice-response-lifecycle** A successfully spoken Minecraft response closes its conversational turn immediately, without waiting for a build receipt or post-speech idle timeout. The build retains its own lifecycle; later speech uses proactive updates. Mood alone does not count as an answer. Witness: examples/coglet-companion/src/daemon/face/turn_tests.rs
 - **product.rapid-build-refinement** Rapid Fast-classified wall refinements preserve the house goal and receipt-backed progress, fence stale drafts and classifications, and expose all follow-up requests to Slow without cancelling the build. Witness: coglets/minecraft-product/tests/rapid_build_edits.rs
 
