@@ -51,7 +51,10 @@ pub(crate) fn prior_user_requests(turns: &[TurnRecord], job: &Job) -> Vec<String
         .filter(|t| t.role == "user")
         .map(|t| t.text.clone())
         .collect();
-    if job.steering_text.is_none() && job.steering_turn.is_none() {
+    if job.steering_text.is_none()
+        && job.steering_turn.is_none()
+        && users.last().map(String::as_str) == Some(job.intent.as_str())
+    {
         users.pop();
     }
     let start = users.len().saturating_sub(RECENT_REQUESTS);

@@ -313,11 +313,17 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     }
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
     if (kind == SteerKind::Question && owner_question) || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
-        let spoken = reply.map(strip_internal_steer_label).filter(|r| !r.is_empty()).unwrap_or_else(|| {
+        let answer = reply.map(strip_internal_steer_label).filter(|r| !r.is_empty());
+        if let Some(answer) = answer {
+            say(ctx, &mut s.recent_turns, &answer, &job.correlation)?;
+            job.last_reply = Some(answer);
+            job.steering_text = None;
+        } else {
+            // Only an acknowledgement: the follow-up stays open for Slow to answer.
             // Claim ongoing work only while an action is actually in flight.
-            if kind == SteerKind::Question && job.flight.is_some() { STILL_WORKING_ACK } else { STEER_ACK }.into()
-        });
-        say(ctx, &mut s.recent_turns, &spoken, &job.correlation)?;
+            let ack = if kind == SteerKind::Question && job.flight.is_some() { STILL_WORKING_ACK } else { STEER_ACK };
+            say(ctx, &mut s.recent_turns, ack, &job.correlation)?;
+        }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;
         }
