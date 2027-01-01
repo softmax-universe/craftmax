@@ -311,7 +311,11 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     if (kind == SteerKind::Question && owner_question) || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
         if let Some(reply) = reply {
             let cleaned = strip_internal_steer_label(reply);
-            if !cleaned.is_empty() { say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?; }
+            if !cleaned.is_empty() {
+                say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?;
+                job.last_reply = Some(cleaned);
+                job.steering_text = None;
+            }
         }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;

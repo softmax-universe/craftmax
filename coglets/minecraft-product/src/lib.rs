@@ -738,6 +738,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 say(ctx, &mut s.recent_turns, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
+            if !bounce_nudge && (!reply.is_empty() || !validation::query_only(&call)) {
+                job.steering_text = None;
+            }
             let had_local_plan = call.iter().any(|(op, _)| *op == "local.plan");
             if let Some(plan_idx) = call.iter().position(|(op, _)| *op == "local.plan") {
                 let name = decision.action.as_ref().map(|s| s.skill.as_str())
