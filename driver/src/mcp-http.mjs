@@ -49,13 +49,25 @@ export async function startMcpHttp(session,{host='127.0.0.1',port,tokenFile,capa
     try {await server.connect(transport);await transport.handleRequest(req,res);}
     catch {if(!res.headersSent)reject(res,500,'http_error');else res.destroy();cleanup();}
   });
+  // Own TCP peers before HTTP headers exist (and before authentication).
+  const sockets=new Set();
+  http.on('connection',socket=>{
+    if(closing){socket.destroy();return;}
+    sockets.add(socket);
+    socket.once('close',()=>sockets.delete(socket));
+  });
   http.requestTimeout=15000;http.headersTimeout=10000;
   await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(port,host,()=>resolve(undefined));});
   return {address:http.address(),fence,async close(){
     closing=true;
     try { await fence.close(); } finally {
-      await Promise.all([...active].map(server=>server.close()));
-      await new Promise(resolve=>http.close(resolve));
+      try { await Promise.all([...active].map(server=>server.close())); }
+      finally {
+        // Stop accepting before draining peers; do not wait for header timers.
+        const closed=new Promise(resolve=>http.close(resolve));
+        for(const socket of sockets)socket.destroy();
+        await closed;
+      }
     }
   }};
 }

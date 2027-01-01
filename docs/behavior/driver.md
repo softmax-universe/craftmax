@@ -1,0 +1,3 @@
+# Driver behavior contracts
+
+- **driver.mcp-http-pre-request-shutdown** MCP HTTP shutdown owns accepted TCP peers before request headers arrive: zero-byte and incomplete-header peers close promptly with EOF/reset and the listening port becomes reusable without helper actions or waiting for header/request deadlines. Peers accepted after shutdown begins are destroyed. Active-operation teardown still waits for the existing Stop barrier, propagates unconfirmed cancellation and retains uncertain outcomes without replay; loopback, authentication and origin admission are unchanged. Witness: `driver/test/mcp-http-shutdown.test.mjs` (offline transport and fake-helper proof, not live Minecraft acceptance).
