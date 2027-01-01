@@ -131,7 +131,7 @@ test('resident overview/chat/trace execute native product and recover committed 
   assert.equal(redirected.active_request, 'Use the nearby chest', 'resident steering supersedes the old flight goal instead of appending to it');
   assert.equal(redirected.owner_request, 'Use the nearby chest');
   const done = await until(async () => { const v = await get(d.origin, '/api/overview'); return v.chat?.some(c => c.text === 'Inventory checked.') && v.status.busy === false && v; });
-  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', 'I’ll check your inventory.'], ['user', 'Use the nearby chest'], ['cogent', 'Inventory checked.']]);
+  assert.deepEqual(done.chat.map(c => [c.role, c.text]), [['user', 'Check inventory'], ['cogent', 'I’ll check your inventory.'], ['user', 'Use the nearby chest'], ['cogent', 'On it.'], ['cogent', 'Inventory checked.']]);
   await until(() => observed.includes('Inventory checked.'));
   await reader.cancel(); await observing;
   const events = observed.split('\n\n').flatMap(frame => {
@@ -139,7 +139,7 @@ test('resident overview/chat/trace execute native product and recover committed 
     return data ? [JSON.parse(data.slice(6))] : [];
   });
   assert.deepEqual(events.filter(e => e.type === 'action' && e.data?.capability === 'face.say')
-    .map(e => e.data.args.text), ['I’ll check your inventory.', 'Inventory checked.']);
+    .map(e => e.data.args.text), ['I’ll check your inventory.', 'On it.', 'Inventory checked.']);
   const trace = await get(d.origin, '/api/trace');
   assert.deepEqual(trace.entries.map(e => e.phase), ['dispatch-attempt', 'result']);
   assert.deepEqual(trace.entries.map(e => e.seq), [1, 2]);

@@ -25,6 +25,10 @@ pub(super) fn steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: J
 
 /// Intent-only acknowledgement used when Fast routes a fresh request to Slow without speaking.
 const FALLBACK_ACK: &str = "On it.";
+/// Spoken when Fast gives a mid-job follow-up no words: a voice turn stays open
+/// until something is said, so silence would leave it waiting on the whole job.
+const STEER_ACK: &str = "Got it.";
+const STILL_WORKING_ACK: &str = "Still working on it.";
 /// A `plan` acknowledgement longer than this (bytes) or spanning several sentences is condensed.
 const ACK_MAX_LEN: usize = 60;
 /// A condensed clause must fit this many bytes to be spoken; otherwise the neutral fallback is used.
@@ -309,13 +313,16 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
     }
     let follow_active = job.flight.as_ref().is_some_and(|f| receipts::is_follow_op(&f.op, &f.args_json));
     if (kind == SteerKind::Question && owner_question) || (follow_active && matches!(kind, SteerKind::Confirm | SteerKind::Unclassified)) {
-        if let Some(reply) = reply {
-            let cleaned = strip_internal_steer_label(reply);
-            if !cleaned.is_empty() {
-                say(ctx, &mut s.recent_turns, &cleaned, &job.correlation)?;
-                job.last_reply = Some(cleaned);
-                job.steering_text = None;
-            }
+        let answer = reply.map(strip_internal_steer_label).filter(|r| !r.is_empty());
+        if let Some(answer) = answer {
+            say(ctx, &mut s.recent_turns, &answer, &job.correlation)?;
+            job.last_reply = Some(answer);
+            job.steering_text = None;
+        } else {
+            // Only an acknowledgement: the follow-up stays open for Slow to answer.
+            // Claim ongoing work only while an action is actually in flight.
+            let ack = if kind == SteerKind::Question && job.flight.is_some() { STILL_WORKING_ACK } else { STEER_ACK };
+            say(ctx, &mut s.recent_turns, ack, &job.correlation)?;
         }
         if job.flight.is_none() {
             super::request(ctx, &mut job, s)?;
@@ -324,17 +331,20 @@ fn finish_steer<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, mut job: Job, 
         return Ok(());
     }
     if kind == SteerKind::Cancel { return steering::stop(ctx, s, job); }
-    let reply = reply.map(condense_plan_ack);
+    // A suppressed bogus question leaves the words to Slow; every other silence is filled here.
+    let reply = reply.map(condense_plan_ack).or_else(|| (!suppressed_reply).then(|| {
+        if kind == SteerKind::Replace { FALLBACK_ACK } else { STEER_ACK }.into()
+    }));
     if let Some(reply) = &reply { say(ctx, &mut s.recent_turns, reply, &job.correlation)?; }
     let mut payload = BTreeMap::from([
         ("correlation_id".into(), Cbor::Text(job.correlation.clone())),
         ("text".into(), Cbor::Text(turn.text)),
     ]);
     if let Some(snapshot) = turn.snapshot { payload.insert("owner_snapshot_json".into(), Cbor::Text(snapshot.to_string())); }
-    // Mark an intentional Fast silence acknowledged, preventing a duplicate Slow preamble;
-    // when a bogus question reply was suppressed, leave concierge_reply unset so Slow can reply.
-    if !suppressed_reply {
-        payload.insert("concierge_reply".into(), Cbor::Text(reply.unwrap_or_default()));
+    // Mark the turn acknowledged, preventing a duplicate Slow preamble; when a bogus
+    // question reply was suppressed, leave concierge_reply unset so Slow can reply.
+    if let Some(reply) = reply {
+        payload.insert("concierge_reply".into(), Cbor::Text(reply));
     }
     let mut event = e.clone();
     event.kind = "user.steer".into();
