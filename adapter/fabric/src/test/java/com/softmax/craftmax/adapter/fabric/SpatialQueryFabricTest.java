@@ -127,6 +127,28 @@ class SpatialQueryFabricTest {
         var reach=fixture.body.query("can_reach",Map.of("to",Map.of("x",3,"y",65,"z",0)));
         assertEquals(false,reach.get("reachable"));
     }
+    @Test void roofedFloorPlanUsesNativeBlocksAndClaimFences() {
+        doAnswer(i->{
+            BlockPos p=i.getArgument(0);
+            assertTrue(fixture.body.claimed(p));
+            assertTrue(fixture.level.hasChunkAt(p));
+            if(p.getY()==67) return Blocks.SPRUCE_PLANKS.defaultBlockState();
+            if(p.getX()==1 && p.getZ()==0) return Blocks.OAK_DOOR.defaultBlockState();
+            if(p.getX()==2 && p.getZ()==2) return Blocks.GLASS_PANE.defaultBlockState();
+            return (p.getX()==0 || p.getX()==2 || p.getZ()==0 || p.getZ()==2
+                ? Blocks.STONE : Blocks.AIR).defaultBlockState();
+        }).when(fixture.level).getBlockState(any());
+        var args=Map.<String,Object>of("min",Map.of("x",0,"y",65,"z",0),
+            "max",Map.of("x",2,"y",67,"z",2),"slice_y",65);
+        var r=fixture.body.query("voxel_projection",args);
+        assertEquals(List.of("DBD","D.D","DDA"),r.get("slice_view"));
+        assertEquals(Map.of("A","minecraft:glass_pane","B","minecraft:oak_door",
+            "C","minecraft:spruce_planks","D","minecraft:stone",".","air"),r.get("legend"));
+        clearInvocations(fixture.level);
+        doReturn(false).when(fixture.body).claimed(any());
+        assertEquals(List.of("???","???","???"),fixture.body.query("voxel_projection",args).get("slice_view"));
+        verify(fixture.level,never()).getBlockState(any());
+    }
     private boolean reach(int from,int to,String mode) {
         var result=fixture.body.query("can_reach",Map.of("mode",mode,
             "from",Map.of("x",from,"y",65,"z",0),"to",Map.of("x",to,"y",65,"z",0)));

@@ -67,10 +67,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}(/[a-z][a-z0-9_-]{0,63}){1,2}$" },
-          "params": { "type": "object" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}(/[a-z][a-z0-9_-]{0,63}){1,2}$"
+          },
+          "params": {
+            "type": "object"
+          }
         },
-        "required": ["id"]
+        "required": [
+          "id"
+        ]
       }
     },
     "mc.follow": {
@@ -529,6 +536,12 @@
                 "maximum": 30000000
               }
             }
+          },
+          "slice_y": {
+            "type": "integer",
+            "minimum": -2048,
+            "maximum": 2048,
+            "description": "voxel_projection exact horizontal world Y, within min.y..max.y. No extra reads beyond the bounded box."
           }
         },
         "required": [
@@ -553,7 +566,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -575,7 +589,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -604,7 +619,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -621,7 +637,8 @@
               "max_steps": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             }
           },
           {
@@ -640,7 +657,8 @@
               "avoid_crafted": false,
               "min": false,
               "max": false,
-              "near": false
+              "near": false,
+              "slice_y": false
             },
             "required": [
               "to"
@@ -689,7 +707,8 @@
               "near": false,
               "what": {
                 "const": "blocks"
-              }
+              },
+              "slice_y": false
             },
             "required": [
               "min",
@@ -720,7 +739,8 @@
                 "minimum": 1,
                 "maximum": 6,
                 "default": 3
-              }
+              },
+              "slice_y": false
             },
             "required": [
               "near"
