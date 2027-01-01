@@ -73,3 +73,58 @@ fn wall_refinement_keeps_live_placement_and_confirmed_progress_through_receipt_r
     assert!(after["active"]["flight"].is_null());
     assert!(!h.actions.iter().any(|a| a.args.get("op").and_then(|v| v.as_text()) == Some("mc.stop")));
 }
+
+#[test]
+fn mid_mission_question_answered_by_concierge_clears_steering_text_for_slow() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Harvest five trees","fast_concierge":true}), CORR).unwrap();
+    latest(&mut h, json!({"route":"plan","concierge_reply":"Clearing those trees."}));
+    // Slow dispatches first action.
+    latest(&mut h, json!({"action":{"skill":"query","args_json":"{\"what\":\"nearest_blocks\"}"}}));
+    let action = state(&h)["active"]["flight"]["id"].clone();
+    // Owner asks a mid-mission question; Fast Concierge answers it directly.
+    h.event(USER, "user.steer", json!({"text":"Why is it taking you so long?","fast_concierge":true}), CORR).unwrap();
+    latest(&mut h, json!({"steer_kind":"question","concierge_reply":"I'm still harvesting the logs."}));
+    // Steering text must be cleared so subsequent Slow rounds do not re-answer the question.
+    assert!(state(&h)["active"]["steering_text"].is_null());
+    // When the in-flight action completes, Slow wakes up without stale steering_text.
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"blocks":[]}}}).to_string()}), CORR).unwrap();
+    assert_eq!(h.models.last().unwrap().model, "minecraft-planner");
+    assert!(prompt(&h)["steering_text"].is_null());
+}
+
+#[test]
+fn slow_clears_steering_text_after_consuming_validated_decision() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Build me a house","fast_concierge":true}), CORR).unwrap();
+    latest(&mut h, json!({"route":"plan","concierge_reply":"Building you a house."}));
+    h.event(USER, "user.steer", json!({"text":"Make the walls red","fast_concierge":true}), CORR).unwrap();
+    latest(&mut h, json!({"steer_kind":"refine","concierge_reply":"Updating the walls."}));
+    assert_eq!(prompt(&h)["steering_text"], "Make the walls red");
+    // Slow consumes the steering text and dispatches a validated action.
+    latest(&mut h, json!({"action":{"skill":"place","args_json":"{\"x\":0,\"y\":70,\"z\":0,\"block\":\"minecraft:red_concrete\"}"}}));
+    assert!(state(&h)["active"]["steering_text"].is_null());
+    let action = state(&h)["active"]["flight"]["id"].clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"changed":[{"x":0,"y":70,"z":0,"from":"minecraft:air","to":"minecraft:red_concrete"}]}}}).to_string()}), CORR).unwrap();
+    assert!(prompt(&h)["steering_text"].is_null(), "next Slow round must not see already-handled steering_text");
+}
+
+#[test]
+fn delegated_question_survives_silent_readonly_query_then_clears_after_answer() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Harvest five trees","fast_concierge":true}), CORR).unwrap();
+    latest(&mut h, json!({"route":"plan","concierge_reply":"Clearing those trees."}));
+    h.event(USER, "user.steer", json!({"text":"How many logs do you have?","fast_concierge":true}), CORR).unwrap();
+    // Fast delegates to Slow without speaking so Slow can inspect inventory first.
+    latest(&mut h, json!({"steer_kind":"question","concierge_reply":null}));
+    assert_eq!(prompt(&h)["steering_text"], "How many logs do you have?");
+    // Slow issues a silent read-only query; steering_text must survive until Slow answers.
+    latest(&mut h, json!({"reply":null,"action":{"skill":"query","args_json":"{\"what\":\"inventory\"}"}}));
+    assert_eq!(state(&h)["active"]["steering_text"], "How many logs do you have?");
+    let action = state(&h)["active"]["flight"]["id"].clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","evidence":{"items":[]}}}).to_string()}), CORR).unwrap();
+    assert_eq!(prompt(&h)["steering_text"], "How many logs do you have?");
+    // Once Slow answers, steering_text is cleared.
+    latest(&mut h, json!({"reply":"I have 12 logs so far.","action":{"skill":"query","args_json":"{\"what\":\"nearest_blocks\"}"}}));
+    assert!(state(&h)["active"]["steering_text"].is_null());
+}
