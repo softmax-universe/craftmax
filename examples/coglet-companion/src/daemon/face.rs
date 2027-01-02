@@ -1,5 +1,5 @@
 //! Runtime-owned Face presence and voice: embeds `FacePresenceHost` (QUIC `Conversation`
-//! v2) and `PcmSynthesizer`. Flightdeck never touches this path; it only observes
+//! v1 to v3) and `PcmSynthesizer`. Flightdeck never touches this path; it only observes
 //! `presence.changed`. `GET /api/presence`, `POST /api/presence/probe`, `POST /api/voice/tts`.
 use super::*;
 use axum::{body::Body, http::header};
@@ -8,7 +8,7 @@ use coglet_hub::face_presence::{
     FacePresenceSnapshot, FaceTts, load_or_create_identity,
 };
 use coglet_llm::pcm_synthesizer::{PcmSynthesizer, PcmSynthesizerConfig};
-use coglet_proto::conversation::Mood;
+use coglet_proto::conversation::{Mood, OFFER_V3};
 use std::{
     sync::{Arc, Mutex},
     time::Instant,
@@ -16,6 +16,8 @@ use std::{
 
 #[cfg(unix)]
 mod domain;
+#[cfg(test)]
+mod offer_tests;
 #[cfg(test)]
 mod step_tests;
 mod steps;
@@ -146,6 +148,15 @@ impl Face {
     }
 }
 
+/// Speech audio needs `Conversation` v2 or higher. Current Softmax.app offers v1 and v3
+/// upwards but not v2, so the host accepts up to v3. A v3 helper may send
+/// `ForegroundChanged` (the app in use); `spawn` discards it.
+async fn bind_host(
+    config: FacePresenceConfig,
+) -> std::result::Result<FacePresenceHost, FacePresenceError> {
+    FacePresenceHost::bind_with_versions(config, &OFFER_V3).await
+}
+
 fn non_empty_env(name: &str) -> Option<String> {
     std::env::var(name)
         .ok()
@@ -272,7 +283,7 @@ pub(super) async fn start(
         ),
         None => None,
     };
-    let mut host = FacePresenceHost::bind(FacePresenceConfig {
+    let mut host = bind_host(FacePresenceConfig {
         secret_key: load_or_create_identity(&key_path).map_err(|e| e.to_string())?,
         bind_addr,
         paired_device,
