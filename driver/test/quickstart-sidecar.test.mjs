@@ -95,6 +95,7 @@ test('greeting, addressed/bare chat, follow, menu choice, status, stop and villa
   assert.equal(f.frames.find(m=>m.method==='villager.say').params.args.text,'Welcome to the village.');
 });
 
+// behavior: driver.quickstart-punctuated-commands
 test('punctuated follow, menu, status and build run as commands',{timeout:20000},async t=>{
   const f=await setup(t),sent=method=>f.frames.filter(m=>m.method===method);
   f.heard('Pip, follow!');await until(()=>sent('mc.follow').length===1);
@@ -103,6 +104,7 @@ test('punctuated follow, menu, status and build run as commands',{timeout:20000}
   f.heard('Pip, build!');await until(()=>sent('mc.place').length===54,15000);
 });
 
+// behavior: driver.quickstart-punctuated-commands
 test('a sentence containing a command word stays chat: original text to the model, job keeps running',{timeout:15000},async t=>{
   const asked=[];const server=createServer(async(req,res)=>{
     let raw='';for await(const chunk of req)raw+=chunk;
@@ -127,6 +129,7 @@ test('54-cell chest-backed house: actual counted take/goto/place protocol, no pi
   assert.deepEqual(f.frames.filter(m=>m.method==='mc.place').map(m=>{const {block,...pos}=m.params.args;return pos;}),cozyHouse({x:3,y:78,z:0}));
 });
 
+// behavior: driver.quickstart-punctuated-commands
 for(const stop of ['stop','Pip, stop','Pip, stop!','Pip stop.'])
 test(`Stop revokes continuation while an already-submitted place receipt is delayed: ${stop}`,{timeout:15000},async t=>{
   const f=await setup(t,{holdPlace:true});f.heard('build');await until(()=>f.place);
@@ -135,6 +138,7 @@ test(`Stop revokes continuation while an already-submitted place receipt is dela
   assert.equal(f.frames.filter(m=>m.method==='mc.place').length,1);
 });
 
+// behavior: driver.quickstart-punctuated-commands
 for(const stop of ['stop','Pip, stop!'])
 test(`explicit Stop survives a queued data-class change, never a body replacement: ${stop}`,async t=>{
   const f=await setup(t);f.heard('follow');await until(()=>f.frames.some(m=>m.method==='mc.follow'));
