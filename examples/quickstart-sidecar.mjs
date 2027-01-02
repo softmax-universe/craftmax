@@ -67,7 +67,8 @@ export function command(text,name) {
   const prefix=text.slice(0,plain.length);
   if(prefix.toLowerCase()===plain.toLowerCase() && /^[\s,:]/.test(text.slice(plain.length)))
     text=text.slice(plain.length).replace(/^[\s,:]+/,'');
-  return text.trim().toLowerCase();
+  // Players shout commands ("stop!"); only the command match loses the punctuation.
+  return text.trim().replace(/[\s.!?]+$/,'').toLowerCase();
 }
 
 // The ordinary AgentSession constructs the real Connector and private
