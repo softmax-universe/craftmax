@@ -30,6 +30,19 @@ final class HelperBelongings {
         event.getDrops().clear();
         event.setDroppedExp(0);
         for (ItemStack stack : carried) if (stack != null) event.getDrops().add(stack);
+        tellOwner(plugin, mob, !event.getDrops().isEmpty());
+    }
+
+    /** One line to the online owner, read from the entity; drops vanish in minutes. */
+    private static void tellOwner(AdapterPlugin plugin, Mob mob, boolean items) {
+        var data = mob.getPersistentDataContainer();
+        String owner = data.get(new NamespacedKey(plugin, "owner"), PersistentDataType.STRING);
+        Player player = owner == null ? null : Bukkit.getPlayer(UUID.fromString(owner));
+        if (player == null) return;
+        var at = mob.getLocation();
+        player.sendMessage("helper: " + data.get(new NamespacedKey(plugin, "helper_name"), PersistentDataType.STRING)
+            + " died at x " + at.getBlockX() + ", y " + at.getBlockY() + ", z " + at.getBlockZ()
+            + " in " + mob.getWorld().getName() + (items ? "; its items are there" : ""));
     }
 
     /** Drop everything where the helper stands; call before removing the entity. */
