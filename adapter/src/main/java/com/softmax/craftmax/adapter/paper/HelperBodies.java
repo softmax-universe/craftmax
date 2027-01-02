@@ -774,7 +774,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (event instanceof ContainerWorld.TransferInteraction) return;
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
-            if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && serverEvidence.audit.healthy()) {
+            if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !HelperHud.withheld(event.getPlayer(), true, b.entity, b.name, kills.killed(b.id) || !opening.allows(b.owner), auditHealthy())) {
                 if (connection == null || !endpoint.connected(connection)) resting(b);
                 else emit("mc.clicked", b, grounding(b));
             }
@@ -798,12 +798,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void heard(UUID owner, String whisper, String text, String onlyBody) {
         for (Body b : bodies.values()) {
             if (onlyBody != null && !onlyBody.equals(b.id)) continue;
-            if (!delegation.allowed(b.owner,owner) || kills.killed(b.id) || !opening.allows(b.owner) || !serverEvidence.audit.healthy() || b.player() == null) continue;
+            if (!delegation.allowed(b.owner,owner) || b.player() == null) continue;
             if (whisper == null && !text.matches("(?is).*\\b" + java.util.regex.Pattern.quote(b.name) + "\\b.*")) continue;
             if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;
             if (text.isBlank()) continue;
             String bounded = text.substring(0, Math.min(text.length(), 256));
-            if (!b.player().getWorld().equals(b.entity.getWorld())) continue;
+            if (HelperHud.withheld(b.player(), b.owner.equals(owner), b.entity, b.name, kills.killed(b.id) || !opening.allows(b.owner), auditHealthy())) continue;
             // Fixed adapter-owned text only. Do not retain the utterance or an
             // interaction for a future connection, even when this is a whisper.
             if (connection == null || !endpoint.connected(connection)) { resting(b); continue; }
