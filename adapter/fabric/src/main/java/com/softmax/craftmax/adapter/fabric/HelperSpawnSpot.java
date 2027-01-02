@@ -18,7 +18,7 @@ final class HelperSpawnSpot {
         double lift = body.walks() ? 0 : 1;
         Vec3 usual = new Vec3(feet.x() + 1, feet.y() + lift, feet.z());
         if (body.canRoam(usual) && !body.blocked(usual)) return usual;
-        // At most one block above the player's feet, so that the search cannot climb over a wall.
+        // At most one block above the player's feet, so that the search cannot climb over a two-block wall.
         int[] heights = body.walks() ? new int[] {0, -1, 1} : new int[] {1, 0};
         for (int[] column : COLUMNS) for (int dy : heights) {
             Vec3 spot = new Vec3(Math.floor(feet.x()) + column[0] + .5, feet.y() + dy,
