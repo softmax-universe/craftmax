@@ -120,6 +120,7 @@ class HelperCommandTest {
         assertNull(HelperCommand.approvedName(List.of(), null));
     }
 
+    // behavior: helpers.refused-name-lists-free-names
     private String refusal(List<String> approved, String requested, List<String> owned) {
         List<String> messages = new ArrayList<>();
         assertNull(HelperCommand.spawnName(approved, requested, owned, sender(false, messages)));
