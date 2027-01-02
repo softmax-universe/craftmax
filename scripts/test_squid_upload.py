@@ -42,37 +42,69 @@ class SquidUpload(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             calls = root / 'calls'
+            armed = root / 'armed'
+            stalled = root / 'stalled'
+            # Pin the action's clock, and start a stalled mode's watchdog only
+            # once the fake service hangs. Otherwise process startup on a loaded
+            # runner spends the budget before the stage under test is reached.
+            # The action's own delay and kill still run on real timers.
+            clock = root / 'clock.cjs'
+            clock.write_text('''const fs = require('node:fs');
+            const realTimeout = global.setTimeout;
+            Date.now = () => 100000;
+            global.setTimeout = (fire, ms) => {
+              fs.appendFileSync(process.env.ARMED, `${ms}\\n`);
+              if (!['download', 'upload'].includes(process.env.MODE)) return realTimeout(fire, ms);
+              const poll = setInterval(() => {
+                if (!fs.existsSync(process.env.STALLED)) return;
+                clearInterval(poll);
+                realTimeout(fire, ms);
+              }, 10);
+              return poll;
+            };
+            ''')
             # The bundle download and checksum are faked only in this fixture.
             # Production always verifies the pinned official bundle checksum.
             (root / 'curl').write_text('''#!/bin/bash
             echo download >> "$CALLS"
             if [[ "$MODE" == download ]]; then
               trap '' TERM
+              : > "$STALLED"
               while :; do sleep 1; done
             fi
             printf '%s\n' 'import fs from "node:fs";' \
               'for (const [key, value] of Object.entries({INPUT_OVERWRITE:"false", "INPUT_INCLUDE-HIDDEN-FILES":"false", INPUT_ARCHIVE:"true", "INPUT_COMPRESSION-LEVEL":"6"})) { if (process.env[key] !== value) throw Error(key); }' \
               'fs.appendFileSync(process.env.CALLS, "upload\\n");' \
-              'if (process.env.MODE === "upload") { process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); }' \
+              'if (process.env.MODE === "upload") { process.on("SIGTERM", () => {}); fs.writeFileSync(process.env.STALLED, ""); setInterval(() => {}, 1000); }' \
               > "$UPLOAD_BUNDLE"
             ''')
-            (root / 'sha256sum').write_text('#!/bin/sh\nexit 0\n')
+            # Like the real one, read the checksum line: exiting first can kill
+            # the action's echo with SIGPIPE, which pipefail reports as failure.
+            (root / 'sha256sum').write_text('#!/bin/sh\ncat >/dev/null\n')
             for file in ('curl', 'sha256sum'):
                 (root / file).chmod(0o755)
-            env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'], 'CALLS': str(calls)}
+            env = {**os.environ, 'PATH': f'{root}:' + os.environ['PATH'], 'CALLS': str(calls),
+                   'ARMED': str(armed), 'STALLED': str(stalled)}
             for mode, budget in [('expired', -1), ('download', .5), ('upload', .5), ('success', 5)]:
                 with self.subTest(mode=mode):
-                    start = time.monotonic()
-                    result = subprocess.run(['node', str(ACTION)], check=False, env={**env, 'MODE': mode,
-                        'SQUID_DEADLINE': str(time.time() + budget)}, capture_output=True,
-                        text=True, timeout=3)
+                    for file in (calls, armed, stalled):
+                        file.unlink(missing_ok=True)
+                    start = time.time()
+                    result = subprocess.run(['node', '--require', str(clock), str(ACTION)], check=False,
+                        env={**env, 'MODE': mode, 'SQUID_DEADLINE': str(100 + budget)},
+                        capture_output=True, text=True, timeout=3)
+                    end = time.time()
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertLess(time.monotonic() - start, 2)
+                    if mode in ('download', 'upload'):
+                        self.assertTrue(stalled.exists(), result.stderr)
+                        start = stalled.stat().st_mtime
+                    self.assertLess(end - start, 2)
+                    watchdog = armed.read_text() if armed.exists() else ''
+                    self.assertEqual(watchdog, '' if mode == 'expired' else f'{int(budget * 1000)}\n')
                     recorded = calls.read_text() if calls.exists() else ''
                     self.assertEqual('download' in recorded, mode != 'expired')
                     self.assertEqual('upload' in recorded, mode in ('upload', 'success'))
                     self.assertEqual('::warning::' in result.stderr, mode != 'success')
-                    calls.unlink(missing_ok=True)
 
 
 if __name__ == '__main__':
