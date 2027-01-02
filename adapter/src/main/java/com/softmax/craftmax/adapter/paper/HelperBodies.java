@@ -642,7 +642,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         });
         if (!al.isValid()) { reply.sendMessage("helper: spawn unavailable"); return; }
         if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
-        adopt(al); save(); reply.sendMessage(reply == player ? "helper: spawned " + name : "helper: spawned " + id);
+        adopt(al); save(); HelperCommand.spawned(player, reply, name, id, al, index, plugin.getConfig());
     }
     private boolean staffCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission("craftmax.staff")) { sender.sendMessage("helper: operator only"); return true; }
