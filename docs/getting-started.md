@@ -510,7 +510,7 @@ The server runs in offline mode, so the whitelist is not authentication: allow o
 **What differs from Step 2.** `demo/server.sh` writes its own `config.yml` on every start, replacing your edits:
 
 - `claim-radius: 8`: `/helper claim` gives a 16×16 plot around where you stand, and the helper cannot dig or place outside it. The adapter's own default is the whole world. Override with `CRAFTMAX_CLAIM_RADIUS`.
-- `default-class: minor`: new players get strict speech rules. The adapter's own default is `adult`. Override with `CRAFTMAX_DEFAULT_CLASS` before your first helper is created; afterwards use `/helper class` from an operator or the console.
+- `default-class: minor`: new players get strict speech rules. The adapter's own default is `adult`. To change it, set `CRAFTMAX_DEFAULT_CLASS=adult` for an adult before their first helper is created; a recorded class changes only with the operator command `/helper class` (this managed server takes it over RCON).
 
 No driver or mind is connected, so the helper does not answer chat. To drive it, install the driver (`npm --prefix driver ci`) and follow [Step 4](#step-4--connect-a-test-driver-or-inspect-the-connector-libraries) with `eval "$(demo/server.sh env)"`.
 
@@ -522,7 +522,7 @@ No driver or mind is connected, so the helper does not answer chat. To drive it,
 
 **Duration:** one recorded passing run took about 53 minutes, about 39 of them in the conformance catalog. The catalog alone is bounded at 60 minutes.
 
-**Prerequisites:** a Linux host with Node 22+ and npm, util-linux `setsid`, coreutils `timeout`, curl, Python 3, OpenSSL, network access for the first downloads, ports `25665`, `25666`, `25675` and `25680` free, and no server already running from the same state folder.
+**Prerequisites:** a Linux host with Node 22+ and npm, util-linux `setsid`, coreutils `timeout`, GNU tar, `flock`, `/proc`, git, curl, Python 3, OpenSSL, network access for the first downloads, ports `25665`, `25666`, `25675` and `25680` free, and no server already running from the same state folder.
 
 ```sh
 demo/run.sh          # run everything, then stop the server
