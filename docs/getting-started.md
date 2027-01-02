@@ -14,7 +14,7 @@ This guide walks through building `craftmax-adapter.jar` for an **owned disposab
 
 These versions are for builds from this checkout, including the Docker Compose quickstart below.
 
-> **For the managed disposable fixture:** Skip straight to [Quickest Try: One-Command Disposable Demo](#quickest-try-one-command-disposable-demo).
+> **Only want to play?** Skip straight to [Just Play: Disposable Local Server](#just-play-disposable-local-server).
 
 ## Docker Compose Playable Quickstart
 
@@ -478,14 +478,55 @@ All helper actions and refusals are recorded in `plugins/CraftmaxAdapter/actions
 
 ---
 
-## Quickest Try: One-Command Disposable Demo
+## Just Play: Disposable Local Server
 
-Want to run the scripted reference acceptance story without manually setting up a disposable Paper server? On any Linux host with Node 22+, util-linux `setsid` and coreutils `timeout`:
+To only join and spawn a helper, without the tests, run this on a Linux host from the repository root. It needs curl, Python 3 and network access for the first downloads (JDK 25 if none is found, Gradle dependencies, Paper `26.4`, ViaProxy); Node is not needed. `demo/server.sh` writes `eula=true`, so running it accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA).
 
 ```sh
-export BIND="$(tailscale ip -4)"        # or 127.0.0.1
-export WHITELIST="YourExactMinecraftName"
-demo/run.sh --hold
+export JAVA_HOME="$(demo/jdk.sh home)"
+(cd adapter && ./gradlew --no-daemon jar)
+demo/server.sh up
 ```
 
-This fetches Temurin 25 (unless a local JDK 25 is found), Paper `26.4` and ViaProxy, builds `craftmax-adapter.jar`, starts a disposable world (adapter WebSocket on `25680`), runs the automated Allay story, and leaves the server running until you call `demo/server.sh down`. Join with vanilla Java `26.4` on port `25666`; port `25665` is the 1.21.8 test-owner bridge. See [`demo/README.md`](../demo/README.md) for full details.
+Join with vanilla Java `26.4` at `127.0.0.1:25666`, then:
+
+```text
+/helper claim
+/helper spawn Pip
+```
+
+Stop the server with `demo/server.sh down`. The world is kept for the next start; `demo/server.sh wipe` stops the server and deletes it.
+
+**Joining from another computer.** Only loopback or this host's Tailscale IPv4 address is accepted as `BIND`; LAN, public and wildcard addresses are refused. Any non-loopback `BIND` needs `WHITELIST`: one or more exact Minecraft names separated by spaces. Set both before starting, then join `<BIND>:25666` from a computer on the same tailnet:
+
+```sh
+export BIND="$(tailscale ip -4)"
+export WHITELIST="YourExactMinecraftName"
+demo/server.sh up
+```
+
+The server runs in offline mode, so the whitelist is not authentication: allow only trusted tailnet peers.
+
+**What differs from Step 2.** `demo/server.sh` writes its own `config.yml` on every start, replacing your edits:
+
+- `claim-radius: 8`: `/helper claim` gives a 16×16 plot around where you stand, and the helper cannot dig or place outside it. The adapter's own default is the whole world. Override with `CRAFTMAX_CLAIM_RADIUS`.
+- `default-class: minor`: new players get strict speech rules. The adapter's own default is `adult`. Override with `CRAFTMAX_DEFAULT_CLASS` before your first helper is created; afterwards use `/helper class` from an operator or the console.
+
+No driver or mind is connected, so the helper does not answer chat. To drive it, install the driver (`npm --prefix driver ci`) and follow [Step 4](#step-4--connect-a-test-driver-or-inspect-the-connector-libraries) with `eval "$(demo/server.sh env)"`.
+
+---
+
+## Full Acceptance Run
+
+`demo/run.sh` is the reference acceptance run, not a way to just play. It installs the driver, minds and connector packages, runs the driver tests, builds and tests the adapter, starts a disposable server, runs the complete physical conformance catalog and then the scripted Allay story.
+
+**Duration:** one recorded passing run took about 53 minutes, about 39 of them in the conformance catalog. The catalog alone is bounded at 60 minutes.
+
+**Prerequisites:** a Linux host with Node 22+ and npm, util-linux `setsid`, coreutils `timeout`, curl, Python 3, OpenSSL, network access for the first downloads, ports `25665`, `25666`, `25675` and `25680` free, and no server already running from the same state folder.
+
+```sh
+demo/run.sh          # run everything, then stop the server
+demo/run.sh --hold   # keep the server running, only if everything passes
+```
+
+A failed check stops the server, also with `--hold`. After a passing `--hold` run, join on port `25666` and stop with `demo/server.sh down`. `BIND` and `WHITELIST` work as [above](#just-play-disposable-local-server); with a non-loopback `BIND`, the script also whitelists its test accounts `Owner`, `Stranger`, `AwayWitness`, `OpeningPeer` and `Neighbor`, which stay allowed on a held server. See [`demo/README.md`](../demo/README.md) for full details.
