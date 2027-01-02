@@ -7,6 +7,13 @@ import {randomUUID} from 'node:crypto';
 import {AgentSession as WireSession} from '@softmax/craftmax-client';
 import {NativeTasks} from './native-tasks.mjs';
 
+// Reviewed owner lines for a refused command. Callers pick a key, never prose.
+const commandFailedLines=Object.freeze({
+  material:'I need 54 oak planks and nothing else. Please check what I carry and where the planks are.',
+  source:'I have no usable source chest. Look at one chest or barrel holding oak planks, then ask again.',
+  other:'I could not finish that. Please check your claim and that the spot is clear.',
+});
+
 export class AgentSession extends WireSession {
   #authority;
   #root;
@@ -114,12 +121,12 @@ export class AgentSession extends WireSession {
       stop:()=>this.#stopBody(id,generation),
     };
   }
-  async #fixedReply(body,text) {
+  async #fixedReply(body,text,admit) {
     const c=this.#authority?.context(body);
     if(!c)throw new Error('missing authenticated text authority');
     const grant=grantHostText(this.#root,{kind:'mc.reply',body,payload:{text}},c);
     try {
-      const r=await this.connector.act('mc.reply',body,grant.action.payload,{id:grant.action.correlation_id});
+      const r=await this.connector.act('mc.reply',body,grant.action.payload,{id:grant.action.correlation_id,admit});
       if(r.error || r.result?.status!=='done')throw new Error('fixed reply refused');
       this.connector.ops.delete(r.id);return r.result;
     } finally {grant.release();}
@@ -139,6 +146,13 @@ export class AgentSession extends WireSession {
       throw new Error('no confirmed current follow completion');
     this.#followDone.delete(body);
     return this.#fixedReply(body,'Done following.');
+  }
+  /** @param {string} body
+   * @param {'material'|'source'|'other'} reason
+   * @param {() => boolean} admit Final-write guard: false once the command is superseded. */
+  async sayCommandFailed(body,reason,admit) {
+    if(!Object.hasOwn(commandFailedLines,reason))throw new Error('unknown failure reason');
+    return this.#fixedReply(body,commandFailedLines[reason],admit);
   }
   // Product setup APIs, intentionally absent from MCP/CLI action schemas.
   static async createBasementMeshHost(sessions,body,{source,port,claim,params,reach=4,observeTransition}) {
