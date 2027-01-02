@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise quickstart's allowlisted adapter layout, not a Docker/Paper claim.
 
-Requires the normal Java 21/Gradle build dependencies (and a warm Gradle cache).
+Requires the Node, Java 25 and Gradle build dependencies (and a warm Gradle cache).
 Builds a real shaded jar and initializes its palette class. No live inference.
 """
 import json
@@ -21,10 +21,11 @@ def run(*args, cwd, **kwargs):
 
 
 def main():
-    rules = (ROOT / 'demo/quickstart.Dockerfile.dockerignore').read_text().splitlines()
-    # This context admits exact files only; fail rather than interpret future globs.
-    files = [line[1:] for line in rules if line.startswith('!') and not line.endswith('/')]
-    assert all(not any(c in name for c in '*?[]') for name in files)
+    # The same context model the offline driver tests use, over tracked files.
+    files = json.loads(subprocess.check_output([
+        'node', '--input-type=module', '-e',
+        "import {admitter, tracked} from './driver/test-support/quickstart-context.mjs';"
+        'console.log(JSON.stringify(tracked().filter(admitter())));'], cwd=ROOT))
     dockerfile = (ROOT / 'demo/quickstart.Dockerfile').read_text().split('FROM node:')[0]
     assert f'COPY {PALETTE} {PALETTE}' in dockerfile
     with tempfile.TemporaryDirectory(prefix='palette-packaging-', dir=os.environ.get('TMPDIR')) as tmp:
