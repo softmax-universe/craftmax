@@ -7,9 +7,9 @@ runtime with its helper/owner pinned (server-side voice is needed only for cloud
 The runtime default is http://127.0.0.1:25801; Flightdeck is an optional read-only observer
 and no longer sits on any voice path. Start the runtime first; join the server as the pinned owner.
 This companion does not install/start Paper, the runtime, or a model provider.
-When `Softmax.app` (`com.softmax.app`) is running, the driver yields Right Option to it
-(`V` is unaffected; `--check-yield` verifies this without device access) and standalone TTS
-stays silent while the runtime reports `face_present: true`.
+When `Softmax.app` (`com.softmax.app`) is running with a live Face route, the driver yields
+Right Option to it (`V` is unaffected; `--check-yield` verifies this without device access) and
+standalone TTS stays silent while the runtime reports `face_present: true`.
 
 ## Launch
 
@@ -69,9 +69,13 @@ executable. Speech Recognition permission is no longer needed. Nothing records
 while waiting for microphone permission; held keys at launch do not start a turn.
 No device permissions are requested in `--check` mode.
 
-Right Option automatically yields while Softmax.app (`com.softmax.app`) is running,
-including when it launches after this companion. An active turn is discarded and
-speech stops. After Softmax quits, a fresh press resumes PTT without restarting.
+Right Option automatically yields while Softmax.app (`com.softmax.app`) is running
+and either the runtime reports `face_present: true` or a process listens on the Hub
+socket (`COGLET_HUB_DOMAINS_SOCK`, else `$SOFTMAX_HUB_ROOT/domains.sock`, else
+`~/Library/Application Support/Softmax/hub/domains.sock`), including when this
+begins after this companion started. An active turn is discarded and speech stops.
+Otherwise (`Face: absent`) the companion keeps Right Option. After Softmax quits or
+the Face and Hub go away, a fresh press resumes PTT without restarting.
 `CRAFTMAX_PTT_KEY=v` is unaffected. Activation/launch/termination notifications plus
 100 ms polling refresh the gate; native `--check-yield` tests the key policy without
 requesting microphone permission.

@@ -16,6 +16,9 @@ let player,native,stopNative,closing=false;
 const controller=new AbortController();
 const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS!=='0',log,
   stopPlayback:()=>player?.stop(),
+  onFace:present=>{
+    if(native && !native.stdin.destroyed)native.stdin.write(JSON.stringify({type:'face',present})+'\n');
+  },
   play:(audio,signal,gate)=>player.play(audio,signal,gate)
 });
 async function close(code=0) {
@@ -24,7 +27,8 @@ async function close(code=0) {
   process.exit(code);
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>void close());
-if(session.tts)void reconnectStream({client,session,signal:controller.signal,log})
+// Always observed: face presence gates Right Option even with TTS off.
+void reconnectStream({client,session,signal:controller.signal,log})
   .catch(()=>{if(!closing){log('Deck stream recovery failed.');void close(1);}});
 try {
   if(!process.env.CRAFTMAX_PTT_NATIVE)throw Error('Use launch.sh to compile the native driver');

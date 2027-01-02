@@ -46,8 +46,50 @@ func allowedFrontmost() -> Bool {
         allowedNames.contains((app.executableURL?.lastPathComponent ?? "").lowercased())
 }
 
-func shouldYieldKey(_ key: CGKeyCode, softmaxRunning: Bool) -> Bool {
-    key == 61 && softmaxRunning
+// Softmax.app only gets Right Option while it can route the turn: a running app
+// without a live Face would swallow the key and leave both sides mute.
+func shouldYieldKey(_ key: CGKeyCode, softmaxRunning: Bool, faceLive: Bool) -> Bool {
+    key == 61 && softmaxRunning && faceLive
+}
+// Set by the companion from the runtime's face_present (covers direct pairing,
+// which has no Hub socket).
+var facePresent = false
+func applyFaceCommand(_ value: [String: Any]) -> Bool {
+    guard value["type"] as? String == "face" else { return false }
+    facePresent = value["present"] as? Bool == true
+    return true
+}
+func hubSocketPath(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> String {
+    if let path = environment["COGLET_HUB_DOMAINS_SOCK"], !path.isEmpty { return path }
+    let root = environment["SOFTMAX_HUB_ROOT"].flatMap { $0.isEmpty ? nil : $0 } ??
+        (environment["HOME"] ?? NSHomeDirectory()) + "/Library/Application Support/Softmax/hub"
+    return root + "/domains.sock"
+}
+// Local AF_UNIX connect and close; nothing is sent. A leftover socket file refuses.
+func isSocketLive(_ path: String) -> Bool {
+    var address = sockaddr_un()
+    address.sun_family = sa_family_t(AF_UNIX)
+    let bytes = Array(path.utf8)
+    guard !bytes.isEmpty, bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { return false }
+    withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes) }
+    let fd = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
+    guard fd >= 0 else { return false }
+    defer { _ = Darwin.close(fd) }
+    guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return false }
+    let size = socklen_t(MemoryLayout<sockaddr_un>.size)
+    return withUnsafePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, size) }
+    } == 0
+}
+// captureState runs per audio buffer and every 100 ms: probe at most once a second.
+var hubProbe: (at: TimeInterval, live: Bool)?
+func isSoftmaxFaceLive() -> Bool {
+    if facePresent { return true }
+    let now = ProcessInfo.processInfo.systemUptime
+    if let probe = hubProbe, now - probe.at < 1 { return probe.live }
+    let live = isSocketLive(hubSocketPath())
+    hubProbe = (now, live)
+    return live
 }
 func isSoftmaxRunning() -> Bool {
     NSRunningApplication.runningApplications(withBundleIdentifier: "com.softmax.app").contains {
@@ -57,7 +99,8 @@ func isSoftmaxRunning() -> Bool {
 }
 func captureState(key: CGKeyCode) -> (frontmost: Bool, yielded: Bool, active: Bool) {
     let frontmost = allowedFrontmost()
-    let yielded = shouldYieldKey(key, softmaxRunning: key == 61 && isSoftmaxRunning())
+    let running = key == 61 && isSoftmaxRunning()
+    let yielded = shouldYieldKey(key, softmaxRunning: running, faceLive: running && isSoftmaxFaceLive())
     return (frontmost, yielded, frontmost && !yielded)
 }
 func canCapture(key: CGKeyCode) -> Bool { captureState(key: key).active }
@@ -164,6 +207,7 @@ final class Driver: NSObject {
     let output = PCMOutput()
     func fencePlayback() { playbackGate += 1; output.stop() }
     func playback(_ value: [String: Any]) {
+        if applyFaceCommand(value) { return } // the focus poll applies it
         guard let type = value["type"] as? String, let id = value["id"] as? Int else { return }
         if type == "pcm.stop" { if output.id == id { output.stop() }; return }
         guard active, !held, canCapture(key: key) else {
@@ -467,11 +511,22 @@ if CommandLine.arguments.contains("--check-gesture-events") {
     } catch { exit(1) }
 }
 if CommandLine.arguments.contains("--check-yield") {
-    assert(shouldYieldKey(61, softmaxRunning: true) == true)
-    assert(shouldYieldKey(61, softmaxRunning: false) == false)
-    assert(shouldYieldKey(9, softmaxRunning: true) == false)
+    assert(shouldYieldKey(61, softmaxRunning: true, faceLive: true) == true)
+    assert(shouldYieldKey(61, softmaxRunning: true, faceLive: false) == false)
+    assert(shouldYieldKey(61, softmaxRunning: false, faceLive: true) == false)
+    assert(shouldYieldKey(9, softmaxRunning: true, faceLive: true) == false)
     diagnostic("Softmax key yield checks passed (no device access).")
     exit(0)
+}
+// Real socket probe and face command, with Softmax.app assumed to be running.
+if CommandLine.arguments.contains("--check-face-gate") {
+    do {
+        try readCommands { value in
+            _ = applyFaceCommand(value)
+            emit(["yield": shouldYieldKey(61, softmaxRunning: true, faceLive: isSoftmaxFaceLive())])
+        }
+        exit(0)
+    } catch { exit(1) }
 }
 if CommandLine.arguments.contains("--check-gestures") {
     func check(_ first: Double, _ gap: Double, _ second: Double, _ expected: Bool) {
