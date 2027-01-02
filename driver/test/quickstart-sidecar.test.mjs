@@ -243,7 +243,7 @@ test('a failed menu choice is reported once, including one made before the menu 
 
 for(const [name,supersede] of [
   ['Stop',f=>f.heard('stop')],
-  ['a newer command',f=>f.heard('follow')],
+  ['a replacing command',f=>f.heard('follow')],
   ['owner departure',f=>{const state=fixture('event.mc.state').params.data;state.owner.online=false;f.event('mc.state',state);}],
   ['helper replacement',f=>{f.event('body.gone',{reason:'removed'});f.event('body.appeared',f.appeared);}],
   ['owner class change',f=>f.heard('hello',{data_class:'minor'})],
@@ -253,6 +253,14 @@ for(const [name,supersede] of [
   f.refuse['mc.place']={code:'occupied'};f.respond(f.place);
   await until(()=>f.output.includes('request ended'));await sleep(100);
   assert.ok(replies(f).every(text=>!Object.values(LINES).includes(text)));
+});
+
+test('status does not replace a build: its later failure is still reported once',{timeout:15000},async t=>{
+  const f=await setup(t,{holdPlace:true});f.heard('build');await until(()=>f.place);
+  f.heard('status');await until(()=>replies(f).includes(FALLBACK));
+  f.refuse['mc.place']={code:'occupied'};f.respond(f.place);
+  await until(()=>f.output.includes('request ended'));await sleep(100);
+  assert.deepEqual(replies(f),[FALLBACK,LINES.other]);
 });
 
 for(const [status,code] of [['cancelled','stopped'],['cancelled','disconnected'],['rejected','no_owner_online']])
