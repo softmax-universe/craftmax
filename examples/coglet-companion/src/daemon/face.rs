@@ -60,8 +60,10 @@ pub(super) fn spawn_domain(api: Api) {
 }
 impl Face {
     async fn send_domain(&self, turn: &str, mut frame: Value) -> bool {
-        let request = self.domain_request.lock().ok().and_then(|r| r.clone());
-        if let Some((t, id)) = request.filter(|(t, _)| t == turn) {
+        let request = self.domain_request.lock().ok();
+        let open = request.as_ref().and_then(|r| r.as_ref());
+        // `request` stays locked until the frame is queued.
+        if let Some((t, id)) = open.filter(|(t, _)| t == turn) {
             frame["id"] = json!(id);
             frame["turn_id"] = json!(t);
         } else {
@@ -105,14 +107,11 @@ impl Face {
         Ok(self.send_domain(turn, json!({"kind":"mood","mood":{"name":mood.name,"intensity":mood.intensity,"duration_ms":mood.duration_ms}})).await)
     }
     async fn finish(&self, turn: &str, ok: bool) {
-        let active = self.domain_request.lock().ok().and_then(|mut r| {
-            if r.as_ref().is_some_and(|(t, _)| t == turn) {
-                r.take()
-            } else {
-                None
-            }
-        });
-        if let Some((t, id)) = active {
+        // Held until the terminal frame is queued.
+        let Ok(mut request) = self.domain_request.lock() else {
+            return;
+        };
+        if let Some((t, id)) = request.take_if(|(t, _)| t == turn) {
             let frame = json!({
                 "id": id,
                 "turn_id": t,

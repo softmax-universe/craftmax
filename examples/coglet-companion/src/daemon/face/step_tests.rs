@@ -93,3 +93,34 @@ async fn a_rejected_plan_is_reported_before_the_answer() {
     assert_eq!(rx.try_recv().unwrap()["kind"], "speech");
     assert_eq!(rx.try_recv().unwrap()["kind"], "done");
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_frame_follows_the_terminal_of_a_displaced_request() {
+    for _ in 0..5000 {
+        let (face, mut rx) = hub(true);
+        let start = Arc::new(std::sync::Barrier::new(2));
+        let (other, gate) = (face.clone(), start.clone());
+        let runtime = tokio::runtime::Handle::current();
+        let work = std::thread::spawn(move || {
+            gate.wait();
+            for _ in 0..8 {
+                other.step(&json!("build"), "mc.place", None, None);
+                let mood = Mood {
+                    name: "happy".into(),
+                    intensity: 1,
+                    duration_ms: 1,
+                };
+                runtime.block_on(other.mood("turn", mood)).unwrap();
+            }
+        });
+        start.wait();
+        domain::replace_request(&face, "next", "request-next".into()).await;
+        work.join().unwrap();
+        let late = std::iter::from_fn(|| rx.try_recv().ok())
+            .skip_while(|frame| frame["kind"] != "error")
+            .skip(1)
+            .find(|frame| frame["id"] == "request");
+        assert_eq!(late, None);
+    }
+}

@@ -43,8 +43,11 @@ impl Face {
         }) else {
             return;
         };
-        let request = self.domain_request.lock().ok().and_then(|r| r.clone());
-        let Some((_, id)) = request.filter(|(t, _)| *t == turn.face_turn_id) else {
+        // Held until the frame is queued, as `domain_request` requires.
+        let Ok(request) = self.domain_request.lock() else {
+            return;
+        };
+        let Some((_, id)) = request.as_ref().filter(|(t, _)| *t == turn.face_turn_id) else {
             return;
         };
         let mut frame = json!({"kind":"step","id":id,"tool":tool});

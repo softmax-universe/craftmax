@@ -44,7 +44,7 @@ pub(super) fn spawn(api: Api, path: String) {
     });
 }
 
-async fn replace_request(face: &Face, turn: &str, id: String) {
+pub(super) async fn replace_request(face: &Face, turn: &str, id: String) {
     // End a displaced request while its original id is still bound.
     let previous = face
         .domain_request
