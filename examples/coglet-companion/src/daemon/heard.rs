@@ -1,19 +1,39 @@
 //! In-game owner chat (`mc.heard`) enters the same fenced ingress as typed Deck chat.
 use super::{Api, Command};
 use serde_json::{Value, json};
-use std::{collections::VecDeque, sync::atomic::Ordering};
-use tokio::sync::mpsc;
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex, atomic::Ordering},
+    time::Duration,
+};
+use tokio::{sync::mpsc, time::Instant};
 
 /// The product guest refuses a larger text or snapshot.
 const MAX_BYTES: usize = 4096;
 const QUEUED: usize = 8;
 const REMEMBERED: usize = 64;
+const PAUSED: &str = "I'm paused, so I ignored that. Press Resume in the Deck.";
+const NOT_SELECTED: &str = "Another helper is selected, so I ignored that. Pick me in the Deck.";
+/// One message naming several helpers arrives as one event per body, in any order.
+const SAME_MESSAGE: Duration = Duration::from_millis(500);
+const NOTICE_EVERY: Duration = Duration::from_secs(10);
+
+/// What the delayed notices share with the observe loop.
+#[derive(Default)]
+struct Notices {
+    /// Owner lines that named the selected helper, and when.
+    handled: VecDeque<(Instant, String)>,
+    last: Option<Instant>,
+}
 
 pub(crate) struct Heard {
     api: Api,
     /// One consumer keeps utterances in order without blocking the observe loop.
     tx: mpsc::Sender<Command>,
     seen: VecDeque<String>,
+    /// Ignored events already considered for a notice; never affects admission.
+    ignored: VecDeque<String>,
+    notices: Arc<Mutex<Notices>>,
 }
 
 impl Heard {
@@ -30,13 +50,13 @@ impl Heard {
             api,
             tx,
             seen: VecDeque::new(),
+            ignored: VecDeque::new(),
+            notices: Default::default(),
         }
     }
 
     pub(crate) fn admit(&mut self, params: &Value) {
-        if self.api.paused.load(Ordering::SeqCst) {
-            return;
-        }
+        let paused = self.api.paused.load(Ordering::SeqCst);
         let data = &params["data"];
         let text: String = data["text"]
             .as_str()
@@ -48,37 +68,61 @@ impl Heard {
         if text.is_empty() || text.len() > MAX_BYTES {
             return;
         }
-        let fence = {
+        let (fence, session, why) = {
             let Ok(t) = self.api.telemetry.lock() else {
                 return;
             };
             // Paper also reports delegates' speech; only the owner may command.
-            if params["body"] != t.selected
-                || !data["player"].is_string()
-                || data["player"] != t.state["data"]["owner"]["player"]
-            {
-                return;
-            }
-            let Ok(fence) = t.ingress_fence() else {
+            let (Some(body), Some(player)) = (params["body"].as_str(), data["player"].as_str())
+            else {
                 return;
             };
-            fence
+            let selected = params["body"] == t.selected;
+            let owner = &t.state["data"]["owner"]["player"];
+            if !paused && selected {
+                if *owner != player {
+                    return;
+                }
+                // Named here, so the other helpers stay quiet even if the fence fails.
+                if let Ok(mut notices) = self.notices.lock() {
+                    if notices.handled.len() == REMEMBERED {
+                        notices.handled.pop_front();
+                    }
+                    notices.handled.push_back((Instant::now(), text.to_owned()));
+                }
+                let Ok(fence) = t.ingress_fence() else {
+                    return;
+                };
+                (Some(fence), t.session.clone(), None)
+            } else {
+                // Only the addressed helper's owner, who is also the selected one's.
+                if !t.owned_by(body, player)
+                    || (owner.is_string() && *owner != player)
+                    || (!paused && !t.selected.is_string())
+                {
+                    return;
+                }
+                let why = if paused { PAUSED } else { NOT_SELECTED };
+                (None, t.session.clone(), Some((body.to_owned(), why)))
+            }
         };
         // A redelivered event keeps its identity, and so its turn.
-        let identity = json!([
-            fence["session"],
-            params["body"],
-            params["seq"],
-            params["at"]
-        ]);
+        let identity = json!([session, params["body"], params["seq"], params["at"]]);
         let turn = coglet_runtime::digest(identity.to_string().as_bytes())[..32].to_owned();
+        if let Some((body, why)) = why {
+            if !self.seen.contains(&turn) && !self.ignored.contains(&turn) {
+                remember(&mut self.ignored, turn);
+                self.tell(body, why, text.to_owned());
+            }
+            return;
+        }
+        let Some(fence) = fence else {
+            return;
+        };
         if self.seen.contains(&turn) {
             return;
         }
-        if self.seen.len() == REMEMBERED {
-            self.seen.pop_front();
-        }
-        self.seen.push_back(turn.clone());
+        remember(&mut self.seen, turn.clone());
         let _ = self.tx.try_send(Command::Ingress {
             turn,
             steer_turn: None,
@@ -91,6 +135,45 @@ impl Heard {
             heard: Some(json!({"owner_snapshot":data["owner_snapshot"]})),
         });
     }
+
+    /// One fixed, adapter-moderated line from the addressed helper. Never retried.
+    fn tell(&self, body: String, line: &'static str, text: String) {
+        let Some(fabric) = self.api.fabric.clone() else {
+            return;
+        };
+        let notices = self.notices.clone();
+        let heard_at = Instant::now();
+        tokio::spawn(async move {
+            if line == NOT_SELECTED {
+                tokio::time::sleep(SAME_MESSAGE).await;
+            }
+            {
+                let Ok(mut notices) = notices.lock() else {
+                    return;
+                };
+                let handled = line == NOT_SELECTED
+                    && notices
+                        .handled
+                        .iter()
+                        .any(|(at, said)| *said == text && *at + SAME_MESSAGE >= heard_at);
+                if handled || notices.last.is_some_and(|at| at.elapsed() < NOTICE_EVERY) {
+                    return;
+                }
+                notices.last = Some(Instant::now());
+            }
+            let params = json!({"body":body,"args":{"text":line},"deadline_s":5});
+            if let Err(error) = fabric.call("mc.reply".into(), params).await {
+                eprintln!("could not tell the owner why chat was ignored: {error}");
+            }
+        });
+    }
+}
+
+fn remember(queue: &mut VecDeque<String>, turn: String) {
+    if queue.len() == REMEMBERED {
+        queue.pop_front();
+    }
+    queue.push_back(turn);
 }
 
 /// Chat carries the gaze captured when it was said; a later cached one never replaces it.

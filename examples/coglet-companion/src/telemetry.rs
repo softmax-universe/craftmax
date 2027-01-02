@@ -261,6 +261,15 @@ impl Telemetry {
             }
         }
     }
+    /// Whether the latest state of this helper, selected or not, names `player` as owner.
+    pub(crate) fn owned_by(&self, body: &str, player: &str) -> bool {
+        let state = if self.state["body"] == body {
+            Some(&self.state)
+        } else {
+            self.states.get(body)
+        };
+        state.is_some_and(|s| s["data"]["owner"]["player"] == player)
+    }
     pub fn select(&mut self, body: &str) -> Result<()> {
         if !self.connected
             || !self
