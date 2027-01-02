@@ -236,12 +236,24 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
     static String spawnName(List<String> names, String requested, List<String> owned, CommandSender reply) {
         Predicate<String> free = name -> owned.stream().noneMatch(name::equalsIgnoreCase);
         String approved = approvedName(requested == null ? names.stream().filter(free).toList() : names, requested);
-        if (approved == null) reply.sendMessage(requested != null || names.isEmpty() ? "helper: name not approved"
+        if (approved == null) reply.sendMessage(requested != null ? refusedName(requested, names, names.stream().filter(free).toList())
+            : names.isEmpty() ? "helper: name not approved"
             : "helper: you already use every approved name; dismiss a helper first");
         else if (!free.test(approved)) {
             reply.sendMessage("helper: you already have a helper named " + approved + "; choose another name or dismiss it first");
             return null;
         }
         return approved;
+    }
+
+    /** Say what the owner can type instead, also when a kind was typed where the name goes. */
+    private static String refusedName(String requested, List<String> names, List<String> free) {
+        if (names.isEmpty()) return "helper: name not approved";
+        if (free.isEmpty()) return "helper: name not approved; you already use every approved name; dismiss a helper first";
+        String text = "helper: name not approved; free names: " + String.join(", ", free);
+        String kind = requested.toLowerCase(Locale.ROOT);
+        if (Set.of("allay", "golem").contains(kind))
+            text += ". The name goes first: /helper spawn " + free.getFirst() + " " + kind;
+        return text;
     }
 }
