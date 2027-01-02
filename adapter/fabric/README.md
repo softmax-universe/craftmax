@@ -68,7 +68,9 @@ container mutations remain restricted to the plot itself.
 startup to raise the per-owner cap, shared across allays and golems. Invalid caps
 fail startup closed. Persisted unloaded/missing helpers count toward the cap;
 lowering it never deletes existing helpers. `dismiss [name]` removes a helper;
-the name is required when the owner has several. The demo launcher forwards
+the name is required when the owner has several. One owner's helper names are
+distinct: a bare spawn takes the first unused approved name and a duplicate is
+refused. Staff `kill`/`release <name>` act on every helper with that name. The demo launcher forwards
 `CRAFTMAX_MAX_HELPERS_PER_OWNER` to this property (default 1 for the conformance
 fixture, 8 for `scripts/demo-coglet.sh` / the creative-sandbox profile; an explicit
 value such as `=1` always wins).

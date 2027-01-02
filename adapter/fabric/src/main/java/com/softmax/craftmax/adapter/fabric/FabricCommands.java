@@ -86,8 +86,7 @@ final class FabricCommands {
                     case "spawn" -> {
                         if(p==null || a.length>2 || a.length==2 && !Set.of("allay","golem").contains(a[1])) throw new IllegalArgumentException("spawn [name] [allay|golem]");
                         r.checkHelperCapacity(owner);
-                        String name=r.state.approvedName(a.length==0?null:a[0]);
-                        if(name==null) throw new IllegalArgumentException("helper: name not approved");
+                        String name=r.state.spawnName(owner,a.length==0?null:a[0]);
                         if(a.length==2 && a[1].equals("golem")) r.spawn(p,name,"golem"); else r.spawn(p,name);
                         message="helper: spawned [AI] "+name;
                     }
@@ -107,8 +106,8 @@ final class FabricCommands {
                             && anchor.owner()==player && a[3].equals(anchor.presenceEpoch)
                             && r.endpoint.connected(r.connection,a[2]);
                         if (!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
-                        String name=r.state.approvedName(a.length==6?a[5]:null);
-                        if (name==null) throw new IllegalArgumentException("helper: spawn unavailable");
+                        r.checkHelperCapacity(player.getUUID()); // A full roster says so before any name refusal.
+                        String name=r.state.spawnName(player.getUUID(),a.length==6?a[5]:null);
                         message="helper: spawned "+r.spawn(player,name,a[4],admit);
                     }
                     case "dismiss" -> {
@@ -117,7 +116,7 @@ final class FabricCommands {
                         // records are deliberately selected from persisted state, not live bodies.
                         var owned=r.state.helpers.values().stream().filter(h->h.owner().equals(owner)).toList();
                         if(a.length==0) {if(owned.size()>1) throw new IllegalArgumentException("dismiss <name>");if(!owned.isEmpty()) r.dismiss(owned.getFirst());}
-                        else r.dismiss(r.resolveHelper(owner,a[0],false));
+                        else r.dismiss(r.resolveHelper(owner,a[0]));
                         message="helper: dismissed";
                     }
 
@@ -139,7 +138,9 @@ final class FabricCommands {
                     case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
                         if(a.length!=1) throw new IllegalArgumentException(op+" <name|id|all>");
-                        String id=a[0].equals("all")?"all":r.villagers.villagers.containsKey(a[0])?a[0]:r.resolveHelper(owner,a[0],true).id();r.kill(id,op.equals("kill"));message=op+" persisted";
+                        // Staff act on every owner's match: default names repeat across players.
+                        var ids=a[0].equals("all") || r.villagers.villagers.containsKey(a[0])?List.of(a[0]):r.helperIds(a[0]);
+                        r.kill(ids,op.equals("kill"));message=op+" persisted";
                     }
                     case "class" -> {
                         if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <player|uuid> minor|adult");

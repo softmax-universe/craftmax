@@ -193,6 +193,20 @@ final class FabricState {
     String approvedName(String requested) {
         return approvedNames.stream().filter(n -> requested == null || n.equalsIgnoreCase(requested)).findFirst().orElse(null);
     }
+    /** A new helper's name, unused by this owner's persisted helpers (loaded or not). */
+    String spawnName(UUID owner, String requested) {
+        java.util.function.Predicate<String> free = name -> helpers.values().stream()
+            .noneMatch(h -> h.owner().equals(owner) && h.name().equalsIgnoreCase(name));
+        if (requested == null) {
+            if (approvedNames.isEmpty()) throw new IllegalArgumentException("helper: name not approved");
+            return approvedNames.stream().filter(free).findFirst().orElseThrow(() ->
+                new IllegalArgumentException("helper: you already use every approved name; dismiss a helper first"));
+        }
+        String name = approvedName(requested);
+        if (name == null) throw new IllegalArgumentException("helper: name not approved");
+        if (!free.test(name)) throw new IllegalArgumentException("helper: you already have a helper named " + name + "; choose another name or dismiss it first");
+        return name;
+    }
     String dataClass(UUID owner) { return classes.getOrDefault(owner, "minor"); }
     String playerId(UUID owner) {
         try {
@@ -215,8 +229,9 @@ final class FabricState {
         claims.put(owner, proposed);
         try { save(); } catch (IOException e) { claims.remove(owner); throw e; }
     }
-    void kill(String id, boolean value) throws IOException {
-        KillSwitch next = new KillSwitch(kills.global(), kills.helpers()); next.set(id, value);
+    void kill(String id, boolean value) throws IOException { kill(List.of(id), value); }
+    void kill(Collection<String> ids, boolean value) throws IOException {
+        KillSwitch next = new KillSwitch(kills.global(), kills.helpers()); ids.forEach(id -> next.set(id, value));
         save(next); kills = next;
     }
     void opening(StagedOpening next) throws IOException { next.save(directory.resolve("opening.txt")); opening = next; }

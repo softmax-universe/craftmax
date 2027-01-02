@@ -203,9 +203,17 @@ final class FabricRuntime implements ActionHandler {
         appeared(body); state(body);
         return id;
     }
-    FabricState.Helper resolveHelper(UUID owner,String name,boolean staff) {
-        List<FabricState.Helper> found=state.helpers.values().stream().filter(h->(staff || h.owner().equals(owner)) && (h.name().equalsIgnoreCase(name) || h.id().equals(name))).toList();
-        if(found.size()!=1) throw new IllegalArgumentException("unknown or ambiguous helper"); return found.getFirst();
+    private List<FabricState.Helper> matching(String name) {
+        return state.helpers.values().stream().filter(h->h.name().equalsIgnoreCase(name) || h.id().equals(name)).toList();
+    }
+    FabricState.Helper resolveHelper(UUID owner,String name) {
+        var found=matching(name).stream().filter(h->h.owner().equals(owner)).toList();
+        if(found.size()>1) throw new IllegalArgumentException("ambiguous helper name; use an id: "+String.join(", ",found.stream().map(FabricState.Helper::id).toList()));
+        if(found.isEmpty()) throw new IllegalArgumentException("unknown helper"); return found.getFirst();
+    }
+    List<String> helperIds(String name) {
+        var ids=matching(name).stream().map(FabricState.Helper::id).toList();
+        if(ids.isEmpty()) throw new IllegalArgumentException("unknown helper"); return ids;
     }
     void dismiss(FabricState.Helper h) throws IOException {
         assertThread(); FabricBody b=bodies.get(h.id());
@@ -227,19 +235,21 @@ final class FabricRuntime implements ActionHandler {
         try { return new FabricCargo(mob,mob instanceof net.minecraft.world.entity.animal.golem.IronGolem).dropCarried(); }
         finally { drainingCargo.remove(mob); }
     }
-    void kill(String id,boolean value) throws IOException {
+    void kill(String id,boolean value) throws IOException { kill(List.of(id),value); }
+    /** One persisted change for all ids, so a multi-helper kill cannot commit partially. */
+    void kill(List<String> ids,boolean value) throws IOException {
         assertThread();
         Map<String,Boolean> before=visibility();
         // A failed persistence attempt locks this process, never resumes uncertain work.
-        try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.cancel("killed")); throw e; }
-        if(value)villagers.killed(id);
-        for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
+        try { state.kill(ids,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.cancel("killed")); throw e; }
+        if(value)ids.forEach(villagers::killed);
+        for(FabricBody b:bodies.values()) if(ids.contains("all") || ids.contains(b.helper.id())) {
             b.clearSelection();
             if(value) { b.cancel("killed"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
         }
         // Failure reports notification loss but never rolls back a persisted kill.
-        host.killSwitchListener().changed(id,value);
+        ids.forEach(id->host.killSwitchListener().changed(id,value));
     }
     Map<String,Boolean> visibility() {
         Map<String,Boolean> result=new HashMap<>(); bodies.forEach((id,b)->result.put(id,visible(b))); return result;
