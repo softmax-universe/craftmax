@@ -119,4 +119,37 @@ class HelperCommandTest {
         assertNull(HelperCommand.approvedName(List.of(), "Dot"));
         assertNull(HelperCommand.approvedName(List.of(), null));
     }
+
+    private String refusal(List<String> approved, String requested, List<String> owned) {
+        List<String> messages = new ArrayList<>();
+        assertNull(HelperCommand.spawnName(approved, requested, owned, sender(false, messages)));
+        assertEquals(1, messages.size());
+        return messages.getFirst();
+    }
+
+    @Test void refusedNameListsOnlyTheApprovedNamesTheOwnerDoesNotUse() {
+        var approved = List.of("Pip", "Dot", "Zip");
+        assertEquals("helper: name not approved; free names: Pip, Dot, Zip", refusal(approved, "Steve", List.of()));
+        assertEquals("helper: name not approved; free names: Dot", refusal(approved, "Steve", List.of("pip", "Zip")));
+    }
+
+    @Test void kindTypedAsNameShowsWhereTheKindGoes() {
+        var approved = List.of("Pip", "Dot", "Zip");
+        assertEquals("helper: name not approved; free names: Pip, Dot, Zip. The name goes first: /helper spawn Pip golem",
+            refusal(approved, "golem", List.of()));
+        assertEquals("helper: name not approved; free names: Dot, Zip. The name goes first: /helper spawn Dot allay",
+            refusal(approved, "Allay", List.of("Pip")));
+    }
+
+    @Test void refusalsWithNothingToOfferStayUnderstandable() {
+        var approved = List.of("Pip", "Dot");
+        for (String requested : List.of("Steve", "golem"))
+            assertEquals("helper: name not approved; you already use every approved name; dismiss a helper first",
+                refusal(approved, requested, approved));
+        assertEquals("helper: you already use every approved name; dismiss a helper first", refusal(approved, null, approved));
+        assertEquals("helper: name not approved", refusal(List.of(), "golem", List.of()));
+        assertEquals("helper: name not approved", refusal(List.of(), null, List.of()));
+        assertEquals("helper: you already have a helper named Pip; choose another name or dismiss it first",
+            refusal(approved, "pip", List.of("Pip")));
+    }
 }
