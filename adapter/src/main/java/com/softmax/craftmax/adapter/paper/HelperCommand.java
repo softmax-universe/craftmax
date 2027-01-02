@@ -223,6 +223,15 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         return names.stream().filter(name -> requested == null || name.equalsIgnoreCase(requested)).findFirst().orElse(null);
     }
 
+    /** Confirm a spawn, and tell an owner with no plot in the helper's world why it will stay idle. */
+    static void spawned(Player owner, CommandSender reply, String name, String id, Mob helper,
+            ConfigurationSection index, ConfigurationSection config) {
+        reply.sendMessage("helper: spawned " + (reply == owner ? name : id));
+        if (config.getBoolean("enforce-claims", true) && !helper.getWorld().getUID().toString()
+                .equals(index.getString("claims." + owner.getUniqueId() + ".world")))
+            owner.sendMessage("helper: run /helper claim so " + name + " can move and work");
+    }
+
     /** A new helper's name, unused by this owner's helpers (loaded or not); null after telling why. */
     static String spawnName(List<String> names, String requested, List<String> owned, CommandSender reply) {
         Predicate<String> free = name -> owned.stream().noneMatch(name::equalsIgnoreCase);

@@ -180,17 +180,29 @@ For in-game setup, MCP, reference configuration, and test-only operator controls
 see the **[Getting Started Guide](docs/getting-started.md)**. No production
 sidecar or helper-mind host is installed by these commands.
 
-### Option B — Try the 5-Minute Disposable Local Demo (Linux)
+### Option B — Play on a Disposable Local Server (Linux)
 
-Spin up a self-contained Paper `26.4` server with `CraftmaxAdapter.jar` pre-configured, run the acceptance story, and keep the server running so you can join in Minecraft:
+To only join and spawn a helper, build the adapter jar and start the managed fixture. No Node is needed; you need curl, Python 3 and network access for the first downloads (JDK 25 if none is found, Gradle dependencies, Paper `26.4`, ViaProxy). Starting the server writes `eula=true`, so running it accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA).
 
 ```sh
-export BIND="$(tailscale ip -4)"        # or 127.0.0.1 for local-only
-export WHITELIST="YourMinecraftName"
-demo/run.sh --hold
+export JAVA_HOME="$(demo/jdk.sh home)"
+(cd adapter && ./gradlew --no-daemon jar)
+demo/server.sh up
 ```
 
-Connect in Minecraft Java `26.4` (**Multiplayer → Direct Connection → `<BIND>:25666`**), then run `/helper claim` and `/helper spawn Pip`.
+Connect in Minecraft Java `26.4` (**Multiplayer → Direct Connection → `127.0.0.1:25666`**), then run `/helper claim` and `/helper spawn Pip`. Stop with `demo/server.sh down`.
+
+To join from another computer on your [Tailscale](https://tailscale.com) network, set both variables before `demo/server.sh up` and connect to `<BIND>:25666`. `BIND` must be this host's Tailscale IPv4 address (LAN and public addresses are refused), and `WHITELIST` lists the allowed Minecraft names, separated by spaces. Names are not authenticated, so allow only trusted peers.
+
+```sh
+export BIND="$(tailscale ip -4)"
+export WHITELIST="YourMinecraftName"
+demo/server.sh up
+```
+
+`demo/server.sh` writes its own plugin config on every start: a claim is a 16×16 plot around where you stand (claim radius 8), and new players get the `minor` class. No driver or mind is connected, so helpers do not answer chat.
+
+**Full acceptance run.** `demo/run.sh` is a test run, not a way to just play: it installs three packages, runs the driver tests, builds and tests the adapter, runs the complete conformance catalog and then the story. One recorded passing run took about 53 minutes, about 39 of them in the catalog. With `--hold` it keeps the server only if everything passes. See [prerequisites and details](docs/getting-started.md#full-acceptance-run).
 
 ---
 

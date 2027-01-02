@@ -6143,5 +6143,38 @@
         "signature": "ba035ae7a3c61996e0cbda2049adb40c0e3a5e7566c7b2fb4e7e9bf8dd5b7285"
       }
     ]
+  },
+  "driver/test-support/quickstart-context.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "fe3f37492e8e91c5c6d5dee32076509b8ede76fb556ed75013bb3afaca1138ba",
+    "callsSignature": "d7a855a88d509a70503db4a6bd01a47bbdb3389c554f61a49f513f77ff784d44",
+    "callCount": 37,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "211caa7575ffe7bbf424148cfc3e36c444768c55f009ecf21f320a973cc71bff"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "aaca3e4026a49647ab20117732d6c39be5269e72d2735bab46fc6360a210cccb"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "9ef7528bb745e55fe3ac34aa8de6aa65defc284e3b26e7410a2c18b10e310d79"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
   }
 }

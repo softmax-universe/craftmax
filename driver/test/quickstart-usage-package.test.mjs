@@ -1,29 +1,22 @@
 // Offline packaged-source proof, not a Docker/Paper execution claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,mkdirSync,copyFileSync,symlinkSync,chmodSync,rmSync,statSync} from 'node:fs';
+import {mkdtempSync,readFileSync,mkdirSync,symlinkSync,chmodSync,rmSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,dirname} from 'node:path';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {admitter,stage,tracked} from '../test-support/quickstart-context.mjs';
 
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 test('quickstart allowlisted entrypoint meters a successful call with read-only cwd and private writable usage volume',t=>{
   const dir=mkdtempSync(join(tmpdir(),'quickstart-usage-')),app=join(dir,'app'),usage=join(dir,'usage');
   mkdirSync(app);mkdirSync(usage,{mode:0o700});
   t.after(()=>{chmodSync(app,0o700);rmSync(dir,{recursive:true,force:true});});
-  const rules=readFileSync(join(repo,'demo/quickstart.Dockerfile.dockerignore'),'utf8').split('\n');
-  // This deny-all context uses explicit file inclusions; copy exactly those,
-  // never a whole working tree (which could hide an excluded dependency).
-  for(const line of rules){
-    if(!line.startsWith('!') || line.endsWith('/'))continue;
-    const file=line.slice(1);
-    assert.doesNotMatch(file,/[?*\[\]]/,'fixture must interpret any future glob before copying');
-    if(!/^(minds\/|driver\/|sdk\/js\/|examples\/|spec\/|LICENSE$)/.test(file))continue;
-    const source=join(repo,file);
-    if(!statSync(source).isFile())continue;
-    const target=join(app,file);mkdirSync(dirname(target),{recursive:true});copyFileSync(source,target);
-  }
+  // Copy only what the image context admits, never a whole working tree (which
+  // could hide an excluded dependency).
+  stage(app,tracked().filter(admitter())
+    .filter(file=>/^(minds\/|driver\/|sdk\/js\/|examples\/|spec\/|LICENSE$)/.test(file)));
   // Reuse installed dependencies only, not excluded application source.
   symlinkSync(join(repo,'driver/node_modules'),join(app,'driver/node_modules'),'dir');
   chmodSync(app,0o555);
