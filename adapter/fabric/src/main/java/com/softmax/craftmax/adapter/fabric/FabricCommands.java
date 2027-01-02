@@ -115,7 +115,12 @@ final class FabricCommands {
                         // Dismiss is always owner-scoped, including for operators. Missing/unloaded
                         // records are deliberately selected from persisted state, not live bodies.
                         var owned=r.state.helpers.values().stream().filter(h->h.owner().equals(owner)).toList();
-                        if(a.length==0) {if(owned.size()>1) throw new IllegalArgumentException("dismiss <name>");if(!owned.isEmpty()) r.dismiss(owned.getFirst());}
+                        if(a.length==0) {
+                            if(owned.isEmpty()) throw new IllegalArgumentException("helper: you have no helper to dismiss");
+                            if(owned.size()>1) throw new IllegalArgumentException("helper: use /helper dismiss <name>; you have several helpers: "
+                                +String.join(", ",owned.stream().map(FabricState.Helper::name).toList()));
+                            r.dismiss(owned.getFirst());
+                        }
                         else r.dismiss(r.resolveHelper(owner,a[0]));
                         message="helper: dismissed";
                     }

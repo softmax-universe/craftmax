@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 // behavior: helpers.names-unique-per-owner
 // behavior: helpers.fabric-staff-kill-by-name
+// behavior: helpers.fabric-refusals-name-choices
 class FabricCommandsTest {
     @TempDir Path dir;
     MinecraftServer server;
@@ -102,7 +103,28 @@ class FabricCommandsTest {
         assertEquals(0,execute("dismiss","Dot"));assertTrue(runtime.state.helpers.containsKey(foreign.id()));
         assertEquals(1,execute("dismiss",""));assertEquals("helper: dismissed",success.getLast());
         assertEquals(Set.of(foreign.id()),new FabricState(dir).helpers.keySet());
-        assertEquals(1,execute("dismiss",""));assertEquals(Set.of(foreign.id()),runtime.state.helpers.keySet());
+        assertEquals(0,execute("dismiss",""));assertEquals("helper: you have no helper to dismiss",failure.getLast());
+        assertEquals(1,success.size());assertEquals(Set.of(foreign.id()),runtime.state.helpers.keySet());
+    }
+    @Test void bareDismissWithSeveralHelpersListsOnlyTheOwnersNames() throws Exception {
+        UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
+        rememberHelper(owner,"Pip","allay");rememberHelper(UUID.randomUUID(),"Zip","golem");rememberHelper(owner,"Dot","golem");
+        assertEquals(0,execute("dismiss",""));
+        assertEquals("helper: use /helper dismiss <name>; you have several helpers: Pip, Dot",failure.getLast());
+        assertTrue(success.isEmpty());assertEquals(3,new FabricState(dir).helpers.size());
+    }
+    @Test void refusedNameListsTheApprovedNamesThisOwnerDoesNotUse() throws Exception {
+        configureHelperCap("4");UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
+        rememberHelper(owner,"Pip","allay");rememberHelper(UUID.randomUUID(),"Dot","allay");
+        for(String refused:List.of("Steve","golem")) {
+            assertEquals(0,execute("spawn",refused));
+            assertEquals("helper: name not approved; free names: Dot, Zip",failure.getLast());
+        }
+        rememberHelper(owner,"Dot","golem");rememberHelper(owner,"Zip","allay");
+        assertEquals(0,execute("spawn","Steve"));
+        assertEquals("helper: you already use every approved name; dismiss a helper first",failure.getLast());
+        verify(runtime,never()).spawn(any(),anyString());assertEquals(4,runtime.state.helpers.size());
     }
     @Test void spawnCanonicalizesApprovedNameAndPreservesCapacityAndNamePolicy() throws Exception {
         UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
