@@ -12,7 +12,7 @@ This guide walks through building `craftmax-adapter.jar` for an **owned disposab
 | **Java** | Java `25` | Needed to run Paper. A JDK is only needed for source builds; `demo/jdk.sh home` uses a local JDK 25 or fetches a pinned Temurin 25. |
 | **Node.js** | `22+` | Needed to run connector tests, the MCP/CLI driver, or conformance kit. |
 
-These versions are for source builds from this checkout. The Docker Compose quickstart below lists its own.
+These versions are for builds from this checkout, including the Docker Compose quickstart below.
 
 > **For the managed disposable fixture:** Skip straight to [Quickest Try: One-Command Disposable Demo](#quickest-try-one-command-disposable-demo).
 
@@ -20,8 +20,8 @@ These versions are for source builds from this checkout. The Docker Compose quic
 
 For a disposable local world with a runnable example sidecar, install Docker
 Engine **28+** (older engines can expose loopback publications to L2 peers),
-Compose v2+, the Buildx plugin (BuildKit), and a vanilla Minecraft Java **1.21.8**
-client. Current Docker Desktop includes both plugins; on Linux install Docker's
+Compose v2+, the Buildx plugin (BuildKit), and a vanilla Minecraft Java **26.4**
+client. The quickstart runs Paper `26.4` build 53 (an alpha build) on Java 25. Current Docker Desktop includes both plugins; on Linux install Docker's
 `docker-compose-plugin` and `docker-buildx-plugin` packages. Verify `docker compose
 version` and `docker buildx version` first: the legacy builder does not support
 the quickstart's Dockerfile-specific input allowlist. Allow about 4 GB RAM for
@@ -133,7 +133,8 @@ play). No live model is called:
 ```sh
 npm --prefix driver ci
 node --test driver/test/quickstart-sidecar.test.mjs
-# Docker access required. Builds, joins, verifies the house and cleans fresh volumes:
+# Docker access required. Builds, joins, verifies the house and cleans fresh volumes.
+# Downloads the pinned ViaProxy (and a JDK if needed) for its 1.21.8 test owner:
 CRAFTMAX_QUICKSTART_SMOKE=1 EULA=TRUE node driver/test/quickstart-compose-smoke.mjs
 ```
 
