@@ -12,6 +12,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
@@ -24,6 +25,7 @@ import org.mockito.MockedStatic;
 
 // behavior: helpers.no-loot-carried-drop-once
 // behavior: helpers.dismiss-explains-nothing
+// behavior: helpers.death-tells-owner
 class HelperBelongingsTest extends HelperBodiesFixture {
     private final ItemStack held = stack(), reserve = stack();
     private MockedStatic<ItemStack> items;
@@ -88,6 +90,56 @@ class HelperBelongingsTest extends HelperBodiesFixture {
         verify(world, never()).dropItemNaturally(any(Location.class), any(ItemStack.class));
     }
 
+    /** Put the owner online (or not) and the world under a name, after spawning. */
+    private void present(boolean online) {
+        when(world.getName()).thenReturn("world");
+        bukkit.when(() -> org.bukkit.Bukkit.getPlayer(owner.getUniqueId())).thenReturn(online ? owner : null);
+        clearInvocations(owner);
+    }
+
+    @Test void onlineOwnerHearsWhereTheHelperDiedWithItsItems() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        Mob golem = loaded(helpers);
+        Player other = player("00000000-0000-0000-0000-000000000003");
+        present(true);
+        when(golem.getLocation()).thenReturn(new Location(world, -3.5, 64.9, 12.2));
+        die(helpers, death(golem, new ArrayList<>()));
+        verify(owner).sendMessage("helper: Dot died at x -4, y 64, z 12 in world; its items are there");
+        verify(owner).sendMessage(anyString());
+        verifyNoInteractions(other);
+    }
+
+    @Test void onlineOwnerOfAnEmptyHandedHelperHearsNoItems() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        Mob allay = spawned.getLast();
+        present(true);
+        Location at = allay.getLocation();
+        die(helpers, death(allay, new ArrayList<>()));
+        verify(owner).sendMessage("helper: Pip died at x " + at.getBlockX() + ", y " + at.getBlockY()
+            + ", z " + at.getBlockZ() + " in world");
+        verify(owner).sendMessage(anyString());
+    }
+
+    @Test void offlineOwnerHearsNothing() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        Mob golem = loaded(helpers);
+        present(false);
+        List<ItemStack> drops = new ArrayList<>();
+        die(helpers, death(golem, drops));
+        assertEquals(List.of(held, reserve), drops);
+        verify(owner, never()).sendMessage(anyString());
+    }
+
+    @Test void dismissSaysNothingAboutDeath() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        loaded(helpers);
+        present(true);
+        command(helpers, owner, "dismiss");
+        verify(owner).sendMessage("helper: dismissed");
+        verify(owner).sendMessage(anyString());
+    }
+
     @Test void otherGolemsKeepTheirLoot() throws Exception {
         HelperBodies helpers = new HelperBodies(plugin);
         IronGolem wild = mock(IronGolem.class);
@@ -95,9 +147,11 @@ class HelperBelongingsTest extends HelperBodiesFixture {
         ItemStack iron = stack();
         List<ItemStack> drops = new ArrayList<>(List.of(iron));
         EntityDeathEvent event = death(wild, drops);
+        present(true);
         die(helpers, event);
         assertEquals(List.of(iron), drops);
         verify(event, never()).setDroppedExp(anyInt());
+        verifyNoInteractions(owner);
     }
 
     @Test void dismissDropsCarriedStacksBeforeRemovingTheHelper() throws Exception {
