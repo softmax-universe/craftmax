@@ -4,19 +4,27 @@ import { pathToFileURL } from 'node:url';
 import { AgentSession } from '../src/agent-session.mjs';
 import { validateParams } from '../src/schema.mjs';
 
+const usage='craftmax-drive helpers | OP BODY JSON_ARGS [DEADLINE_S]';
 export function parse(argv) {
   if (argv.length === 1 && ['--help','-h'].includes(argv[0])) return {help:true};
   const [op, body, json='{}', seconds='10', ...extra] = argv;
   if (op === 'helpers' && !body) return {op};
-  if (!op || !body || extra.length) throw new Error('expected OP BODY JSON_ARGS [DEADLINE_S] or helpers');
-  const params={body,args:JSON.parse(json),deadline_s:Number(seconds)};
+  if (!op) throw new Error('missing OP');
+  if (!body) throw new Error('missing BODY');
+  if (extra.length) throw new Error('too many arguments');
+  let args;
+  try { args=JSON.parse(json); } catch(e) { throw new Error(`JSON_ARGS is not valid JSON: ${e.message}`); }
+  const params={body,args,deadline_s:Number(seconds)};
   const v=validateParams(op,params);
   if(!v.ok) throw new Error(v.errors.join('; '));
   return {op,...params};
 }
 export async function main(argv) {
-  const p=parse(argv);
-  if(p.help) { console.log('craftmax-drive helpers | OP BODY JSON_ARGS [DEADLINE_S]\nUses demo/server.sh env. Replaces the current driver. Exit 0=done, 1=refusal/error, 2=usage.'); return 0; }
+  let p;
+  // parse() reads only argv, so its message cannot carry an endpoint or credential.
+  try { p=parse(argv); }
+  catch(e) { console.error(`craftmax-drive: ${e.message}\nusage: ${usage}`); return 2; }
+  if(p.help) { console.log(usage+'\nUses demo/server.sh env. Replaces the current driver. Exit 0=done, 1=refusal/error, 2=usage.'); return 0; }
   const session=new AgentSession(), c=session.connector;
   try {
     await session.connect();
@@ -49,5 +57,5 @@ export async function main(argv) {
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try { process.exitCode=await main(process.argv.slice(2)); }
-  catch { console.error('craftmax-drive: failed (check arguments, endpoint and token file; details suppressed to avoid credential disclosure)'); process.exitCode=2; }
+  catch { console.error('craftmax-drive: failed (check endpoint and token file; details suppressed to avoid credential disclosure)'); process.exitCode=1; }
 }
