@@ -52,7 +52,7 @@ test('native Softmax helper pairs with the coglet runtime and receives proactive
     assert.ok(Array.isArray(p.addresses) && p.addresses.length > 0);
   }
   send({ hub: pairing.pairing.hub, addresses: pairing.pairing.addresses });
-  const connected = await read(); assert.equal(connected.state, 'connected'); assert.equal(connected.conversation_version, 2);
+  const connected = await read(); assert.equal(connected.state, 'connected'); assert.equal(connected.conversation_version, 3);
   const presence = () => fetch(`${origin}/api/presence`).then(r => r.json());
   await until(async () => (await presence()).face_present, 'face present');
 
