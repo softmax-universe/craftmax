@@ -14,6 +14,7 @@ fn hub(hub_steps: bool) -> (Face, mpsc::Receiver<Value>) {
     (face, rx)
 }
 
+// behavior: product.hub-turn-steps
 #[tokio::test]
 async fn a_hub_without_opt_in_never_gets_a_step() {
     let (face, mut rx) = hub(false);
