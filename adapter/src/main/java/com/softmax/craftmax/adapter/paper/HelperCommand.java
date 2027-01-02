@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.ConsoleCommandSender;
@@ -191,10 +192,11 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         if (args.length > 2) { player.sendMessage("helper: use /helper dismiss [name]"); return null; }
         var owned = ownedHelpers(known, player.getUniqueId(), live);
         var matches = owned.entrySet().stream()
-            .filter(e -> args.length == 1 || e.getValue().equalsIgnoreCase(args[1])).toList();
+            .filter(e -> args.length == 1 || e.getKey().equals(args[1]) || e.getValue().equalsIgnoreCase(args[1])).toList();
         if (matches.size() > 1) {
             player.sendMessage(args.length == 1 ? "helper: use /helper dismiss <name>; you have several helpers"
-                : "helper: ambiguous helper name; nothing dismissed");
+                : "helper: ambiguous helper name; nothing dismissed. Use /helper dismiss <id> with one of: "
+                    + String.join(", ", matches.stream().map(java.util.Map.Entry::getKey).toList()));
             return null;
         }
         if (matches.isEmpty()) {
@@ -219,5 +221,18 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
     /** Return the configured spelling, not the player's spelling; an empty allowlist approves nothing. */
     static String approvedName(List<String> names, String requested) {
         return names.stream().filter(name -> requested == null || name.equalsIgnoreCase(requested)).findFirst().orElse(null);
+    }
+
+    /** A new helper's name, unused by this owner's helpers (loaded or not); null after telling why. */
+    static String spawnName(List<String> names, String requested, List<String> owned, CommandSender reply) {
+        Predicate<String> free = name -> owned.stream().noneMatch(name::equalsIgnoreCase);
+        String approved = approvedName(requested == null ? names.stream().filter(free).toList() : names, requested);
+        if (approved == null) reply.sendMessage(requested != null || names.isEmpty() ? "helper: name not approved"
+            : "helper: you already use every approved name; dismiss a helper first");
+        else if (!free.test(approved)) {
+            reply.sendMessage("helper: you already have a helper named " + approved + "; choose another name or dismiss it first");
+            return null;
+        }
+        return approved;
     }
 }

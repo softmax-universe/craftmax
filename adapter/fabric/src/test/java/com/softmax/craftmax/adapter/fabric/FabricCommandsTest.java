@@ -23,6 +23,8 @@ import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
+// behavior: helpers.names-unique-per-owner
+// behavior: helpers.fabric-staff-kill-by-name
 class FabricCommandsTest {
     @TempDir Path dir;
     MinecraftServer server;
@@ -321,6 +323,37 @@ class FabricCommandsTest {
         configureHelperCap("1");assertEquals(2,runtime.state.helpers.size());
         assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
         assertEquals(2,new FabricState(dir).helpers.size());
+    }
+    @Test void bareSpawnsTakeUnusedNamesAndDuplicatesAreRefused() throws Exception {
+        configureHelperCap("4");UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
+        rememberHelper(UUID.randomUUID(),"Pip","allay"); // Another owner's names never count.
+        doAnswer(i->{rememberHelper(owner,i.getArgument(1),"allay");return null;}).when(runtime).spawn(any(),anyString());
+        assertEquals(1,execute("spawn",""));assertEquals("helper: spawned [AI] Pip",success.getLast());
+        assertEquals(1,execute("spawn",""));assertEquals("helper: spawned [AI] Dot",success.getLast());
+        assertEquals(0,execute("spawn","pIP"));
+        assertEquals("helper: you already have a helper named Pip; choose another name or dismiss it first",failure.getLast());
+        assertEquals(1,execute("spawn",""));assertEquals("helper: spawned [AI] Zip",success.getLast());
+        assertEquals(0,execute("spawn",""));
+        assertEquals("helper: you already use every approved name; dismiss a helper first",failure.getLast());
+        assertEquals(4,runtime.state.helpers.size());
+    }
+    @Test void staffKillAndReleaseByNameActOnEveryMatchWhileDismissStaysUnambiguous() throws Exception {
+        UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
+        var mine=rememberHelper(owner,"Pip","allay");var theirs=rememberHelper(UUID.randomUUID(),"Pip","allay");
+        var other=rememberHelper(owner,"Dot","allay");
+        assertEquals(1,execute("kill","pip"));
+        var saved=new FabricState(dir);
+        assertTrue(saved.kills.killed(mine.id()));assertTrue(saved.kills.killed(theirs.id()));assertFalse(saved.kills.killed(other.id()));
+        assertEquals(1,execute("release","Pip"));
+        saved=new FabricState(dir);assertFalse(saved.kills.killed(mine.id()));assertFalse(saved.kills.killed(theirs.id()));
+        assertEquals(0,execute("kill","Zip"));assertEquals("unknown helper",failure.getLast());
+        var twin=rememberHelper(owner,"Pip","allay");
+        assertEquals(0,execute("dismiss","Pip"));
+        assertTrue(failure.getLast().contains(mine.id()) && failure.getLast().contains(twin.id()),failure.getLast());
+        assertFalse(failure.getLast().contains(theirs.id()));assertEquals(4,runtime.state.helpers.size());
+        assertEquals(1,execute("dismiss",twin.id()));assertEquals(3,runtime.state.helpers.size());
     }
     @Test void invalidHelperCapsFailStartupClosed() {
         for(String cap:List.of("0","-1","","two","1.5","2147483648")) {

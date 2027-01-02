@@ -627,8 +627,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         var live = bodies.values().stream().filter(b -> b.owner.equals(owner)).map(b -> b.id).toList();
         if (HelperCommand.ownedCount(index.getConfigurationSection("helpers"), owner, live) >= maxHelpersPerOwner)
             { reply.sendMessage("helper: already has a helper (limit " + maxHelpersPerOwner + ")"); return; }
-        String name = HelperCommand.approvedName(plugin.getConfig().getStringList("names"), requested);
-        if (name == null) { reply.sendMessage("helper: name not approved"); return; }
+        String name = HelperCommand.spawnName(plugin.getConfig().getStringList("names"), requested, ownedHelperNames(owner), reply);
+        if (name == null) return;
         if (!Set.of("allay", "golem").contains(kind)) { reply.sendMessage("helper: spawn <name> [allay|golem]"); return; }
         Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
         String id = "h_" + UUID.randomUUID();
