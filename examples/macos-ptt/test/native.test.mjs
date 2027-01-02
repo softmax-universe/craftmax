@@ -18,6 +18,7 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
     '-Xlinker','__info_plist','-Xlinker','Info.plist'],{cwd,stdio:['ignore','pipe','pipe']});
   let errors='';compiler.stderr.on('data',chunk=>errors+=chunk);
   assert.equal((await once(compiler,'close'))[0],0,errors);
+  // behavior: softmax.ptt-right-option
   await t.test('a running Softmax.app gets Right Option only with a live Hub socket or a present Face',async()=>{
     const gate=async(env,commands)=>{
       const child=spawn(path,['--check-face-gate'],{cwd:dir,env:{PATH:process.env.PATH,HOME:dir,...env},stdio:['pipe','pipe','pipe']});

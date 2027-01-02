@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { preflight, schemaParity } from './demo-coglet-preflight.mjs';
 import { demoOwner } from './demo-coglet-owner.mjs';
 import { createHmac } from 'node:crypto';
+// behavior: softmax.demo-hub-or-pairing
 // Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
 test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
   const execute = promisify(execFile);

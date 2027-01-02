@@ -96,6 +96,7 @@ test('abort during a long backoff prevents any new connection',async()=>{
   await running;assert.equal(attempts,1);session.close();
 });
 
+// behavior: softmax.ptt-face-presence
 test('face presence is reported on change, cleared on stream loss, and TTS-off loss keeps the turn',()=>{
   const faces=[],session=new Session({client:{},tts:false,onFace:present=>faces.push(present)});
   session.event('snapshot',{presence:{face_present:false}});
