@@ -34,7 +34,7 @@ mod skill_runner;
 mod skills;
 mod telemetry;
 mod voice;
-const REVISION: &str = "3940f38a60bfdc97cc212c9643cfaf6e5af9333f";
+const REVISION: &str = "07ac94f5b919dd612309089e67e3b69ee0921106";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]

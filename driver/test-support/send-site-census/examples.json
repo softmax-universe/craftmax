@@ -38,9 +38,9 @@
   },
   "examples/coglet-companion/factory-runtime/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ed19feea131c3f0da6039e1242700ee148f2c8ed3f8adfd95775b9667f241ba0",
-    "callsSignature": "74f44b1eaddfb683c001483d76cbaa5c12434f5b0be8ae371c0085faed380dc7",
-    "callCount": 134,
+    "executableSignature": "27e90c0c741cd5e2dbfef7264b349238b747290f30e9b84556d13f494813eba1",
+    "callsSignature": "fb888a8394e1d0de19664f486becd15d63c29480a0654fa1d103a8363855b7d8",
+    "callCount": 136,
     "sendSites": [],
     "imports": [
       {
@@ -214,7 +214,7 @@
   },
   "examples/flightdeck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6b12dc8bf508512ea9e6eb3fe10fc4255cce65db50a39a963443faaf26f2e394",
+    "executableSignature": "085501dab22ab1523f1f82c53c84eda06628c1473abe87f53c0876949a9c31f3",
     "callsSignature": "122c28631239f0215b0082cb9042e607881dea98073c8fa4bafeaa2d3540e1c5",
     "callCount": 29,
     "sendSites": [],

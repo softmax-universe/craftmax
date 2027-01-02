@@ -2,10 +2,37 @@
 //! stay busy with no action and no reply.
 use crate::{Result, daemon::Api};
 use serde_json::{Value, json};
-use std::future::Future;
+use std::{future::Future, time::Instant};
 
 const LOST_REPLY: &str = "I hit an internal error and stopped that request. Please ask again.";
 const STUCK_REPLY: &str = "I hit an internal error and couldn't confirm that I stopped. Please press Stop, then ask again.";
+
+/// Reports the finished operation to an open Hub turn, then hands its receipt to the guest.
+pub(super) async fn receipt(api: &Api, action: &Value, outcome: Value, started: Instant) {
+    let op = match action["capability"].as_str() {
+        Some("factory.request") => "factory.request",
+        _ => action["args"]["op"].as_str().unwrap_or_default(),
+    };
+    let turn = action["correlation_id"].clone();
+    api.face
+        .step(&turn, op, failure(&outcome), Some(started.elapsed()));
+    let outcome = super::compact_receipt(outcome).to_string();
+    let payload = json!({"action_id":action["id"],"outcome_json":outcome});
+    event(api, super::BODY, "body.receipt", turn, payload).await;
+}
+
+/// The code of an operation that did not finish as `done`. Never its note or reason.
+fn failure(outcome: &Value) -> Option<&str> {
+    let status = super::program::receipt_status(outcome).filter(|s| *s != "done")?;
+    let code = outcome
+        .pointer("/result/result/code")
+        .or_else(|| outcome.pointer("/result/code"))
+        .and_then(Value::as_str);
+    Some(
+        code.filter(|c| crate::daemon::face::is_code(c))
+            .unwrap_or(status),
+    )
+}
 
 /// Stand-in for a rejected event: same identity and status, none of the bulk.
 fn fallback(kind: &str, payload: &Value) -> Value {
