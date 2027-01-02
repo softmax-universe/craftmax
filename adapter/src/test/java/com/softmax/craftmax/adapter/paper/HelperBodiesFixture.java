@@ -62,6 +62,14 @@ abstract class HelperBodiesFixture {
         var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
         when(border.isInside(any(Location.class))).thenReturn(true);
         when(world.getUID()).thenReturn(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+        when(world.getMinHeight()).thenReturn(-64);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        var air = mock(org.bukkit.block.Block.class);
+        when(air.getType()).thenReturn(Material.AIR);
+        when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenReturn(air);
+        // Open air over a flat floor at the player's feet.
+        when(world.hasCollisionsIn(any())).thenAnswer(call -> call.<org.bukkit.util.BoundingBox>getArgument(0).getMinY() < 77);
         owner = player("00000000-0000-0000-0000-000000000002");
         // Offline lookup keeps this fixture out of unrelated chunk-ticket/observation work.
         bukkit = mockStatic(Bukkit.class);

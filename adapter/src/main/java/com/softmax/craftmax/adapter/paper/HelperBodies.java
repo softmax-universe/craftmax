@@ -630,7 +630,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String name = HelperCommand.spawnName(plugin.getConfig().getStringList("names"), requested, ownedHelperNames(owner), reply);
         if (name == null) return;
         if (!Set.of("allay", "golem").contains(kind)) { reply.sendMessage("helper: spawn <name> [allay|golem]"); return; }
-        Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
+        Location at = HelperSpawnSpot.find(player, kind, reply); if (at == null) return;
         String id = "h_" + UUID.randomUUID();
         if (!admit.getAsBoolean()) { reply.sendMessage("helper: spawn unavailable"); return; }
         Mob al = HelperCommand.spawnMob(at, kind, e -> {
