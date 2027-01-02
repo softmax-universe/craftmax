@@ -60,6 +60,9 @@ acknowledges in game, and prints the detailed inventory/working state in
 `docker compose logs quickstart-sidecar`; staff can use `/helper status` for server status.
 Owner departure, body replacement or disconnect revokes local continuations.
 Nothing is automatically resumed or retried after a refusal or restart.
+When a command or build fails, the helper says so in game: it needs 54 oak planks
+and no other items, it has no usable source chest, or it could not finish. It
+stays quiet after Stop, a newer command, departure or disconnect.
 
 ### Build a cozy house
 

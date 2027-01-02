@@ -14,17 +14,21 @@ import {cozyHouse,command,createChat,FALLBACK} from '../../examples/quickstart-s
 const fixture=name=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=5000){const end=performance.now()+ms;while(!fn()){if(performance.now()>end)throw Error('condition timed out');await sleep(10);}}
-async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}]}={}) {
+async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}],held=[],refuse={},data_class='adult'}={}) {
   const home=mkdtempSync(join(tmpdir(),'craftmax-quickstart-'));
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
-  const f={frames:[],seq:0,held:[],remaining:54,holdPlace,holdMenu,holdFollow,holdGoto,output:''};
-  const appeared=fixture('event.body.appeared');f.body=appeared.params.body;f.player=appeared.params.data.owner.player;
+  const f={frames:[],seq:0,held:[...held],refuse:{...refuse},remaining:54,holdPlace,holdMenu,holdFollow,holdGoto,output:''};
+  const appeared=fixture('event.body.appeared');appeared.params.data.owner.data_class=data_class;f.body=appeared.params.body;f.player=appeared.params.data.owner.player;
   appeared.params.data.capabilities.ops.push('mc.take','mc.pickup','menu.open','villager.say');
   f.appeared=appeared.params.data;
   f.event=(method,data,body=f.body)=>f.ws.send(JSON.stringify({jsonrpc:'2.0',method,params:{seq:++f.seq,at:Date.now(),body,data}}));
   f.heard=(text,{data_class='adult',looking_at={x:-2,y:78,z:0,block:'minecraft:chest'}}={})=>f.event('mc.heard',{player:f.player,data_class,text,owner_pos:{x:0,y:78,z:0},looking_at});
   f.respond=(m)=>{
     const args=m.params.args;let code,evidence;
+    if(f.refuse[m.method]) {
+      const {status='rejected',code}=f.refuse[m.method];
+      f.ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status,code,note:'',evidence:{}}}));return;
+    }
     if(m.method==='mc.stop'){
       if(f.refuseStop){f.ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'rate_limited',note:'',evidence:{retry_after_ms:1000}}}));return;}
       code='stopped';evidence={cancelled:null};
@@ -198,6 +202,69 @@ for(const refused of [false,true])test(`early menu choice waits for matching ope
   else {f.holdMenu=false;f.respond(f.menu);}
   if(refused){await until(()=>f.output.includes('request ended'));await sleep(50);assert.equal(f.frames.filter(m=>m.method==='mc.follow').length,0);}
   else await until(()=>f.frames.some(m=>m.method==='mc.follow'));
+});
+
+const LINES={
+  material:'I need 54 oak planks and nothing else. Please check what I carry and where the planks are.',
+  source:'I have no usable source chest. Look at one chest or barrel holding oak planks, then ask again.',
+  other:'I could not finish that. Please check your claim and that the spot is clear.',
+};
+// Replies other than the greeting that setup() waited for.
+const replies=f=>f.frames.filter(m=>m.method==='mc.reply').slice(1).map(m=>m.params.args.text);
+const chest={pos:{x:-2,y:78,z:0},block:'minecraft:chest'};
+const failures=[
+  ['unrelated carried item','material',{held:[{item:'minecraft:dirt',count:1}]}],
+  ['chest without planks','material',{refuse:{'mc.take':{code:'no_item'}}}],
+  ['no dropped planks','material',{blocks:[]},{command:'build drops'}],
+  ['no chest','source',{blocks:[]},{looking_at:null}],
+  ['several chests, no gaze','source',{blocks:[chest,{pos:{x:-3,y:78,z:0},block:'minecraft:barrel'}]},{looking_at:null}],
+  ['selected chest not visible','source',{blocks:[]}],
+  ['chest outside claim','source',{refuse:{'mc.take':{code:'not_in_claim'}}}],
+  ['unclaimed spot','other',{refuse:{'mc.place':{code:'not_in_claim'}}}],
+  ['obstructed spot','other',{refuse:{'mc.place':{code:'occupied'}}}],
+  ['refused follow','other',{refuse:{'mc.follow':{status:'failed',code:'no_path'}}},{command:'follow'}],
+  ['refused status','other',{refuse:{'mc.query':{code:'busy'}}},{command:'status'}],
+];
+for(const data_class of ['minor','adult'])for(const [name,reason,options,{command:text='build',...heard}={}] of failures)
+test(`${data_class} owner gets one approved ${reason} line: ${name}`,{timeout:15000},async t=>{
+  const f=await setup(t,{...options,data_class});f.heard(text,{data_class,...heard});
+  await until(()=>f.output.includes('request ended'));await sleep(100);
+  assert.deepEqual(replies(f),[LINES[reason]]);
+});
+
+test('a failed menu choice is reported once, including one made before the menu receipt',async t=>{
+  const f=await setup(t,{blocks:[],holdMenu:true});f.heard('menu');await until(()=>f.menu);
+  f.event('menu.chosen',{player:f.player,data_class:'adult',job:'build',params:{},owner_pos:{x:0,y:78,z:0},looking_at:null});
+  await sleep(50);f.holdMenu=false;f.respond(f.menu);
+  await until(()=>f.output.includes('request ended'));await sleep(100);
+  assert.deepEqual(replies(f),[LINES.source]);
+});
+
+for(const [name,supersede] of [
+  ['Stop',f=>f.heard('stop')],
+  ['a newer command',f=>f.heard('follow')],
+  ['owner departure',f=>{const state=fixture('event.mc.state').params.data;state.owner.online=false;f.event('mc.state',state);}],
+  ['helper replacement',f=>{f.event('body.gone',{reason:'removed'});f.event('body.appeared',f.appeared);}],
+  ['owner class change',f=>f.heard('hello',{data_class:'minor'})],
+])test(`no failure line after ${name}`,{timeout:15000},async t=>{
+  const f=await setup(t,{holdPlace:true});f.heard('build');await until(()=>f.place);
+  supersede(f);await sleep(100);
+  f.refuse['mc.place']={code:'occupied'};f.respond(f.place);
+  await until(()=>f.output.includes('request ended'));await sleep(100);
+  assert.ok(replies(f).every(text=>!Object.values(LINES).includes(text)));
+});
+
+for(const [status,code] of [['cancelled','stopped'],['cancelled','disconnected'],['rejected','no_owner_online']])
+test(`no failure line for a server-side ${status}/${code}`,async t=>{
+  const f=await setup(t,{refuse:{'mc.follow':{status,code}}});f.heard('follow');
+  await until(()=>f.output.includes('request ended'));await sleep(100);
+  assert.deepEqual(replies(f),[]);
+});
+
+test('a disconnect during a job sends no failure line',async t=>{
+  const f=await setup(t,{holdPlace:true});f.heard('build');await until(()=>f.place);
+  f.ws.close();await until(()=>f.child.exitCode!==null);
+  assert.deepEqual(replies(f),[]);
 });
 
 test('cozy shell has supported floor/roof and open doorway; address forms normalize',()=>{

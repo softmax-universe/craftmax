@@ -976,9 +976,9 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0f694a1937a27f522dd4df43b0557fc57f7a5960eab5636427cf579f0e708316",
-    "callsSignature": "bb07ca69c70dc5497e3bddd095e6b81707e15610f060dd1698e57b15e74cb3be",
-    "callCount": 192,
+    "executableSignature": "d3577cfdc8b46861da2136d6692290c84e29def32bd25c147f6a6d278624cf15",
+    "callsSignature": "2670668fb1d55c31799a41e6b3388a0999919377add14ea57b67b6225b99dee6",
+    "callCount": 205,
     "sendSites": [
       {
         "context": "<module>/createChat/r",

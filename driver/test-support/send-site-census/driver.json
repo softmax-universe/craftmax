@@ -4143,9 +4143,9 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d2ed077ba7bb606c6671ccbd7e4f7531e875cd667698cf615906f534323903a3",
-    "callsSignature": "4142c6c1f1ea8b69a95ab38ed7f14203e32cbe6a75fbf5ac3fa7c01d56d80b46",
-    "callCount": 355,
+    "executableSignature": "6519d9ef8b35144a3f3e044361c6f5b6fee3149d332e4ceafecf6c4b90dd9643",
+    "callsSignature": "4c965ecaa1e8a901ca38add22ee8bf062c04246fa0b8bf4fe12be065806258ce",
+    "callCount": 359,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
@@ -4163,7 +4163,7 @@
         "context": "<module>/AgentSession/#fixedReply/r",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "1cf5be570d7214083824a52e924a674018e1e5684191af614e2225ad71993db1"
+        "signature": "6e5ce6d84d08fcc1eabe7079ba11a77a82acafcec31990760e412c42d1552f1f"
       },
       {
         "context": "<module>/AgentSession/createBasementMeshHost/routes",

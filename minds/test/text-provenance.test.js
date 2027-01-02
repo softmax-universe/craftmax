@@ -84,6 +84,17 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
     assert.ok(!rules.answerApproved.includes(text));
   }
   rules.approved=rules.approved.filter(s=>!defaults.includes(s));
+  // Quickstart failed-command replies: fixed host lines, never model answers.
+  const failures=[
+    'I need 54 oak planks and nothing else. Please check what I carry and where the planks are.',
+    'I have no usable source chest. Look at one chest or barrel holding oak planks, then ask again.',
+    'I could not finish that. Please check your claim and that the spot is clear.',
+  ];
+  for(const text of failures) {
+    assert.equal(rules.approved.filter(s=>s===text).length,1);
+    assert.ok(!rules.answerApproved.includes(text));
+  }
+  rules.approved=rules.approved.filter(s=>!failures.includes(s));
   assert.equal(createHash('sha256').update(JSON.stringify(rules)).digest('hex'),
     '694be92fb33d469c82b3259071a6b930fe65b690d732dc9ccd302ca76185e0cf');
 });

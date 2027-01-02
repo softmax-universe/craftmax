@@ -9,6 +9,16 @@ export const FALLBACK = 'I can help with Minecraft jobs inside your claim.';
 const block = 'minecraft:oak_planks';
 const same = (a,b) => a.x===b.x && a.y===b.y && a.z===b.z;
 
+const refusal=(message,reason)=>Object.assign(Error(message),{reason});
+// Deliberate endings: Stop, switch-off, departure or helper loss. The owner hears nothing.
+const silentCodes=['no_owner_online','owner_away','unknown_body','killed','switched_off'];
+function failureReason(op,status,code) {
+  if(status==='cancelled' || silentCodes.includes(code))return null;
+  if(['no_item','missing_materials'].includes(code))return 'material';
+  if(op==='mc.take' && ['not_a_container','not_in_claim','out_of_reach'].includes(code))return 'source';
+  return 'other';
+}
+
 // Bottom-up supported shell, hollow interior and a two-high doorway: 54 planks.
 export function cozyHouse(origin) {
   const cells=[];
@@ -152,7 +162,8 @@ export class QuickstartSession extends AgentSession {
     try {
       const r=await this.connector.act(op,body,args,{id:`quickstart-${randomUUID()}`,deadline_s,admit});
       this.connector.ops.delete(r.id);
-      if(r.error || r.result?.status!=='done')throw Error(`quickstart action refused: ${r.result?.code??'protocol'}`);
+      if(r.error || r.result?.status!=='done')throw refusal(`quickstart action refused: ${r.result?.code??'protocol'}`,
+        failureReason(op,r.result?.status,r.result?.code));
       return r.result;
     } catch(error) {
       // A local AbortController does not cancel an accepted server action.
@@ -163,6 +174,15 @@ export class QuickstartSession extends AgentSession {
       }
       throw error;
     }
+  }
+  // One fixed line per failed owner command. Nothing is retried, and neither
+  // error nor world text is ever part of the reply.
+  async tellFailure(body,record,error,signal) {
+    const reason=error.reason===undefined?'other':error.reason;
+    const admit=()=>!signal?.aborted && this.current(body,record);
+    if(!reason || !admit() || !record.b.capabilities.ops.includes('mc.reply'))return;
+    try {await this.sayCommandFailed(body,reason,admit);}
+    catch {this.log('Quickstart could not show the failure reply.');}
   }
   observe(m) {
     super.observe(m);
@@ -206,6 +226,7 @@ export class QuickstartSession extends AgentSession {
         this.log(JSON.stringify({status:b.job?'working':'ready',inventory:result.evidence.inventory}));
         await send('mc.reply',{text:FALLBACK});
       }
+      catch(error) {await this.tellFailure(body,record,error);throw error;}
       finally {b.statusPending=false;}return;
     }
     if(['stop','follow','build','build drops','menu'].includes(c))return this.runCommand(c,body,data,record);
@@ -245,7 +266,8 @@ export class QuickstartSession extends AgentSession {
         } catch(error) {if(b.menu===menu)b.menu=null;throw error;}
       } else if(c==='follow')await send('mc.follow',{player:b.owner.player,dist:2,seconds:30},{deadline_s:30});
       else if(c==='build' || c==='build drops')await this.build(body,data,record,send,c==='build drops');
-    } finally {if(b.job===job)b.job=null;}
+    } catch(error) {await this.tellFailure(body,record,error,job.signal);throw error;}
+    finally {if(b.job===job)b.job=null;}
   }
   async build(body,data,record,send,allowPickup=false) {
     if(record.b.kind!=='allay')throw Error('demo house requires a flying Allay');
@@ -253,7 +275,7 @@ export class QuickstartSession extends AgentSession {
     const cells=cozyHouse(origin);
     const inventory=async()=>(await send('mc.query',{what:'inventory'})).evidence.inventory;
     let held=await inventory();
-    if(held.some(s=>s.item!==block))throw Error('empty unrelated carried items first');
+    if(held.some(s=>s.item!==block))throw refusal('empty unrelated carried items first','material');
     const count=()=>held.reduce((n,s)=>n+s.count,0);
     if(count()<cells.length) {
       if(allowPickup)await send('mc.pickup',{}); // Explicit dropped-material path never withdraws from containers.
@@ -262,20 +284,20 @@ export class QuickstartSession extends AgentSession {
         const chests=blocks.filter(v=>['minecraft:chest','minecraft:barrel'].includes(v.block));
         const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at) && v.block===data.looking_at.block);
         if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
-          throw Error('selected container is not currently visible; no fallback transfer');
+          throw refusal('selected container is not currently visible; no fallback transfer','source');
         const source=selected??(blocks.length<256 && chests.length===1?chests[0]:null);
-        if(chests.length && !source)throw Error('look at the intended source chest');
+        if(chests.length && !source)throw refusal('look at the intended source chest','source');
         if(source) {
           await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});
           const fresh=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
           if(!fresh.some(v=>same(v.pos,source.pos) && v.block===source.block))
-            throw Error('source changed during navigation; select the source again');
+            throw refusal('source changed during navigation; select the source again','source');
           await send('mc.take',{...source.pos,item:block,count:cells.length-count()});
-        } else throw Error('no source chest; use build drops only for intentional nearby drops');
+        } else throw refusal('no source chest; use build drops only for intentional nearby drops','source');
       }
       held=await inventory();
     }
-    if(held.some(s=>s.item!==block) || count()<cells.length)throw Error('need 54 oak planks; carried items preserved');
+    if(held.some(s=>s.item!==block) || count()<cells.length)throw refusal('need 54 oak planks; carried items preserved','material');
     for(const cell of cells) {
       await send('mc.goto',{...cell,y:cell.y+2,r:1});
       await send('mc.place',{...cell,block});
