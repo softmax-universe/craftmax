@@ -4,7 +4,9 @@ import com.softmax.craftmax.adapter.core.HelperMood;
 
 import com.softmax.craftmax.adapter.core.Action;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 /** Private bubble formatting and `/helper hud` subtitle transport. */
@@ -14,6 +16,23 @@ final class HelperHud {
             player.sendMessage(Component.text("[AI] " + name + ": resting while disconnected."));
     }
     private HelperHud() {}
+
+    /**
+     * Whether a helper must ignore its owner's world right now. With {@code tell}, the owner
+     * alone gets one private line naming why; delegates pass false and stay unanswered.
+     */
+    static boolean withheld(Player owner, boolean tell, Entity body, String name, boolean switchedOff, boolean auditHealthy) {
+        String reason;
+        if (switchedOff) reason = "switched off by staff.";
+        else if (!auditHealthy) reason = "unavailable right now.";
+        else if (!owner.getWorld().equals(body.getWorld())) {
+            Location at = body.getLocation();
+            reason = "in another world, " + body.getWorld().getName() + " at x " + at.getBlockX()
+                + ", y " + at.getBlockY() + ", z " + at.getBlockZ() + ".";
+        } else return false;
+        if (tell) owner.sendMessage(Component.text("[AI] " + name + ": " + reason));
+        return true;
+    }
 
     static String shortItem(Object raw) {
         if (raw == null) return "";

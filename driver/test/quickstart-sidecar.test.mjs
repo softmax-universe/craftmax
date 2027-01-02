@@ -14,7 +14,7 @@ import {cozyHouse,command,createChat,FALLBACK} from '../../examples/quickstart-s
 const fixture=name=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=5000){const end=performance.now()+ms;while(!fn()){if(performance.now()>end)throw Error('condition timed out');await sleep(10);}}
-async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}],held=[],refuse={},data_class='adult'}={}) {
+async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto=false,env={},blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}],held=[],refuse={},data_class='adult'}={}) {
   const home=mkdtempSync(join(tmpdir(),'craftmax-quickstart-'));
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
   const f={frames:[],seq:0,held:[...held],refuse:{...refuse},remaining:54,holdPlace,holdMenu,holdFollow,holdGoto,output:''};
@@ -69,7 +69,7 @@ async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto
     f.frames.push(m);f.respond(m);
   });});
   const child=spawn(process.execPath,[new URL('../../examples/quickstart-sidecar.mjs',import.meta.url).pathname],{
-    env:{...process.env,HOME:home,MC_HOST:'127.0.0.1',ADAPTER_PORT:String(wss.address().port),ADAPTER_TOKEN:'loopback-only',OPENAI_API_KEY:''},stdio:['ignore','pipe','pipe']});
+    env:{...process.env,HOME:home,MC_HOST:'127.0.0.1',ADAPTER_PORT:String(wss.address().port),ADAPTER_TOKEN:'loopback-only',OPENAI_API_KEY:'',...env},stdio:['ignore','pipe','pipe']});
   child.stdout.on('data',d=>f.output+=d);child.stderr.on('data',d=>f.output+=d);
   f.child=child;
   t.after(async()=>{const exited=once(child,'exit');child.kill('SIGTERM');if(child.exitCode===null)await exited;
@@ -99,6 +99,32 @@ test('greeting, addressed/bare chat, follow, menu choice, status, stop and villa
   assert.equal(f.frames.find(m=>m.method==='villager.say').params.args.text,'Welcome to the village.');
 });
 
+// behavior: driver.quickstart-punctuated-commands
+test('punctuated follow, menu, status and build run as commands',{timeout:20000},async t=>{
+  const f=await setup(t),sent=method=>f.frames.filter(m=>m.method===method);
+  f.heard('Pip, follow!');await until(()=>sent('mc.follow').length===1);
+  f.heard('Pip, menu?');await until(()=>sent('menu.open').length===1);
+  f.heard('Pip, status?');await until(()=>sent('mc.query').length===1);
+  f.heard('Pip, build!');await until(()=>sent('mc.place').length===54,15000);
+});
+
+// behavior: driver.quickstart-punctuated-commands
+test('a sentence containing a command word stays chat: original text to the model, job keeps running',{timeout:15000},async t=>{
+  const asked=[];const server=createServer(async(req,res)=>{
+    let raw='';for await(const chunk of req)raw+=chunk;
+    asked.push(JSON.parse(raw).messages[1].content);
+    res.end(JSON.stringify({choices:[{message:{content:'Keep your distance.'}}]}));
+  });server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>server.close());
+  const f=await setup(t,{holdPlace:true,env:{OPENAI_BASE_URL:`http://127.0.0.1:${server.address().port}/v1`,OPENAI_API_KEY:'test-only'}});
+  f.heard('build');await until(()=>f.place);
+  const question='Pip, how do I stop a creeper?';
+  f.heard(question);await until(()=>f.frames.filter(m=>m.method==='mc.reply').length===2);
+  assert.deepEqual(asked,[question]);
+  assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,1);
+  f.holdPlace=false;f.respond(f.place);
+  await until(()=>f.frames.filter(m=>m.method==='mc.place').length>1);
+});
+
 test('54-cell chest-backed house: actual counted take/goto/place protocol, no pickup',{timeout:20000},async t=>{
   const f=await setup(t);f.heard('build');
   await until(()=>f.frames.filter(m=>m.method==='mc.place').length===54,15000);
@@ -107,19 +133,23 @@ test('54-cell chest-backed house: actual counted take/goto/place protocol, no pi
   assert.deepEqual(f.frames.filter(m=>m.method==='mc.place').map(m=>{const {block,...pos}=m.params.args;return pos;}),cozyHouse({x:3,y:78,z:0}));
 });
 
-test('Stop revokes continuation while an already-submitted place receipt is delayed',{timeout:15000},async t=>{
+// behavior: driver.quickstart-punctuated-commands
+for(const stop of ['stop','Pip, stop','Pip, stop!','Pip stop.'])
+test(`Stop revokes continuation while an already-submitted place receipt is delayed: ${stop}`,{timeout:15000},async t=>{
   const f=await setup(t,{holdPlace:true});f.heard('build');await until(()=>f.place);
-  f.heard('stop');await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
+  f.heard(stop);await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
   f.holdPlace=false;f.respond(f.place);await sleep(200);
   assert.equal(f.frames.filter(m=>m.method==='mc.place').length,1);
 });
 
-test('explicit Stop survives a queued data-class change, never a body replacement',async t=>{
+// behavior: driver.quickstart-punctuated-commands
+for(const stop of ['stop','Pip, stop!'])
+test(`explicit Stop survives a queued data-class change, never a body replacement: ${stop}`,async t=>{
   const f=await setup(t);f.heard('follow');await until(()=>f.frames.some(m=>m.method==='mc.follow'));
   const before=f.frames.filter(m=>m.method==='mc.stop').length;
-  f.ws._socket.cork();f.heard('stop');f.heard('hello',{data_class:'minor'});f.ws._socket.uncork();
+  f.ws._socket.cork();f.heard(stop);f.heard('hello',{data_class:'minor'});f.ws._socket.uncork();
   await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===before+1);
-  f.ws._socket.cork();f.heard('stop',{data_class:'minor'});f.event('body.gone',{reason:'removed'});
+  f.ws._socket.cork();f.heard(stop,{data_class:'minor'});f.event('body.gone',{reason:'removed'});
   f.event('body.appeared',f.appeared);f.ws._socket.uncork();await sleep(200);
   assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,before+1);
 });
@@ -279,7 +309,10 @@ test('a disconnect during a job sends no failure line',async t=>{
 test('cozy shell has supported floor/roof and open doorway; address forms normalize',()=>{
   const cells=cozyHouse({x:0,y:0,z:0});assert.equal(cells.length,54);
   assert.ok(!cells.some(p=>p.x===1 && p.z===0 && (p.y===1||p.y===2)));
-  for(const s of ['Pip, follow','Pip: follow','Pip follow','follow'])assert.equal(command(s,'[AI] Pip'),'follow');
+  for(const s of ['Pip, follow','Pip: follow','Pip follow','follow','Pip, follow!','Pip follow.','follow?!','Pip, follow !'])
+    assert.equal(command(s,'[AI] Pip'),'follow');
+  assert.equal(command('Pip, build drops.','[AI] Pip'),'build drops');
+  assert.equal(command('Pip, how do I stop a creeper?','[AI] Pip'),'how do i stop a creeper');
 });
 
 test('buffered owner command cannot cross body replacement; offline appearance can return online',{timeout:15000},async t=>{

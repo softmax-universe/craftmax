@@ -203,7 +203,12 @@ final class FabricState {
                 new IllegalArgumentException("helper: you already use every approved name; dismiss a helper first"));
         }
         String name = approvedName(requested);
-        if (name == null) throw new IllegalArgumentException("helper: name not approved");
+        if (name == null) {
+            var usable = approvedNames.stream().filter(free).toList();
+            throw new IllegalArgumentException(!usable.isEmpty() ? "helper: name not approved; free names: " + String.join(", ", usable)
+                : approvedNames.isEmpty() ? "helper: name not approved"
+                : "helper: you already use every approved name; dismiss a helper first");
+        }
         if (!free.test(name)) throw new IllegalArgumentException("helper: you already have a helper named " + name + "; choose another name or dismiss it first");
         return name;
     }

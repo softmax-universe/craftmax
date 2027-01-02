@@ -181,11 +181,15 @@ final class FabricRuntime implements ActionHandler {
         if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         net.minecraft.world.entity.Mob allay=kind.equals("golem")?EntityTypes.IRON_GOLEM.create(level,EntitySpawnReason.COMMAND):EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
         if(allay==null) throw new IllegalStateException("cannot create helper");
-        allay.snapTo(owner.getX()+1,owner.getY()+(kind.equals("allay")?1:0),owner.getZ());
         String id="h_"+UUID.randomUUID().toString().replace("-","");
-        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind,allay.chunkPosition().x(),allay.chunkPosition().z());
-        FabricBody body=new FabricBody(this,h,allay);
-        if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
+        var unplaced=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind);
+        FabricBody body=new FabricBody(this,unplaced,allay);
+        // The body just set a golem's scale; apply it now, not at the first tick, to measure its real size.
+        if(body.walks()) allay.refreshDimensions();
+        Vec3 spot=HelperSpawnSpot.find(body,new Vec3(owner.getX(),owner.getY(),owner.getZ()));
+        if(spot==null) throw new IllegalArgumentException("helper: no room to spawn here; move to open space and try again");
+        allay.snapTo(spot.x(),spot.y(),spot.z());
+        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),unplaced.dimension(),kind,allay.chunkPosition().x(),allay.chunkPosition().z());
         if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }

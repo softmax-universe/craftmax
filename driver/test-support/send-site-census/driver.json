@@ -236,9 +236,9 @@
   },
   "driver/bin/craftmax-drive.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bc12907cd2f0a489c865beb531c2ae1f3b99c92cc2b4080e4652a0a6d71b72ab",
-    "callsSignature": "8f9603a9e6f6161b3e80e280a54fdad9856bb32cc82b224064ff181bed778cd7",
-    "callCount": 37,
+    "executableSignature": "157efb6361e89786f5f083c5845e4accdbbc6bc9592be8f43da1c437eb0f476a",
+    "callsSignature": "5773c048f57ed11c3d546753e54a047a2322cc06b4d6e2eb07bfb7e28578f00f",
+    "callCount": 41,
     "sendSites": [
       {
         "context": "<module>/main/r",
