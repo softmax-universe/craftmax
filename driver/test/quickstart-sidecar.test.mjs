@@ -225,6 +225,7 @@ const failures=[
   ['refused follow','other',{refuse:{'mc.follow':{status:'failed',code:'no_path'}}},{command:'follow'}],
   ['refused status','other',{refuse:{'mc.query':{code:'busy'}}},{command:'status'}],
 ];
+// behavior: driver.quickstart-failure-reply
 for(const data_class of ['minor','adult'])for(const [name,reason,options,{command:text='build',...heard}={}] of failures)
 test(`${data_class} owner gets one approved ${reason} line: ${name}`,{timeout:15000},async t=>{
   const f=await setup(t,{...options,data_class});f.heard(text,{data_class,...heard});
