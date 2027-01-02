@@ -225,6 +225,15 @@ speakers are ignored, and nothing is admitted or queued for later while paused.
 Replies take the same path as for typed chat (Deck and Face); they are not sent
 back to Minecraft chat through `mc.reply`.
 
+The one exception tells the owner why a line was ignored. If the companion is
+paused (also after Stop), or the owner addressed a helper that is not selected,
+that helper sends a fixed, moderated `mc.reply` line: press Resume, or pick this
+helper in the Deck. No model is called, and Pause and selection stay as they
+are. It is sent once per event and at most once every 10 seconds. Delegates and
+other speakers get nothing, and one message that also names the selected helper
+draws no complaint from the others. The not-selected line waits half a second to
+establish that.
+
 ## JSONL protocol (private trusted-local process boundary)
 
 Launch `craftmax-coglet-companion STATE_ROOT`. Stdin/stdout are one JSON object
