@@ -3,13 +3,15 @@ import {createVoiceHud} from './hud.mjs';
 import {randomUUID} from 'node:crypto';
 import {MAX_AUDIO_BASE64} from './limits.mjs';
 export class Session {
-  constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={}}) {
-    Object.assign(this,{client,play,stopPlayback,log,tts});
+  constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={},onFace=()=>{}}) {
+    Object.assign(this,{client,play,stopPlayback,log,tts,onFace});
     this.active=false;this.ready=!tts;this.closed=false;this.recording=null;this.lastId=0;
     this.epoch=0;this.gate=0;this.facePresent=false;this.seen=new Set();this.queue=[];this.speaking=false;
     const hud=createVoiceHud({...hudOptions,send:value=>client.hud?.({...value,t_ptt_press:this.timing?.t_ptt_press})});
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
+  // The native driver yields Right Option to Softmax.app only while a Face is live.
+  setFace(present){if(present===this.facePresent)return;this.facePresent=present;this.onFace(present);}
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
   cancel(clearHud=true){const hadActive=this.recording!==null || Boolean(this.upload) || Boolean(this.confirmTimer);if(clearHud && hadActive)this.hud.update('clear');this.latestText='';this.epoch++;clearTimeout(this.confirmTimer);this.confirmTimer=undefined;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.capture?.cancel();this.capture=null;this.captureAbort?.abort();this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
   device(event) {
@@ -104,11 +106,11 @@ export class Session {
   event(type,value) {
     if(this.closed)return;
     if(type==='snapshot') {
-      this.silence();this.facePresent=Boolean(value.presence?.face_present);
+      this.silence();this.setFace(Boolean(value.presence?.face_present));
       for(const entry of value.panels?.chat??[])if(entry?.data?.capability==='face.say')this.remember(entry?.data?.id);
       for(const m of value.chat??[])this.remember(m.id);this.ready=true;return;
     }
-    if(type==='presence.changed'){this.facePresent=Boolean(value.data?.face_present);if(this.facePresent)this.silence();return;}
+    if(type==='presence.changed'){this.setFace(Boolean(value.data?.face_present));if(this.facePresent)this.silence();return;}
     let m;
     if(type==='action' && value.data?.capability==='face.say'){
       m={id:value.data.id,role:'cogent',text:value.data.args?.text};
@@ -131,7 +133,8 @@ export class Session {
     } catch {if(epoch===this.speechEpoch)this.log('Speech unavailable; the text reply remains in the deck.');}
     finally {if(epoch===this.speechEpoch){this.speaking=false;this.speechAbort=null;void this.pump();}}
   }
-  streamLost(){if(this.closed)return;this.ready=!this.tts;this.cancel();}
+  // Without TTS the stream only carries presence: losing it must not drop a turn.
+  streamLost(){if(this.closed)return;this.setFace(false);if(!this.tts)return;this.ready=false;this.cancel();}
   close(){this.closed=true;this.switching?.abort();this.cancel();}
 }
 // Recognition/provider text cannot inject terminal control sequences or new lines.

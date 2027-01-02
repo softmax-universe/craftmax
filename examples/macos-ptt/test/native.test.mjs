@@ -18,6 +18,29 @@ test('native dispatch SIGTERM/SIGINT shutdown exits zero without device access',
     '-Xlinker','__info_plist','-Xlinker','Info.plist'],{cwd,stdio:['ignore','pipe','pipe']});
   let errors='';compiler.stderr.on('data',chunk=>errors+=chunk);
   assert.equal((await once(compiler,'close'))[0],0,errors);
+  await t.test('a running Softmax.app gets Right Option only with a live Hub socket or a present Face',async()=>{
+    const gate=async(env,commands)=>{
+      const child=spawn(path,['--check-face-gate'],{cwd:dir,env:{PATH:process.env.PATH,HOME:dir,...env},stdio:['pipe','pipe','pipe']});
+      let output='',errors='';
+      child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>errors+=chunk);
+      const closed=once(child,'close');
+      child.stdin.end(commands.map(command=>JSON.stringify(command)+'\n').join(''));
+      assert.equal((await closed)[0],0,errors);
+      return output.trim().split('\n').map(line=>JSON.parse(line).yield);
+    };
+    const probe={type:'probe'},face=present=>({type:'face',present});
+    // Neither socket nor Face, then the companion's explicit presence signal.
+    assert.deepEqual(await gate({},[probe,face(true),face(false)]),[false,true,false]);
+    // A relative path keeps sockaddr_un short in deep temporary directories.
+    const env={COGLET_HUB_DOMAINS_SOCK:'hub.sock'};
+    const listen="require('node:net').createServer(s=>s.destroy()).listen('hub.sock',()=>console.log('up'))";
+    const hub=spawn(process.execPath,['-e',listen],{cwd:dir,stdio:['ignore','pipe','inherit']});
+    t.after(()=>hub.kill('SIGKILL'));
+    await once(hub.stdout,'data');
+    assert.deepEqual(await gate(env,[probe]),[true]);
+    const exited=once(hub,'close');hub.kill('SIGKILL');await exited;
+    assert.deepEqual(await gate(env,[probe]),[false],'a leftover socket file is not a live Hub');
+  });
   await t.test('Right Option yields to Softmax without changing V',async()=>{
     const child=spawn(path,['--check-yield'],{stdio:['ignore','pipe','pipe']});
     let errors='';child.stderr.on('data',chunk=>errors+=chunk);

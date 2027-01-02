@@ -95,3 +95,17 @@ test('abort during a long backoff prevents any new connection',async()=>{
     log:()=>controller.abort()});
   await running;assert.equal(attempts,1);session.close();
 });
+
+test('face presence is reported on change, cleared on stream loss, and TTS-off loss keeps the turn',()=>{
+  const faces=[],session=new Session({client:{},tts:false,onFace:present=>faces.push(present)});
+  session.event('snapshot',{presence:{face_present:false}});
+  session.event('presence.changed',{data:{face_present:true}});
+  session.event('presence.changed',{data:{face_present:true}});
+  session.event('presence.changed',{data:{face_present:false}});
+  session.event('snapshot',{presence:{face_present:true}});
+  session.device({type:'focus',active:true});session.device({type:'start',id:1});
+  session.streamLost();
+  assert.deepEqual(faces,[true,false,true,false]);
+  assert.equal(session.recording,1);assert.equal(session.ready,true);
+  session.close();
+});

@@ -79,20 +79,35 @@ NODE
 )" || exit $?
   eval "$port_exports"
 fi
-# Shared Hub takes precedence over standalone pairing, even with --with-softmax.
+# A live shared Hub takes precedence over standalone pairing, even with --with-softmax.
 # Isolated/smoke runs must never register with a developer's live Hub.
 softmax_hub_root="${SOFTMAX_HUB_ROOT:-$HOME/Library/Application Support/Softmax/hub}"
 hub_sock="${COGLET_HUB_DOMAINS_SOCK:-$softmax_hub_root/domains.sock}"
+hub_configured=0
+[[ -z "${COGLET_HUB_DOMAINS_SOCK:-}" && ! -S "$hub_sock" && ! -f "$softmax_hub_root/config.json" ]] || hub_configured=1
+# Live means a listener accepts: config.json or a leftover socket file is not enough.
+hub_live=0
+if [[ "$smoke" == 0 && "$isolated" == 0 && -S "$hub_sock" ]] && node -e 'const s=require("node:net").connect(process.argv[1]);s.setTimeout(1000,()=>process.exit(1));s.on("connect",()=>process.exit(0));s.on("error",()=>process.exit(1))' "$hub_sock"; then
+  hub_live=1
+fi
 if [[ "$smoke" == 1 || "$isolated" == 1 ]]; then
   with_softmax=0
   unset COGLET_HUB_DOMAINS_SOCK SOFTMAX_DEVICE_ID SOFTMAX_FACE_BIND SOFTMAX_FACE_KEY_PATH
 # A configured Hub may not have bound its socket yet; the companion retries.
-elif [[ -n "${COGLET_HUB_DOMAINS_SOCK:-}" || -S "$hub_sock" || -f "$softmax_hub_root/config.json" ]]; then
+# An explicit SOFTMAX_DEVICE_ID asks for direct pairing unless the Hub is live.
+elif [[ "$hub_live" == 1 || ( "$hub_configured" == 1 && -z "${SOFTMAX_DEVICE_ID:-}" ) ]]; then
+  if [[ "$hub_live" == 0 ]]; then
+    echo "Softmax Hub is configured but nothing listens on $hub_sock; waiting for it (start Softmax.app's Hub, or set SOFTMAX_DEVICE_ID to pair directly)." >&2
+  fi
   export COGLET_HUB_DOMAINS_SOCK="$hub_sock"
   unset SOFTMAX_DEVICE_ID SOFTMAX_FACE_BIND SOFTMAX_FACE_KEY_PATH
   with_softmax=0
 elif [[ "$with_softmax" == 1 || -n "${SOFTMAX_DEVICE_ID:-}" ]]; then
   with_softmax=1
+  if [[ "$hub_configured" == 1 ]]; then
+    echo "Softmax Hub is configured but nothing listens on $hub_sock; pairing directly with SOFTMAX_DEVICE_ID." >&2
+    unset COGLET_HUB_DOMAINS_SOCK
+  fi
   if [[ ! "${SOFTMAX_DEVICE_ID:-}" =~ ^[0-9a-f]{64}$ ]]; then
     echo 'SOFTMAX_DEVICE_ID must be 64 lowercase hex characters' >&2; exit 2
   fi

@@ -651,10 +651,17 @@
   },
   "examples/macos-ptt/companion.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3a2d82e2b556ad26026ceed14188b7920be3512949d3c39dce98c8c22ce617cb",
-    "callsSignature": "847652e22e1903e894e08556f3d8a7181473e80c5c9cea6e670f6c404afa1059",
-    "callCount": 41,
-    "sendSites": [],
+    "executableSignature": "2d8f184388b17d258d13d62195a7a283ae5618fd42c9dec4595eb99641dc4fb1",
+    "callsSignature": "e138ef5649e90aae839756bd38d6006b44b6f30d82ffe5ea76e39a9ce58c877c",
+    "callCount": 43,
+    "sendSites": [
+      {
+        "context": "<module>/session",
+        "callee": "native.stdin.write",
+        "type": "CallExpression",
+        "signature": "95aa88acdb34925a85a74018460f29d71aa809a123450b14b3b43c994f4b6e49"
+      }
+    ],
     "imports": [
       {
         "kind": "ImportDeclaration",
@@ -861,9 +868,9 @@
   },
   "examples/macos-ptt/state.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "cae7ef9a9799e428114ba59964a7b7b42e6f1fb8913463da448b105bcdf0481c",
-    "callsSignature": "82ec9fc489100b39c228d318e06bdbc26d8b904d36d0bab31049744a7a7da77c",
-    "callCount": 119,
+    "executableSignature": "d826f2cc87410cd00d651954fb23b8c09b59311610ce884d2f779588a884c0b3",
+    "callsSignature": "907033ec6182df8ea1a8b787fdb9d26b29fb2df4bc98d79af11ee0a1846ad587",
+    "callCount": 123,
     "sendSites": [
       {
         "context": "<module>/Session/device",
