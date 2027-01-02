@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { spawnSync, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { preflight, schemaParity } from './demo-coglet-preflight.mjs';
 import { demoOwner } from './demo-coglet-owner.mjs';
 import { createHmac } from 'node:crypto';
+// behavior: softmax.demo-hub-or-pairing
 // Executes the actual launcher with disposable process fixtures, not a real world/native runtime.
 test('launcher owns daemon bootstrap, health gating, UI environment and teardown in both modes', async () => {
   const execute = promisify(execFile);
-  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired', 'auto-paired', 'isolated-smoke', 'isolated-hub', 'hub', 'configured-hub', 'configured-hub-smoke', 'isolated-configured-hub', 'hub-smoke', 'paper-deck-failure']) {
+  for (const mode of ['', '--smoke', 'init-failure', 'daemon-failure', 'smoke-failure', 'deck-failure', 'paired', 'auto-paired', 'isolated-smoke', 'isolated-hub', 'hub', 'configured-hub', 'configured-hub-paired', 'stale-hub-paired', 'live-hub-paired', 'configured-hub-smoke', 'isolated-configured-hub', 'hub-smoke', 'paper-deck-failure']) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-daemon-'));
     const put = (path, text) => {
       const file = join(dir, path);
@@ -81,6 +82,19 @@ while (!readFileSync(process.env.TEST_EVENTS, 'utf8').includes('"deck":')) {
 }
 process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
     if (mode.includes('configured-hub')) put('no-hub/config.json', '{}');
+    // Relative socket paths stay below sockaddr_un's limit; the launcher runs in dir.
+    let hubServer;
+    if (mode === 'stale-hub-paired') {
+      // A killed listener leaves its socket file behind.
+      spawnSync(process.execPath, ['-e', "require('node:net').createServer().listen('stale.sock',()=>process.kill(process.pid,'SIGKILL'))"], { cwd: dir });
+      assert.ok(lstatSync(join(dir, 'stale.sock')).isSocket());
+    }
+    if (mode === 'live-hub-paired') {
+      const { createServer } = await import('node:net');
+      hubServer = createServer(socket => socket.destroy());
+      await new Promise(resolve => hubServer.listen(relative(process.cwd(), join(dir, 'live.sock')), resolve));
+    }
+    const hubSocket = { 'stale-hub-paired': 'stale.sock', 'live-hub-paired': 'live.sock' }[mode];
     try {
       // Reserve a free test port; the owned child must serve its own PID before UI launch.
       const { createServer } = await import('node:net');
@@ -91,18 +105,19 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       const events = join(dir, 'events');
       let status = 0;
       let output = '';
+      let errors = '';
       try {
-        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode.startsWith('isolated-') ? ['--isolated'] : []), ...(['paired', 'hub', 'configured-hub'].includes(mode) ? ['--with-softmax'] : [])], {
+        const result = await execute('bash', ['scripts/demo-coglet.sh', ...(mode.includes('smoke') ? ['--smoke'] : []), ...(mode.startsWith('isolated-') ? ['--isolated'] : []), ...((mode === 'hub' || mode === 'configured-hub' || mode.endsWith('paired')) ? ['--with-softmax'] : [])], {
           cwd: dir, timeout: 10_000, env: { ...process.env,
             SOFTMAX_HUB_ROOT: join(dir, 'no-hub'),
-            COGLET_HUB_DOMAINS_SOCK: !mode.includes('configured-hub') && (mode.includes('hub') || mode.includes('smoke')) ? '/ambient/domains.sock' : '',
+            COGLET_HUB_DOMAINS_SOCK: hubSocket ?? (!mode.includes('configured-hub') && (mode.includes('hub') || mode.includes('smoke')) ? '/ambient/domains.sock' : ''),
             CRAFTMAX_WORLD_PRESET: 'flat', CRAFTMAX_DEMO_ROOT: join(dir, 'runs'), COGLET_BIN: join(dir, 'companion'),
             CRAFTMAX_SERVER_ADAPTER: mode.startsWith('paper') ? 'paper' : 'fabric', FABRIC_MC_PORT: '31001', PAPER_MC_PORT: '31002',
             SOFTMAX_DEVICE_ID: mode.includes('paired') ? 'b'.repeat(64) : mode.includes('smoke') ? 'c'.repeat(64) : '', SOFTMAX_FACE_BIND: '127.0.0.1:9', SOFTMAX_FACE_KEY_PATH: '/nonexistent/key',
             COGLET_DAEMON_PORT: String(port), TEST_EVENTS: events, TEST_TOKEN: join(dir, 'adapter.token'), TEST_MODE: mode },
         });
-        output = result.stdout;
-      } catch (error) { status = error.code; output = error.stdout; }
+        output = result.stdout; errors = result.stderr;
+      } catch (error) { status = error.code; output = error.stdout; errors = error.stderr; }
       assert.equal(status, mode === 'init-failure' ? 7 : mode === 'daemon-failure' ? 1 : mode === 'smoke-failure' ? 13 : mode.endsWith('deck-failure') ? 17 : 0);
       if (!mode.includes('smoke') && !['init-failure', 'daemon-failure'].includes(mode)) {
         assert.ok(output.includes(`Join Minecraft at 127.0.0.1:${mode.startsWith('paper') ? 31002 : 31001} (native)`));
@@ -124,9 +139,13 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
         assert.ok(rows.some(row => row.stopped === rows[ui].pid));
         assert.equal(rows.filter(row => row.deck).length, 1, 'only one Flightdeck listener');
         const daemonEnv = rows[1].env;
-        assert.equal(daemonEnv.hub || '', mode === 'hub' ? '/ambient/domains.sock' : mode === 'configured-hub' ? join(dir, 'no-hub/domains.sock') : '');
-        if (mode === 'hub' || mode === 'configured-hub') assert.doesNotMatch(output, /Pair router/);
-        if (mode.includes('paired')) {
+        assert.equal(daemonEnv.hub || '', mode === 'hub' ? '/ambient/domains.sock' : mode === 'configured-hub' ? join(dir, 'no-hub/domains.sock') : mode === 'live-hub-paired' ? 'live.sock' : '');
+        const usesHub = ['hub', 'configured-hub', 'live-hub-paired'].includes(mode);
+        if (usesHub) assert.doesNotMatch(output, /Pair router/);
+        if (mode === 'hub' || mode === 'configured-hub') assert.match(errors, /nothing listens on .*domains\.sock; waiting for it/);
+        if (mode === 'configured-hub-paired' || mode === 'stale-hub-paired') assert.match(errors, /nothing listens on .*; pairing directly/);
+        if (mode === 'paired' || mode === 'live-hub-paired') assert.doesNotMatch(errors, /nothing listens/);
+        if (mode.endsWith('paired') && !usesHub) {
           assert.equal(daemonEnv.device, 'b'.repeat(64));
           assert.equal(daemonEnv.bind, '127.0.0.1:9');
           assert.match(output, /Softmax\.app > Settings > Connections > Pair router:\n\{.*"device":"b{64}"/);
@@ -138,7 +157,7 @@ process.exit(process.env.TEST_MODE === 'smoke-failure' ? 13 : 0);`);
       } else {
         assert.ok(!rows.some(row => row.deck), 'never launches UI after native startup failure');
       }
-    } finally { rmSync(dir, { recursive: true, force: true }); }
+    } finally { hubServer?.close(); rmSync(dir, { recursive: true, force: true }); }
   }
 });
 
